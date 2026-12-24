@@ -10,7 +10,7 @@ export const RARITIES = {
   legendaire: { label: 'Légendaire', weight: 5,  color: '#d4af37', mult: 6 },
 }
 
-// Définitions. effect.type ∈ { 'dmg', 'gold', 'crit' }.
+// Définitions. effect.type ∈ { 'dmg', 'gold', 'crit', 'warcry' }.
 // 'crit' ajoute des POINTS de chance de critique (pas un pourcentage relatif) :
 // +6 sur une base de 8 fait passer à 14% de chance, ce qui est lisible.
 // base = effet en % à la rareté commune ; magnitude = base * RARITIES[rarity].mult.
@@ -26,10 +26,17 @@ export const RELIQUES = {
   dague_traitre:  { name: 'Dague du Traître',  slot: 'arme',     sprite: '🔪', effect: { type: 'crit', base: 3 } },
   oeil_faucon:    { name: 'Œil du Faucon',     slot: 'amulette', sprite: '🦅', effect: { type: 'crit', base: 2 } },
   gantelet_brise: { name: 'Gantelet Brisé',    slot: 'armure',   sprite: '🥊', effect: { type: 'crit', base: 2 } },
+  epee_pourfendeuse: { name: 'Épée Pourfendeuse',    slot: 'arme',     sprite: '⚔️', effect: { type: 'dmg',    base: 15, contre: 'demon' } },
+  masse_briseur:     { name: 'Masse du Briseur',     slot: 'arme',     sprite: '🔨', effect: { type: 'dmg',    base: 15, contre: 'construct' } },
+  heaume_tueur_rois: { name: 'Heaume du Tueur de Rois', slot: 'armure', sprite: '👑', effect: { type: 'dmg',   base: 10, contre: 'boss' } },
+  lanterne_veilleur: { name: 'Lanterne du Veilleur', slot: 'amulette', sprite: '🏮', effect: { type: 'dmg',    base: 12, contre: 'ombre' } },
+  cor_heraut:        { name: 'Cor du Héraut',        slot: 'banniere', sprite: '📯', effect: { type: 'warcry', base: 14 } },
 }
 
 export const RELIQUE_SLOTS = ['arme', 'armure', 'banniere', 'amulette']
-export const EFFECT_LABELS = { dmg: '% dégâts', gold: '% or', crit: ' pts crit' }
+export const EFFECT_LABELS = { dmg: '% dégâts', gold: '% or', crit: ' pts crit', warcry: '% durée du Cri de guerre' }
+export const NICHE_LABELS = { demon: 'les démons', construct: 'les constructs', ombre: 'les ombres', boss: 'les boss' }
+export const WARCRY_DURATION_MAX = 2
 export const SLOT_LABELS = { arme: 'Arme', armure: 'Armure', banniere: 'Bannière', amulette: 'Amulette' }
 
 const DEF_IDS = Object.keys(RELIQUES)
@@ -178,7 +185,40 @@ export function reliqueEffect(defId, rarity, level = 0) {
   if (!def) return null
   const pct = def.effect.base * (RARITIES[rarity]?.mult ?? 1) * levelMult(level)
   // Arrondi à une décimale : 6 × 2,5 × 1,45 donnerait 21,749999999999996.
-  return { type: def.effect.type, pct: Math.round(pct * 10) / 10 }
+  const effect = { type: def.effect.type, pct: Math.round(pct * 10) / 10 }
+  return def.effect.contre ? { ...effect, contre: def.effect.contre } : effect
+}
+
+export function applyRelicMult(effect, mult = 1) {
+  const pct = effect.pct * mult
+  return { ...effect, pct: effect.type === 'warcry' ? Math.min(pct, (WARCRY_DURATION_MAX - 1) * 100) : pct }
+}
+
+export function effectLabel(effect) {
+  const label = EFFECT_LABELS[effect.type]
+  return effect.contre ? `${label} contre ${NICHE_LABELS[effect.contre]}` : label
+}
+
+export function relicDamageMult(effects, enemyType = null, isBoss = false) {
+  return 1 + effects
+    .filter(e => e.type === 'dmg' && (!e.contre || e.contre === enemyType || (e.contre === 'boss' && isBoss)))
+    .reduce((s, e) => s + e.pct / 100, 0)
+}
+
+export function warCryDurationMult(effects) {
+  const pct = effects.filter(e => e.type === 'warcry').reduce((s, e) => s + e.pct, 0)
+  return Math.min(WARCRY_DURATION_MAX, 1 + pct / 100)
+}
+
+export function sumEffects(effects) {
+  const totals = new Map()
+  for (const e of effects) {
+    const label = effectLabel(e)
+    totals.set(label, { ...e, label, pct: (totals.get(label)?.pct ?? 0) + e.pct })
+  }
+  const order = Object.keys(EFFECT_LABELS)
+  return [...totals.values()].sort((a, b) =>
+    order.indexOf(a.type) - order.indexOf(b.type) || (a.contre ? 1 : 0) - (b.contre ? 1 : 0))
 }
 
 // Or rendu par la fonte (auto-recyclage) d'une relique, par rareté.

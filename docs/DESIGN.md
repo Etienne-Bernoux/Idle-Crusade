@@ -670,24 +670,34 @@ non-dominance des voies et le plancher de boss (US 45), la lisibilité du consei
 D'où ce banc : `node scripts/simulate.mjs --banc`. Il ne mesure qu'une chose, et c'est la seule qui
 compte — **la vitesse de run relative à un joueur nu**.
 
-| Ce qu'on mesure | ×vitesse (sortie zone 5) |
-|---|---|
-| reliques communes niv. 0, dégâts | ×1,33 |
-| reliques légendaires niv. 5, dégâts | ×1,96 |
-| … avec la Patine au plafond | ×2,40 |
-| le meilleur de chaque slot, niv. 5 | ×3,47 |
-| le meilleur niv. 5 + Patine au plafond | ×4,80 |
-| le meilleur niv. 10 + Patine au plafond | ×6,61 |
-| **le meilleur niv. 15 + Patine au plafond** | **×7,78** |
-| catalogue de succès complet (207) | ×1,94 |
+| Ce qu'on mesure | sortie zone 5 | sortie zone 8 |
+|---|---|---|
+| reliques communes niv. 0, dégâts | ×1,33 | ×1,48 |
+| reliques légendaires niv. 5, dégâts | ×2,37 | ×2,45 |
+| référence niv. 5 | ×3,47 | ×3,69 |
+| référence niv. 5 + Patine au plafond | ×4,80 | ×4,86 |
+| meilleur mesuré niv. 5 + Patine | ×5,30 | ×6,06 |
+| référence niv. 10 + Patine | ×6,61 | ×8,81 |
+| meilleur mesuré niv. 10 + Patine | ×7,32 | ×9,72 |
+| **référence niv. 15 + Patine** | **×7,78** | ×10,64 |
+| **meilleur mesuré niv. 15 + Patine** | ×8,54 | **×13,86** |
+| catalogue de succès complet (207) | ×1,94 | ×1,90 |
+
+La **référence** porte la plus grosse base générique de chaque slot : c'est la mesure historique du
+banc. Le **meilleur mesuré** cherche, slot par slot, la relique qui accélère le plus un vrai run.
 
 ### Ce que ça a appris
 
 **La borne des reliques décrivait la mauvaise quantité.** « ≤ 70 % de dégâts par slot » est vrai,
 et inutilisable : personne ne peut en déduire ce que vaut un stuff. Le nombre qui compte est
-**×7,78 sur la durée d'un run** au niveau 15, verrouillé par un test qui joue de vrais runs avec un
-plafond de ×8. La marge n'est plus que de 3 % : le niveau 20 donnerait ×8,54, ce qui explique le
-plafond dur de la forge à +15.
+**×7,78 sur la durée d'un run** au niveau 15 pour le stuff de référence, verrouillé par un test qui
+joue de vrais runs avec un plafond de ×8.
+
+**La sortie zone 5 sature.** Un joueur nu y met 615 ticks pour 70 vagues, et une vague dure au moins un
+tick : rien ne peut y dépasser ×8,79. Le plafond de ×8 ne distingue donc plus un stuff trop fort d'un
+stuff énorme, et le meilleur stuff mesuré le dépassait déjà (×8,54) sans les reliques de niche. D'où
+une seconde borne en sortie zone 8, à ×15 pour ×13,86 mesuré. La recherche s'arrête à un optimum
+local : ce chiffre est un minorant.
 
 **Ce plafond est tenable.** Il demande quatre légendaires, toutes forgées au niveau 15, portées
 40 heures — et les PV de zone montent en exponentielle, donc ×8 achète deux ou trois zones. À
@@ -1044,6 +1054,32 @@ de 5 ans la rate. Une annonce doit être une invitation, pas un test de réflexe
 | Amulette de Vie         | Commun    | +10% PV armée                      | Amulette |
 | Amulette du Roi         | Légendaire| −20% cooldowns actifs              | Amulette |
 
+### Reliques de niche
+
+| Relique | Slot | Effet (commun) | Où elle sert |
+|---|---|---|---|
+| ⚔️ Épée Pourfendeuse | Arme | +15 % dégâts contre les démons | deux zones sur cinq du biome de départ et de l'Écarlate, une dans les Maudites |
+| 🔨 Masse du Briseur | Arme | +15 % dégâts contre les constructs | aucune zone du biome de départ ; une sur cinq ailleurs, trois au Néant |
+| 👑 Heaume du Tueur de Rois | Armure | +10 % dégâts contre les boss | environ 47 % des PV d'une zone |
+| 🏮 Lanterne du Veilleur | Amulette | +12 % dégâts contre les ombres | quatre zones sur cinq du biome des Ombres |
+| 📯 Cor du Héraut | Bannière | +14 % de durée du Cri de guerre, plafonné à ×2 | partout, sauf sous le Vœu de Silence |
+
+Le Cor légendaire atteint son plafond de ×2 dès le niveau 2, et plus tôt avec les multiplicateurs de
+reliques : les niveaux suivants se paient sans effet.
+
+Le bonus s'ajoute à la somme des dégâts de reliques quand la cible correspond : frappe de l'armée,
+frappe à la main et dps affiché. Mesuré sur six zones, 8 graines, une seule relique portée :
+
+- légendaire niveau 5 : les génériques restent devant partout, sauf la Lanterne au biome des Ombres
+  (×1,59 contre ×1,45) ;
+- rare niveau 2 : le **Heaume du Tueur de Rois** bat les armures génériques au biome de départ (×1,36
+  contre ×1,12) et en Écarlate, et le **Cor du Héraut** égale ou bat les bannières au biome de départ
+  et dans les Maudites. Les boss sont partout : la niche du Heaume n'en est pas vraiment une.
+
+**Dilution.** Passer de 11 à 16 définitions demande 45 % de boss en plus pour réunir quatre
+légendaires précises : 461 → 666 aux poids de base, 92 → 134 avec la qualité au maximum (un butin
+par boss).
+
 ### Drop rate par boss
 
 | Rareté      | Probabilité base | Avec upgrade qualité (max) |
@@ -1299,7 +1335,7 @@ Plus « Main Chanceuse » (+6 pts) dans la Voie de la Chance, branche Reliques. 
 événement.
 
 Conséquence : aucun nœud ne fournit plus de durée de Cri, `warCryDurationMult` a donc disparu de
-`treeEffects`. Le seul levier restant est la règle de biome « Bain de Sang ».
+`treeEffects`. Restent la règle de biome « Bain de Sang » et le Cor du Héraut (relique, plafonné à ×2).
 
 ## Amélioration des reliques (US 26)
 
@@ -1334,9 +1370,12 @@ prenait plus une pièce d'or. Mesuré sur 8 graines (`--courbe 8 --seeds=8`) :
 | front avant | 7,0 | 8,3 | 11,9 | 12,0 | 13,0 | 13,8 | 17,0 | 17,0 |
 | front après | 7,1 | 8,9 | 12,3 | 13,0 | 13,3 | 14,6 | 17,3 | 17,3 |
 | or en forge | 6 % | 18 % | 47 % | 43 % | 38 % | 26 % | 0 % | 0 % |
+| durée, 16 reliques | 16:01 | 13:59 | 12:28 | 11:42 | 10:15 | 10:05 | 9:35 | 9:41 |
+| front, 16 reliques | 7,3 | 9,0 | 12,0 | 12,9 | 13,3 | 14,4 | 17,0 | 17,1 |
+| or en forge, 16 reliques | 5 % | 16 % | 37 % | 49 % | 37 % | 29 % | 0 % | 0 % |
 
 Le plafond dur de +15 est atteint à la septième Croisade, et la forge s'arrête à nouveau. Sans lui,
-elle prendrait encore 51 % puis 55 % de l'or, mais le stuff maximal passerait au-dessus de ×8.
+elle prendrait encore 51 % puis 55 % de l'or (mesuré avec 11 reliques).
 Coût mesuré : environ deux zones triviales de plus à la cinquième Croisade (7,7 → 10,1 sur 32 graines)
 sans avant-garde, 4,5 avec.
 
@@ -1344,7 +1383,8 @@ sans avant-garde, 4,5 avec.
 
 Chaque palier de cinq niveaux multiplie l'effet par **1,75**, soit ×5,36 au niveau 15.
 
-Second plafond, **par nature d'effet**, au premier palier : ≤ 70% de dégâts, ≤ 120% d'or, ≤ 35 pts de critique par slot.
+Second plafond, **par nature d'effet**, au premier palier : ≤ 70% de dégâts, ≤ 120% d'or, ≤ 35 pts de critique par slot,
+et ≤ 160% pour les dégâts de niche, qui ne servent que contre leur cible.
 Un même pourcentage ne pèse pas pareil selon ce qu'il majore — +105% d'or est sain, +105% de dégâts ne
 le serait pas. C'est ce découpage qui a corrigé une première borne posée sur la valeur brute.
 

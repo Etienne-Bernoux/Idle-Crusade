@@ -28,7 +28,7 @@
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
   import { RELIQUES, RARITIES, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
-    EFFECT_LABELS, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique,
+    applyRelicMult, effectLabel, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique,
     stackInventory, fusableGroups, fuseRelique } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
   import { TREE, EDGES, BRANCHES, treeEffects, isUnlockable, buyNode, buyAllAffordable, nodeById, costToReach,
@@ -336,7 +336,8 @@
     const def = RELIQUES[relic.defId]
     const brut = reliqueEffect(relic.defId, relic.rarity, relic.level)
     const patine = patineMult(relic.equippedAt, maintenant)
-    const effect = brut ? { ...brut, pct: brut.pct * patine * relicBoost } : brut
+    const effect = brut ? applyRelicMult(brut, patine * relicBoost) : brut
+    const next = reliqueEffect(relic.defId, relic.rarity, (relic.level ?? 0) + 1)
     const palier = patinePalier(patine)
     const suivant = prochainPalier(patine)
     const level = relic.level ?? 0
@@ -351,7 +352,7 @@
       palier,
       suivant,
       level,
-      nextPct: (reliqueEffect(relic.defId, relic.rarity, level + 1)?.pct ?? 0) * patine * relicBoost,
+      nextPct: next ? applyRelicMult(next, patine * relicBoost).pct : 0,
       maxed: level >= forgeCap,
       copies: level < forgeCap ? sacrificeCandidates(relic, inventory).length : 0,
       cost,
@@ -362,12 +363,10 @@
   })
 
   // Total cumulé par nature d'effet : c'est ce qu'un joueur veut lire d'un coup.
-  $: relicTotals = relicEffects.reduce((acc, e) => ({
-    ...acc, [e.type]: Math.round(((acc[e.type] ?? 0) + e.pct) * 10) / 10,
-  }), {})
+  $: relicTotals = sumEffects(relicEffects)
 
   $: sacrificeRows = equippedRows.filter(row => row.copies > 0)
-  $: inventoryRows = stackInventory(inventory).map(s => ({ ...s, pct: s.effect.pct * relicBoost }))
+  $: inventoryRows = stackInventory(inventory).map(s => ({ ...s, effect: applyRelicMult(s.effect, relicBoost) }))
 
   // Groupes fusionnables de l'inventaire.
   $: fusable = fusableGroups(inventory)
@@ -396,10 +395,10 @@
     .map(r => {
       const e = reliqueEffect(r.defId, r.rarity, r.level)
       if (!e) return null
-      return { ...e, pct: e.pct * patineMult(r.equippedAt, maintenant) * relicBoost }
+      return applyRelicMult(e, patineMult(r.equippedAt, maintenant) * relicBoost)
     })
     .filter(Boolean)
-  $: relicDmgMult = 1 + relicEffects.filter(e => e.type === 'dmg').reduce((s, e) => s + e.pct / 100, 0)
+  $: relicDmgMult = relicDamageMult(relicEffects, enemy?.type, isBoss)
   $: relicGoldMult = 1 + relicEffects.filter(e => e.type === 'gold').reduce((s, e) => s + e.pct / 100, 0)
 
   // Effets de l'Arbre de Gloire, dérivés des nœuds possédés (primitif durable).
@@ -559,8 +558,9 @@
   }
   // L'actif attendu se met en avant : l'appariement doit se lire sans texte.
   $: awaitedCounter = bossTelegraph ? TELEGRAPHS[bossTelegraph].counter : null
-  $: globalDmgMult = relicDmgMult * activeFx.dmgMult * meta.dmgMult * legFx.dmgMult * achFx.dmgMult
+  $: baseDmgMult = activeFx.dmgMult * meta.dmgMult * legFx.dmgMult * achFx.dmgMult
     * (1 + roleFx.armyDmgPct / 100)
+  $: globalDmgMult = baseDmgMult * relicDmgMult
 
   // Chance de critique : base + points apportés par les reliques équipées.
   $: critChance = BASE_CRIT_CHANCE
@@ -760,16 +760,17 @@
   // Durées et cooldowns effectifs, une entrée par actif. L'Arbre réduit le
   // cooldown de TOUS les actifs ; les bonus de durée du Cri ne touchent que lui
   // (fidélité aux libellés — voir activeTimings).
-  function timingOf(id, cooldownMult, biomeId) {
+  function timingOf(id, cooldownMult, biomeId, warCryMult = 1) {
     return activeTimings(id, {
       cooldownMult,
+      warCryDurationMult: warCryMult,
       biomeWarCryDurMult: biomeEffects(biomeId).warCryDurMult,
       biomeWarCryCdMult: biomeEffects(biomeId).warCryCdMult,
     })
   }
   $: activeTiming = ACTIVES.reduce((acc, a) => ({
     ...acc,
-    [a.id]: timingOf(a.id, meta.cooldownMult, biome),
+    [a.id]: timingOf(a.id, meta.cooldownMult, biome, warCryDurationMult(relicEffects)),
   }), {})
 
   // Un invocationId par actif : deux actifs différents ne doivent pas annuler
@@ -1256,7 +1257,7 @@
       critMultFactor: bossFx.critMult,
       ignoreArmor: activeFx.ignoreArmor,
       armorPen: roleFx.armorPen,
-      globalMult: mult * globalDmgMult * bossFx.dmgTakenMult,
+      globalMult: mult * baseDmgMult * relicDamageMult(relicEffects, enemy.type, isBoss) * bossFx.dmgTakenMult,
     }
   }
 
@@ -1316,7 +1317,7 @@
         enemyType: m.type,
         armorPct: m.armor,
         critMultFactor: 1,
-        globalMult: muet ? globalDmgMult : globalDmgMult / activeFx.dmgMult,
+        globalMult: baseDmgMult * relicDamageMult(relicEffects, m.type) / (muet ? 1 : activeFx.dmgMult),
       }) : 0,
     }))
     return revenuParSeconde(cibles, tickMs)
@@ -2011,13 +2012,13 @@
                 {/if}
               </span>
               <span class="relic-line-effect">
-                {row.rarityLabel} · +{formatMult(row.effect.pct)}{EFFECT_LABELS[row.effect.type]}
+                {row.rarityLabel} · +{formatMult(row.effect.pct)}{effectLabel(row.effect)}
               </span>
             </span>
             <button
               class="relic-forge"
               disabled={row.maxed || !row.affordable}
-              title={row.maxed ? 'Niveau maximum' : `Forger : passe à +${formatMult(row.nextPct)}${EFFECT_LABELS[row.effect.type]}`}
+              title={row.maxed ? 'Niveau maximum' : `Forger : passe à +${formatMult(row.nextPct)}${effectLabel(row.effect)}`}
               on:click={() => forgeSlot(row.slot)}
             >
               {#if row.maxed}max{:else}🔨 {formatNumber(row.cost)}{/if}
@@ -2029,16 +2030,16 @@
       {/each}
     </div>
 
-    {#if Object.keys(relicTotals).length}
+    {#if relicTotals.length}
       <div class="relic-totals">
-        {#if relicTotals.dmg}<span class="relic-total dmg">+{formatMult(relicTotals.dmg)}% dégâts</span>{/if}
-        {#if relicTotals.gold}<span class="relic-total gold">+{formatMult(relicTotals.gold)}% or</span>{/if}
-        {#if relicTotals.crit}<span class="relic-total crit">+{formatMult(relicTotals.crit)} pts crit</span>{/if}
+        {#each relicTotals as t (t.label)}
+          <span class="relic-total {t.type}">+{formatMult(t.pct)}{t.label}</span>
+        {/each}
       </div>
     {/if}
 
     <div class="relic-cap">
-      Forge jusqu'à +{forgeCap}{#if forgeCapNext} · +{forgeCapNext.level} en battant la zone {forgeCapNext.zone}{/if}
+      Forge jusqu'à +{forgeCap}{forgeCapNext ? ` · +${forgeCapNext.level} en battant la zone ${forgeCapNext.zone}` : ''}
     </div>
 
     {#if sacrificeRows.length}
@@ -2085,7 +2086,7 @@
                 {#if row.count > 1}<span class="relic-item-count">×{row.count}</span>{/if}
               </span>
               <span class="relic-item-effect" style:color={RARITIES[row.relic.rarity].color}>
-                +{formatMult(row.pct)}{EFFECT_LABELS[row.effect.type]}
+                +{formatMult(row.effect.pct)}{effectLabel(row.effect)}
               </span>
             </span>
           </button>

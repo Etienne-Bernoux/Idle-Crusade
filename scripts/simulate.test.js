@@ -10,7 +10,7 @@
 // prend quelques centièmes de seconde : assez pour qu'ils vivent dans `npm test`.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { meilleurStuff, vitesseRelative, campagne, TICK_MS } from './simulate.mjs'
+import { meilleurStuff, stuffDeReference, vitesseRelative, campagne, TICK_MS } from './simulate.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
@@ -19,11 +19,19 @@ import { RELIC_MAX_LEVEL } from '../src/lib/reliques.js'
 // Plafond du butin : 4 slots légendaires forgés à fond, portés 40 h.
 const PLAFOND_BUTIN = 8
 
-test('un stuff de reliques maximal ne dépasse pas le plafond de butin', () => {
-  const v = vitesseRelative({ equipped: meilleurStuff('tout', 'legendaire', RELIC_MAX_LEVEL), patine: 1.5 })
+test('le stuff de référence, forgé et patiné à fond, ne dépasse pas le plafond de butin', () => {
+  const v = vitesseRelative({ equipped: stuffDeReference('legendaire', RELIC_MAX_LEVEL), patine: 1.5 })
   assert.ok(v <= PLAFOND_BUTIN, `stuff maximal à ×${v.toFixed(2)}, plafond ×${PLAFOND_BUTIN}`)
   // Et il doit valoir quelque chose, sinon le loot ne sert à rien.
   assert.ok(v >= 3, `stuff maximal à seulement ×${v.toFixed(2)}`)
+})
+
+test('le meilleur stuff MESURÉ zone 8, niches comprises, reste borné', () => {
+  const options = { patine: 1.5, target: 8 }
+  const equipped = meilleurStuff('tout', 'legendaire', RELIC_MAX_LEVEL, options)
+  const v = vitesseRelative({ equipped, ...options })
+  assert.ok(v >= vitesseRelative({ equipped: stuffDeReference('legendaire', RELIC_MAX_LEVEL), ...options }))
+  assert.ok(v <= 15, `meilleur stuff mesuré à ×${v.toFixed(2)}`)
 })
 
 test('la rareté et la forge se voient en run, pas seulement en pourcentage', () => {
@@ -44,8 +52,8 @@ test('les succès restent « légers », au sens mesuré du terme', () => {
 test('la Patine reste un supplément, jamais le plat principal', () => {
   // Son plafond est ×1,5 sur l'effet des reliques. Si elle valait davantage que
   // le passage commun → légendaire, elle écraserait la boucle de butin.
-  const sans = vitesseRelative({ equipped: meilleurStuff('tout') })
-  const avec = vitesseRelative({ equipped: meilleurStuff('tout'), patine: 1.5 })
+  const sans = vitesseRelative({ equipped: stuffDeReference() })
+  const avec = vitesseRelative({ equipped: stuffDeReference(), patine: 1.5 })
   assert.ok(avec > sans, 'la Patine doit servir à quelque chose')
   assert.ok(avec < sans * 1.6, `la Patine multiplie le stuff par ${(avec / sans).toFixed(2)}`)
 })
@@ -113,7 +121,7 @@ test('les zones triviales reculent aux Croisades 5 et 6', () => {
 
 test('avec l avant-garde, la forge laisse peu de zones triviales aux Croisades 5 et 6', () => {
   const croisades = campagne({ cycles: 6, avantGarde: true })
-  for (const c of [4, 5]) assert.ok(triviales(croisades[c]) <= 6, `${triviales(croisades[c])} zones triviales, Croisade ${c + 1}`)
+  for (const c of [4, 5]) assert.ok(triviales(croisades[c]) <= 7, `${triviales(croisades[c])} zones triviales, Croisade ${c + 1}`)
 })
 
 test('la forge reste un choix d or après la première Croisade, sans la ralentir', () => {

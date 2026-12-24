@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import {
   RELIQUES, RARITIES, RELIQUE_SLOTS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
   RELIC_MAX_LEVEL, RELIC_TIER_LEVELS, EFFECT_LABELS, levelMult, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique,
+  applyRelicMult, effectLabel, relicDamageMult, warCryDurationMult, sumEffects, WARCRY_DURATION_MAX, NICHE_LABELS,
   sacrificeCandidates, sacrificeRelique, stackInventory, nextRarity, fusableGroups, fuseRelique,
 } from './reliques.js'
+import { ENEMY_TYPES } from './combat.js'
 import { parseSave, serialize } from './save.js'
 
 const emptyEquipped = () => ({ arme: null, armure: null, banniere: null, amulette: null })
@@ -162,9 +164,9 @@ test('le catalogue tient sous le plus petit inventaire, donc le cap est toujours
   assert.ok(Object.keys(RELIQUES).length <= 30)
 })
 
-test('le pool couvre les trois natures d effet, dont le critique', () => {
+test('le pool couvre les quatre natures d effet, dont le critique', () => {
   const kinds = new Set(Object.values(RELIQUES).map(d => d.effect.type))
-  assert.deepEqual([...kinds].sort(), ['crit', 'dmg', 'gold'])
+  assert.deepEqual([...kinds].sort(), ['crit', 'dmg', 'gold', 'warcry'])
 })
 
 test('les reliques de critique ajoutent des POINTS, donc restent modestes', () => {
@@ -318,12 +320,14 @@ test('BORNE D ÉQUILIBRE : chaque palier de cinq niveaux majore de 75%', () => {
 })
 
 test('BORNE D ÉQUILIBRE : plafond par NATURE d effet au premier palier', () => {
-  const max = { dmg: 0, gold: 0, crit: 0 }
+  const max = { dmg: 0, gold: 0, crit: 0, niche: 0 }
   for (const id of Object.keys(RELIQUES)) {
     const e = reliqueEffect(id, 'legendaire', RELIC_TIER_LEVELS)
-    max[e.type] = Math.max(max[e.type], e.pct)
+    const nature = e.contre ? 'niche' : e.type
+    max[nature] = Math.max(max[nature] ?? 0, e.pct)
   }
   assert.ok(max.dmg <= 70, `+${max.dmg}% de dégâts par slot est trop`)
+  assert.ok(max.niche <= 160, `+${max.niche}% de dégâts de niche par slot est trop`)
   assert.ok(max.gold <= 120, `+${max.gold}% d or par slot est trop`)
   assert.ok(max.crit <= 35, `+${max.crit} pts de critique par slot est trop`)
 })
@@ -419,4 +423,59 @@ test('une save d avant les paliers recharge ses reliques à la même valeur', ()
   assert.deepEqual(relue.inventory.map(r => reliqueEffect(r.defId, r.rarity, r.level).pct), [5, 7.3])
   assert.equal(forgeCost(rarity, level, maxForgeLevel(5)), null)
   assert.equal(stackInventory(relue.inventory).length, 2)
+})
+
+test('chaque relique de niche vise un type d ennemi réel, ou les boss', () => {
+  const niches = Object.entries(RELIQUES).filter(([, d]) => d.effect.contre)
+  assert.equal(niches.length, 4)
+  for (const [id, d] of niches) {
+    assert.ok(d.effect.contre === 'boss' || ENEMY_TYPES[d.effect.contre], id)
+    assert.ok(NICHE_LABELS[d.effect.contre], id)
+  }
+})
+
+test('une relique de niche bat les génériques de son slot dans sa niche, et ne vaut rien ailleurs', () => {
+  for (const [id, d] of Object.entries(RELIQUES)) {
+    const { contre } = d.effect
+    if (!contre) continue
+    const e = reliqueEffect(id, 'commun')
+    const [type, boss] = contre === 'boss' ? ['bete', true] : [contre, false]
+    const generiques = Object.entries(RELIQUES)
+      .filter(([, g]) => g.slot === d.slot && g.effect.type === 'dmg' && !g.effect.contre)
+      .map(([g]) => relicDamageMult([reliqueEffect(g, 'commun')], type, boss))
+    assert.ok(relicDamageMult([e], type, boss) > Math.max(1, ...generiques), id)
+    assert.equal(relicDamageMult([e], 'bete', false), 1, id)
+  }
+})
+
+test('les dégâts de niche et les dégâts génériques s additionnent', () => {
+  const effets = [
+    reliqueEffect('epee_pourfendeuse', 'commun'),
+    reliqueEffect('heaume_tueur_rois', 'commun'),
+    reliqueEffect('oriflamme', 'commun'),
+  ]
+  assert.equal(relicDamageMult(effets, 'demon', true), 1.25)
+  assert.equal(relicDamageMult(effets, 'demon', false), 1.15)
+  assert.equal(relicDamageMult(effets, 'ombre', true), 1.1)
+  assert.equal(relicDamageMult([], 'demon', true), 1)
+  assert.equal(relicDamageMult([reliqueEffect('hache_brisee', 'commun')]), 1.06)
+})
+
+test('le Cor du Héraut allonge le Cri, sans jamais dépasser le double', () => {
+  assert.equal(warCryDurationMult([]), 1)
+  assert.equal(warCryDurationMult([reliqueEffect('cor_heraut', 'commun')]).toFixed(2), '1.14')
+  const forge = reliqueEffect('cor_heraut', 'legendaire', RELIC_MAX_LEVEL)
+  assert.equal(warCryDurationMult([forge]), WARCRY_DURATION_MAX)
+  assert.equal(applyRelicMult(forge, 3).pct, 100, 'l effet affiché est l effet appliqué')
+  assert.equal(applyRelicMult(reliqueEffect('oriflamme', 'commun'), 3).pct, 30)
+})
+
+test('les libellés disent la cible, et les totaux ne mélangent pas les niches', () => {
+  const effets = ['epee_pourfendeuse', 'cor_heraut', 'cotte_maille', 'hache_brisee'].map(id => reliqueEffect(id, 'commun'))
+  assert.deepEqual(sumEffects(effets).map(t => [t.pct, t.label]), [
+    [10, '% dégâts'],
+    [15, '% dégâts contre les démons'],
+    [14, '% durée du Cri de guerre'],
+  ])
+  assert.equal(effectLabel(reliqueEffect('heaume_tueur_rois', 'commun')), '% dégâts contre les boss')
 })

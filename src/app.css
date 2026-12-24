@@ -994,6 +994,7 @@ header {
 .relic-total.dmg { color: #e8827a; }
 .relic-total.gold { color: var(--gold); }
 .relic-total.crit { color: #ffb347; }
+.relic-total.warcry { color: #9ad1ff; }
 
 .relic-cap { padding: 0 10px 8px; font-size: 0.72rem; text-align: center; color: var(--parchment-dim); }
 .relic-item-count { margin-left: 4px; font-weight: 700; color: var(--gold); }

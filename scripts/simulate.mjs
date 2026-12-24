@@ -20,8 +20,9 @@
 //   - joueur parfaitement rationnel qui réinvestit en continu et lance chaque
 //     actif dès qu'il est prêt ;
 //   - politique d'équipement des reliques volontairement bête : on équipe si le
-//     slot est vide ou si le pourcentage brut est meilleur, sans arbitrer entre
-//     un bonus d'or et un bonus de dégâts ;
+//     slot est vide ou si le pourcentage est meilleur, sans arbitrer entre un
+//     bonus d'or et un bonus de dégâts. Une relique de niche compte au prorata
+//     des zones où elle sert, et le joueur n'en change jamais selon la zone ;
 //   - la Frappe (US 38) n'est pas modélisée clic par clic : `heroDps` y tient
 //     lieu de « joueur présent qui frappe de temps en temps ». C'est un
 //     PLANCHER — un joueur qui clique vraiment démarre plus vite que ce que le
@@ -37,7 +38,7 @@
 import { TROOPS, TROOP_ORDER, BASE_DPS, zoneAt } from '../src/lib/content.js'
 import { unitCost, bulkCost, maxAffordable } from '../src/lib/economy.js'
 import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from '../src/lib/prestige.js'
-import { rollRelique, reliqueEffect, equipRelique, forgeCost, maxForgeLevel, sacrificeRelique, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
+import { rollRelique, reliqueEffect, equipRelique, forgeCost, maxForgeLevel, sacrificeRelique, applyRelicMult, relicDamageMult, warCryDurationMult, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
 import { ACTIVES, activeTimings, isActiveUnlocked } from '../src/lib/actives.js'
 import { biomeEffects, unlockedBiomes } from '../src/lib/biomes.js'
 import { averageHit, BASE_CRIT_CHANCE, BASE_CRIT_MULT } from '../src/lib/combat.js'
@@ -125,19 +126,37 @@ function relicTotals(equipped, eff, legRelicMult = 1, nowTick = 0) {
   // la branche Reliques était mesurée avec son effet principal éteint, et paraissait
   // faible pour cette seule raison.
   const boost = (eff.relicEffectMult ?? 1) * legRelicMult
-  let dmg = 0, gold = 0, crit = 0
+  const effects = []
   for (const slot of (LIMITED_SLOTS ?? RELIQUE_SLOTS)) {
     const r = equipped[slot]
     if (!r) continue
     const e = reliqueEffect(r.defId, r.rarity, r.level ?? 0)
     if (!e) continue
     const patine = PATINE_FORCEE ?? patineMult((r.equippedAtTick ?? 0) * TICK_MS, nowTick * TICK_MS)
-    e.pct *= patine
-    if (e.type === 'dmg') dmg += e.pct * boost
-    else if (e.type === 'gold') gold += e.pct * boost
-    else if (e.type === 'crit') crit += e.pct * boost
+    effects.push(applyRelicMult(e, patine * boost))
   }
-  return { dmg, gold, crit }
+  const somme = type => effects.filter(e => e.type === type).reduce((s, e) => s + e.pct, 0)
+  return { effects, gold: somme('gold'), crit: somme('crit'), warCry: warCryDurationMult(effects) }
+}
+
+const PARTS = {}
+function partUtile(e, biomeId) {
+  if (e.type === 'warcry') {
+    const { durationMs, cooldownMs } = activeTimings('warcry')
+    return durationMs / (cooldownMs + durationMs)
+  }
+  if (!e.contre) return 1
+  const cle = `${biomeId}:${e.contre}`
+  if (PARTS[cle] === undefined) {
+    PARTS[cle] = mean([1, 2, 3, 4, 5].map(n => {
+      const z = zoneAt(n, biomeId, 1)
+      const mobs = Array.from({ length: z.waves - 1 }, (_, i) => z.mobs[i % z.mobs.length])
+      const pv = cibles => cibles.reduce((s, m) => s + m.hpMax, 0)
+      const vises = e.contre === 'boss' ? [z.boss] : [...mobs, z.boss].filter(m => m.type === e.contre)
+      return pv(vises) / pv([...mobs, z.boss])
+    }))
+  }
+  return PARTS[cle]
 }
 
 function maybeEquip(state, rolled, nowTick = 0) {
@@ -146,7 +165,10 @@ function maybeEquip(state, rolled, nowTick = 0) {
   const relic = { ...rolled, uid: state.nextUid++, level: 0, equippedAtTick: nowTick }
   const slot = RELIQUES[relic.defId].slot
   const cur = state.equipped[slot]
-  const val = r => (r ? (reliqueEffect(r.defId, r.rarity, r.level ?? 0)?.pct ?? 0) : -1)
+  const val = r => {
+    const e = r && reliqueEffect(r.defId, r.rarity, r.level ?? 0)
+    return e ? e.pct * partUtile(e, state.biomeId) : -1
+  }
   if (val(relic) <= val(cur)) { state.inventory.push(relic); return }
   const res = equipRelique(state.inventory, state.equipped, relic)
   state.inventory = res.inventory
@@ -154,7 +176,9 @@ function maybeEquip(state, rolled, nowTick = 0) {
 }
 
 function puissance(state, eff, fx) {
-  return dpsOf(state, eff, null, { ...NO_BONUS, relicDmg: fx.dmg, relicCrit: fx.crit }) * (1 + fx.gold / 100)
+  const pese = type => fx.effects.filter(e => e.type === type).reduce((s, e) => s + e.pct * partUtile(e, state.biomeId), 0)
+  return dpsOf(state, eff, null, { ...NO_BONUS, relicDmg: pese('dmg'), relicCrit: fx.crit })
+    * (1 + fx.gold / 100) * (1 + pese('warcry') / 100)
 }
 
 function forgeOption(state, eff, slot, plafondPrix = Infinity) {
@@ -409,7 +433,6 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   const eff = treeEffects(treeNodes, ECHOES)
   const timingOpts = {
     cooldownMult: eff.cooldownMult ?? 1,
-    warCryDurationMult: eff.warCryDurationMult ?? 1,
     biomeWarCryDurMult: bio.warCryDurMult ?? 1,
     biomeWarCryCdMult: bio.warCryCdMult ?? 1,
   }
@@ -439,6 +462,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     record: opts.carry?.record ?? 0,
     forge: opts.forge ?? relics,
     relicMult: leg.relicMult,
+    biomeId,
     spentOnForge: 0,
     sacrifices: 0,
     tick: 0,
@@ -484,7 +508,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         state.tick = ticks
         if (buy) buyNow(state, eff, bio, ticks)
         if (trace) recordUnlocks(trace, state, seen, zone, wave, ticks)
-        if (actives && !muet) tickActives(act, state.zonesUnlocked, timingOpts, eff.activesUnlocked)
+        if (actives && !muet) tickActives(act, state.zonesUnlocked, { ...timingOpts, warCryDurationMult: state.relicFx.warCry }, eff.activesUnlocked)
         let a = actives && !muet ? currentActiveEffects(act) : NO_BONUS.act
         if (muet) {
           // Effets permanents, à `passif` de leur intensité.
@@ -492,7 +516,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
                 critBonus: 40 * passif, ignoreArmor: false }
         }
         goldFx = a.goldMult
-        const bonus = { relicDmg: state.relicFx.dmg, relicCrit: state.relicFx.crit, critMultFactor: rates.critMult,
+        const bonus = { relicDmg: (relicDamageMult(state.relicFx.effects, enemy.type, isBoss) - 1) * 100, relicCrit: state.relicFx.crit, critMultFactor: rates.critMult,
                         act: { ...a, dmgMult: a.dmgMult * leg.dmgMult } }
         const dmg = Math.round(dpsOf(state, eff, { ...enemy, armor: armure }, bonus) * rates.dmgTakenMult)
         hp -= dmg
@@ -799,29 +823,50 @@ function compareContres(seeds, target, opts) {
 // soient des DURÉES DE RUN, pas des pourcentages par slot dont personne ne
 // peut rien déduire.
 
-// Le meilleur porteur de chaque slot, pour une nature d'effet donnée.
-export function meilleurStuff(nature = 'tout', rarity = 'legendaire', level = 5) {
+const relique = (defId, rarity, level) => ({ uid: 1, defId, rarity, level })
+
+export function stuffDeReference(rarity = 'legendaire', level = 5, nature = null) {
   const eq = RELIQUE_SLOTS.reduce((a, s) => ({ ...a, [s]: null }), {})
   const base = {}
   for (const [id, d] of Object.entries(RELIQUES)) {
-    if (nature !== 'tout' && d.effect.type !== nature) continue
+    if (d.effect.contre || d.effect.type === 'warcry' || (nature && d.effect.type !== nature)) continue
     if (d.effect.base > (base[d.slot] ?? 0)) {
       base[d.slot] = d.effect.base
-      eq[d.slot] = { uid: 1, defId: id, rarity, level }
+      eq[d.slot] = relique(id, rarity, level)
     }
   }
   return eq
 }
 
+export function meilleurStuff(nature = 'tout', rarity = 'legendaire', level = 5, { patine = null, target = 5, seeds = 4 } = {}) {
+  let equipped = stuffDeReference(rarity, level, nature === 'tout' ? null : nature)
+  let vitesse = vitesseRelative({ equipped, patine, target, seeds })
+  for (let progres = true; progres;) {
+    progres = false
+    for (const [id, d] of Object.entries(RELIQUES)) {
+      if ((nature !== 'tout' && d.effect.type !== nature) || equipped[d.slot]?.defId === id) continue
+      const essai = { ...equipped, [d.slot]: relique(id, rarity, level) }
+      const v = vitesseRelative({ equipped: essai, patine, target, seeds })
+      if (v > vitesse) {
+        equipped = essai
+        vitesse = v
+        progres = true
+      }
+    }
+  }
+  return equipped
+}
+
 // Vitesse de run relative à un joueur nu. C'est LA quantité qui compte : un
 // pourcentage par slot ne dit rien, un ×5 sur la durée dit tout.
+const NUS = {}
 export function vitesseRelative({ equipped = null, patine = null, achievements = null,
                                   target = 5, seeds = 4 } = {}) {
   const graines = Array.from({ length: seeds }, (_, i) => 1 + i * 977)
   const jouer = (o) => graines
     .map(seed => runUntilZoneCleared([], target, true, {}, 'croisade', { seed, relics: false, ...o }).ticks)
     .reduce((a, b) => a + b, 0) / seeds
-  const nu = jouer({})
+  const nu = NUS[`${target}:${seeds}`] ??= jouer({})
   const stuffe = jouer({
     patine,
     achievements: achievements ?? undefined,
@@ -836,13 +881,14 @@ function banc(target, seeds) {
   console.log('| ce qu on mesure | ×vitesse |')
   console.log('|---|---|')
   const l = (nom, o) => console.log(`| ${nom} | **×${vitesseRelative({ ...o, target, seeds }).toFixed(2)}** |`)
-  l('reliques communes niv.0, dégâts', { equipped: meilleurStuff('dmg', 'commun', 0) })
-  l('reliques légendaires niv.5, dégâts', { equipped: meilleurStuff('dmg') })
-  l('… avec la Patine au plafond', { equipped: meilleurStuff('dmg'), patine: 1.5 })
-  l('le meilleur de chaque slot', { equipped: meilleurStuff('tout') })
-  l('le meilleur + Patine au plafond', { equipped: meilleurStuff('tout'), patine: 1.5 })
-  l('le meilleur niv.10 + Patine', { equipped: meilleurStuff('tout', 'legendaire', 10), patine: 1.5 })
-  l('le meilleur niv.15 + Patine', { equipped: meilleurStuff('tout', 'legendaire', 15), patine: 1.5 })
+  l('reliques communes niv.0, dégâts', { equipped: meilleurStuff('dmg', 'commun', 0, { target, seeds }) })
+  l('reliques légendaires niv.5, dégâts', { equipped: meilleurStuff('dmg', 'legendaire', 5, { target, seeds }) })
+  for (const level of [5, 10, 15]) {
+    l(`référence niv.${level}`, { equipped: stuffDeReference('legendaire', level) })
+    l(`référence niv.${level} + Patine au plafond`, { equipped: stuffDeReference('legendaire', level), patine: 1.5 })
+    l(`meilleur mesuré niv.${level} + Patine au plafond`,
+      { equipped: meilleurStuff('tout', 'legendaire', level, { patine: 1.5, target, seeds }), patine: 1.5 })
+  }
   l(`catalogue de succès complet (${ACHIEVEMENTS.length})`, { achievements: 'all' })
   console.log('\n⚠ La Patine ne se mesure PAS dans un run : +1,25 %/heure contre des runs de')
   console.log('  quelques minutes. Elle n existe qu entre les sessions — d où le forçage.')
