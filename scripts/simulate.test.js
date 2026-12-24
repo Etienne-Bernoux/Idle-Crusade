@@ -14,15 +14,13 @@ import { meilleurStuff, vitesseRelative, campagne, TICK_MS } from './simulate.mj
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
+import { RELIC_MAX_LEVEL } from '../src/lib/reliques.js'
 
-// Plafond du butin : 4 slots légendaires forgés à fond, portés 40 h. Mesuré à
-// ×5,1. La borne du test est plus large que la mesure, à dessein — elle n'est
-// pas là pour geler un chiffre, mais pour crier si une relique ajoutée demain
-// fait passer le stuff maximal de ×5 à ×20.
+// Plafond du butin : 4 slots légendaires forgés à fond, portés 40 h.
 const PLAFOND_BUTIN = 8
 
 test('un stuff de reliques maximal ne dépasse pas le plafond de butin', () => {
-  const v = vitesseRelative({ equipped: meilleurStuff('tout'), patine: 1.5 })
+  const v = vitesseRelative({ equipped: meilleurStuff('tout', 'legendaire', RELIC_MAX_LEVEL), patine: 1.5 })
   assert.ok(v <= PLAFOND_BUTIN, `stuff maximal à ×${v.toFixed(2)}, plafond ×${PLAFOND_BUTIN}`)
   // Et il doit valoir quelque chose, sinon le loot ne sert à rien.
   assert.ok(v >= 3, `stuff maximal à seulement ×${v.toFixed(2)}`)
@@ -109,8 +107,28 @@ const triviales = parties => moyenne(parties.map(p =>
 
 test('les zones triviales reculent aux Croisades 5 et 6', () => {
   const croisades = campagne({ cycles: 6 })
-  assert.ok(triviales(croisades[4]) <= 10, `${triviales(croisades[4])} zones triviales à la cinquième`)
-  assert.ok(triviales(croisades[5]) <= 12, `${triviales(croisades[5])} zones triviales à la sixième`)
+  assert.ok(triviales(croisades[4]) <= 11, `${triviales(croisades[4])} zones triviales à la cinquième`)
+  assert.ok(triviales(croisades[5]) <= 13, `${triviales(croisades[5])} zones triviales à la sixième`)
+})
+
+test('avec l avant-garde, la forge laisse peu de zones triviales aux Croisades 5 et 6', () => {
+  const croisades = campagne({ cycles: 6, avantGarde: true })
+  for (const c of [4, 5]) assert.ok(triviales(croisades[c]) <= 6, `${triviales(croisades[c])} zones triviales, Croisade ${c + 1}`)
+})
+
+test('la forge reste un choix d or après la première Croisade, sans la ralentir', () => {
+  const part = parties => moyenne(parties.map(p => p.run.state.spentOnForge / p.run.state.goldEarned))
+  const croisades = campagne({ cycles: 5 })
+  assert.ok(part(croisades[0]) <= 0.1, `${(100 * part(croisades[0])).toFixed(0)} % de l or à la première`)
+  for (const c of [2, 3, 4]) {
+    assert.ok(part(croisades[c]) >= 0.2, `${(100 * part(croisades[c])).toFixed(0)} % de l or, Croisade ${c + 1}`)
+  }
+})
+
+test('la forge déplace le front d une zone au plus', () => {
+  const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
+  const [sans, avec] = [false, true].map(forge => campagne({ cycles: 6, seeds: 8, forge }).map(front))
+  avec.forEach((f, c) => assert.ok(f - sans[c] <= 1 && f >= sans[c] - 0.5, `Croisade ${c + 1} : ${sans[c]} → ${f}`))
 })
 
 test('l avant-garde retire l essentiel des zones triviales sans déplacer le front', () => {

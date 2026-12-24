@@ -29,6 +29,7 @@ export const RELIQUES = {
 }
 
 export const RELIQUE_SLOTS = ['arme', 'armure', 'banniere', 'amulette']
+export const EFFECT_LABELS = { dmg: '% dégâts', gold: '% or', crit: ' pts crit' }
 export const SLOT_LABELS = { arme: 'Arme', armure: 'Armure', banniere: 'Bannière', amulette: 'Amulette' }
 
 const DEF_IDS = Object.keys(RELIQUES)
@@ -55,43 +56,73 @@ export function rollRelique(rng = Math.random, weights = null) {
 // ---------- AMÉLIORATION DES RELIQUES (US 26) ----------
 //
 // Deux voies, volontairement différentes :
-//   • FORGER — payer de l'or pour ajouter des niveaux (+15% de l'effet chacun).
+//   • FORGER — payer de l'or pour ajouter des niveaux.
 //     Progression continue, disponible tout de suite.
 //   • FUSIONNER — sacrifier trois exemplaires identiques pour monter d'une
 //     rareté. Progression par palier, et surtout : ça donne enfin un usage aux
 //     doublons, qui n'étaient jusqu'ici que fondus en or.
-//
-// Borne d'équilibre : une légendaire niveau 5 vaut base × 6 (rareté) × 1,75
-// (niveaux) = base × 10,5. Sur quatre slots, amplifié par l'Arbre (×5 max), cela
-// reste dans les ordres de grandeur d'avant US 26 majorés de 75% — pas d'un
-// facteur qui exigerait de réétalonner la courbe. Un test borne ce total.
-export const RELIC_MAX_LEVEL = 5
+export const RELIC_TIER_LEVELS = 5
+export const RELIC_MAX_LEVEL = 15
 export const RELIC_LEVEL_PCT = 15
+const RELIC_TIER_MULT = 1.75
+const FORGE_LEVEL_COST = 3
+const FORGE_TIER_COST = 3125
+
+export function maxForgeLevel(deepestZone = 0) {
+  const zone = Math.max(1, Math.floor(Number(deepestZone) || 0))
+  return Math.min(RELIC_MAX_LEVEL, RELIC_TIER_LEVELS * (1 + Math.floor((zone - 1) / 5)))
+}
+
+export function nextForgeCap(deepestZone = 0) {
+  const level = maxForgeLevel(deepestZone) + RELIC_TIER_LEVELS
+  return level > RELIC_MAX_LEVEL ? null : { level, zone: level - RELIC_TIER_LEVELS + 1 }
+}
 
 // Multiplicateur d'effet dû aux niveaux forgés.
 export function levelMult(level = 0) {
   const lvl = Math.min(Math.max(Math.floor(level ?? 0), 0), RELIC_MAX_LEVEL)
-  return 1 + lvl * RELIC_LEVEL_PCT / 100
+  const tier = Math.floor(lvl / RELIC_TIER_LEVELS)
+  const step = lvl % RELIC_TIER_LEVELS
+  return Math.pow(RELIC_TIER_MULT, tier) * (1 + step * RELIC_LEVEL_PCT / 100)
 }
 
 // Prix du prochain niveau. null = déjà au maximum. Le coût suit la rareté : une
 // légendaire est plus chère à forger, ce qui évite de tout investir sur un commun.
 const FORGE_BASE_COST = { commun: 2000, rare: 12000, legendaire: 80000 }
 
-export function forgeCost(rarity, level = 0) {
-  if (level >= RELIC_MAX_LEVEL) return null
+export function forgeCost(rarity, level = 0, maxLevel = RELIC_TIER_LEVELS) {
+  if (level >= Math.min(maxLevel, RELIC_MAX_LEVEL)) return null
   const base = FORGE_BASE_COST[rarity]
   if (!base) return null
-  return Math.floor(base * Math.pow(3, level))
+  return Math.floor(base * Math.pow(FORGE_LEVEL_COST, level % RELIC_TIER_LEVELS)
+                    * Math.pow(FORGE_TIER_COST, Math.floor(level / RELIC_TIER_LEVELS)))
 }
 
 // Forge pure : renvoie { gold, relic } ou null si impossible.
-export function forgeRelique(relic, gold) {
+export function forgeRelique(relic, gold, maxLevel = RELIC_TIER_LEVELS) {
   if (!relic || !RELIQUES[relic.defId]) return null
   const level = relic.level ?? 0
-  const cost = forgeCost(relic.rarity, level)
+  const cost = forgeCost(relic.rarity, level, maxLevel)
   if (cost === null || gold < cost) return null
   return { gold: gold - cost, relic: { ...relic, level: level + 1 } }
+}
+
+export function sacrificeCandidates(relic, inventory = []) {
+  if (!relic || !RELIQUES[relic.defId] || relic.rarity !== 'legendaire') return []
+  const level = relic.level ?? 0
+  return inventory
+    .filter(r => r.uid !== relic.uid && r.defId === relic.defId && r.rarity === relic.rarity && (r.level ?? 0) <= level)
+    .sort((a, b) => (a.level ?? 0) - (b.level ?? 0))
+}
+
+export function sacrificeRelique(relic, inventory, maxLevel = RELIC_TIER_LEVELS) {
+  const [victim] = sacrificeCandidates(relic, inventory)
+  const level = relic?.level ?? 0
+  if (!victim || level >= Math.min(maxLevel, RELIC_MAX_LEVEL)) return null
+  return {
+    inventory: inventory.filter(r => r.uid !== victim.uid),
+    relic: { ...relic, level: level + 1 },
+  }
 }
 
 // Fusion : trois exemplaires de MÊME définition et MÊME rareté donnent une
@@ -159,18 +190,41 @@ export function meltValue(rarity, level = 0) {
   return Math.floor((MELT_GOLD[rarity] ?? 0) * levelMult(level))
 }
 
-// Magnitude d'effet d'une instance — sert à classer "la plus faible".
-function magnitude(r) {
-  const e = reliqueEffect(r.defId, r.rarity, r.level)
-  return e ? e.pct : 0
+export function stackInventory(inventory = []) {
+  const stacks = new Map()
+  for (const r of inventory) {
+    if (!RELIQUES[r.defId]) continue
+    const level = r.level ?? 0
+    const key = `${r.defId}:${r.rarity}:${level}`
+    const stack = stacks.get(key)
+    if (stack) stack.count += 1
+    else stacks.set(key, { key, relic: r, level, count: 1, slot: RELIQUES[r.defId].slot, effect: reliqueEffect(r.defId, r.rarity, level) })
+  }
+  return [...stacks.values()].sort((a, b) =>
+    RELIQUE_SLOTS.indexOf(a.slot) - RELIQUE_SLOTS.indexOf(b.slot) ||
+    b.effect.pct - a.effect.pct ||
+    a.key.localeCompare(b.key))
 }
 
-// Ramène l'inventaire à `cap` en retirant les instances de plus faible effet.
-// Renvoie { inventory: gardées, melted: [retirées] }. Pur, immutable.
+function strength(r) {
+  return RELIQUES[r.defId] ? (RARITIES[r.rarity]?.mult ?? 1) * levelMult(r.level) : 0
+}
+
 export function capInventory(inventory, cap) {
   if (inventory.length <= cap) return { inventory, melted: [] }
-  const sorted = [...inventory].sort((a, b) => magnitude(b) - magnitude(a)) // fort → faible
-  return { inventory: sorted.slice(0, cap), melted: sorted.slice(cap) }
+  const best = new Map()
+  for (const r of inventory) {
+    if (!RELIQUES[r.defId]) continue
+    const cur = best.get(r.defId)
+    if (!cur || strength(r) > strength(cur)) best.set(r.defId, r)
+  }
+  const melted = inventory
+    .filter(r => best.get(r.defId) !== r)
+    .reverse()
+    .sort((a, b) => strength(a) - strength(b))
+    .slice(0, inventory.length - cap)
+  const gone = new Set(melted)
+  return { inventory: inventory.filter(r => !gone.has(r)), melted }
 }
 
 // Équipe une relique (pur, immutable). La retire de l'inventaire, l'installe

@@ -28,7 +28,8 @@
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
   import { RELIQUES, RARITIES, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
-    RELIC_MAX_LEVEL, forgeCost, forgeRelique, fusableGroups, fuseRelique } from './lib/reliques.js'
+    EFFECT_LABELS, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique,
+    stackInventory, fusableGroups, fuseRelique } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
   import { TREE, EDGES, BRANCHES, treeEffects, isUnlockable, buyNode, buyAllAffordable, nodeById, costToReach,
     isBranchComplete, echoCost, buyEcho, sanitizeEchoes, ECHO_PCT, branchNodes } from './lib/tree.js'
@@ -277,8 +278,8 @@
     army?.hop(id)
   }
 
-  // Ajoute des reliques à l'inventaire et applique le cap : les plus faibles
-  // au-delà du cap sont fondues en or. withAnim = feedback live (sinon l'or est
+  // Ajoute des reliques à l'inventaire et applique le cap : les doublons
+  // les plus faibles au-delà du cap sont fondus en or. withAnim = feedback live (sinon l'or est
   // absorbé par le pop welcome-back du catch-up, dérivé de gold).
   function addToInventory(relics, withAnim) {
     const { inventory: kept, melted } = capInventory([...inventory, ...relics], inventoryCap)
@@ -296,11 +297,19 @@
   function forgeSlot(slot) {
     const relic = equipped[slot]
     if (!relic) return
-    const res = forgeRelique(relic, gold)
+    const res = forgeRelique(relic, gold, maxForgeLevel(deepestEver))
     if (!res) return
     gold = res.gold
     equipped = { ...equipped, [slot]: res.relic }
     forgeCount += 1
+    saveNow(state())
+  }
+
+  function sacrifice(slot) {
+    const res = sacrificeRelique(equipped[slot], inventory, maxForgeLevel(deepestEver))
+    if (!res) return
+    inventory = res.inventory
+    equipped = { ...equipped, [slot]: res.relic }
     saveNow(state())
   }
 
@@ -319,17 +328,19 @@
   // Ce que porte chaque slot : effet exact, niveau, prix de la forge.
   // Le Vœu de Fer ramène l'armée à un seul emplacement de relique.
   $: usableSlots = vowFx.relicSlots ? RELIQUE_SLOTS.slice(0, vowFx.relicSlots) : RELIQUE_SLOTS
+  $: forgeCap = maxForgeLevel(deepestEver)
+  $: forgeCapNext = nextForgeCap(deepestEver)
   $: equippedRows = usableSlots.map(slot => {
     const relic = equipped[slot]
     if (!relic) return { slot, label: SLOT_LABELS[slot], relic: null }
     const def = RELIQUES[relic.defId]
     const brut = reliqueEffect(relic.defId, relic.rarity, relic.level)
     const patine = patineMult(relic.equippedAt, maintenant)
-    const effect = brut ? { ...brut, pct: brut.pct * patine } : brut
+    const effect = brut ? { ...brut, pct: brut.pct * patine * relicBoost } : brut
     const palier = patinePalier(patine)
     const suivant = prochainPalier(patine)
     const level = relic.level ?? 0
-    const cost = forgeCost(relic.rarity, level)
+    const cost = forgeCost(relic.rarity, level, forgeCap)
     return {
       slot,
       label: SLOT_LABELS[slot],
@@ -340,7 +351,9 @@
       palier,
       suivant,
       level,
-      maxed: level >= RELIC_MAX_LEVEL,
+      nextPct: (reliqueEffect(relic.defId, relic.rarity, level + 1)?.pct ?? 0) * patine * relicBoost,
+      maxed: level >= forgeCap,
+      copies: level < forgeCap ? sacrificeCandidates(relic, inventory).length : 0,
       cost,
       affordable: cost !== null && gold >= cost,
       color: RARITIES[relic.rarity].color,
@@ -352,6 +365,9 @@
   $: relicTotals = relicEffects.reduce((acc, e) => ({
     ...acc, [e.type]: Math.round(((acc[e.type] ?? 0) + e.pct) * 10) / 10,
   }), {})
+
+  $: sacrificeRows = equippedRows.filter(row => row.copies > 0)
+  $: inventoryRows = stackInventory(inventory).map(s => ({ ...s, pct: s.effect.pct * relicBoost }))
 
   // Groupes fusionnables de l'inventaire.
   $: fusable = fusableGroups(inventory)
@@ -373,17 +389,18 @@
   // `maintenant` avance avec le tick : sans lui, la Patine ne se recalculerait
   // jamais pendant une session — c'est le piège de dépendance invisible du
   // projet, appliqué au temps.
+  $: relicBoost = meta.relicEffectMult * legFx.relicMult * achFx.relicMult * vowFx.relicMult
   $: relicEffects = usableSlots
     .map(s => equipped[s])
     .filter(Boolean)
     .map(r => {
       const e = reliqueEffect(r.defId, r.rarity, r.level)
       if (!e) return null
-      return { ...e, pct: e.pct * patineMult(r.equippedAt, maintenant) }
+      return { ...e, pct: e.pct * patineMult(r.equippedAt, maintenant) * relicBoost }
     })
     .filter(Boolean)
-  $: relicDmgMult = 1 + relicEffects.filter(e => e.type === 'dmg').reduce((s, e) => s + e.pct / 100, 0) * meta.relicEffectMult * legFx.relicMult * achFx.relicMult * vowFx.relicMult
-  $: relicGoldMult = 1 + relicEffects.filter(e => e.type === 'gold').reduce((s, e) => s + e.pct / 100, 0) * meta.relicEffectMult * legFx.relicMult * achFx.relicMult * vowFx.relicMult
+  $: relicDmgMult = 1 + relicEffects.filter(e => e.type === 'dmg').reduce((s, e) => s + e.pct / 100, 0)
+  $: relicGoldMult = 1 + relicEffects.filter(e => e.type === 'gold').reduce((s, e) => s + e.pct / 100, 0)
 
   // Effets de l'Arbre de Gloire, dérivés des nœuds possédés (primitif durable).
   $: meta = treeEffects(treeNodes, echoes)
@@ -842,7 +859,7 @@
       .reduce((s, byKind) => s + Object.values(byKind ?? {}).reduce((a, b) => a + (b ?? 0), 0), 0),
     equippedCount: Object.values(equipped).filter(Boolean).length,
     maxForged: [...inventory, ...Object.values(equipped)].filter(Boolean)
-      .some(r => (r.level ?? 0) >= RELIC_MAX_LEVEL) ? 1 : 0,
+      .some(r => (r.level ?? 0) >= maxForgeLevel(deepestEver)) ? 1 : 0,
   }
   // Les succès majorent les mêmes quatre stats que le Panthéon — pas un
   // cinquième vocabulaire à apprendre.
@@ -1994,14 +2011,13 @@
                 {/if}
               </span>
               <span class="relic-line-effect">
-                {row.rarityLabel} · +{formatMult(row.effect.pct)}{row.effect.type === 'crit' ? ' pts crit' : '%'}
-                {row.effect.type === 'dmg' ? ' dégâts' : row.effect.type === 'gold' ? ' or' : ''}
+                {row.rarityLabel} · +{formatMult(row.effect.pct)}{EFFECT_LABELS[row.effect.type]}
               </span>
             </span>
             <button
               class="relic-forge"
               disabled={row.maxed || !row.affordable}
-              title={row.maxed ? 'Niveau maximum' : `Forger : +15% d'effet`}
+              title={row.maxed ? 'Niveau maximum' : `Forger : passe à +${formatMult(row.nextPct)}${EFFECT_LABELS[row.effect.type]}`}
               on:click={() => forgeSlot(row.slot)}
             >
               {#if row.maxed}max{:else}🔨 {formatNumber(row.cost)}{/if}
@@ -2018,6 +2034,23 @@
         {#if relicTotals.dmg}<span class="relic-total dmg">+{formatMult(relicTotals.dmg)}% dégâts</span>{/if}
         {#if relicTotals.gold}<span class="relic-total gold">+{formatMult(relicTotals.gold)}% or</span>{/if}
         {#if relicTotals.crit}<span class="relic-total crit">+{formatMult(relicTotals.crit)} pts crit</span>{/if}
+      </div>
+    {/if}
+
+    <div class="relic-cap">
+      Forge jusqu'à +{forgeCap}{#if forgeCapNext} · +{forgeCapNext.level} en battant la zone {forgeCapNext.zone}{/if}
+    </div>
+
+    {#if sacrificeRows.length}
+      <div class="relic-fusions">
+        <div class="relic-fusions-title">Sacrifier (1 légendaire identique → +1 niveau)</div>
+        {#each sacrificeRows as row (row.slot)}
+          <button class="relic-fuse relic-sacrifice" on:click={() => sacrifice(row.slot)}>
+            <span class="relic-fuse-icon">{row.def.sprite}</span>
+            <span class="relic-fuse-text">{row.def.name} ×{row.copies} : +{row.level} → +{row.level + 1}</span>
+            <span class="relic-fuse-go">🔥</span>
+          </button>
+        {/each}
       </div>
     {/if}
 
@@ -2042,17 +2075,17 @@
       {#if inventory.length === 0}
         <div class="relic-empty">Tue des boss pour trouver des reliques 💀</div>
       {:else}
-        {#each inventory as r (r.uid)}
-          <button class="relic-item" on:click={() => equip(r)} style:border-color={RARITIES[r.rarity].color}>
-            <span class="relic-item-icon">{RELIQUES[r.defId].sprite}</span>
+        {#each inventoryRows as row (row.key)}
+          <button class="relic-item" on:click={() => equip(row.relic)} style:border-color={RARITIES[row.relic.rarity].color}>
+            <span class="relic-item-icon">{RELIQUES[row.relic.defId].sprite}</span>
             <span class="relic-item-info">
               <span class="relic-item-name">
-                {RELIQUES[r.defId].name}
-                {#if (r.level ?? 0) > 0}<span class="relic-line-level">+{r.level}</span>{/if}
+                {RELIQUES[row.relic.defId].name}
+                {#if row.level > 0}<span class="relic-line-level">+{row.level}</span>{/if}
+                {#if row.count > 1}<span class="relic-item-count">×{row.count}</span>{/if}
               </span>
-              <span class="relic-item-effect" style:color={RARITIES[r.rarity].color}>
-                +{formatMult(reliqueEffect(r.defId, r.rarity, r.level).pct)}{reliqueEffect(r.defId, r.rarity, r.level).type === 'crit' ? ' pts crit' : '%'}
-                {reliqueEffect(r.defId, r.rarity, r.level).type === 'dmg' ? 'dégâts' : reliqueEffect(r.defId, r.rarity, r.level).type === 'gold' ? 'or' : ''}
+              <span class="relic-item-effect" style:color={RARITIES[row.relic.rarity].color}>
+                +{formatMult(row.pct)}{EFFECT_LABELS[row.effect.type]}
               </span>
             </span>
           </button>

@@ -26,7 +26,9 @@
 //     lieu de « joueur présent qui frappe de temps en temps ». C'est un
 //     PLANCHER — un joueur qui clique vraiment démarre plus vite que ce que le
 //     simulateur annonce, surtout dans les premières secondes d'un run ;
-//   - pas de forge ni de fusion de reliques (US 26) ;
+//   - la forge suit le meilleur gain par pièce, une relique d'or comptant pour
+//     le revenu qu'elle ajoute ; le sacrifice est joué dès qu'il est possible,
+//     la fusion ne l'est pas ;
 //   - pas de places d'inventaire ni d'or de fonte, donc la Voie du Reliquaire
 //     est sous-évaluée.
 // La fidélité de la boucle est calibrée contre le vrai jeu : voir
@@ -35,7 +37,7 @@
 import { TROOPS, TROOP_ORDER, BASE_DPS, zoneAt } from '../src/lib/content.js'
 import { unitCost, bulkCost, maxAffordable } from '../src/lib/economy.js'
 import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from '../src/lib/prestige.js'
-import { rollRelique, reliqueEffect, equipRelique, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
+import { rollRelique, reliqueEffect, equipRelique, forgeCost, maxForgeLevel, sacrificeRelique, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
 import { ACTIVES, activeTimings, isActiveUnlocked } from '../src/lib/actives.js'
 import { biomeEffects, unlockedBiomes } from '../src/lib/biomes.js'
 import { averageHit, BASE_CRIT_CHANCE, BASE_CRIT_MULT } from '../src/lib/combat.js'
@@ -151,6 +153,50 @@ function maybeEquip(state, rolled, nowTick = 0) {
   state.equipped = res.equipped
 }
 
+function puissance(state, eff, fx) {
+  return dpsOf(state, eff, null, { ...NO_BONUS, relicDmg: fx.dmg, relicCrit: fx.crit }) * (1 + fx.gold / 100)
+}
+
+function forgeOption(state, eff, slot, plafondPrix = Infinity) {
+  const relic = state.equipped[slot]
+  if (!state.forge || !relic) return null
+  const level = relic.level ?? 0
+  const cost = forgeCost(relic.rarity, level, maxForgeLevel(state.record))
+  if (cost === null || cost > plafondPrix) return null
+  const equipped = { ...state.equipped, [slot]: { ...relic, level: level + 1 } }
+  const relicFx = relicTotals(equipped, eff, state.relicMult, state.tick)
+  const gain = puissance(state, eff, relicFx) / puissance(state, eff, state.relicFx) - 1
+  return gain > 0 ? { kind: 'forge', cost, gain, equipped, relicFx } : null
+}
+
+function appliquerForge(state, option) {
+  state.equipped = option.equipped
+  state.relicFx = option.relicFx
+  state.spentOnForge += option.cost
+}
+
+function sacrifier(state) {
+  if (!state.forge) return
+  for (const slot of RELIQUE_SLOTS) {
+    for (;;) {
+      const res = sacrificeRelique(state.equipped[slot], state.inventory, maxForgeLevel(state.record))
+      if (!res) break
+      state.inventory = res.inventory
+      state.equipped = { ...state.equipped, [slot]: res.relic }
+      state.sacrifices += 1
+    }
+  }
+}
+
+function transmettre({ state }) {
+  return {
+    equipped: state.equipped,
+    inventory: state.inventory.filter(r => r.rarity === 'legendaire'),
+    nextUid: state.nextUid,
+    record: state.record,
+  }
+}
+
 function fmtDuration(ticks) {
   const s = Math.round(ticks * TICK_MS / 1000)
   if (s < 90) return `${s} s`
@@ -208,10 +254,17 @@ function invest(state, eff, bio) {
         if (u) options.push(u)
       }
     }
+    for (const slot of (LIMITED_SLOTS ?? RELIQUE_SLOTS)) {
+      const f = forgeOption(state, eff, slot, state.gold)
+      if (f) options.push({ ...f, ratio: f.gain * dpsOf(state, eff) / f.cost })
+    }
     if (!options.length) return
     options.sort((a, b) => b.ratio - a.ratio)
     const best = options[0]
-    if (best.kind === 'upgrade') {
+    if (best.kind === 'forge') {
+      state.gold -= best.cost
+      appliquerForge(state, best)
+    } else if (best.kind === 'upgrade') {
       const res = buyTroopUpgrade(state.upgrades, best.id, best.kindId, state.gold, TROOPS[best.id].baseCost)
       state.gold = res.gold
       state.upgrades = res.troopUpgrades
@@ -232,8 +285,7 @@ function investPatiently(state, eff, bio, ticks) {
     const income = Math.max(1, state.goldEarned / Math.max(1, ticks))
     const dpsNow = dpsOf(state, eff)
     let best = null
-    const consider = (cost, next, apply) => {
-      const gain = dpsOf({ ...state, ...next }, eff) / dpsNow - 1
+    const consider = (cost, next, apply, gain = dpsOf({ ...state, ...next }, eff) / dpsNow - 1) => {
       if (!(gain > 0)) return
       const payback = Math.max(0, cost - state.gold) / income + cost / (income * gain)
       if (!best || payback < best.payback) best = { payback, cost, apply }
@@ -255,6 +307,10 @@ function investPatiently(state, eff, bio, ticks) {
         const upgrades = { ...state.upgrades, [id]: { ...(state.upgrades[id] ?? {}), [kind.id]: level + 1 } }
         consider(price, { upgrades }, () => { state.upgrades = upgrades })
       }
+    }
+    for (const slot of (LIMITED_SLOTS ?? RELIQUE_SLOTS)) {
+      const f = forgeOption(state, eff, slot)
+      if (f) consider(f.cost, null, () => appliquerForge(state, f), f.gain)
     }
     if (!best || best.cost > state.gold) return
     state.gold -= best.cost
@@ -377,12 +433,18 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     upgrades: {},
     // Les reliques sont conservées à la Croisade : le cycle suivant les reçoit
     // via opts.carry, sinon on repart nu.
-    inventory: [],
+    inventory: opts.carry?.inventory ?? [],
     equipped: opts.carry?.equipped ?? RELIQUE_SLOTS.reduce((a, s) => ({ ...a, [s]: null }), {}),
     nextUid: opts.carry?.nextUid ?? 1,
+    record: opts.carry?.record ?? 0,
+    forge: opts.forge ?? relics,
+    relicMult: leg.relicMult,
+    spentOnForge: 0,
+    sacrifices: 0,
+    tick: 0,
   }
   const act = freshActives()
-  let relicFx = relicTotals(state.equipped, eff, leg.relicMult, 0)
+  state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, 0)
   const perZone = []
   let ticks = 0
   let zoneStartTick = 0
@@ -392,7 +454,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     state.zonesUnlocked = depart
     state.zonesCleared = depart - 1
     state.gold += Math.floor(butinSaute(depart, biomeId) * eff.goldMult * bio.rewardMult * bio.goldMult
-                             * (1 + relicFx.gold / 100) * leg.goldMult)
+                             * (1 + state.relicFx.gold / 100) * leg.goldMult)
   }
 
   run: for (let zone = depart; zone <= targetZone; zone++) {
@@ -419,6 +481,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           perZone.push({ zone, name: z.name, ticks: ticks - zoneStartTick, cumulative: ticks, waves: wave - 1, abandoned: true })
           break run
         }
+        state.tick = ticks
         if (buy) buyNow(state, eff, bio, ticks)
         if (trace) recordUnlocks(trace, state, seen, zone, wave, ticks)
         if (actives && !muet) tickActives(act, state.zonesUnlocked, timingOpts, eff.activesUnlocked)
@@ -429,7 +492,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
                 critBonus: 40 * passif, ignoreArmor: false }
         }
         goldFx = a.goldMult
-        const bonus = { relicDmg: relicFx.dmg, relicCrit: relicFx.crit, critMultFactor: rates.critMult,
+        const bonus = { relicDmg: state.relicFx.dmg, relicCrit: state.relicFx.crit, critMultFactor: rates.critMult,
                         act: { ...a, dmgMult: a.dmgMult * leg.dmgMult } }
         const dmg = Math.round(dpsOf(state, eff, { ...enemy, armor: armure }, bonus) * rates.dmgTakenMult)
         hp -= dmg
@@ -439,7 +502,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       // L'or de la cible est encaissé au tick où elle meurt : la Ferveur ne
       // compte que si elle est active À CE MOMENT, pas en moyenne sur la vague.
       const earned = Math.floor(enemy.gold * eff.goldMult * bio.rewardMult * bio.goldMult
-                                * (1 + relicFx.gold / 100) * goldFx * leg.goldMult
+                                * (1 + state.relicFx.gold / 100) * goldFx * leg.goldMult
                                 * route.goldMult * rates.goldMult * (opts.orMult ?? 1))
       state.gold += earned
       state.goldEarned += earned
@@ -448,13 +511,15 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       if (isBoss) {
         state.zonesCleared = Math.max(state.zonesCleared, zone)
         state.zonesUnlocked = Math.max(state.zonesUnlocked, zone + 1)
+        state.record = Math.max(state.record, zone)
         if (relics) {
           // Même règle que le jeu : le biome fixe le nombre de drops, l'Arbre
           // en ajoute, et un biome à zéro drop le reste.
           const n = bio.relicDrops > 0 ? bio.relicDrops + (eff.relicDrops ?? 0) + vow.relicDrops + route.relicDrops : 0
           const weights = rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)
           for (let d = 0; d < n; d++) maybeEquip(state, rollRelique(rng, weights), ticks)
-          relicFx = relicTotals(state.equipped, eff, leg.relicMult, ticks)
+          sacrifier(state)
+          state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, ticks)
         }
       }
     }
@@ -482,7 +547,7 @@ export function simulateCycles({ cycles = 4, target = 5, relics = true, actives 
   for (let cycle = 1; cycle <= cycles; cycle++) {
     const run = runUntilZoneCleared(nodes, TARGET_ZONE, true, ech, 'croisade',
       { relics, actives, seed: seed + cycle, carry })
-    carry = { equipped: run.state.equipped, nextUid: run.state.nextUid }
+    carry = transmettre(run)
     out.push({
       cycle,
       ticks: run.ticks,
@@ -596,7 +661,7 @@ function branchCurve(branchId, cycles, seeds, target, opts) {
     for (let c = 0; c < cycles; c++) {
       const run = runUntilZoneCleared(nodes, target, true, {}, 'croisade',
         { ...opts, seed: 1 + s * 977 + c, carry })
-      carry = { equipped: run.state.equipped, nextUid: run.state.nextUid }
+      carry = transmettre(run)
       perCycle[c].push(run.ticks)
       purse += run.gloire
       if (branchId) {
@@ -776,6 +841,8 @@ function banc(target, seeds) {
   l('… avec la Patine au plafond', { equipped: meilleurStuff('dmg'), patine: 1.5 })
   l('le meilleur de chaque slot', { equipped: meilleurStuff('tout') })
   l('le meilleur + Patine au plafond', { equipped: meilleurStuff('tout'), patine: 1.5 })
+  l('le meilleur niv.10 + Patine', { equipped: meilleurStuff('tout', 'legendaire', 10), patine: 1.5 })
+  l('le meilleur niv.15 + Patine', { equipped: meilleurStuff('tout', 'legendaire', 15), patine: 1.5 })
   l(`catalogue de succès complet (${ACHIEVEMENTS.length})`, { achievements: 'all' })
   console.log('\n⚠ La Patine ne se mesure PAS dans un run : +1,25 %/heure contre des runs de')
   console.log('  quelques minutes. Elle n existe qu entre les sessions — d où le forçage.')
@@ -793,7 +860,7 @@ export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300
       const run = runUntilZoneCleared(nodes, target, true, echoes, 'croisade',
         { ...opts, patience, trace, carry, depart: avantGarde ? zoneDeDepart(record) : 1, seed: 2 + s * 1000 + c })
       record = Math.max(record, run.state.zonesCleared)
-      carry = { equipped: run.state.equipped, nextUid: run.state.nextUid }
+      carry = transmettre(run)
       const spend = spendGloire(nodes, purse + run.gloire, echoes)
       croisades[c].push({ run, trace, noeuds: nodes.length, achats: spend.owned.slice(nodes.length) })
       nodes = spend.owned
@@ -813,7 +880,9 @@ function courbe(opts) {
     const fronts = parties.map(p => p.run.state.zonesCleared)
     console.log(`\n=== Croisade ${c + 1} : ${fmtDuration(mean(parties.map(p => p.run.ticks)))}, ` +
       `front zone ${mean(fronts).toFixed(1)}, +${Math.round(mean(parties.map(p => p.run.gloire)))} Gloire, ` +
-      `arbre ${Math.round(mean(parties.map(p => p.noeuds)))}/${TREE.length} ===`)
+      `arbre ${Math.round(mean(parties.map(p => p.noeuds)))}/${TREE.length}, ` +
+      `forge ${(100 * mean(parties.map(p => p.run.state.spentOnForge / p.run.state.goldEarned))).toFixed(0)} % de l'or, ` +
+      `niveaux ${mean(parties.map(p => mean(RELIQUE_SLOTS.map(s => p.run.state.equipped[s]?.level ?? 0)))).toFixed(1)} ===`)
     const departs = parties.map(p => p.run.perZone[0].zone)
     for (let zone = Math.max(...departs); zone <= Math.min(...fronts); zone++) {
       const zones = parties.map(p => p.run.perZone.find(z => z.zone === zone))
