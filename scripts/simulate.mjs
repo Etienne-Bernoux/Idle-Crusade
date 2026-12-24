@@ -80,12 +80,12 @@ function freshActives() {
   return ACTIVES.reduce((acc, a) => ({ ...acc, [a.id]: { left: 0, cd: 0 } }), {})
 }
 
-function tickActives(act, zonesUnlocked, timingOpts) {
+function tickActives(act, zonesUnlocked, timingOpts, metaActives = []) {
   for (const a of ACTIVES) {
     const s = act[a.id]
     if (s.left > 0) s.left -= 1
     if (s.cd > 0) s.cd -= 1
-    if (s.left <= 0 && s.cd <= 0 && isActiveUnlocked(a.id, zonesUnlocked)) {
+    if (s.left <= 0 && s.cd <= 0 && isActiveUnlocked(a.id, zonesUnlocked, metaActives)) {
       const { durationMs, cooldownMs } = activeTimings(a.id, timingOpts)
       s.left = Math.max(1, Math.round(durationMs / TICK_MS))
       s.cd = Math.max(1, Math.round(cooldownMs / TICK_MS))
@@ -98,6 +98,7 @@ function currentActiveEffects(act) {
   for (const a of ACTIVES) {
     if (act[a.id].left <= 0) continue
     if (a.effect.dmgMult) dmgMult *= a.effect.dmgMult
+    if (a.effect.burstHits) dmgMult *= 1 + a.effect.burstHits
     if (a.effect.goldMult) goldMult *= a.effect.goldMult
     if (a.effect.critBonus) critBonus += a.effect.critBonus
     if (a.effect.ignoreArmor) ignoreArmor = true
@@ -195,7 +196,7 @@ function invest(state, eff, bio) {
       const t = TROOPS[id]
       if (state.zonesUnlocked < t.unlockZone) continue
       if (BANNED.includes(id)) continue
-      if (t.requiresMeta && !eff.championUnlocked) continue
+      if (t.requiresMeta && !eff.troopsUnlocked.includes(t.requiresMeta)) continue
       const r = dpsGainOfRecruit(state, eff, bio, id)
       if (r) options.push(r)
       for (const kind of UPGRADE_KINDS) {
@@ -349,7 +350,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       let goldFx = 1
       while (hp > 0) {
         if (buy) invest(state, eff, bio)
-        if (actives && !muet) tickActives(act, state.zonesUnlocked, timingOpts)
+        if (actives && !muet) tickActives(act, state.zonesUnlocked, timingOpts, eff.activesUnlocked)
         let a = actives && !muet ? currentActiveEffects(act) : NO_BONUS.act
         if (muet) {
           // Effets permanents, à `passif` de leur intensité.

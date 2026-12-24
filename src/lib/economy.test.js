@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { unitCost, bulkCost, maxAffordable, plannedPurchase, isBuyMode } from './economy.js'
+import { unitCost, bulkCost, maxAffordable, plannedPurchase, isBuyMode, autoRecruitPick } from './economy.js'
 
 test('unitCost : la 1re unité coûte le prix de base, puis +15% par unité possédée', () => {
   assert.equal(unitCost(10, 0), 10)
@@ -105,4 +105,18 @@ test('isBuyMode valide les modes connus seulement', () => {
   assert.ok(isBuyMode('x1') && isBuyMode('x10') && isBuyMode('max'))
   assert.equal(isBuyMode('x100'), false)
   assert.equal(isBuyMode(undefined), false)
+})
+
+test('le recrutement automatique prend le meilleur dps par pièce d or, parmi ce qui est payable', () => {
+  const options = [
+    { id: 'paysan', cost: 10, dps: 2 },
+    { id: 'soldat', cost: 100, dps: 30 },
+    { id: 'chevalier', cost: 1000, dps: 500 },
+  ]
+  assert.equal(autoRecruitPick(options, 5), null)
+  assert.equal(autoRecruitPick(options, 50), 'paysan')
+  assert.equal(autoRecruitPick(options, 500), 'soldat')
+  assert.equal(autoRecruitPick(options, 5000), 'chevalier')
+  assert.equal(autoRecruitPick([], 5000), null)
+  assert.equal(autoRecruitPick([{ id: 'x', cost: 0, dps: 5 }], 10), null)
 })

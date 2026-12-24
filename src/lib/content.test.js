@@ -62,10 +62,11 @@ test('les tiers de troupes sont ordonnés et cohérents', () => {
   assert.ok(BASE_DPS > 0, 'le héros doit taper tout seul au démarrage')
 })
 
-test('le Champion est le seul tier derrière un achat de Forge', () => {
+test('Champion et Paladin sont les seuls tiers derrière un nœud de l Arbre', () => {
   const gated = TROOP_ORDER.filter(id => TROOPS[id].requiresMeta)
-  assert.deepEqual(gated, ['champion'])
+  assert.deepEqual(gated, ['champion', 'paladin'])
   assert.equal(TROOPS.champion.requiresMeta, 'champion')
+  assert.equal(TROOPS.paladin.requiresMeta, 'paladin')
 })
 
 test('withSprites résout les clés visuelles en URLs', () => {
@@ -99,7 +100,7 @@ test('withSprites ne mute pas ZONES (le simulateur lit la version pure)', () => 
 })
 
 test('troopsWithSprites attache une URL à chaque tier', () => {
-  const urls = { paysan: 'P', soldat: 'S', chevalier: 'C', champion: 'CH' }
+  const urls = { paysan: 'P', soldat: 'S', chevalier: 'C', champion: 'CH', paladin: 'PA' }
   const hydrated = troopsWithSprites(TROOPS, urls)
   for (const id of TROOP_ORDER) assert.ok(hydrated[id].spriteUrl, `${id} sans sprite`)
   assert.equal(TROOPS.paysan.spriteUrl, undefined, 'la donnée pure ne doit pas être mutée')

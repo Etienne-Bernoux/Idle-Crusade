@@ -25,9 +25,12 @@ test('chaque tier a un profil d affinité DISTINCT', () => {
   assert.equal(new Set(signatures).size, signatures.length)
 })
 
-test('tout tier sauf le Champion a une faiblesse', () => {
+test('tout tier de zone a une faiblesse, les tiers de l Arbre n en ont pas', () => {
   for (const [id, aff] of Object.entries(TROOP_AFFINITY)) {
-    if (id === 'champion') continue
+    if (id === 'champion' || id === 'paladin') {
+      assert.equal(aff.faible.length, 0)
+      continue
+    }
     assert.ok(aff.faible.length > 0, `${id} devrait avoir une faiblesse`)
     assert.ok(aff.strong.length > 0, `${id} devrait avoir une force`)
   }
