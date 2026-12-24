@@ -70,10 +70,10 @@ Le but : une partie qui répète « facile, de plus en plus dur, un déblocage r
 fait en ticks par vague (1 = trivial) avec un joueur qui pousse et part en Croisade dès qu'une zone
 au-delà de la 5ᵉ dépasse 5 minutes : `node scripts/simulate.mjs 8 --courbe --seeds=8`. Options :
 `--patience=<s>`, `--epargnant` (joueur qui économise pour les gros achats au lieu de tout dépenser),
-`--sans-paliers=paysan,…`.
+`--sans-paliers=paysan,…`, `--avant-garde` (départ avancé, voir plus bas).
 
-Trois nombres ont changé ensemble : `ZONE_SCALE` 7,1 → **5**, `DEPTH_BONUS_BASE` 4 → **2**,
-`LEGENDE_PER_ZONE` 3 → **2**. Les zones 1 à 5 du premier run ne bougent pas d'un tick.
+**Première passe.** Trois nombres ont changé ensemble : `ZONE_SCALE` 7,1 → **5**, `DEPTH_BONUS_BASE` 4 → **2**,
+`LEGENDE_PER_ZONE` 3 → **2**. Elle n'a pas touché aux zones 1 à 5 du premier run.
 
 | Front atteint (nœuds d'Arbre au départ) | Cr. 1 | Cr. 2 | Cr. 3 | Cr. 4 | Cr. 5 | Cr. 6 |
 |---|---|---|---|---|---|---|
@@ -84,13 +84,55 @@ Trois nombres ont changé ensemble : `ZONE_SCALE` 7,1 → **5**, `DEPTH_BONUS_BA
   début de zone 6 passait à 38 ; il est à 8,3. La zone 6 devient un souffle, et le mur recule d'une
   à deux zones. La sortie zone 8 sans Gloire passe de 61 à 31 min.
 - **L'Arbre dure une Croisade de plus**, donc un déblocage de plus par boucle.
-- **Limite connue.** Dès la 4ᵉ Croisade les zones 1 à 6 sont triviales, et dès la 6ᵉ les 14 premières
-  (≈ 2 min 30). Ces trois nombres n'y changent rien : c'est l'effet de l'Arbre complet.
 
 Écartés par la mesure : `ZONE_SCALE` 4,5 (la zone 6 devient plus facile que la 5, et la 3ᵉ Croisade
-saute à la zone 16), `DEPTH_BONUS_BASE` 1,5 (l'Arbre dure 7 Croisades mais, sans Gloire, sortir en
-zone 7 rapporte moins par minute qu'en zone 5), Chevalier à 250 ou 300 dps (zones 3 à 5 plus douces,
+saute à la zone 16), Chevalier à 250 ou 300 dps (zones 3 à 5 plus douces,
 mais l'Arbre se remplit plus vite).
+
+**Seconde passe : le premier run.** Les déblocages tombaient sans rien soulager : le boss 1 payait
+un seul Soldat, le boss 2 un seul Chevalier, et chaque zone ouvrait plus dur que la précédente ne
+finissait. L'or des boss (dépensé dès la première vague suivante) passe de 120 / 1 000 / 7 000 /
+350 000 à **1 000 / 5 000 / 20 000 / 3 000 000** (zones 1, 2, 3 et 5), et le Chevalier se débloque
+en zone **4** au lieu de 3 : le Château, où le Soldat est faible, devient la montée qui le précède.
+
+| Ticks par vague, premier run (8 graines) | z1 | z2 | z3 | z4 | z5 | z6 |
+|---|---|---|---|---|---|---|
+| Avant, impatient | 4,3 | 8,4 | 9,2 | 6,4 | 11,8 | 13,2 |
+| Après, impatient | 4,3 | **3,2** Soldat | 10,3 | **4,7** Chevalier | 11,9 | **8,1** |
+| Avant, épargnant | 4,3 | 6,5 | 6,7 | 5,4 | 8,5 | 12,2 |
+| Après, épargnant | 4,3 | **3,0** Soldat | 10,1 | **4,3** Chevalier | 8,6 | **5,5** |
+
+Les deux premières zones prennent 65 s au lieu de 1 min 55. Le Château reste la bosse du début : il
+dure 1 min 56, dont 52 s de boss.
+
+Cet or se retrouve à l'échelle dans les cycles suivants et remplissait l'Arbre une Croisade plus
+tôt. `DEPTH_BONUS_BASE` passe donc de 2 à **1,6** : l'Arbre est plein au départ de la 7ᵉ Croisade.
+
+| Zones triviales (≤ 1,2 tick par vague), impatient | Cr. 3 | Cr. 4 | Cr. 5 | Cr. 6 | Cr. 7 |
+|---|---|---|---|---|---|
+| Avant | 1,2 | 6,8 | 12,5 | 14 | 14 |
+| Après | 2,4 | 5,9 | **8,0** | **10,6** | 14 |
+
+**Ce qui rend les zones triviales.** Aucune cause isolée. À la 6ᵉ Croisade, retirer un à un les
+paysans offerts, l'or de départ, les reliques, le critique ou les Échos laisse 14 zones triviales,
+et retirer les dégâts de l'Arbre en laisse 13. Diviser par deux les pourcentages de l'Arbre,
+ramener ses ×2 à ×1,5 et les paysans offerts de 425 à 175, tout ensemble, en laisse encore 12. La
+cause est la structure : une zone vaut ×7, une armée ne tient en tension que 3 à 6 zones, et le run
+repart toujours de la zone 1. Le nombre de zones triviales vaut donc le front moins cette rampe.
+
+**Avant-garde (⏳ logique prête, non branchée dans le jeu).** `src/lib/avant-garde.js` calcule un
+départ en première zone de cycle, au moins 5 zones sous le record, avec l'or des zones sautées. À la
+9ᵉ Croisade : départ zone 11, 4 zones triviales au lieu de 14, même front, 8 min 40 au lieu de
+10 min, et 40 % de Gloire en moins puisque les vagues sautées ne comptent pas. Deux conditions pour
+le branchement :
+- le record est `legendeDeepest`, pas `deepestEver` : après une Légende l'Arbre est vide ;
+- la Croisade exige 5 zones **jouées** (`croisadeOuverte`). Sinon, à la 4ᵉ, jouer une seule zone
+  rapporte 297 Gloire par minute contre 188 en poussant.
+
+Écartés dans cette passe : l'or des boss seul, sans déplacer le Chevalier (zones 2, 3 et 4 à 4,3 /
+3,4 / 6,0 : deux déblocages mais aucune montée entre eux) ; le Chevalier en zone 4 sans or de boss
+(Château à 17,6 ticks par vague) ; `ZONE_SCALE` 6 (zone 6 à 20 ticks par vague : le mur revient) ;
+`DEPTH_BONUS_BASE` 1,5 (sans Arbre, la zone 7 ne rapporte plus davantage par minute que la zone 6).
 
 ### DPS d'une troupe
 
@@ -128,35 +170,36 @@ Gain maximal par tier ≈ **×160** (paliers ×8 × 1,3⁵ × 1,4⁵), borne ver
 ### PV et or des ennemis
 
 Les valeurs des 5 thèmes sont écrites à la main dans `ZONE_TEMPLATE` (`src/lib/content.js`), en
-croissance d'environ ×7 par zone sur les PV comme sur l'or. Au-delà, `ZONE_SCALE` les met à l'échelle
+croissance d'environ ×7 par zone sur les PV comme sur l'or des mobs. L'or des boss suit une autre
+logique : il paie le déblocage de la zone suivante (§ Rythme en dents de scie). Au-delà, `ZONE_SCALE` les met à l'échelle
 (§ Zones sans fin).
 
 | Zone | Vagues | PV des mobs | PV du boss | Or du boss | Durée, premier run |
 |---|---|---|---|---|---|
-| 1 | 10 | 40 à 95 | 700 | 120 | 34 s |
-| 2 | 12 | 360 à 620 | 5 000 | 1 000 | 1 min 20 |
-| 3 | 14 | 2 400 à 4 000 | 35 000 | 7 000 | 1 min 43 |
-| 4 | 16 | 16 000 à 28 000 | 250 000 | 50 000 | 1 min 22 |
-| 5 | 18 | 100 000 à 180 000 | 1 800 000 | 350 000 | 2 min 50 |
+| 1 | 10 | 40 à 95 | 700 | 1 000 | 34 s |
+| 2 | 12 | 360 à 620 | 5 000 | 5 000 | 31 s |
+| 3 | 14 | 2 400 à 4 000 | 35 000 | 20 000 | 1 min 56 |
+| 4 | 16 | 16 000 à 28 000 | 250 000 | 50 000 | 1 min |
+| 5 | 18 | 100 000 à 180 000 | 1 800 000 | 3 000 000 | 2 min 51 |
 
 ## Prestige
 
 ### Gain de Gloire
 
 ```
-gloire = floor( sqrt( vagues × 100 × 2^max(0, zone_max − 5) ) )
+gloire = floor( sqrt( vagues × 100 × 1,6^max(0, zone_max − 5) ) )
 ```
 
 Deux termes : les **vagues** vaincues (le volume de jeu) et un **bonus de profondeur** qui
-multiplie le gain par 1,4 à chaque zone au-delà du minimum de Croisade.
+multiplie le gain par 1,26 à chaque zone au-delà du minimum de Croisade.
 
 | Sortie | Vagues | Gloire | Repère |
 |---|---|---|---|
 | zone 3 | 25 | 50 | abandon précoce |
 | zone 5 | 70 | 83 | clear des 5 thèmes |
-| zone 6 | 80 | 126 | un cycle entamé |
-| zone 7 | 92 | 191 | |
-| zone 10 | 140 | 669 | fin du 2ᵉ cycle |
+| zone 6 | 80 | 113 | un cycle entamé |
+| zone 7 | 92 | 153 | |
+| zone 10 | 140 | 383 | fin du 2ᵉ cycle |
 
 > **Le bonus de profondeur n'est pas un confort, il est nécessaire.** Sans lui (US 18, mesuré) :
 > sortir en zone 8 coûte 221 min contre 28 min en zone 5 pour 102 Gloire contre 83 — personne
@@ -164,9 +207,10 @@ multiplie le gain par 1,4 à chaque zone au-delà du minimum de Croisade.
 > **sous la racine** : en facteur direct, un joueur profond gagnerait 85 000 Gloire par run et
 > remplirait l'Arbre entier (8 008) d'un coup.
 
-> **Pourquoi 2 et plus 4.** Avec `ZONE_SCALE` à 5, une zone de plus coûte moins cher : une base de 4
-> remplissait l'Arbre dès la 5ᵉ Croisade. À 2, pousser reste rentable (Gloire par minute sans Arbre :
-> 11 en zone 5, 14 en zone 6, 13 en zone 7 ; Arbre complet : maximum en zone 16).
+> **Pourquoi 1,6.** Une base de 4 remplissait l'Arbre dès la 5ᵉ Croisade, une base de 2 aussi depuis
+> que les boss paient les déblocages. À 1,6, l'Arbre dure 6 Croisades et pousser reste rentable
+> (Gloire par minute sans Arbre : 12,4 en zone 5, 14,6 en zone 6, 15,0 en zone 7 ; Arbre complet :
+> maximum en zone 16). À 1,5 le gain s'annule entre les zones 6 et 7.
 
 > **Cette formule a remplacé `floor(sqrt(zones_clear × 10))` en US 15, sur la base d'une mesure.**
 > L'ancienne version supposait que `zones_clear` monte à 10, 20, 50 — le jeu n'a que **5 zones**, donc

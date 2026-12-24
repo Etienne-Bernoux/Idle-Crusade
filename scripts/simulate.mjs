@@ -47,10 +47,11 @@ import { pantheonEffects, legendeGain, LEGENDE_MIN_ZONE } from '../src/lib/legen
 import { ACHIEVEMENTS, achievementEffects } from '../src/lib/achievements.js'
 import { voeuEffects } from '../src/lib/voeux.js'
 import { VOIES, voieEffects } from '../src/lib/route.js'
+import { zoneDeDepart, butinSaute } from '../src/lib/avant-garde.js'
 import { patineMult } from '../src/lib/patine.js'
 import { TELEGRAPHS, bossDebuffs } from '../src/lib/boss.js'
 
-const TICK_MS = 800
+export const TICK_MS = 800
 const MAX_TICKS = 20_000_000   // garde-fou anti-boucle infinie
 
 // --- Aléa reproductible ------------------------------------------------------
@@ -386,7 +387,15 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   let ticks = 0
   let zoneStartTick = 0
 
-  run: for (let zone = 1; zone <= targetZone; zone++) {
+  const depart = opts.depart ?? 1
+  if (depart > 1) {
+    state.zonesUnlocked = depart
+    state.zonesCleared = depart - 1
+    state.gold += Math.floor(butinSaute(depart, biomeId) * eff.goldMult * bio.rewardMult * bio.goldMult
+                             * (1 + relicFx.gold / 100) * leg.goldMult)
+  }
+
+  run: for (let zone = depart; zone <= targetZone; zone++) {
     const z = zoneAt(zone, biomeId, bio.waveMult * route.waveMult)
     for (let wave = 1; wave <= z.waves; wave++) {
       const isBoss = wave === z.waves
@@ -452,7 +461,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     perZone.push({ zone, name: z.name, ticks: ticks - zoneStartTick, cumulative: ticks, waves: z.waves })
     zoneStartTick = ticks
   }
-  const gloire = Math.floor(gloireGain(state.wavesCleared, state.zonesCleared) * eff.gloireMult * leg.gloireMult * bio.rewardMult * bio.goldMult)
+  const gloire = Math.floor(gloireGain(state.wavesCleared, state.zonesCleared) * eff.gloireMult * leg.gloireMult * route.gloireMult * bio.rewardMult * bio.gloireMult)
   return { ticks, perZone, state, gloire }
 }
 
@@ -774,15 +783,16 @@ function banc(target, seeds) {
 
 const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length
 
-export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, ...opts } = {}) {
+export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, avantGarde = false, ...opts } = {}) {
   const patience = patienceSec * 1000 / TICK_MS
   const croisades = Array.from({ length: cycles }, () => [])
   for (let s = 0; s < seeds; s++) {
-    let nodes = [], echoes = {}, purse = 0, carry = null
+    let nodes = [], echoes = {}, purse = 0, carry = null, record = 0
     for (let c = 0; c < cycles; c++) {
       const trace = { events: [], waves: [] }
       const run = runUntilZoneCleared(nodes, target, true, echoes, 'croisade',
-        { ...opts, patience, trace, carry, seed: 2 + s * 1000 + c })
+        { ...opts, patience, trace, carry, depart: avantGarde ? zoneDeDepart(record) : 1, seed: 2 + s * 1000 + c })
+      record = Math.max(record, run.state.zonesCleared)
       carry = { equipped: run.state.equipped, nextUid: run.state.nextUid }
       const spend = spendGloire(nodes, purse + run.gloire, echoes)
       croisades[c].push({ run, trace, noeuds: nodes.length, achats: spend.owned.slice(nodes.length) })
@@ -804,8 +814,9 @@ function courbe(opts) {
     console.log(`\n=== Croisade ${c + 1} : ${fmtDuration(mean(parties.map(p => p.run.ticks)))}, ` +
       `front zone ${mean(fronts).toFixed(1)}, +${Math.round(mean(parties.map(p => p.run.gloire)))} Gloire, ` +
       `arbre ${Math.round(mean(parties.map(p => p.noeuds)))}/${TREE.length} ===`)
-    for (let zone = 1; zone <= Math.min(...fronts); zone++) {
-      const zones = parties.map(p => p.run.perZone[zone - 1])
+    const departs = parties.map(p => p.run.perZone[0].zone)
+    for (let zone = Math.max(...departs); zone <= Math.min(...fronts); zone++) {
+      const zones = parties.map(p => p.run.perZone.find(z => z.zone === zone))
       const marques = ref.trace.events.filter(e => e.zone === zone)
         .map(e => `${e.kind === 'tier' ? TROOPS[e.id].name : `${e.seuil} ${TROOPS[e.id].name}s`} (v${e.wave})`)
       const biomes = zone > record ? unlockedBiomes(zone).filter(b => b.unlockAtZone === zone).map(b => b.name) : []
@@ -837,6 +848,7 @@ function main() {
       seeds,
       patienceSec: Number(valeur('patience') ?? 300),
       politique: flags.has('--epargnant') ? 'epargnant' : undefined,
+      avantGarde: flags.has('--avant-garde'),
       sansPaliers: valeur('sans-paliers')?.split(','),
     })
     return

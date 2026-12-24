@@ -42,17 +42,17 @@ test('rarityWeights est monotone : plus de Fortune, plus de légendaires', () =>
   }
 })
 
-test('depthMultiplier : neutre jusqu au minimum de Croisade, puis ×2 par zone', () => {
+test('depthMultiplier : neutre jusqu au minimum de Croisade, puis ×1,6 par zone', () => {
   assert.equal(depthMultiplier(1), 1)
   assert.equal(depthMultiplier(PRESTIGE_MIN_ZONES), 1)
-  assert.equal(depthMultiplier(PRESTIGE_MIN_ZONES + 1), 2)
-  assert.equal(depthMultiplier(PRESTIGE_MIN_ZONES + 3), 8)
+  assert.equal(depthMultiplier(PRESTIGE_MIN_ZONES + 1), 1.6)
+  assert.equal(depthMultiplier(PRESTIGE_MIN_ZONES + 3).toFixed(3), '4.096')
 })
 
-test('après la racine, la profondeur rapporte ×1,4 par zone', () => {
+test('après la racine, la profondeur rapporte ×1,3 par zone', () => {
   const a = gloireGain(100, PRESTIGE_MIN_ZONES)
   const b = gloireGain(100, PRESTIGE_MIN_ZONES + 1)
-  assert.equal((b / a).toFixed(1), '1.4')
+  assert.equal((b / a).toFixed(1), '1.3')
 })
 
 test('la profondeur augmente le gain sans le faire exploser', () => {

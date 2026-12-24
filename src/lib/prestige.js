@@ -16,7 +16,7 @@ export const PRESTIGE_MIN_ZONES = 5
 //
 // Le facteur 100 est calibré sur la cible de DESIGN.md (×0.6 par cycle) :
 // il donne ×0.53 au deuxième cycle. Voir docs/plans/2026-07-27-003-feat-us-15-prestige-balance-plan.md.
-// Bonus de profondeur : chaque zone au-delà du minimum de Croisade double la
+// Bonus de profondeur : chaque zone au-delà du minimum de Croisade multiplie la
 // masse qui entre sous la racine. Sans lui, les zones sans fin sont du contenu
 // MORT — mesuré : pousser de la zone 5 à la 8 coûte 28 → 221 min pour un gain de
 // 83 → 102 Gloire. Personne ne le ferait.
@@ -26,7 +26,7 @@ export const PRESTIGE_MIN_ZONES = 5
 // (8 000 au total) d'un seul coup. Sous la racine, la profondeur devient
 // rentable QUAND ON EST ASSEZ FORT POUR LA TRAVERSER VITE — ce qui est
 // exactement la dynamique qu'on veut d'un idle.
-export const DEPTH_BONUS_BASE = 2
+export const DEPTH_BONUS_BASE = 1.6
 
 export function depthMultiplier(deepestZone) {
   return Math.pow(DEPTH_BONUS_BASE, Math.max(0, deepestZone - PRESTIGE_MIN_ZONES))
