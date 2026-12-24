@@ -1,0 +1,114 @@
+import { Given, When, Then } from '@cucumber/cucumber'
+import assert from 'node:assert/strict'
+import { plannedPurchase, autoRecruitPick, unitCost, BUY_MODES, DEFAULT_BUY_MODE } from '../../src/lib/economy.js'
+import { TROOPS, zoneAt, THEME_COUNT } from '../../src/lib/content.js'
+import { troopDmgMult } from '../../src/lib/upgrades.js'
+import { BIOMES } from '../../src/lib/biomes.js'
+import { formatNumber } from '../../src/lib/format.js'
+import { attendre } from '../_commun/navigateur.js'
+
+const espaces = (texte) => texte.replace(/\s+/g, ' ').trim()
+const carte = (monde, troupe) => monde.page.locator('.unit', { hasText: TROOPS[troupe].name })
+const dejaRecrutees = (monde, troupe) => monde.recrues?.[troupe] ?? 0
+
+async function carteAffiche(monde, troupe, selecteur, attendu) {
+  const lire = async () => espaces(await carte(monde, troupe).locator(selecteur).textContent())
+  await attendre(monde, async () => (await lire()).includes(attendu), `la carte ${TROOPS[troupe].name} n'affiche pas « ${attendu} »`)
+}
+
+function choixAutomatique(monde) {
+  const options = Object.keys(monde.recrues).map(id => ({
+    id,
+    cost: unitCost(TROOPS[id].baseCost, monde.recrues[id]),
+    dps: TROOPS[id].dps * troopDmgMult({}, id, monde.recrues[id]),
+  }))
+  return autoRecruitPick(options, monde.bourse)
+}
+
+Then('la troupe {troupe} se recrute {nombre} or et frappe à {nombre} dps', function (troupe, prix, dps) {
+  assert.deepEqual([TROOPS[troupe].baseCost, TROOPS[troupe].dps], [prix, dps])
+})
+
+Given('une bourse de {nombre} or', function (or) {
+  this.bourse = or
+})
+
+Given('la troupe {troupe} déjà recrutée {int} fois', function (troupe, nombre) {
+  this.troupe = troupe
+  this.recrues = { ...this.recrues, [troupe]: nombre }
+})
+
+Then('la troupe affiche un prix de {nombre} or', function (prix) {
+  const plan = plannedPurchase('x1', TROOPS[this.troupe].baseCost, dejaRecrutees(this, this.troupe), 0)
+  assert.equal(plan.displayCost, prix)
+})
+
+Then('la troupe se recrute par {string}, {string} ou {string}, en commençant à {string}', function (un, deux, trois, depart) {
+  assert.deepEqual(BUY_MODES.map(m => m.label), [un, deux, trois])
+  assert.equal(BUY_MODES.find(m => m.id === DEFAULT_BUY_MODE).label, depart)
+})
+
+When('la troupe est recrutée en {string}', function (libelle) {
+  const mode = BUY_MODES.find(m => m.label === libelle).id
+  this.plan = plannedPurchase(mode, TROOPS[this.troupe].baseCost, dejaRecrutees(this, this.troupe), this.bourse)
+  this.bourse -= this.plan.cost
+})
+
+Then('la troupe compte {int} recrues de plus', function (nombre) {
+  assert.equal(this.plan.count, nombre)
+})
+
+Then('la bourse contient {nombre} or', function (or) {
+  assert.equal(this.bourse, or)
+})
+
+Then('la troupe propose {string} pour {nombre} or', function (quantite, prix) {
+  assert.deepEqual([`×${this.plan.displayQty}`, this.plan.displayCost], [quantite, prix])
+})
+
+Then('la troupe recrutée automatiquement est le {troupe}', function (troupe) {
+  assert.equal(choixAutomatique(this), troupe)
+})
+
+Then('aucune troupe n\'est recrutée automatiquement', function () {
+  assert.equal(choixAutomatique(this), null)
+})
+
+Then('la troupe {troupe} ne renvoie pas à un lieu absent des {string}', function (troupe, terres) {
+  const biome = BIOMES.find(b => b.name === terres).id
+  const lieux = Array.from({ length: THEME_COUNT }, (_, i) => zoneAt(i + 1, biome).name)
+  const cite = TROOPS[troupe].hint.match(/boss (?:de la|du) (.+)$/)[1]
+  assert.ok(lieux.some(lieu => lieu.includes(cite)), `« ${TROOPS[troupe].hint} » alors que les lieux sont : ${lieux.join(', ')}`)
+})
+
+Given('la troupe à l\'écran est vide, avec {nombre} or en bourse', function (or) {
+  this.partie = { gold: or, counts: { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 } }
+})
+
+Then('la troupe {troupe} compte {int} recrues à l\'écran', async function (troupe, nombre) {
+  await carteAffiche(this, troupe, '.unit-count', String(nombre))
+})
+
+Then('la troupe {troupe} coûte maintenant {nombre} or', async function (troupe, prix) {
+  await carteAffiche(this, troupe, '.unit-cost', `🪙 ${espaces(formatNumber(prix))}`)
+})
+
+Then('la bourse à l\'écran contient {nombre} or', async function (or) {
+  const lire = async () => espaces(await this.page.locator('.resource', { hasText: 'Or' }).first().locator('.value').textContent())
+  await attendre(this, async () => (await lire()) === espaces(formatNumber(or)), `la bourse n'affiche pas ${or}`)
+})
+
+Then('la troupe {troupe} défile {int} fois sur le champ de bataille', async function (troupe, nombre) {
+  const figurines = this.page.locator(`.army-rank[data-troop="${troupe}"] .army-figure`)
+  await attendre(this, async () => (await figurines.count()) === nombre, `il n'y a pas ${nombre} figurine`)
+})
+
+Then('la troupe {troupe} se montre verrouillée avec {string}', async function (troupe, indication) {
+  await carteAffiche(this, troupe, '.unit-stats', indication)
+  await carteAffiche(this, troupe, '.unit-cost', '🔒 verrouillé')
+  await carteAffiche(this, troupe, '.unit-count', '—')
+})
+
+When('la troupe verrouillée {troupe} est cliquée', async function (troupe) {
+  await carte(this, troupe).click({ force: true })
+})
