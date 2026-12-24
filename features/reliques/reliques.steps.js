@@ -1,0 +1,210 @@
+import { Given, When, Then } from '@cucumber/cucumber'
+import assert from 'node:assert/strict'
+import {
+  RELIQUES, RARITIES, SLOT_LABELS, reliqueEffect, effectLabel, relicDamageMult, warCryDurationMult,
+  rollRelique, maxForgeLevel, nextForgeCap, forgeCost, forgeProgress, forgeRelique,
+  sacrificeCandidates, sacrificeRelique, fusableGroups, fuseRelique,
+  stackInventory, capInventory, equipRelique, meltValue, RELIC_TIER_LEVELS,
+} from '../../src/lib/reliques.js'
+import { horodater, patineMult, patinePalier, PATINE_HEURE_MS } from '../../src/lib/patine.js'
+import { rarityWeights } from '../../src/lib/prestige.js'
+import { ENEMY_TYPES } from '../../src/lib/combat.js'
+import { formatMult } from '../../src/lib/format.js'
+import { attendre } from '../_commun/navigateur.js'
+
+const MAINTENANT = Date.UTC(2026, 0, 1)
+const PORTEE = 1000
+
+const idDe = (catalogue, champ, nom) => {
+  const trouve = Object.keys(catalogue).find(id => (catalogue[id][champ] ?? catalogue[id]) === nom)
+  assert.ok(trouve, `« ${nom} » est inconnu du jeu`)
+  return trouve
+}
+const definition = (nom) => idDe(RELIQUES, 'name', nom)
+const effetDe = (relique) => reliqueEffect(relique.defId, relique.rarity, relique.level)
+const bonusAffiche = (effet) => `+${formatMult(effet.pct)}${effectLabel(effet)}`
+const cible = (nom) => nom === 'Boss' ? [null, true] : [idDe(ENEMY_TYPES, 'name', nom), false]
+
+function lireInventaire(table) {
+  return table.hashes()
+    .flatMap(l => Array.from({ length: Number(l.nombre) }, () => ({
+      defId: definition(l.relique), rarity: idDe(RARITIES, 'label', l['rareté']), level: Number(l.niveau),
+    })))
+    .map((r, uid) => ({ uid, ...r }))
+}
+
+const compter = (inventaire) => stackInventory(inventaire)
+  .map(p => `${RELIQUES[p.relic.defId].name} ${RARITIES[p.relic.rarity].label} +${p.level} ×${p.count}`)
+  .sort()
+
+function tirer(nombre, poids) {
+  const cotes = Object.keys(RELIQUES).length
+  return Array.from({ length: nombre }, (_, i) => {
+    const jets = [(i % cotes + 0.5) / cotes, (i + 0.5) / nombre]
+    return rollRelique(() => jets.shift(), poids)
+  })
+}
+
+Given('la relique {string} en version {rarete}', function (nom, rarity) {
+  this.relique = { uid: PORTEE, defId: definition(nom), rarity, level: 0 }
+})
+
+Given('la relique est déjà forgée à +{int}', function (niveau) {
+  this.relique = { ...this.relique, level: niveau }
+})
+
+Given('un inventaire de reliques :', function (table) {
+  this.inventaire = lireInventaire(table)
+})
+
+Then('la relique se porte à l\'emplacement {string}', function (emplacement) {
+  assert.equal(SLOT_LABELS[RELIQUES[this.relique.defId].slot], emplacement)
+})
+
+Then('la relique affiche {string}', function (bonus) {
+  assert.equal(bonusAffiche(effetDe(this.relique)), bonus)
+})
+
+Then('la relique est à +{int}', function (niveau) {
+  assert.equal(this.relique.level, niveau)
+})
+
+Then('la relique multiplie les dégâts par {nombre} contre {string}', function (multiplicateur, nom) {
+  assert.equal(relicDamageMult([effetDe(this.relique)], ...cible(nom)), multiplicateur)
+})
+
+Then('la relique multiplie la durée du Cri de guerre par {nombre}', function (multiplicateur) {
+  assert.equal(warCryDurationMult([effetDe(this.relique)]), multiplicateur)
+})
+
+Given('un butin amélioré par {int} nœuds Providence', function (noeuds) {
+  this.chances = rarityWeights(noeuds)
+})
+
+When('le butin de {int} boss est ramassé', function (nombre) {
+  this.butin = tirer(nombre, this.chances)
+})
+
+Then('le butin compte {int} reliques différentes, {int} fois chacune', function (differentes, fois) {
+  const ids = [...new Set(this.butin.map(r => r.defId))]
+  const comptes = ids.map(id => this.butin.filter(r => r.defId === id).length)
+  assert.deepEqual(comptes, Array(differentes).fill(fois))
+})
+
+Then('le butin compte {int} communes, {int} rares et {int} légendaires', function (commun, rare, legendaire) {
+  const combien = (rarity) => this.butin.filter(r => r.rarity === rarity).length
+  assert.deepEqual([combien('commun'), combien('rare'), combien('legendaire')], [commun, rare, legendaire])
+})
+
+When('la forge frappe la relique', function () {
+  const resultat = forgeRelique(this.relique, this.or, maxForgeLevel(this.record))
+  if (!resultat) return
+  this.relique = resultat.relic
+  this.or = resultat.gold
+})
+
+Then('la forge demande {nombre} or', function (prix) {
+  assert.equal(forgeCost(this.relique.rarity, this.relique.level, maxForgeLevel(this.record)), prix)
+})
+
+Then('la forge monte jusqu\'à +{int}', function (niveau) {
+  assert.equal(maxForgeLevel(this.record), niveau)
+})
+
+Then('la forge annonce que battre la zone {int} ouvrira le palier {int}', function (zone, palier) {
+  const suivant = nextForgeCap(this.record)
+  assert.deepEqual([suivant.zone, suivant.level / RELIC_TIER_LEVELS], [zone, palier])
+})
+
+Then('la forge affiche {string} et {int} enclumes allumées sur {int}', function (palier, allumees, total) {
+  const progres = forgeProgress(this.relique.level, maxForgeLevel(this.record))
+  assert.deepEqual([`Palier ${progres.tier}`, progres.pips, RELIC_TIER_LEVELS], [palier, allumees, total])
+})
+
+When('la fusion réunit les {string} de rareté {rarete}', function (nom, rarity) {
+  const resultat = fuseRelique(this.inventaire, definition(nom), rarity, PORTEE)
+  assert.ok(resultat, 'la fusion a été refusée')
+  this.inventaire = [...resultat.inventory, resultat.relic]
+})
+
+Then('aucune fusion n\'est proposée', function () {
+  assert.deepEqual(fusableGroups(this.inventaire), [])
+})
+
+When('la relique reçoit le sacrifice d\'une copie', function () {
+  const resultat = sacrificeRelique(this.relique, this.inventaire, maxForgeLevel(this.record))
+  if (!resultat) return
+  this.relique = resultat.relic
+  this.inventaire = resultat.inventory
+})
+
+Then('aucun sacrifice n\'est proposé', function () {
+  assert.deepEqual(sacrificeCandidates(this.relique, this.inventaire), [])
+})
+
+When('la relique {string} de l\'inventaire est équipée', function (nom) {
+  const choisie = this.inventaire.find(r => r.defId === definition(nom))
+  const portees = { [RELIQUES[this.relique.defId].slot]: this.relique }
+  const resultat = equipRelique(this.inventaire, portees, choisie)
+  this.inventaire = resultat.inventory
+  this.equipement = resultat.equipped
+})
+
+Then('la relique {string} occupe l\'emplacement {string}', function (nom, emplacement) {
+  assert.equal(this.equipement[idDe(SLOT_LABELS, 'label', emplacement)]?.defId, definition(nom))
+})
+
+When('l\'inventaire est ramené à {int} place(s)', function (places) {
+  const resultat = capInventory(this.inventaire, places)
+  this.inventaire = resultat.inventory
+  this.relique = resultat.melted[0]
+})
+
+Then('l\'inventaire contient :', function (table) {
+  assert.deepEqual(compter(this.inventaire), compter(lireInventaire(table)))
+})
+
+Then('l\'inventaire se lit ainsi :', function (table) {
+  const lignes = stackInventory(this.inventaire).map(p => ({
+    ligne: RELIQUES[p.relic.defId].name + (p.level > 0 ? ` +${p.level}` : ''),
+    bonus: bonusAffiche(p.effect),
+    copies: `×${p.count}`,
+  }))
+  assert.deepEqual(lignes, table.hashes())
+})
+
+Then('la relique fondue rapporte {nombre} or', function (or) {
+  assert.equal(meltValue(this.relique.rarity, this.relique.level), or)
+})
+
+When('la relique est portée pendant {nombre} heures', function (heures) {
+  this.relique = horodater(this.relique, MAINTENANT - heures * PATINE_HEURE_MS)
+})
+
+When('la relique est retirée puis remise', function () {
+  this.relique = horodater(this.relique, MAINTENANT)
+})
+
+When('la relique est équipée avec une horloge en avance de {int} heures', function (heures) {
+  this.relique = horodater(this.relique, MAINTENANT + heures * PATINE_HEURE_MS)
+})
+
+Then('la patine est {string} et multiplie le bonus par {nombre}', function (palier, multiplicateur) {
+  const patine = patineMult(this.relique.equippedAt, MAINTENANT)
+  assert.deepEqual([patinePalier(patine).nom, Number(patine.toFixed(6))], [palier, multiplicateur])
+})
+
+Given('la relique {string} {rarete} à +{int} est équipée', function (nom, rarity, niveau) {
+  const defId = definition(nom)
+  const relique = { uid: PORTEE, defId, rarity, level: niveau }
+  this.partie = { ...this.partie, equipped: { [RELIQUES[defId].slot]: relique }, nextReliqueUid: PORTEE + 1 }
+})
+
+When('la relique équipée reçoit un coup de marteau', async function () {
+  await this.page.click('.relic-forge')
+})
+
+Then('la relique équipée porte le niveau {string}', async function (niveau) {
+  const lu = async () => (await this.page.locator('.relic-line-level').first().textContent())?.trim() === niveau
+  await attendre(this, lu, `la relique équipée n'est pas à ${niveau}`)
+})

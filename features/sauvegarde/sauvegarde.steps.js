@@ -1,0 +1,228 @@
+import { Given, When, Then } from '@cucumber/cucumber'
+import assert from 'node:assert/strict'
+import { exportSave, parseImport, describeSave, savedEnemyHp, slotKey } from '../../src/lib/save.js'
+import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from '../../src/lib/resume.js'
+import { ACTIVE_IDS, activeById, activeTimings } from '../../src/lib/actives.js'
+import { TELEGRAPHS } from '../../src/lib/boss.js'
+import { RELIQUES } from '../../src/lib/reliques.js'
+import { nodeById } from '../../src/lib/tree.js'
+import { attendre, apresRechargement } from '../_commun/navigateur.js'
+
+const CHAMPS = {
+  Or: ['gold'],
+  Zone: ['currentZone'],
+  Vague: ['wave'],
+  Record: ['deepestEver'],
+  Gloire: ['gloire'],
+  Croisades: ['prestigeCount'],
+  'Légendes': ['legendeCount'],
+  Paysans: ['counts', 'paysan'],
+  Paladins: ['counts', 'paladin'],
+}
+const NOEUDS_DISPARUS = {
+  'Clé de voûte de Guerre': 'guerre-cle',
+  'Croisade Sanglante': 'guerre-apex',
+  'Couronne de Croisade': 'couronne',
+}
+
+const relique = (nom) => Object.keys(RELIQUES).find(id => RELIQUES[id].name === nom)
+const competence = (nom) => ACTIVE_IDS.find(id => activeById(id).name === nom)
+const annonce = (nom) => Object.keys(TELEGRAPHS).find(id => TELEGRAPHS[id].name === nom)
+const lireChamp = (partie, champ) => CHAMPS[champ].reduce((valeur, cle) => valeur?.[cle], partie)
+
+function composer(table) {
+  const partie = { counts: {} }
+  for (const [champ, texte] of table.raw()) {
+    if (champ === 'Succès') {
+      partie.achievements = Array.from({ length: Number(texte) }, (_, i) => `succes-${i}`)
+      continue
+    }
+    const [cle, sousCle] = CHAMPS[champ]
+    if (sousCle) partie[cle][sousCle] = Number(texte)
+    else partie[cle] = Number(texte)
+  }
+  return partie
+}
+
+let lancements = 0
+const lancerLeJeu = () => import(`../../src/lib/save.js?lancement=${++lancements}`)
+const rouvrir = async () => (await lancerLeJeu()).loadSave()
+const deposer = (donnees) => localStorage.setItem(slotKey(1), JSON.stringify(donnees))
+
+async function enregistrer(partie) {
+  (await lancerLeJeu()).saveNow(partie)
+}
+
+Given('une partie où j\'ai :', function (table) {
+  this.jeu = composer(table)
+})
+
+Given('une partie avec {string} équipée à +{int} et {string} à l\'inventaire', function (portee, niveau, rangee) {
+  this.jeu = {
+    equipped: { banniere: { uid: 1, defId: relique(portee), rarity: 'rare', level: niveau } },
+    inventory: [{ uid: 2, defId: relique(rangee), rarity: 'commun', level: 0 }],
+  }
+})
+
+Given('aucune sauvegarde sur l\'appareil', function () {
+  assert.equal(localStorage.getItem(slotKey(1)), null)
+})
+
+Given('une sauvegarde illisible sur l\'appareil', function () {
+  localStorage.setItem(slotKey(1), '{"gold": 12')
+})
+
+When('la partie est sauvegardée puis rouverte', async function () {
+  if (this.jeu) await enregistrer(this.jeu)
+  this.rouverte = await rouvrir()
+})
+
+When('la partie est rouverte, sauvegardée puis rouverte encore', async function () {
+  await enregistrer(await rouvrir())
+})
+
+Then('la partie rouverte contient :', function (table) {
+  const lue = table.raw().map(([champ]) => [champ, lireChamp(this.rouverte, champ)])
+  assert.deepEqual(lue, table.raw().map(([champ, texte]) => [champ, Number(texte)]))
+})
+
+Then('la partie rouverte a {string} équipée à +{int} et {string} à l\'inventaire', function (portee, niveau, rangee) {
+  const { equipped, inventory } = this.rouverte
+  assert.deepEqual([equipped.banniere.defId, equipped.banniere.level], [relique(portee), niveau])
+  assert.deepEqual(inventory.map(r => r.defId), [relique(rangee)])
+})
+
+Then('la partie rouverte est neuve', async function () {
+  assert.equal(await rouvrir(), null)
+})
+
+Given('une sauvegarde arrêtée à la vague {int} de la zone {int}', function (vague, zone) {
+  this.jeu = { currentZone: zone, wave: vague }
+})
+
+Then('la partie reprend à la vague {int}', function (vague) {
+  assert.equal(savedWave(this.jeu, this.jeu.currentZone), vague)
+})
+
+Given('une sauvegarde arrêtée face à un {string} à {int} points de vie sur {int}', function (nom, pv, pvMax) {
+  assert.ok(pv < pvMax)
+  this.jeu = { enemyName: nom, enemyHp: pv }
+})
+
+Then('la partie reprend face à un {string} à {int} points de vie sur {int}', function (nom, pv, pvMax) {
+  assert.equal(savedEnemyHp(this.jeu, { name: nom, hpMax: pvMax }) ?? pvMax, pv)
+})
+
+Given('une sauvegarde où {string} se recharge encore {int} secondes', function (nom, secondes) {
+  const id = competence(nom)
+  this.jeu = { cooldowns: cooldownsLeft({ [id]: secondes * 1000 }, { [id]: { ready: false } }, 0) }
+})
+
+Then('la partie reprend avec {string} prête dans {int} secondes', function (nom, secondes) {
+  const durees = Object.fromEntries(ACTIVE_IDS.map(id => [id, activeTimings(id).cooldownMs]))
+  const reprises = restoreCooldowns(this.jeu.cooldowns, durees)
+  assert.equal(reprises[competence(nom)].remainingMs, secondes * 1000)
+})
+
+Given('une sauvegarde arrêtée sur l\'annonce {string} à {int} coups de la fin', function (nom, coups) {
+  this.jeu = bossSnapshot({
+    isBoss: true, fired: [0], missed: [], telegraph: annonce(nom), ticksLeft: coups, activeState: {},
+  })
+})
+
+Then('la partie reprend sur l\'annonce {string} à {int} coups de la fin', function (nom, coups) {
+  const { telegraph, ticksLeft } = restoreBoss(this.jeu, 0.7)
+  assert.deepEqual([telegraph, ticksLeft], [annonce(nom), coups])
+})
+
+Given('une sauvegarde de l\'époque de la Forge avec :', function (table) {
+  const niveaux = table.raw().map(([nom, niveau]) => [nom.toLowerCase(), Number(niveau)])
+  deposer({ version: 1, gloire: 0, metaLevels: Object.fromEntries(niveaux) })
+})
+
+Given('une sauvegarde de l\'époque de l\'Arbre en colonnes avec les {int} premiers nœuds de Guerre', function (nombre) {
+  deposer({ version: 2, gloire: 0, treeNodes: Array.from({ length: nombre }, (_, i) => `guerre-${i + 1}`) })
+})
+
+Given('une sauvegarde de l\'époque de la Couronne qui possède {string}', function (nom) {
+  deposer({ version: 3, gloire: 0, treeNodes: [NOEUDS_DISPARUS[nom]] })
+})
+
+Then('la partie rouverte a {int} Gloire à dépenser', async function (gloire) {
+  assert.equal((await rouvrir()).gloire, gloire)
+})
+
+Then('la partie rouverte possède {string} et {string}', async function (premier, second) {
+  assert.deepEqual((await rouvrir()).treeNodes.map(id => nodeById(id).name), [premier, second])
+})
+
+When('le code de cette partie est copié puis collé', function () {
+  this.lecture = parseImport(exportSave(this.jeu))
+  this.rouverte = this.lecture.data
+})
+
+When('le code de cette partie est collé sans sa deuxième moitié', function () {
+  const code = exportSave(this.jeu)
+  this.lecture = parseImport(code.slice(0, code.length / 2))
+})
+
+When('le code collé est {string}', function (texte) {
+  this.lecture = parseImport(texte)
+})
+
+Then('le code est refusé avec {string}', function (message) {
+  assert.deepEqual(this.lecture, { ok: false, reason: message })
+})
+
+Then('le code annonce la zone {int}, le record {int}, {int} Croisade(s), {int} Légende(s) et {int} succès',
+  function (zone, record, croisades, legendes, succes) {
+    assert.deepEqual(describeSave(this.lecture.data), { zone, record, croisades, legendes, succes })
+  })
+
+Given('la partie {int} est arrivée en zone {int}', async function (numero, zone) {
+  (await lancerLeJeu()).switchSlot(numero)
+  await enregistrer({ currentZone: zone })
+})
+
+When('la partie {int} est choisie', async function (numero) {
+  (await lancerLeJeu()).switchSlot(numero)
+})
+
+Then('les parties se présentent ainsi :', async function (table) {
+  const lignes = (await lancerLeJeu()).slotSummaries().map(p => ({
+    partie: `Partie ${p.slot}`,
+    'état': p.resume ? `Zone ${p.resume.zone}` : 'Nouvelle partie',
+    'en cours': p.active ? 'oui' : 'non',
+  }))
+  assert.deepEqual(lignes, table.hashes())
+})
+
+Given('la partie en cours est en zone {int} avec {nombre} or et {int} paysans', function (zone, or, paysans) {
+  this.partie = {
+    currentZone: zone, zonesUnlocked: zone, zonesCleared: zone - 1, deepestEver: zone, gold: or, counts: { paysan: paysans },
+  }
+})
+
+When('la partie {int} est ouverte depuis les Réglages', async function (numero) {
+  await apresRechargement(this, () => this.page.click(`.partie:has-text("Partie ${numero}")`))
+})
+
+When('le code d\'une partie en zone {int} avec {int} paysans est collé dans les Réglages', async function (zone, paysans) {
+  const code = exportSave({ currentZone: zone, zonesUnlocked: zone, deepestEver: zone, counts: { paysan: paysans }, soundOn: false })
+  await this.page.locator('.settings-code').last().fill(code)
+})
+
+Then('la partie {int} affiche {string}', async function (numero, texte) {
+  const carte = this.page.locator('.partie', { hasText: `Partie ${numero}` })
+  assert.ok((await carte.textContent()).includes(texte), `« ${texte} » manque à la partie ${numero}`)
+})
+
+Then('la partie à l\'écran se joue à {string}', async function (nom) {
+  const lue = async () => (await this.page.textContent('.zone-name')).trim() === nom
+  await attendre(this, lue, `la zone affichée n'est pas « ${nom} »`)
+})
+
+Then('la partie à l\'écran compte {int} paysans', async function (nombre) {
+  const paysans = this.page.locator('.unit', { hasText: 'Paysan' }).locator('.unit-count')
+  await attendre(this, async () => (await paysans.textContent()).includes(String(nombre)), `il n'y a pas ${nombre} paysans`)
+})

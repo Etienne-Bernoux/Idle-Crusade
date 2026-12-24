@@ -1,0 +1,346 @@
+# Inventaire des fonctionnalités
+
+Ce que fait le jeu, relevé dans le code (`src/lib/`, `src/App.svelte`, `src/components/`) au commit
+`5692d7e`, et le scénario qui le décrit ou reste à écrire. Les règles d'écriture sont dans
+[README.md](README.md).
+
+- `logique` : la règle vit dans un module de `src/lib/`, nommé entre parenthèses. Exécutée par `npm test`.
+- `navigateur` : parcours visible, exécuté à part, étiqueté `@navigateur`.
+- `non couvert` : règle dans `src/App.svelte`, sans module à appeler. Elle est listée avec sa
+  fonction et sa ligne. On ne refactore pas `App.svelte` pour la couvrir.
+
+Un titre peut devenir un `Plan du Scénario`. Un domaine se compose toujours de
+`features/<domaine>/*.feature` et de `features/<domaine>/<domaine>.steps.js`.
+
+## Lots de la phase 2
+
+Chaque lot ne crée que des fichiers dans ses propres dossiers.
+
+| Lot | Dossiers possédés sous `features/` |
+|---|---|
+| fait | `reliques/`, `sauvegarde/` |
+| A. Combat | `combat/`, `zones/` |
+| B. Armée | `recrutement/`, `ameliorations/`, `roles/`, `nombres/` |
+| C. Pouvoirs et terrains | `competences/`, `biomes/`, `carrefour/`, `voeux/` |
+| D. Prestige | `croisade/`, `arbre/`, `legende/`, `depart/` |
+| E. Objectifs et réglages | `quetes/`, `succes/`, `reglages/` |
+| F. Retour et surprises | `conseil/`, `visiteur/`, `absence/` |
+
+`_commun/`, `vocabulaire.json`, `conventions.test.js`, `README.md`, ce fichier et `cucumber.js`
+n'appartiennent à aucun lot : un besoin de changement se signale, il ne se fait pas.
+
+## Faits
+
+### reliques
+Fichiers : `effets`, `butin`, `forge`, `fusion`, `sacrifice`, `inventaire`, `patine`.
+Modules : `reliques.js`, `patine.js`, `prestige.js` (chances de rareté).
+
+Non couvert : règle dans App.svelte
+- L'inventaire compte 30 places, plus celles de l'Arbre (`addToInventory`, 292 ; constante, 94).
+- Les nœuds de l'Arbre qui font mieux payer une relique fondue (`addToInventory`, 292).
+- Éclat de forge et message « Palier n ouvert ! » (`triggerForgeFx`, 304 ; `forgeSlot`, 324).
+
+### sauvegarde
+Fichiers : `sauvegarde`, `anciennes-versions`, `code`, `parties`.
+Modules : `save.js`, `resume.js`, `tree.js` (remboursements).
+
+Non couvert : règle dans App.svelte
+- Sauvegarde automatique toutes les 10 s (`onMount`, 1654 ; constante, 93). La sauvegarde à la
+  fermeture est couverte par un scénario navigateur.
+- « Copié » et le refus du presse-papier (`copyExport`, 964).
+- Une relique ou un nœud disparu du catalogue est ignoré (`hydrate`, 1599).
+
+## Lot A. Combat
+
+### combat
+Modules : `combat.js`, `wear.js`, `army.js`, `frappe.js` (dégâts du clic seulement).
+- `logique` Une troupe forte contre un type d'ennemi frappe ×1,5, une faible ×0,7 (`combat.js`)
+- `logique` Tableau des forces et faiblesses des cinq troupes contre les cinq types (`combat.js`)
+- `logique` L'armure retire sa part des dégâts, 80 % au plus (`combat.js`)
+- `logique` La perce d'armure réduit l'armure sans passer sous zéro (`combat.js`)
+- `logique` Un critique triple les dégâts et ignore l'armure (`combat.js`)
+- `logique` Au-delà de 100 points de critique, le surplus passe en puissance (`combat.js`)
+- `logique` Une armée frappe toujours au moins 1 dégât (`combat.js`)
+- `logique` L'ennemi change d'allure aux trois quarts, à la moitié et au quart de sa vie (`wear.js`)
+- `logique` Le nombre de figurines suit la taille de la troupe, cinq au plus (`army.js`)
+- `logique` Une bannière apparaît à chaque palier de troupe (`army.js`)
+- `navigateur` Cliquer sur l'ennemi le blesse, même sans armée
+- `navigateur` Une armée fait baisser les points de vie toute seule, puis l'ennemi suivant arrive
+
+Non couvert : règle dans App.svelte
+- Ordre d'arrivée des ennemis d'une zone (`spawnNextEnemy`, 677).
+- Vie et or d'un ennemi selon la zone, la voie et la Croisade (`scaledEnemy`, 663 ; `recompense`, 1323).
+- Un battement dure 800 ms (constante, 92 ; `applyOneTick`, 1413).
+
+### zones
+Modules : `content.js`, `boss.js`. Sondes voisines : `vague.mjs`, `critique.mjs`, `decors.mjs`.
+- `logique` Les cinq zones, leur nombre de vagues et leur boss (`content.js`)
+- `logique` L'or et l'armure de chaque boss (`content.js`)
+- `logique` Après la cinquième zone, le voyage recommence plus fort : Forêt Sombre II (`content.js`)
+- `logique` Chaque tour multiplie la vie des ennemis par 3 125 (`content.js`)
+- `logique` Les chiffres romains des zones profondes (`content.js`)
+- `logique` Un boss annonce une attaque aux trois quarts, à la moitié et au quart de sa vie (`boss.js`)
+- `logique` À chaque annonce sa parade : Carapace et Percée, Fureur et Cri de Guerre, Voile et Potion de Rage, Rapine et Ferveur (`boss.js`)
+- `logique` Une annonce non parée affaiblit l'armée jusqu'à la fin du boss (`boss.js`)
+- `logique` Un boss n'annonce que ce que le joueur sait parer (`boss.js`)
+- `logique` Une zone donnée produit toujours les mêmes annonces (`boss.js`)
+- `navigateur` Battre le boss ouvre la zone suivante et donne une relique
+- `navigateur` Parer une annonce ouvre une faille
+
+Non couvert : règle dans App.svelte
+- La faille multiplie les dégâts par 1,6 pendant 6 coups (`castActive`, 840 ; `applyOneTick`, 1413).
+- Bannière « PROFONDEUR » à chaque nouveau tour (`triggerDepthMilestone`, 721).
+- Enchaînement des zones et durée de la transition (`startZoneTransition`, 739).
+
+## Lot B. Armée
+
+### recrutement
+Modules : `economy.js`, `content.js`.
+- `logique` Les cinq troupes, leur prix de départ et leurs dégâts (`content.js`)
+- `logique` Chaque recrue coûte 15 % de plus que la précédente (`economy.js`)
+- `logique` Acheter par 1, par 10 ou au maximum (`economy.js`)
+- `logique` Par 10, rien n'est acheté si l'or manque pour les dix (`economy.js`)
+- `logique` Au maximum, tout l'or possible y passe (`economy.js`)
+- `logique` Le recrutement automatique prend la troupe la plus rentable (`economy.js`)
+- `logique` Le recrutement automatique ne prend rien sans or suffisant (`economy.js`)
+- `navigateur` Recruter un paysan dépense l'or et fait grandir l'armée
+- `navigateur` Une troupe verrouillée dit comment l'obtenir
+
+Non couvert : règle dans App.svelte
+- Déblocage des troupes par zone ou par nœud de l'Arbre (`isTroopUnlocked`, 632).
+- Dix recrues automatiques au plus par battement (`autoRecruit`, 1393 ; quantité dans `economy.js`).
+
+### ameliorations
+Modules : `upgrades.js`, `frappe.js`.
+- `logique` Une troupe double sa force à 25, 100 et 400 recrues (`upgrades.js`)
+- `logique` Entraînement, Équipement et Doctrine : effet, prix et niveau maximum (`upgrades.js`)
+- `logique` Chaque niveau d'une amélioration coûte cinq fois le précédent (`upgrades.js`)
+- `logique` Une amélioration trop chère ou au maximum est refusée (`upgrades.js`)
+- `logique` La Doctrine renforce le rôle de la troupe (`upgrades.js`)
+- `logique` Aiguiser la Frappe : prix et dégâts des six niveaux (`frappe.js`)
+- `navigateur` Acheter un Entraînement depuis Améliorer les troupes
+- `navigateur` Aiguiser la Frappe jusqu'à « Affûtée à fond »
+
+Non couvert : règle dans App.svelte
+- Les améliorations payées en or partent avec la Croisade (`doPrestige`, 1053).
+
+### roles
+Modules : `roles.js`, `composition.js`. Sonde voisine : `armee.mjs`.
+- `logique` Les cinq rôles et ce qu'ils apportent (`roles.js`)
+- `logique` Chaque rôle a un plafond (`roles.js`)
+- `logique` Combien de recrues manquent avant le prochain gain (`roles.js`)
+- `logique` La composition se compare à la même armée sans rôles (`composition.js`)
+- `logique` Le conseil de recrutement désigne le prochain gain visible (`composition.js`)
+- `logique` Aucun conseil quand plus rien n'apporte de gain visible (`composition.js`)
+- `navigateur` Le panneau montre le multiplicateur de composition et la prochaine recrue utile
+
+Non couvert : règle dans App.svelte
+- Le conseil tient compte des bonus en cours (`compoAdvice`, 582).
+
+### nombres
+Module : `format.js`.
+- `logique` Les milliers sont séparés par une espace (`format.js`)
+- `logique` À partir du million, les grands nombres s'abrègent (`format.js`)
+- `logique` Au-delà des abréviations, le nombre s'écrit en puissance de dix (`format.js`)
+- `logique` Un petit multiplicateur garde une décimale, un grand aucune (`format.js`)
+
+## Lot C. Pouvoirs et terrains
+
+### competences
+Module : `actives.js`.
+- `logique` Les cinq compétences : effet, durée et recharge (`actives.js`)
+- `logique` À quelle zone chaque compétence s'ouvre (`actives.js`)
+- `logique` Châtiment demande Foudre du Ciel (`actives.js`)
+- `logique` Deux compétences lancées ensemble cumulent leurs effets (`actives.js`)
+- `logique` La recharge ne descend jamais sous une seconde (`actives.js`)
+- `logique` Cor de Guerre n'allonge que le Cri de Guerre (`actives.js`)
+- `navigateur` Lancer le Cri de Guerre l'active, puis il se recharge
+
+Non couvert : règle dans App.svelte
+- Châtiment vaut 15 coups d'armée (`castActive`, 840 ; `armyHit`, 1302).
+- Les compétences repartent à neuf en Croisade (`resetActives`, 826).
+
+### biomes
+Module : `biomes.js`.
+- `logique` Les cinq biomes et la zone qui les ouvre (`biomes.js`)
+- `logique` Ce que chaque biome change aux ennemis et au butin (`biomes.js`)
+- `logique` Profusion, Disette, Bain de Sang et Vacuité : la règle de chaque biome (`biomes.js`)
+- `logique` Le prochain biome à ouvrir et sa zone (`biomes.js`)
+- `logique` Un biome encore fermé ramène aux Terres de Croisade (`biomes.js`)
+- `navigateur` Choisir les Terres Maudites avant de repartir
+
+Non couvert : règle dans App.svelte
+- Un biome compte pour les succès au premier boss battu (`applyOneTick`, 1413).
+
+### carrefour
+Module : `route.js`. Sonde voisine : `route.mjs`.
+- `logique` Un carrefour propose toujours la voie directe et deux autres (`route.js`)
+- `logique` Le même carrefour propose toujours les mêmes voies (`route.js`)
+- `logique` Ce que chaque voie donne et ce qu'elle coûte (`route.js`)
+- `logique` Une voie inconnue ramène à la voie directe (`route.js`)
+- `navigateur` Après un boss, choisir une voie change la zone suivante
+
+Non couvert : règle dans App.svelte
+- Sans choix, la voie directe est prise au bout de 6 s (`startZoneTransition`, 739 ; `choisirVoie`, 1125).
+
+### voeux
+Module : `voeux.js`.
+- `logique` Les trois Vœux et leur renoncement (`voeux.js`)
+- `logique` Chaque Vœu rapporte moitié plus de Gloire (`voeux.js`)
+- `logique` Un Vœu s'ouvre avec la clé de voûte de sa branche (`voeux.js`)
+- `logique` La branche Croisade n'a pas de Vœu (`voeux.js`)
+- `logique` Un Vœu non ouvert est ignoré (`voeux.js`)
+- `navigateur` Partir avec le Vœu de Silence coupe les compétences
+
+Non couvert : règle dans App.svelte
+- Sous Silence, les boss n'annoncent rien (`muet`, 555).
+- Sous Fer, seul le premier emplacement de relique compte (`usableSlots`, 363).
+
+## Lot D. Prestige
+
+### croisade
+Module : `prestige.js`. Sondes voisines : `jeu.mjs`, `fin.mjs`.
+- `logique` La Croisade s'ouvre après cinq zones vaincues (`avant-garde.js`)
+- `logique` La Gloire gagnée selon les vagues et la profondeur (`prestige.js`)
+- `logique` Aucune Gloire avant la cinquième zone (`prestige.js`)
+- `logique` La profondeur compte plus que la durée (`prestige.js`)
+- `navigateur` L'écran de Croisade dit ce qu'on perd et ce qu'on garde
+- `navigateur` Partir en Croisade ramène en zone 1 avec la Gloire promise et les reliques
+
+Non couvert : règle dans App.svelte
+- Ce qui est remis à zéro (`doPrestige`, 1053).
+- Cumul des bonus de Gloire (`pendingGloire`, 882).
+
+### arbre
+Module : `tree.js`.
+- `logique` Un nœud s'achète si le précédent est acquis et la Gloire suffisante (`tree.js`)
+- `logique` Le prix des dix profondeurs (`tree.js`)
+- `logique` Quatre branches, chacune partagée en deux voies (`tree.js`)
+- `logique` Ce que coûte le chemin jusqu'à un nœud verrouillé (`tree.js`)
+- `logique` Les nœuds communs et ce qu'ils débloquent (`tree.js`)
+- `logique` Tout acquérir prend les moins chers d'abord et ne dépasse pas la Gloire (`tree.js`)
+- `logique` Tout acquérir ouvre les nœuds rendus accessibles en chemin (`tree.js`)
+- `logique` Un Écho demande une branche complète (`tree.js`)
+- `logique` Le prix d'un Écho monte de moitié à chaque fois (`tree.js`)
+- `logique` Réductions de prix et de recharge ont un plancher à 25 % (`tree.js`)
+- `navigateur` Acquérir un nœud depuis l'Arbre dépense la Gloire
+- `navigateur` Tout acquérir en un geste
+
+Non couvert : règle dans App.svelte
+- Achat et son (`buyTreeNode`, 1163 ; `buyAllTreeNodes`, 1155 ; `buyBranchEcho`, 1147).
+
+### legende
+Module : `legende.js`.
+- `logique` La Légende s'ouvre à la zone 10 (`legende.js`)
+- `logique` Les points de Légende selon la zone atteinte (`legende.js`)
+- `logique` Les quatre voies du Panthéon et leur bonus par niveau (`legende.js`)
+- `logique` Un niveau de Panthéon coûte toujours un point (`legende.js`)
+- `logique` Sans point, le Panthéon refuse (`legende.js`)
+- `navigateur` Entrer dans la Légende vide l'Arbre et donne les points promis
+
+Non couvert : règle dans App.svelte
+- Ce qui est remis à zéro (`doLegende`, 1014).
+
+### depart
+Modules : `depart.js`, `avant-garde.js`. Sondes voisines : `depart.mjs`, `avantgarde.mjs`.
+- `logique` Le héraut sonne quand l'ennemi demande plus de cinq minutes (`depart.js`)
+- `logique` Le héraut se tait seulement sous deux minutes et demie (`depart.js`)
+- `logique` Le héraut se tait si la Croisade n'achète rien de nouveau (`depart.js`)
+- `logique` Le héraut annonce la Légende quand la Croisade ne sert plus (`depart.js`)
+- `logique` Ce que la prochaine Croisade permettra d'acheter (`depart.js`)
+- `logique` La zone de départ de l'Avant-garde selon le record (`avant-garde.js`)
+- `logique` L'or des zones sautées est versé au départ (`avant-garde.js`)
+- `logique` Parti en Avant-garde, il faut encore cinq zones pour repartir (`avant-garde.js`)
+- `navigateur` Partir en Avant-garde commence à la zone annoncée
+- `navigateur` Le héraut apparaît quand l'armée cale
+
+Non couvert : règle dans App.svelte
+- L'Avant-garde n'existe qu'aux Terres de Croisade (`avantGardeZone`, 881).
+
+## Lot E. Objectifs et réglages
+
+### quetes
+Module : `quests.js`. Sonde voisine : `quetes.mjs`.
+- `logique` Trois quêtes au plus sont proposées (`quests.js`)
+- `logique` Les quêtes les plus avancées passent devant (`quests.js`)
+- `logique` Une seule quête par famille, la prochaine à atteindre (`quests.js`)
+- `logique` Une seule quête qui avance toute seule (`quests.js`)
+- `logique` Une quête accomplie laisse place à la suivante (`quests.js`)
+- `navigateur` Le bandeau de quêtes ouvre l'écran des succès
+
+### succes
+Module : `achievements.js`.
+- `logique` Les quatre raretés et leur bonus (`achievements.js`)
+- `logique` Un succès s'obtient au palier exact, pas avant (`achievements.js`)
+- `logique` Chaque famille et ses paliers (`achievements.js`)
+- `logique` Les succès uniques et leur condition (`achievements.js`)
+- `logique` Les bonus de succès se multiplient (`achievements.js`)
+- `logique` Un succès déjà obtenu n'est pas redonné (`achievements.js`)
+- `logique` L'avancement vers un palier (`achievements.js`)
+- `navigateur` Atteindre dix paysans annonce le succès et met le compteur à jour
+
+Non couvert : règle dans App.svelte
+- Pas de rafale d'annonces à l'ouverture d'une partie avancée (`checkAchievements`, 927).
+
+### reglages
+Module : `audio.js`. Sonde voisine : `son.mjs`.
+- `logique` Le volume reste entre muet et maximum, moitié par défaut (`audio.js`)
+- `logique` Son coupé ou volume à zéro : aucun effet sonore (`audio.js`)
+- `logique` Un effet sans fichier son est joué par le synthétiseur (`audio.js`)
+- `navigateur` Couper le son reste mémorisé après un rechargement
+
+Non couvert : règle dans App.svelte
+- Application du réglage au lecteur (`reglerSon`, 199).
+
+## Lot F. Retour et surprises
+
+### conseil
+Module : `conseil.js`.
+- `logique` Combien de cartes attendent selon la durée d'absence (`conseil.js`)
+- `logique` Trois cartes au plus (`conseil.js`)
+- `logique` Une carte s'efface après 24 heures (`conseil.js`)
+- `logique` Les trois cartes et leurs deux choix (`conseil.js`)
+- `logique` Ce que rapporte chaque choix (`conseil.js`)
+- `navigateur` Revenir après deux heures ouvre le Conseil, et un choix fait disparaître la carte
+- `navigateur` « Plus tard » garde les cartes dans l'en-tête
+
+Non couvert : règle dans App.svelte
+- Versement du gain (`choisirConseil`, 532).
+
+### visiteur
+Module : `visiteur.js`. Sonde voisine : `visiteur.mjs`, qui montre comment forcer un visiteur.
+- `logique` Un visiteur passe toutes les quatre à huit minutes (`visiteur.js`)
+- `logique` L'oie passe plus souvent que le corbeau, et lui plus que le héron (`visiteur.js`)
+- `logique` L'oie rapporte deux minutes de revenus (`visiteur.js`)
+- `logique` Sans armée capable de tuer, l'oie rapporte cinq victimes (`visiteur.js`)
+- `logique` Le corbeau rend les compétences prêtes (`visiteur.js`)
+- `navigateur` Attraper l'oie rapporte de l'or
+- `navigateur` Attraper le héron donne une relique
+
+Non couvert : règle dans App.svelte
+- Un visiteur reste 12 s, jamais pendant une fenêtre ouverte (`avancerVisiteur`, 1333).
+- Pas de corbeau sous Silence, pas de héron sans relique à gagner (`avancerVisiteur`, 1333).
+
+### absence
+Aucun module : le rattrapage vit entièrement dans `App.svelte`. La règle visible est qu'un onglet
+endormi rattrape son retard, alors qu'un jeu fermé ne produit rien.
+- `navigateur` Un onglet endormi rattrape l'or manqué et l'annonce en une fois
+- `navigateur` Un jeu fermé ne rapporte pas d'or
+
+Non couvert : règle dans App.svelte
+- Nombre de battements rattrapés et message unique (`tick`, 1556).
+
+## Écarts entre le jeu et ce qu'il annonce
+
+Prouvés par un scénario `@ecart` (`npm run features:ecarts`) :
+- **Remboursement de l'ancien Arbre** (`migrateFromConvergentTree`, `tree.js`). DESIGN.md promet une
+  migration par remboursement, mais tout nœud disparu rend 300 Gloire. Un apex de branche en avait
+  coûté 480, la Couronne 750.
+
+Relevés à la lecture, à prouver par le lot indiqué :
+- **Grand Œuvre** (lot E) : « Acheter l'Arbre de Gloire en entier » s'obtient à 50 nœuds, l'Arbre en compte 53.
+- **Armée complète** (lot E) : « les quatre tiers de troupe », le jeu en a cinq avec le Paladin.
+- **Reliques légendaires du Conseil** (lot F) : elles ne comptent pas dans « Trouver n reliques
+  légendaires » (`choisirConseil`, 532). Règle dans `App.svelte`, donc navigateur ou rien.
+- **Relique légendaire à +1 fondue** (`meltValue`, `reliques.js`) : 229 or au lieu de 230, par arrondi
+  informatique. Le scénario des prix évite ce niveau ; aucun texte du jeu ne promet 230.

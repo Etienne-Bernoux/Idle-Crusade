@@ -31,12 +31,16 @@ npm run preview    # sert ./dist en local pour tester
 ## Vérifier et outiller
 
 ```bash
-npm test                              # logique pure (node:test)
+npm test                              # logique pure (node:test) puis scénarios Gherkin
+npm run features                      # scénarios seuls, en toutes lettres
+npm run features:navigateur -- <port> <playwright>   # parcours dans le vrai jeu
+npm run features:ecarts               # écarts connus entre le jeu et ce qu'il annonce
 node scripts/simulate.mjs             # courbe des cycles
 node scripts/simulate.mjs --banc      # banc des invariants
 npm run sprites                       # convertit les PNG détourés en WebP
 ```
 
+Ce que fait le jeu se lit dans les scénarios de [features/](features/README.md).
 Les sondes navigateur sont décrites dans [scripts/verif/README.md](scripts/verif/README.md).
 
 ## Documents
