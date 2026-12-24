@@ -1,12 +1,12 @@
 import { chromium, ck, titre, bilan, SAVE, ouvrir, jusqua } from './_socle.mjs'
 import { THEME_COUNT, zoneAt } from '../../src/lib/content.js'
-import { biomeEffects } from '../../src/lib/biomes.js'
+import { BIOMES, biomeEffects } from '../../src/lib/biomes.js'
 
 const CAPTURES = process.env.CAPTURES
 const VIEWPORTS = [{ width: 1280, height: 900 }, { width: 375, height: 740 }]
 const SANS_ARMEE = { paysan: 0, soldat: 0, chevalier: 0, champion: 0 }
 
-const ILLUSTRES = ['croisade', 'maudites']
+const ILLUSTRES = BIOMES.map(b => b.id)
   .flatMap(biome => Array.from({ length: THEME_COUNT }, (_, i) => [biome, i + 1]))
 
 const navigateur = await chromium.launch()
@@ -39,7 +39,7 @@ for (const viewport of VIEWPORTS) {
     for (const wave of [1, zone.waves]) {
       const attendu = wave === zone.waves ? zone.boss.name : null
       const { ctx, page, erreurs } = await ouvrir(navigateur, SAVE({
-        counts: SANS_ARMEE, gold: 0, currentZone: n, zonesUnlocked: 5, wave, biome,
+        counts: SANS_ARMEE, gold: 0, currentZone: n, zonesUnlocked: 5, wave, biome, deepestEver: 999,
       }), viewport)
       await jusqua(page, async () => (await lire(page)).sprite > 0)
       const vu = await lire(page)
