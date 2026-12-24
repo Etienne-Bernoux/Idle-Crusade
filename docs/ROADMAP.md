@@ -12,7 +12,7 @@ Un idle game médiéval qu'on peut lancer dans un onglet, oublier, revenir voir,
 |---------|----------------|------------------------------------------------------------|--------------------------------------------------------|-------------|
 | V0      | Mockup         | Valider le feel visuel + cadrer la spec                    | Spec écrite + mockup statique en ligne                 | ✅ fait      |
 | V1      | MVP jouable    | Une boucle complète et savable                             | 1 troupe, 1 zone, 1 boss, save, déployé                | ✅ fait      |
-| V2      | Profondeur     | Étoffer le contenu et les mécaniques                       | 4 troupes, 5 zones, 4 actifs, reliques                 | 🟡 presque  |
+| V2      | Profondeur     | Étoffer le contenu et les mécaniques                       | 4 troupes, 5 zones, 4 actifs, reliques                 | ✅ fait      |
 | V3      | Prestige       | Ajouter le hook long terme                                 | Croisade, Gloire, Arbre de Gloire                      | ✅ fait      |
 | V3+     | Profondeur bis | Donner de la matière à la boucle de prestige               | Arbre en graphe, zones sans fin, biomes, combat, rôles | ✅ fait      |
 | V4      | Polish         | Lisser, sentir bon                                         | Anims, sons, settings, équilibrage stable              | 🟡 en cours  |
@@ -52,12 +52,12 @@ Un idle game médiéval qu'on peut lancer dans un onglet, oublier, revenir voir,
 - [x] Système de Reliques (drop boss + inventaire + 4 slots équipables) + borne d'inventaire avec fonte auto
 - [x] Actifs : **4 livrés** (US 23), au-delà des 2 cadrés. La Potion de Soin a été **retirée** — elle supposait des PV d'armée qui n'existent pas — et remplacée par Potion de Rage, Percée et Ferveur
 - [x] UI revue — panneaux Caserne / Reliques (la **Forge** arrive avec V3, elle dépense la Gloire)
-- [ ] Bouton Export / Import save — non fait
+- [x] Bouton Export / Import save (US 33)
 - [x] *hors cadrage initial* : layout responsive mobile, juice visuel (pulse boss, flash légendaire, shake)
 
 **Definition of Done**
 - [x] On peut atteindre la zone 5 et battre son boss
-- [x] Pool de reliques : **8 définitions × 3 raretés** (commun / rare / légendaire) = 24 instances distinctes — l'esprit de la DoD est tenu, le compte de *noms* est de 8
+- [x] Pool de reliques : **11 définitions × 3 raretés** (commun / rare / légendaire) = 33 instances distinctes — l'esprit de la DoD est tenu, le compte de *noms* est de 11
 - [x] Les actifs sont fonctionnels avec cooldowns visuels — **4/4** (US 23)
 
 ## V3 — Prestige ✅ livrée
@@ -125,11 +125,21 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
 - [ ] Équilibrage stable après tests — simulateur recalibré (US 27), mais Légende, succès et
       boss télégraphiés n'ont pas eu de passe complète
 - [x] Écran de réglages — export / import de save (US 33), interrupteur son et volume (US 39)
-- [x] **Décors et bestiaire illustrés** (US 47) — 4 décors et 29 ennemis en pixel art pour les
-      Terres de Croisade ; les quatre autres biomes restent en emojis sur dégradé
+- [x] **Décors et bestiaire illustrés** (US 47, puis PR #63) — les cinq biomes en pixel art,
+      décors et ennemis
 - [x] **Trois déblocages dans l'Arbre** (US 48) — recrutement automatique (45 Gloire), compétence
   Châtiment (120), tier Paladin avec son sprite (480), étalés de la racine au sommet
 - [x] **Début de partie raccourci** (US 47) — premier run 8 min 55 → 6 min 16 au simulateur
+- [x] **Héraut du départ** (US 49) : à l'arrêt de la progression, désigne la Croisade ou la Légende
+- [x] **Quêtes** (US 50) : au plus trois succès les plus proches, en bande
+- [x] **Mémoire de la vague** (US 51) : un ennemi entamé garde ses PV au rechargement
+- [x] **Armée sur le champ de bataille** (US 52) : rangs, figurines et bannières selon les effectifs
+- [x] **Visiteur** (US 53) : un passant à attraper : or, actifs prêts ou relique
+- [x] **Rythme en dents de scie** (PR #61) : échelle des cycles, or des boss, Chevalier en zone 4
+- [x] **Départ avancé** (PR #62) : proposé sur l'écran de Croisade
+- [x] **Succès atteignables** (PR #64) : seuils ramenés à des valeurs jouables
+- [x] **« Tout acquérir »** (PR #65) : achète d'un geste tous les nœuds abordables de l'Arbre
+- [x] **Trois parties** (PR #66) : trois sauvegardes séparées, choisies dans les Réglages
 
 **Definition of Done**
 - [ ] Au moins une session de tests joueurs externe
@@ -164,7 +174,7 @@ d'offrir un choix.
 
 À reconsidérer après V4 stable. Pas d'engagement.
 
-- Nouvelle couche de prestige (Légende ?)
+- ~~Nouvelle couche de prestige (Légende ?)~~ : livrée par l'US 28
 - ~~Skill tree alternatif aux meta-upgrades~~ — remonté et livré : l'Arbre de Gloire **est** le
   système de meta-upgrades depuis l'US 16, en vrai graphe depuis l'US 19
 - Events temporels (Halloween, Yule)
@@ -194,12 +204,11 @@ d'offrir un choix.
 
 ## Dette et hygiène
 
-- [x] **Éclatement de l'UI terminé** (US 42) — les neuf écrans vivent dans `src/components/`,
-      `App.svelte` retombe à 1 871 lignes. Frontière CSS documentée dans `CLAUDE.md`.
-- [x] **Sondes navigateur versionnées** dans `scripts/verif/` — 113 contrôles sur cinq suites
-      (`jeu`, `mobile`, `son`, `patine`, `route`). Elles avaient déjà été perdues une fois en
-      vivant dans un répertoire temporaire.
-- [ ] **Équilibrage de bout en bout** — le simulateur ne modélise ni les reliques, ni la Patine,
-      ni les voies. Chacun est borné analytiquement et testé, mais aucune mesure de run complet
-      ne les couvre ensemble.
+- [x] **Éclatement de l'UI terminé** (US 42) — les écrans vivent dans `src/components/`
+      (13 composants), `App.svelte` compte environ 2 100 lignes. Frontière CSS documentée dans
+      `CLAUDE.md`.
+- [x] **Sondes navigateur versionnées** dans `scripts/verif/` — 14 sondes. Elles avaient déjà été
+      perdues une fois en vivant dans un répertoire temporaire.
+- [ ] **Équilibrage de bout en bout** — le simulateur modélise reliques, actifs, voies et Patine,
+      mais ni les places d'inventaire, ni l'or de fonte, ni les clics de Frappe.
 - [ ] **Session de test joueur externe** — jamais faite.

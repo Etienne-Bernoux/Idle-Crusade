@@ -8,11 +8,11 @@
 |---|---|---|---|
 | Cri de Guerre — cooldown | 60 s | **25 s** | volontaire (US 10 : 60 s rendait l'actif oubliable), réductible par l'Arbre |
 | Potion de Soin | Heal full armée | **retirée (US 23)** | remplacée par la Potion de Rage — l'armée n'a pas de PV |
-| Pool de reliques | 12 noms | **8 défs × 3 raretés** | l'effet (variété perçue) est tenu |
-| Effets de reliques | dégâts / Or / vitesse / cooldowns | **dégâts et Or seulement** | vitesse et cooldowns arriveront avec V3 |
+| Pool de reliques | 12 noms | **11 défs × 3 raretés** | l'effet (variété perçue) est tenu |
+| Effets de reliques | dégâts / Or / vitesse / cooldowns | **dégâts, Or et critique** | vitesse et cooldowns n'existent pas sur les reliques |
 | Drop rate 70/25/5 | — | conforme | ✅ |
 | Coût troupes ×1.15 | — | conforme | ✅ |
-| PV de zones | table § Time-to-clear | ont dérivé à la hausse | à réétalonner au passage d'équilibrage V3-06 |
+| PV de zones | table § Time-to-clear | ont dérivé à la hausse | valeurs vivantes en § PV et or des ennemis |
 
 ## Philosophie d'équilibrage
 
@@ -33,10 +33,11 @@ où `n` = nombre déjà possédé, `base` = coût de base du tier.
 
 | Tier       | Base   | Achat #10 | Achat #50  | Achat #100   |
 |------------|--------|-----------|------------|--------------|
-| Paysan     | 10     | 40        | 10 836     | 11 740 802   |
-| Soldat     | 100    | 405       | 108 366    | 117 408 029  |
-| Chevalier  | 1 000  | 4 046     | 1 083 657  | 1.17 G       |
-| Champion   | 10 000 | 40 456    | 10 836 574 | 11.7 G       |
+| Paysan     | 10     | 40        | 10 836     | 11 743 134   |
+| Soldat     | 100    | 404       | 108 365    | 117 431 345  |
+| Chevalier  | 1 000  | 4 045     | 1 083 657  | 1,17 G       |
+| Champion   | 10 000 | 40 455    | 10 836 574 | 11,7 G       |
+| Paladin    | 100 000 | 404 555  | 108 365 744 | 117 G       |
 
 ### Début de partie raccourci (US 47)
 
@@ -205,7 +206,7 @@ multiplie le gain par 1,26 à chaque zone au-delà du minimum de Croisade.
 > sortir en zone 8 coûte 221 min contre 28 min en zone 5 pour 102 Gloire contre 83 — personne
 > n'aurait jamais quitté la zone 5 et les zones sans fin auraient été du contenu mort. Il est placé
 > **sous la racine** : en facteur direct, un joueur profond gagnerait 85 000 Gloire par run et
-> remplirait l'Arbre entier (8 008) d'un coup.
+> remplirait l'Arbre entier (6 683) d'un coup.
 
 > **Pourquoi 1,6.** Une base de 4 remplissait l'Arbre dès la 5ᵉ Croisade, une base de 2 aussi depuis
 > que les boss paient les déblocages. À 1,6, l'Arbre dure 6 Croisades et pousser reste rentable
@@ -248,18 +249,19 @@ complète. Le jeu n'a plus de fin, et la Gloire a toujours un emploi.
 
 ### Arbre de Gloire (US 16 — remplace la Forge)
 
-40 paliers, 4 branches de 10. **Barème unique par profondeur**, identique pour les 4 branches :
+53 nœuds : la racine, 4 branches de 12 (un tronc de 2, puis deux voies de 4 nœuds et une clé de
+voûte chacune) et 4 nœuds communs (§ Trois déblocages communs, plus le Serment du Champion).
+**Barème unique par profondeur** (`TIER_COSTS`, `src/lib/tree.js`) :
 
-| Palier | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Branche complète |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Coût | 5 | 12 | 25 | 45 | 75 | 120 | 190 | 300 | 480 | 750 | **2 002** |
+| Palier | racine | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Coût | 5 | 12 | 25 | 45 | 75 | 120 | 190 | 300 |
 
-Pousser une branche à fond coûte plus que monter les trois autres au palier 5 (486) : la profondeur
-est un choix, pas un passage obligé.
+Une branche complète coûte **1 497** Gloire, l'Arbre entier **6 683**.
 
-**Composition des effets** : les `%` d'une même idée s'**additionnent** (Fureur I..IV = +190%), les
-keystones de fin de branche **multiplient** par-dessus (×2). Un arbre complet plafonne à ×5,8 dégâts,
-×4,5 or, ×5,7 Gloire — garde-fous verrouillés par des tests.
+**Composition des effets** : les `%` d'une même idée s'**additionnent** (+190 % de dégâts avec la
+racine et la Voie de la Lame), les clés de voûte **multiplient** par-dessus (×2). Un arbre complet
+donne ×5,8 dégâts, ×5,6 or, ×4,8 Gloire.
 
 **Planchers** : les réductions (coût de recrutement, cooldowns) sont bornées à −75%. Arbre complet,
 recruter coûte encore quelque chose.
@@ -272,7 +274,7 @@ recruter coûte encore quelque chose.
 
 ### Courbe de prestige avec l'Arbre
 
-`node scripts/simulate.mjs 20` :
+Mesure d'US 16, sur l'arbre d'alors. `node scripts/simulate.mjs 20` :
 
 | Croisade | 1 | 2 | 3 | 4 | 6 | 9 | 14 | 20 |
 |---|---|---|---|---|---|---|---|---|
@@ -421,8 +423,8 @@ dans des spécialisations »*. Il avait raison — l'ancien arbre s'écartait pu
 une couronne unique, ce qui annulait au dernier palier la spécialisation du milieu.
 
 Désormais : racine → 4 branches → 2 voies → **une clé de voûte par voie**, et plus aucune fusion.
-Un test l'énonce : aucun nœud n'a plus d'un prérequis. Le sommet est le palier 7 (les paliers 8 et 9
-servaient l'apex de branche et la couronne).
+Un test l'énonce : aucun nœud n'a plus d'un prérequis. Les branches culminent au palier 7 ; seul
+l'Ordre des Paladins, hors branche, est au palier 8.
 
 Le **Serment du Champion** quitte la branche Guerre et pend à la racine : un tier de troupe est du
 contenu, pas la récompense d'une spécialisation — derrière une clé de branche il était inatteignable
@@ -460,7 +462,7 @@ invariants est inchangé.
 
 L'arbre partait du bas et montait en éventail. Il **rayonne désormais depuis son centre** : la
 racine occupe le point central, les quatre branches se répartissent à 90° l'une de l'autre, et le
-Serment du Champion — le seul nœud commun — coiffe l'ensemble au nord.
+Serment du Champion (alors le seul nœud commun) coiffe l'ensemble au nord.
 
 Le catalogue n'a pas bougé : il décrit toujours une grille (`x` = position dans l'éventail,
 `y` = profondeur). C'est la **projection** qui est passée en polaire — angle depuis `x`, rayon
@@ -672,18 +674,20 @@ compte — **la vitesse de run relative à un joueur nu**.
 
 | Ce qu'on mesure | ×vitesse (sortie zone 5) |
 |---|---|
-| reliques communes niv. 0, dégâts | ×1,06 |
-| reliques légendaires niv. 5, dégâts | ×1,94 |
-| … avec la Patine au plafond | ×2,28 |
-| le meilleur de chaque slot | ×3,79 |
-| **le meilleur + Patine au plafond** | **×5,09** |
-| catalogue de succès complet (207) | ×2,11 |
+| reliques communes niv. 0, dégâts | ×1,33 |
+| reliques légendaires niv. 5, dégâts | ×1,96 |
+| … avec la Patine au plafond | ×2,40 |
+| le meilleur de chaque slot | ×3,47 |
+| **le meilleur + Patine au plafond** | **×4,80** |
+| catalogue de succès complet (207) | ×1,94 |
+
+Mesure sur le jeu actuel, 1 graine.
 
 ### Ce que ça a appris
 
 **La borne des reliques décrivait la mauvaise quantité.** « ≤ 70 % de dégâts par slot » est vrai,
 et inutilisable : personne ne peut en déduire ce que vaut un stuff. Le nombre qui compte est
-**×5,09 sur la durée d'un run**, et il n'était écrit nulle part. Il est maintenant verrouillé par
+**×4,80 sur la durée d'un run**, et il n'était écrit nulle part. Il est maintenant verrouillé par
 un test qui joue de vrais runs, avec un plafond de ×8 — la marge est volontaire : le test n'est pas
 là pour geler un chiffre, mais pour crier si une relique ajoutée demain fait passer le maximum de
 ×5 à ×20.
@@ -693,7 +697,7 @@ là pour geler un chiffre, mais pour crier si une relique ajoutée demain fait p
 comparer au Panthéon, explicitement sans plafond : les reliques sont la couche permanente bornée,
 c'est cohérent.
 
-**Les succès tiennent leur promesse.** ×2,11 pour le catalogue complet, contre le ×2,22 attendu du
+**Les succès tiennent leur promesse.** ×1,94 pour le catalogue complet, contre le ×2,22 attendu du
 ×0,45 documenté en US 29. Cet invariant-là était juste.
 
 **La Patine est INMESURABLE dans un run**, et c'est structurel : +1,25 %/heure contre des runs de
@@ -855,9 +859,7 @@ qu'une zone parce que les PV montent en exponentielle — c'est précisément la
 **À l'écran** : la barre affiche `100% ×12,5 +65`. Le surplus est montré, pas escamoté — sinon le
 joueur croit ses points perdus, ce qui était le vrai défaut.
 
-> Ce que ça ne règle PAS, et qui reste à traiter pas à pas : le simulateur ne modélise toujours ni
-> la Patine ni les voies. Les dégâts de relique (+157 % max) et l'or (+299 % max) restent bornés
-> analytiquement, sans mesure de run.
+> Restait à l'époque : le simulateur ne modélisait ni la Patine ni les voies. Réglé par l'US 45.
 
 ## La Route — le carrefour d'entrée de zone (US 41)
 
@@ -868,9 +870,9 @@ rien décider. **Le carrefour occupe cette pause** — trois voies, un choix, la
 | Voie | Effet | Le pari |
 |---|---|---|
 | 🛣️ La voie directe | rien | ne pas parier |
-| 💰 La route marchande | ×1,8 or, ×1,35 PV | payer en temps ce qu'on gagne en or |
-| 🏃 Le sentier de traverse | ×0,5 vagues, ×0,55 or | traverser vite, encaisser moins |
-| 👻 Les terres hantées | +25 pts d'armure au boss, +1 relique | un mur contre du butin |
+| 💰 La route marchande | ×1,8 or, ×1,7 PV | payer en temps ce qu'on gagne en or |
+| 🏃 Le sentier de traverse | ×0,5 vagues | traverser vite, moins de butin en chemin |
+| 👻 Les terres hantées | +25 pts d'armure au boss, ×0,75 or, +1 relique | un mur contre du butin |
 | 🩸 La marche forcée | ×1,6 PV, ×1,5 Gloire | souffrir maintenant, prestiger mieux |
 
 **Trois voies tirées sur cinq, la directe toujours offerte.** Le tirage est déterministe par zone —
@@ -915,7 +917,7 @@ des situations rencontrées pendant l'absence, dont il faut décider.
 | ⛪ Une chapelle en ruine | 💎 Fouiller | 🪙 Récupérer la ferraille | relique ↔ or |
 | 🏃 Un déserteur | ⚔ Faire un exemple | 🌾 Le renvoyer au rang | Gloire ↔ troupes |
 
-Une carte par tranche de 1 h 30 d'absence, **trois au maximum** — au-delà c'est une corvée
+Une carte dès 20 min d'absence, puis une de plus par tranche de 1 h 30, **trois au maximum** — au-delà c'est une corvée
 administrative, pas une pause. Elles **expirent en 24 h** : c'est ce qui crée la raison de revenir
 aujourd'hui, sans jamais détruire quoi que ce soit d'acquis.
 
@@ -997,7 +999,7 @@ un actif resterait sans emploi et un autre servirait deux fois.
 |---|---|---|
 | 🛡️ Carapace | 🗡️ Percée | +35 points d'armure |
 | 🔥 Fureur | 📯 Cri de Guerre | encaisse 35 % de dégâts en moins |
-| 🌫️ Voile | 🧪 Potion de Rage | les critiques ne passent plus |
+| 🌫️ Voile | 🧪 Potion de Rage | puissance de critique ×0,35 |
 | 💰 Rapine | 💰 Ferveur | moitié moins d'or |
 
 Contré : **faille ouverte**, ×1,6 dégâts pendant 6 ticks. Sans récompense, contrer ne serait
@@ -1022,30 +1024,31 @@ de 5 ans la rate. Une annonce doit être une invitation, pas un test de réflexe
 
 ## Reliques
 
-### Pool initial (V2)
+### Pool
 
-| Nom                     | Rareté    | Effet                              | Slot     |
-|-------------------------|-----------|------------------------------------|----------|
-| Épée du Bûcheron        | Commun    | +5% dégâts                         | Arme     |
-| Lame du Capitaine       | Commun    | +12% dégâts                        | Arme     |
-| Épée Sainte             | Rare      | +25% dégâts                        | Arme     |
-| Excalibur Mineur        | Légendaire| +60% dégâts                        | Arme     |
-| Cuir Renforcé           | Commun    | +5% Or                             | Armure   |
-| Cotte d'Étoile          | Rare      | +20% Or                            | Armure   |
-| Plastron Royal          | Légendaire| +50% Or                            | Armure   |
-| Bannière Brûlante       | Commun    | +5% vitesse d'attaque              | Bannière |
-| Étendard de Bataille    | Rare      | +15% vitesse d'attaque             | Bannière |
-| Bannière de Croisade    | Légendaire| +35% vitesse d'attaque             | Bannière |
-| Amulette de Vie         | Commun    | +10% PV armée                      | Amulette |
-| Amulette du Roi         | Légendaire| −20% cooldowns actifs              | Amulette |
+| Relique | Slot | Effet | Commun | Rare | Légendaire |
+|---|---|---|---|---|---|
+| Lame Rouillée | Arme | dégâts | +5 % | +12,5 % | +30 % |
+| Hache Brisée | Arme | dégâts | +6 % | +15 % | +36 % |
+| Dague du Traître | Arme | critique | +3 pts | +7,5 pts | +18 pts |
+| Cotte de Mailles | Armure | dégâts | +4 % | +10 % | +24 % |
+| Heaume Terni | Armure | dégâts | +4 % | +10 % | +24 % |
+| Gantelet Brisé | Armure | critique | +2 pts | +5 pts | +12 pts |
+| Bannière du Loup | Bannière | or | +8 % | +20 % | +48 % |
+| Oriflamme | Bannière | or | +10 % | +25 % | +60 % |
+| Amulette d'Os | Amulette | or | +7 % | +17,5 % | +42 % |
+| Anneau du Corbeau | Amulette | or | +9 % | +22,5 % | +54 % |
+| Œil du Faucon | Amulette | critique | +2 pts | +5 pts | +12 pts |
+
+Valeurs au niveau 0, catalogue `RELIQUES` de `src/lib/reliques.js`.
 
 ### Drop rate par boss
 
-| Rareté      | Probabilité base | Avec upgrade qualité (max) |
-|-------------|------------------|----------------------------|
-| Commun      | 70%              | 40%                        |
-| Rare        | 25%              | 45%                        |
-| Légendaire  | 5%               | 15%                        |
+| Rareté      | Probabilité base | Arbre complet (palier 2) |
+|-------------|------------------|--------------------------|
+| Commun      | 70%              | 50%                      |
+| Rare        | 25%              | 39%                      |
+| Légendaire  | 5%               | 11%                      |
 
 ## Actifs
 
@@ -1104,7 +1107,7 @@ Une branche **entièrement acquise** ouvre son Écho, achetable indéfiniment :
 coût(niveau) = 1000 × 1.5^niveau     effet = +25% (additif) sur la stat de la branche
 ```
 
-Nécessaire, pas décoratif : un joueur profond gagne plus que l'Arbre entier (8 008 Gloire) en un run.
+Nécessaire, pas décoratif : un joueur profond gagne plus que l'Arbre entier (6 683 Gloire) en un run.
 
 ### Affichage des grands nombres
 
@@ -1143,10 +1146,10 @@ neuve, donc rien qui puisse dériver en silence.
 |---|---|---|---|---|---|---|
 | Commun | 70 | 60 | 50 | 40 | 32 | 25 |
 | Rare | 25 | 32 | 39 | 45 | 48 | 50 |
-| Légendaire | 5 | 8 | 11 | **15** | 20 | **25** |
+| Légendaire | 5 | 8 | **11** | 15 | 20 | **25** |
 
-L'Arbre plafonne au palier **3**. Les paliers 4 et 5 n'existent que par la règle **Disette** — sans
-quoi elle n'aurait aucun effet sur un joueur ayant déjà maxé la branche Reliques.
+L'Arbre plafonne au palier **2**. Les paliers au-dessus viennent de la règle **Disette** et des Vœux :
+Disette garde ainsi un effet sur un joueur ayant déjà maxé la branche Reliques.
 
 ### Profils mesurés (même arbre, sortie zone 5)
 
@@ -1179,7 +1182,7 @@ Croisades :
 | Rester en 🌿 | 160 min | **28/50** | 1 520 |
 | Monter dès que possible | 275 min | **41/50** | 3 868 |
 
-Monter coûte +72% de temps et rapporte +154% de progression : arbitrage réel. Et **rester dans le
+Ces comptes datent de l'arbre de 50 nœuds d'alors. Monter coûte +72% de temps et rapporte +154% de progression : arbitrage réel. Et **rester dans le
 premier biome plafonne l'Arbre à 28/50** — on ne peut pas le terminer sans monter, ce qui donne au
 biome un rôle structurel et pas décoratif.
 
@@ -1287,9 +1290,10 @@ La Voie du Cor (branche Guerre) est devenue la **Voie de la Précision** :
 | 4 | Souffle Court | −15% cooldown des actifs |
 | 5 | Œil Aiguisé | +7 pts de critique |
 | 6 | Coup Fatal | +1 au multiplicateur de critique |
+| 7 | Coup de Grâce | +1 au multiplicateur de critique |
 
 Plus « Main Chanceuse » (+6 pts) dans la Voie de la Chance, branche Reliques. Total arbre complet :
-**+18 points, +1 au multiplicateur**, bornés par test (≤ 30 pts, ≤ +3) — un critique doit rester un
+**+18 points, +2 au multiplicateur**, bornés par test (≤ 30 pts, ≤ +3) — un critique doit rester un
 événement.
 
 Conséquence : aucun nœud ne fournit plus de durée de Cri, `warCryDurationMult` a donc disparu de
@@ -1320,7 +1324,7 @@ Un même pourcentage ne pèse pas pareil selon ce qu'il majore — +105% d'or es
 le serait pas. C'est ce découpage qui a corrigé une première borne posée sur la valeur brute.
 
 > Ces bornes par slot sont vraies mais **ne disent rien d'exploitable** : on n'en déduit pas ce que
-> vaut un stuff. La borne qui compte est mesurée en run — **×5,09** pour un stuff maximal patiné —
+> vaut un stuff. La borne qui compte est mesurée en run — **×4,80** pour un stuff maximal patiné —
 > et vit désormais dans [le banc des invariants](#le-banc-des-invariants-us-46).
 
 > ~~Le simulateur ne modélise pas les reliques.~~ Il les modélise depuis longtemps, Patine comprise
@@ -1329,3 +1333,13 @@ le serait pas. C'est ce découpage qui a corrigé une première borne posée sur
 Effets de bord traités : le cap d'inventaire trie sur l'effet réel (niveaux compris), et la fonte rend
 davantage sur une relique forgée.
 
+## Ce qui anime une partie (US 49 à 53, PR #65)
+
+| Système | Règle | Module |
+|---|---|---|
+| Héraut | après 300 s sans pouvoir finir la cible (150 s s'il est déjà affiché), désigne la Croisade si elle paie un achat, sinon la Légende si aucun nœud n'est abordable avec la Gloire en réserve | `depart.js` |
+| Quêtes | 3 au plus, les succès les plus avancés (un par famille), dont un seul passif | `quests.js` |
+| Mémoire de la vague | les PV de l'ennemi en cours sont sauvés ; usure visible à 75, 50 et 25 % | `save.js`, `wear.js` |
+| Armée | une figurine par chiffre de l'effectif (5 au plus), une bannière par palier franchi | `army.js` |
+| Visiteur | toutes les 4 à 8 min, visible 12 s : oie (60 %, 120 s de revenu), corbeau (30 %, actifs prêts), héron (10 %, relique) | `visiteur.js` |
+| Tout acquérir | achète les nœuds abordables de l'Arbre, du moins cher au plus cher | `tree.js` (`buyAllAffordable`) |

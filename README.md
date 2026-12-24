@@ -4,6 +4,15 @@ Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pouss
 
 > Site statique. Stack : **Vite + Svelte (JS pur)**. Persistance : `localStorage`. Déployé sur GitHub Pages à chaque push sur `main`.
 
+## Dans le jeu
+
+- 5 tiers de troupes, paliers et améliorations payées en or, rôles et affinités de combat
+- 5 zones sans fin (par cycles de profondeur), 5 biomes illustrés, carrefour à chaque entrée de zone
+- Boss à annonces, 5 actifs, Frappe à la main, Visiteur à attraper
+- Reliques à équiper, forger et fusionner, avec patine
+- Croisade (Arbre de Gloire, Vœux, départ avancé), puis Légende (Panthéon)
+- Succès, quêtes, Conseil du retour, sons synthétisés, export / import de la sauvegarde, trois parties séparées
+
 ## Démarrer en local
 
 ```bash
@@ -19,10 +28,21 @@ npm run build      # produit ./dist
 npm run preview    # sert ./dist en local pour tester
 ```
 
+## Vérifier et outiller
+
+```bash
+npm test                              # logique pure (node:test)
+node scripts/simulate.mjs             # courbe des cycles
+node scripts/simulate.mjs --banc      # banc des invariants
+npm run sprites                       # convertit les PNG détourés en WebP
+```
+
+Les sondes navigateur sont décrites dans [scripts/verif/README.md](scripts/verif/README.md).
+
 ## Documents
 
 - [SPEC.md](SPEC.md) — vision, mécaniques (le quoi / pourquoi)
-- [docs/ROADMAP.md](docs/ROADMAP.md) — versions V0→V4, DoD et état d'avancement
+- [docs/ROADMAP.md](docs/ROADMAP.md) — versions V0→V5, DoD et état d'avancement
 - [docs/BACKLOG.md](docs/BACKLOG.md) — tickets par version
 - [docs/DESIGN.md](docs/DESIGN.md) — formules d'équilibrage et courbes
 - [docs/plans/](docs/plans/) — plans détaillés par US

@@ -22,13 +22,12 @@ Tu construis ton armée, elle se bat seule contre des hordes médiévales. Tu pu
 ## Boucle de gameplay
 
 ```
-Paysans (production passive) ──> Or
-Or ──> recrute Soldats / Chevaliers / Champions (tiers)
-Troupes ──> combattent en auto la zone actuelle ──> drop Or + XP de zone
-XP de zone ──> débloque la zone suivante (forêt → ruines → château → ...)
-Boss de fin de zone ──> drop Reliques (équipement permanent)
+Frappe à la main / Troupes ──> combattent la zone actuelle ──> Or
+Or ──> recrute et améliore les troupes
+Boss de fin de zone ──> zone suivante + Relique
 [Prestige] Croisade ──> reset Or/Troupes/Zones, conserve Reliques + Points de Gloire
-Points de Gloire ──> upgrades meta permanents
+Points de Gloire ──> Arbre de Gloire (permanent)
+[Zone 10] Légende ──> reset Gloire et Arbre, Panthéon permanent
 ```
 
 ## Mécaniques
@@ -43,14 +42,14 @@ Points de Gloire ──> upgrades meta permanents
 
 ### Troupes
 
-Quatre tiers, débloqués progressivement. Chaque achat fait monter le coût (×1.15 par unité, façon Cookie Clicker).
+Cinq tiers, débloqués progressivement. Chaque achat fait monter le coût (×1.15 par unité, façon Cookie Clicker).
 
 | Tier | Nom        | Coût base | DPS de base | Déblocage                          |
 |------|------------|-----------|-------------|------------------------------------|
 | 1    | Paysan     | 10        | 2           | Disponible dès le départ            |
-| 2    | Soldat     | 100       | 16          | Après avoir clear la zone 1         |
-| 3    | Chevalier  | 1 000     | 200         | Après le 1er boss (zone 2)          |
-| 4    | Champion   | 10 000    | 2 000       | Achat avec Points de Gloire (V3+)   |
+| 2    | Soldat     | 100       | 16          | Zone 2 atteinte                     |
+| 3    | Chevalier  | 1 000     | 200         | Zone 4 atteinte (boss du Château battu) |
+| 4    | Champion   | 10 000    | 2 000       | Nœud « Serment du Champion » de l'Arbre |
 | 5    | Paladin    | 100 000   | 25 000      | Nœud « Ordre des Paladins » de l'Arbre (US 48) |
 
 > Les nombres sont des bases pour le design ; l'équilibrage chiffré final vit dans `docs/DESIGN.md`.
@@ -59,7 +58,8 @@ Quatre tiers, débloqués progressivement. Chaque achat fait monter le coût (×
 
 - Auto-battler. Tick logique : **1 tick / 800 ms** (animations en CSS, indépendantes). Un catch-up tick rattrape les ticks dus quand l'onglet a été throttlé.
 - Stats agrégées de l'armée (DPS total) vs PV de la cible.
-- Cible = vague de mobs (3-5 mobs), puis boss en fin de zone.
+- Une vague = un ennemi ; la dernière vague de la zone est le boss.
+- Sans armée, seul le clic sur l'ennemi fait des dégâts (la Frappe).
 - Vague morte → vague suivante (fade out / respawn).
 - Boss mort → zone débloquée + drop de Relique aléatoire.
 - L'armée n'a pas de PV (on simplifie). Mort possible uniquement dans les modes futurs.
@@ -86,7 +86,7 @@ Cri ne portent que sur lui.
 
 ### Zones
 
-Progression linéaire. Chaque zone = N vagues + 1 boss.
+Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 
 | #  | Zone               | Vagues | PV / vague | PV boss | Or / vague |
 |----|--------------------|--------|------------|---------|------------|
@@ -100,7 +100,7 @@ Progression linéaire. Chaque zone = N vagues + 1 boss.
 >
 > ⚠️ Cette table est le **cadrage initial**, pas la vérité. Les 5 zones sont livrées mais leurs
 > valeurs ont bougé à l'implémentation (le boss de l'Enfer est à 1,8 M PV, pas 650 k). Les chiffres
-> vivants sont le catalogue `ZONES` dans `src/lib/content.js` — on ne les recopie pas ici pour éviter
+> vivants sont le catalogue `ZONE_TEMPLATE` dans `src/lib/content.js` — on ne les recopie pas ici pour éviter
 > deux sources de vérité.
 >
 > **Depuis US 18, ces 5 zones ne sont plus la fin du jeu mais des *thèmes* qui rebouclent en
@@ -109,32 +109,28 @@ Progression linéaire. Chaque zone = N vagues + 1 boss.
 
 ### Reliques
 
-- Drop garanti à la mort du boss de zone.
+- Drop garanti à la mort du boss de zone (sauf dans le Néant).
 - Pool aléatoire pondéré (commun / rare / légendaire).
-- Effets : +X% dégâts globaux, +Y% Or, −Z% cooldowns, etc.
+- Effets : +X% dégâts globaux, +Y% Or, +Z points de critique.
 - Équipables : 4 slots (Arme, Armure, Bannière, Amulette).
 - Conservées au prestige.
 
 ### Prestige (Croisade)
 
-- Disponible dès qu'on a battu le boss de la zone 5.
-- Reset : Or, Troupes, Progression de zone, Reliques équipées (pas l'inventaire de Reliques).
-- Conservé : Reliques (en inventaire), Points de Gloire, meta-upgrades.
-- Gain de Gloire : `floor(sqrt(zones_clear × 10))`. À ajuster.
-- Meta-upgrades dépensables en Gloire :
-  - +X% dégâts globaux
-  - +Y% drops d'or
-  - Vitesse d'attaque +Z%
-  - Débloquer le tier Champion
-  - Réduire cooldowns des actifs
-  - Augmenter la qualité des drops Reliques
+- Disponible après 5 zones jouées dans le run (le boss de la zone 5 pour un départ en zone 1).
+- Reset : Or, troupes et leurs améliorations, progression de zone.
+- Conservé : reliques (équipées et en inventaire), Points de Gloire, Arbre de Gloire, Échos.
+- Gain de Gloire : selon les vagues vaincues et la profondeur, formule dans `docs/DESIGN.md` § Prestige.
+- La Gloire se dépense dans l'**Arbre de Gloire** (`src/lib/tree.js`) : dégâts, or, reliques, Gloire,
+  départ, et les déblocages du Champion, du Paladin, du Châtiment et du recrutement automatique.
 
 ### Save
 
 - Format : JSON sérialisé, stocké en `localStorage` sous la clé `croisade.save`. ✅
 - Autosave toutes les **10 s** (le cadrage disait 5 s), + une sauvegarde sur `beforeunload`. ✅
-- Bouton manuel "Exporter / Importer" (texte base64 copiable) : **non fait**, reporté.
-- Versionning du save (`SAVE_VERSION = 1`) avec défauts pour les champs absents (forward-compat). ✅
+- Bouton manuel "Exporter / Importer" (code `IDLECRUSADE1:` en base64, écran de Réglages). ✅
+- Trois parties séparées par appareil, choisies dans les Réglages ; la partie 1 garde la clé `croisade.save`, les deux autres `croisade.save.2` et `.3`. Changer de partie recharge la page. ✅
+- Versionning du save (`SAVE_VERSION = 4`) avec défauts pour les champs absents (forward-compat). ✅
 
 ## Glossaire
 
@@ -152,4 +148,4 @@ Progression linéaire. Chaque zone = N vagues + 1 boss.
 - Versions mobiles natives
 - Synchronisation cloud
 - Microtransactions
-- Audio / musique de fond (peut arriver en V4 polish, pas avant)
+- Musique de fond (les effets sonores synthétisés sont livrés)

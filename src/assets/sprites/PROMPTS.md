@@ -10,8 +10,8 @@
 4. **Format** : 1024×1024 pour les unités, 1024×512 pour les décors
 5. **Orientation** : alliés en `3/4 view facing right`, ennemis en `3/4 view facing LEFT`
 6. **Style chibi marqué** : tête ~30% du corps, contours noirs épais
-7. Dépose le PNG en `assets/sprites/<nom>_raw.png`
-8. Lance `python scripts/chroma_key.py --batch assets/sprites/` → produit `<nom>.png` propre
+7. Dépose le PNG en `src/assets/sprites/<nom>_raw.png`
+8. Lance `python scripts/chroma_key.py --batch src/assets/sprites/` → produit `<nom>.png` propre, puis `npm run sprites` → `<nom>.webp`
 
 ## Art Bible
 
@@ -267,10 +267,13 @@ Retouches après détourage : `--solo` sur `ombres_ombre_portee`, `ombres_souffl
 
 ```bash
 # Une fois tous les *_raw.png déposés :
-python scripts/chroma_key.py --batch assets/sprites/
+python scripts/chroma_key.py --batch src/assets/sprites/
 
 # Pour un sprite seul :
-python scripts/chroma_key.py assets/sprites/<nom>_raw.png assets/sprites/<nom>.png
+python scripts/chroma_key.py src/assets/sprites/<nom>_raw.png src/assets/sprites/<nom>.png
+
+# Puis conversion en WebP :
+npm run sprites
 ```
 
 Le script :
