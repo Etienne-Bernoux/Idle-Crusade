@@ -27,17 +27,14 @@
 //     PLANCHER — un joueur qui clique vraiment démarre plus vite que ce que le
 //     simulateur annonce, surtout dans les premières secondes d'un run ;
 //   - pas de forge ni de fusion de reliques (US 26) ;
-//   - pas de boss télégraphiés (US 30) : le simulateur ne contre jamais, il
-//     subit donc les trois malus de chaque boss. Ses durées de fin de zone sont
-//     PESSIMISTES pour un joueur présent, fidèles pour un joueur absent ;
 //   - pas de places d'inventaire ni d'or de fonte, donc la Voie du Reliquaire
 //     est sous-évaluée.
 // La fidélité de la boucle est calibrée contre le vrai jeu : voir
 // docs/plans/2026-07-27-003-feat-us-15-prestige-balance-plan.md § Calibration.
 
 import { TROOPS, TROOP_ORDER, BASE_DPS, zoneAt } from '../src/lib/content.js'
-import { unitCost, maxAffordable } from '../src/lib/economy.js'
-import { gloireGain, rarityWeights } from '../src/lib/prestige.js'
+import { unitCost, bulkCost, maxAffordable } from '../src/lib/economy.js'
+import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from '../src/lib/prestige.js'
 import { rollRelique, reliqueEffect, equipRelique, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
 import { ACTIVES, activeTimings, isActiveUnlocked } from '../src/lib/actives.js'
 import { biomeEffects, unlockedBiomes } from '../src/lib/biomes.js'
@@ -45,7 +42,7 @@ import { averageHit, BASE_CRIT_CHANCE, BASE_CRIT_MULT } from '../src/lib/combat.
 import { roleEffects } from '../src/lib/roles.js'
 import { TROOP_ORDER as ORDER } from '../src/lib/content.js'
 import { TREE, BRANCHES, treeEffects, isUnlockable, buyNode, isBranchComplete, echoCost, buyEcho } from '../src/lib/tree.js'
-import { UPGRADE_KINDS, upgradePrice, levelOf, buyTroopUpgrade, troopDmgMult, roleUpgradeMult } from '../src/lib/upgrades.js'
+import { UPGRADE_KINDS, MILESTONES, milestoneMult, upgradePrice, levelOf, buyTroopUpgrade, troopDmgMult, roleUpgradeMult } from '../src/lib/upgrades.js'
 import { pantheonEffects, legendeGain, LEGENDE_MIN_ZONE } from '../src/lib/legende.js'
 import { ACHIEVEMENTS, achievementEffects } from '../src/lib/achievements.js'
 import { voeuEffects } from '../src/lib/voeux.js'
@@ -165,13 +162,19 @@ function fmtDuration(ticks) {
 // plus de dps par pièce — en RECRUTANT ou en AMÉLIORANT. C'est ce qui permet de
 // vérifier que les deux leviers coexistent : si améliorer dominait toujours,
 // recruter deviendrait décoratif (et inversement).
+let SANS_PALIERS = []
+function tierMult(state, id, count) {
+  const mult = troopDmgMult(state.upgrades, id, count)
+  return SANS_PALIERS.includes(id) ? mult / milestoneMult(count) : mult
+}
+
 function dpsGainOfRecruit(state, eff, bio, id) {
   const t = TROOPS[id]
   const before = state.counts[id]
   const cost = unitCost(t.baseCost, before, eff.costMult * bio.troopCostMult * VOW_COST)
   if (cost > state.gold) return null
-  const gain = t.dps * ((before + 1) * troopDmgMult(state.upgrades, id, before + 1)
-                        - before * troopDmgMult(state.upgrades, id, before))
+  const gain = t.dps * ((before + 1) * tierMult(state, id, before + 1)
+                        - before * tierMult(state, id, before))
   return { kind: 'recruit', id, cost, ratio: gain / cost }
 }
 
@@ -222,6 +225,53 @@ function invest(state, eff, bio) {
   }
 }
 
+function investPatiently(state, eff, bio, ticks) {
+  const costMult = eff.costMult * bio.troopCostMult * VOW_COST
+  for (;;) {
+    const income = Math.max(1, state.goldEarned / Math.max(1, ticks))
+    const dpsNow = dpsOf(state, eff)
+    let best = null
+    const consider = (cost, next, apply) => {
+      const gain = dpsOf({ ...state, ...next }, eff) / dpsNow - 1
+      if (!(gain > 0)) return
+      const payback = Math.max(0, cost - state.gold) / income + cost / (income * gain)
+      if (!best || payback < best.payback) best = { payback, cost, apply }
+    }
+    for (const id of TROOP_ORDER) {
+      const t = TROOPS[id]
+      if (state.zonesUnlocked < t.unlockZone || BANNED.includes(id)) continue
+      if (t.requiresMeta && !eff.troopsUnlocked.includes(t.requiresMeta)) continue
+      const owned = state.counts[id]
+      const nextStep = MILESTONES.find(m => m > owned)
+      for (const n of new Set([1, nextStep ? nextStep - owned : 1])) {
+        const counts = { ...state.counts, [id]: owned + n }
+        consider(bulkCost(t.baseCost, owned, n, costMult), { counts }, () => { state.counts = counts })
+      }
+      for (const kind of UPGRADE_KINDS) {
+        const level = levelOf(state.upgrades, id, kind.id)
+        const price = upgradePrice(kind.id, level, t.baseCost)
+        if (price === null) continue
+        const upgrades = { ...state.upgrades, [id]: { ...(state.upgrades[id] ?? {}), [kind.id]: level + 1 } }
+        consider(price, { upgrades }, () => { state.upgrades = upgrades })
+      }
+    }
+    if (!best || best.cost > state.gold) return
+    state.gold -= best.cost
+    best.apply()
+  }
+}
+
+function recordUnlocks(trace, state, seen, zone, wave, ticks) {
+  for (const id of TROOP_ORDER) {
+    const count = state.counts[id]
+    if (count > 0 && !seen[id]) trace.events.push({ zone, wave, ticks, kind: 'tier', id })
+    for (const m of MILESTONES) {
+      if (count >= m && (seen[id] ?? 0) < m) trace.events.push({ zone, wave, ticks, kind: 'palier', id, seuil: m })
+    }
+    seen[id] = count
+  }
+}
+
 // Dégâts moyens par tick, formule identique à celle du jeu : affinités par tier,
 // armure de la cible, espérance de critique. `enemy` peut être absent (mesure de
 // dps nominal hors combat).
@@ -233,7 +283,7 @@ const NO_BONUS = { relicDmg: 0, relicCrit: 0, critMultFactor: 1, act: { dmgMult:
 function dpsOf(state, eff, enemy = null, bonus = NO_BONUS) {
   const troopDps = TROOP_ORDER.reduce((acc, id) => ({
     ...acc,
-    [id]: state.counts[id] * TROOPS[id].dps * troopDmgMult(state.upgrades, id, state.counts[id]),
+    [id]: state.counts[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id]),
   }), {})
   // Les rôles de composition comptent : ils modifient chance et puissance des
   // critiques, la pénétration, et les dégâts d'armée.
@@ -309,6 +359,12 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   // Miroir de doPrestige() : l'Arbre paie le démarrage du run.
   BANNED = vow.bannedTiers
   VOW_COST = vow.costMult
+  SANS_PALIERS = opts.sansPaliers ?? []
+  const buyNow = opts.politique === 'epargnant'
+    ? (s, e, b, t) => investPatiently(s, e, b, t)
+    : (s, e, b) => invest(s, e, b)
+  const trace = opts.trace ?? null
+  const seen = {}
   LIMITED_SLOTS = vow.relicSlots ? RELIQUE_SLOTS.slice(0, vow.relicSlots) : null
   const state = {
     gold: eff.startGold,
@@ -330,7 +386,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   let ticks = 0
   let zoneStartTick = 0
 
-  for (let zone = 1; zone <= targetZone; zone++) {
+  run: for (let zone = 1; zone <= targetZone; zone++) {
     const z = zoneAt(zone, biomeId, bio.waveMult * route.waveMult)
     for (let wave = 1; wave <= z.waves; wave++) {
       const isBoss = wave === z.waves
@@ -348,8 +404,14 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       // plus fort que la réalité.
       const armure = Math.min(95, (enemy.armor ?? 0) + rates.armorPts + (isBoss ? route.bossArmorPts : 0))
       let goldFx = 1
+      const waveStartTick = ticks
       while (hp > 0) {
-        if (buy) invest(state, eff, bio)
+        if (opts.patience && zone > PRESTIGE_MIN_ZONES && ticks - zoneStartTick > opts.patience) {
+          perZone.push({ zone, name: z.name, ticks: ticks - zoneStartTick, cumulative: ticks, waves: wave - 1, abandoned: true })
+          break run
+        }
+        if (buy) buyNow(state, eff, bio, ticks)
+        if (trace) recordUnlocks(trace, state, seen, zone, wave, ticks)
         if (actives && !muet) tickActives(act, state.zonesUnlocked, timingOpts, eff.activesUnlocked)
         let a = actives && !muet ? currentActiveEffects(act) : NO_BONUS.act
         if (muet) {
@@ -373,6 +435,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       state.gold += earned
       state.goldEarned += earned
       state.wavesCleared += 1
+      if (trace) trace.waves.push({ zone, wave, boss: isBoss, ticks: ticks - waveStartTick, counts: { ...state.counts } })
       if (isBoss) {
         state.zonesCleared = Math.max(state.zonesCleared, zone)
         state.zonesUnlocked = Math.max(state.zonesUnlocked, zone + 1)
@@ -386,7 +449,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         }
       }
     }
-    perZone.push({ zone, name: z.name, ticks: ticks - zoneStartTick, cumulative: ticks })
+    perZone.push({ zone, name: z.name, ticks: ticks - zoneStartTick, cumulative: ticks, waves: z.waves })
     zoneStartTick = ticks
   }
   const gloire = Math.floor(gloireGain(state.wavesCleared, state.zonesCleared) * eff.gloireMult * leg.gloireMult * bio.rewardMult * bio.goldMult)
@@ -709,8 +772,54 @@ function banc(target, seeds) {
   console.log('  quelques minutes. Elle n existe qu entre les sessions — d où le forçage.')
 }
 
+const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length
+
+export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, ...opts } = {}) {
+  const patience = patienceSec * 1000 / TICK_MS
+  const croisades = Array.from({ length: cycles }, () => [])
+  for (let s = 0; s < seeds; s++) {
+    let nodes = [], echoes = {}, purse = 0, carry = null
+    for (let c = 0; c < cycles; c++) {
+      const trace = { events: [], waves: [] }
+      const run = runUntilZoneCleared(nodes, target, true, echoes, 'croisade',
+        { ...opts, patience, trace, carry, seed: 2 + s * 1000 + c })
+      carry = { equipped: run.state.equipped, nextUid: run.state.nextUid }
+      const spend = spendGloire(nodes, purse + run.gloire, echoes)
+      croisades[c].push({ run, trace, noeuds: nodes.length, achats: spend.owned.slice(nodes.length) })
+      nodes = spend.owned
+      echoes = spend.echoes
+      purse = spend.remaining
+    }
+  }
+  return croisades
+}
+
+function courbe(opts) {
+  const croisades = campagne(opts)
+  let record = 0
+  console.log('\nDurée par zone (ticks par vague), puis déblocages de la première graine.')
+  croisades.forEach((parties, c) => {
+    const ref = parties[0]
+    const fronts = parties.map(p => p.run.state.zonesCleared)
+    console.log(`\n=== Croisade ${c + 1} : ${fmtDuration(mean(parties.map(p => p.run.ticks)))}, ` +
+      `front zone ${mean(fronts).toFixed(1)}, +${Math.round(mean(parties.map(p => p.run.gloire)))} Gloire, ` +
+      `arbre ${Math.round(mean(parties.map(p => p.noeuds)))}/${TREE.length} ===`)
+    for (let zone = 1; zone <= Math.min(...fronts); zone++) {
+      const zones = parties.map(p => p.run.perZone[zone - 1])
+      const marques = ref.trace.events.filter(e => e.zone === zone)
+        .map(e => `${e.kind === 'tier' ? TROOPS[e.id].name : `${e.seuil} ${TROOPS[e.id].name}s`} (v${e.wave})`)
+      const biomes = zone > record ? unlockedBiomes(zone).filter(b => b.unlockAtZone === zone).map(b => b.name) : []
+      console.log(`  z${String(zone).padEnd(3)} ${fmtDuration(mean(zones.map(z => z.ticks))).padStart(12)} ` +
+        `(${mean(zones.map(z => z.ticks / z.waves)).toFixed(1).padStart(5)})  ${[...marques, ...biomes].join(', ')}`)
+    }
+    record = Math.max(record, ref.run.state.zonesCleared)
+    if (ref.achats.length) console.log(`  achats : ${ref.achats.join(', ')}`)
+  })
+}
+
 function main() {
   const args = process.argv.slice(2)
+  const valeur = nom => args.find(a => a.startsWith(`--${nom}=`))?.split('=')[1]
   const flags = new Set(args.filter(a => a.startsWith('--')))
   const pos = args.filter(a => !a.startsWith('--'))
   const cycles = Number(pos[0] ?? 4)
@@ -721,6 +830,17 @@ function main() {
   const opts = { relics, actives }
 
   console.log(`Modélisation : reliques ${relics ? 'OUI' : 'non'} · actifs ${actives ? 'OUI' : 'non'} · ${seeds} graine(s)`)
+  if (flags.has('--courbe')) {
+    courbe({
+      ...opts,
+      cycles: Number(pos[0] ?? 5),
+      seeds,
+      patienceSec: Number(valeur('patience') ?? 300),
+      politique: flags.has('--epargnant') ? 'epargnant' : undefined,
+      sansPaliers: valeur('sans-paliers')?.split(','),
+    })
+    return
+  }
   if (flags.has('--banc')) { banc(target, seeds); return }
   if (flags.has('--or')) { goldPressure(seeds, target, opts); return }
   if (flags.has('--voies')) { compareVoies(seeds, target, opts); return }

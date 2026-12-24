@@ -21,16 +21,12 @@ export const PRESTIGE_MIN_ZONES = 5
 // MORT — mesuré : pousser de la zone 5 à la 8 coûte 28 → 221 min pour un gain de
 // 83 → 102 Gloire. Personne ne le ferait.
 //
-// Base 4 → ×2 de gain par zone après la racine, ce qui compense exactement le
-// surcoût de temps mesuré (×1,7 à ×2,3 par zone). En dessous, pousser n'était
-// jamais rentable et les zones profondes restaient du contenu mort.
-//
 // Pourquoi sous la racine et pas en facteur direct : à ×2 par zone en facteur,
 // un joueur profond gagnerait 85 000 Gloire par run et remplirait l'Arbre
 // (8 000 au total) d'un seul coup. Sous la racine, la profondeur devient
 // rentable QUAND ON EST ASSEZ FORT POUR LA TRAVERSER VITE — ce qui est
 // exactement la dynamique qu'on veut d'un idle.
-export const DEPTH_BONUS_BASE = 4
+export const DEPTH_BONUS_BASE = 2
 
 export function depthMultiplier(deepestZone) {
   return Math.pow(DEPTH_BONUS_BASE, Math.max(0, deepestZone - PRESTIGE_MIN_ZONES))

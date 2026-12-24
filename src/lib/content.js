@@ -205,10 +205,7 @@ export function troopsWithSprites(troops, spriteUrls) {
 // que le joueur reconnaît (« je suis dans les Ruines »), et c'est la maille
 // naturelle d'un futur regroupement en biomes — un biome = un thème, un cycle =
 // une profondeur. Voir docs/plans/2026-07-27-006-*.md § Suite.
-// Facteur par zone, relevé sur la progression écrite à la main des 5 premières
-// (700 → 5 000 → 35 000 → 250 000 → 1 800 000, soit ×7,1 constant). Un cycle
-// complet vaut donc ×7,1^5, ce qui enchaîne sans marche ni palier mou.
-export const ZONE_SCALE = 7.1
+export const ZONE_SCALE = 5
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
   'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX']
