@@ -13,6 +13,11 @@ export function croisadeOuverte(zonesCleared, depart = 1) {
   return zonesCleared - (depart - 1) >= PRESTIGE_MIN_ZONES
 }
 
+export function departSauve(valeur, zonesCleared = 0) {
+  const depart = Math.floor(Number(valeur) || 1)
+  return Math.max(1, Math.min(depart, Math.floor(Number(zonesCleared) || 0) + 1))
+}
+
 export function butinSaute(depart, biomeId = 'croisade') {
   let or = 0
   for (let n = 1; n < depart; n++) {

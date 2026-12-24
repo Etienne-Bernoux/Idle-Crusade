@@ -34,6 +34,7 @@ export function serialize(state) {
     // courant : zonesUnlocked ne peut pas servir, il plafonne à la dernière zone.
     zonesCleared: state.zonesCleared ?? 0,
     wavesCleared: state.wavesCleared ?? 0,
+    runDepart: state.runDepart ?? 1,
     gloire: state.gloire ?? 0,
     treeNodes: state.treeNodes ?? [],
     echoes: state.echoes ?? {},

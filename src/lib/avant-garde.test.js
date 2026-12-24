@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MARGE_RECORD, zoneDeDepart, croisadeOuverte, butinSaute } from './avant-garde.js'
+import { MARGE_RECORD, zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './avant-garde.js'
 import { ZONE_TEMPLATE, cycleOf } from './content.js'
 
 test('sans record, le départ reste en zone 1', () => {
@@ -34,4 +34,12 @@ test('le butin sauté est la somme exacte des vagues non jouées', () => {
   const mobs = Array.from({ length: z1.waves - 1 }, (_, i) => z1.mobGold[i % z1.mobGold.length])
   assert.equal(butinSaute(2), mobs.reduce((a, b) => a + b, 0) + z1.bossGold)
   assert.ok(butinSaute(11) > butinSaute(6))
+})
+
+test('le départ relu d une sauvegarde reste entre 1 et la zone qui suit la dernière conquise', () => {
+  for (const valeur of [undefined, null, NaN, 'x', 0, -4]) assert.equal(departSauve(valeur, 12), 1, String(valeur))
+  assert.equal(departSauve(6, 5), 6)
+  assert.equal(departSauve(6.9, 9), 6)
+  assert.equal(departSauve(11, 3), 4)
+  assert.equal(departSauve(11), 1)
 })

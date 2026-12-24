@@ -15,6 +15,7 @@
   import Herald from './components/Herald.svelte'
   import ArmyRanks from './components/ArmyRanks.svelte'
   import Visiteur from './components/Visiteur.svelte'
+  import { zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './lib/avant-garde.js'
   import { VISITEUR_DUREE_MS, delaiTicks, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
   import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil } from './lib/conseil.js'
@@ -100,6 +101,8 @@
   // elle se choisit avant de partir et prend effet au prochain run.
   let voeu = null
   let pendingVoeu = null
+  let pendingAvantGarde = false
+  let runDepart = 1
 
   let gold = 0
   let counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
@@ -813,7 +816,9 @@
     }))
 
   // --- Croisade (prestige) ---
-  $: canPrestige = zonesCleared >= PRESTIGE_MIN_ZONES
+  $: canPrestige = croisadeOuverte(zonesCleared, runDepart)
+  $: zonesJouees = zonesCleared - (runDepart - 1)
+  $: avantGardeZone = pendingBiome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
   $: pendingGloire = Math.floor(gloireGain(wavesCleared, zonesCleared) * meta.gloireMult * legFx.gloireMult * achFx.gloireMult * vowFx.gloireMult * routeFx.gloireMult * biomeEffects(biome).rewardMult * biomeEffects(biome).gloireMult)
   $: croisadeAchats = canPrestige ? croisadeBuys(gloire, pendingGloire, treeNodes, echoes) : []
 
@@ -952,6 +957,8 @@
     legendeDeepest = 0
     biome = DEFAULT_BIOME
     pendingBiome = DEFAULT_BIOME
+    pendingAvantGarde = false
+    runDepart = 1
     gold = 0
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}
@@ -987,15 +994,16 @@
     voeu = resolveVoeu(pendingVoeu, treeNodes)
     // Le départ du nouveau run est celui que l'Arbre a payé : or, paysans et
     // zones déjà conquises. Sans arbre, c'est un reset sec (0 / 0 / zone 1).
-    gold = meta.startGold
+    runDepart = pendingAvantGarde && biome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
+    gold = meta.startGold + Math.floor(butinSaute(runDepart, biome) * relicGoldMult * meta.goldMult * legFx.goldMult * achFx.goldMult)
     counts = { paysan: meta.startTroops, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}   // payées en or : elles partent avec le run
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
-    currentZone = 1
+    currentZone = runDepart
     wave = 1
-    zonesUnlocked = 1
-    zonesCleared = 0
+    zonesUnlocked = runDepart
+    zonesCleared = runDepart - 1
     wavesCleared = 0
     mobIdx = 0
     showPrestigeScreen = false
@@ -1499,7 +1507,7 @@
       ...bossSnapshot({ isBoss, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
-      zonesCleared, wavesCleared, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades,
+      zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades,
       biome, voeu, voie, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau, soundOn, volume,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
@@ -1522,6 +1530,8 @@
     // Prestige : défauts pour les saves V2 qui n'ont aucun de ces champs.
     zonesCleared = raw.zonesCleared ?? 0
     wavesCleared = raw.wavesCleared ?? 0
+    runDepart = departSauve(raw.runDepart, zonesCleared)
+    pendingAvantGarde = runDepart > 1
     gloire = raw.gloire ?? 0
     // Les ids inconnus sont filtrés : un nœud retiré du catalogue ne doit pas
     // ressusciter en effet fantôme (même défense que les reliques).
@@ -2098,10 +2108,11 @@
   {/if}
 
   {#if showPrestigeScreen}
-    <CroisadeModal {canPrestige} pending={pendingGloire} {wavesCleared} {zonesCleared}
+    <CroisadeModal {canPrestige} pending={pendingGloire} {wavesCleared} zonesCleared={zonesJouees}
       {biomeInfo} {gold} {deepestEver} {biome} biomes={biomeChoices} {voeuRows} {upcomingBiome}
-      bind:pendingBiome bind:pendingVoeu
-      seuil={PRESTIGE_MIN_ZONES} zoneSeuil={zoneOf(PRESTIGE_MIN_ZONES, biome).name}
+      bind:pendingBiome bind:pendingVoeu bind:pendingAvantGarde
+      {avantGardeZone} avantGardeNom={zoneOf(avantGardeZone, DEFAULT_BIOME).name}
+      seuil={PRESTIGE_MIN_ZONES} zoneSeuil={zoneOf(runDepart - 1 + PRESTIGE_MIN_ZONES, biome).name}
       achats={croisadeAchats}
       onPrestige={doPrestige} onClose={() => showPrestigeScreen = false} />
   {/if}

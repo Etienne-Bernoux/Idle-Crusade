@@ -20,6 +20,9 @@
   export let biome = null
   export let pendingBiome = null
   export let pendingVoeu = null
+  export let pendingAvantGarde = false
+  export let avantGardeZone = 1
+  export let avantGardeNom = ''
   export let seuil = 0
   export let zoneSeuil = ''
   export let achats = []
@@ -109,6 +112,24 @@
             {/if}
           </button>
         {/each}
+        {#if avantGardeZone > 1}
+          <div class="biome-picker-title" style="margin-top:12px">D'où repartir ?</div>
+          <button class="biome-option depart-option" class:picked={!pendingAvantGarde} on:click={() => pendingAvantGarde = false}>
+            <span class="biome-option-icon">🚩</span>
+            <span class="biome-option-body">
+              <span class="biome-option-name">Zone 1</span>
+              <span class="biome-option-desc">Toute la route, toute la Gloire.</span>
+            </span>
+          </button>
+          <button class="biome-option depart-option" class:picked={pendingAvantGarde} on:click={() => pendingAvantGarde = true}>
+            <span class="biome-option-icon">🐎</span>
+            <span class="biome-option-body">
+              <span class="biome-option-name">Avant-garde : zone {avantGardeZone}, {avantGardeNom}</span>
+              <span class="biome-option-rule">⏩ Tu sautes {avantGardeZone - 1} zones et tu gardes leur or.</span>
+              <span class="biome-option-desc">Leurs vagues ne comptent pas pour la Gloire : le run est plus court et rapporte moins.</span>
+            </span>
+          </button>
+        {/if}
         {#if voeuRows.some(v => v.unlocked)}
           <div class="biome-picker-title" style="margin-top:12px">
             Pierre de Vœu — une règle changée contre un renoncement
