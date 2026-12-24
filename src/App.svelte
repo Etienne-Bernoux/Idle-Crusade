@@ -30,7 +30,7 @@
   import { RELIQUES, RARITIES, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
     RELIC_MAX_LEVEL, forgeCost, forgeRelique, fusableGroups, fuseRelique } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
-  import { TREE, EDGES, BRANCHES, treeEffects, isUnlockable, buyNode, nodeById, costToReach,
+  import { TREE, EDGES, BRANCHES, treeEffects, isUnlockable, buyNode, buyAllAffordable, nodeById, costToReach,
     isBranchComplete, echoCost, buyEcho, sanitizeEchoes, ECHO_PCT, branchNodes } from './lib/tree.js'
   import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT } from './lib/combat.js'
   import { ROLES, roleEffects, roleProgress } from './lib/roles.js'
@@ -1075,11 +1075,21 @@
     }
   }
 
+  $: treeAchetables = buyAllAffordable(treeNodes, gloire).bought.length
+
   function buyBranchEcho(branchId) {
     const res = buyEcho(branchId, treeNodes, echoes, gloire)
     if (!res) return
     gloire = res.gloire
     echoes = res.echoes
+    saveNow(state())
+  }
+
+  function buyAllTreeNodes() {
+    const res = buyAllAffordable(treeNodes, gloire)
+    if (!res.bought.length) return
+    gloire = res.gloire
+    treeNodes = res.owned
     saveNow(state())
   }
 
@@ -2073,7 +2083,8 @@
       largeur={treeWidth} hauteur={treeHeight} rayon={NODE_R} {selected} {selectedReach}
       bind:canvasEl={treeCanvasEl}
       onEcho={buyBranchEcho} onSelect={selectNode} onKeydown={onNodeKeydown}
-      onBuy={buyTreeNode} onClose={() => showForge = false} />
+      onBuy={buyTreeNode} achetables={treeAchetables} onBuyAll={buyAllTreeNodes}
+      onClose={() => showForge = false} />
   {/if}
 
   {#if showConseil && conseil.length}

@@ -23,6 +23,8 @@
   export let onSelect = () => {}
   export let onKeydown = () => {}
   export let onBuy = () => {}
+  export let achetables = 0
+  export let onBuyAll = () => {}
   export let onClose = () => {}
 </script>
 
@@ -118,6 +120,11 @@
     </div>
 
     <div class="modal-actions">
+      {#if achetables > 0}
+        <button class="modal-btn primary tree-buy-all" on:click={() => onBuyAll()}>
+          ⚒ Tout acquérir · {achetables} {achetables > 1 ? 'nœuds' : 'nœud'}
+        </button>
+      {/if}
       <button class="modal-btn ghost" on:click={() => onClose()}>Fermer</button>
     </div>
   </div>
