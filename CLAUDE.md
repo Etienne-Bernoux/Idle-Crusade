@@ -15,6 +15,8 @@ Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pushe
 - `npm run dev` — dev local (HMR)
 - `npm run build` — build prod (`dist/`)
 - `npm run preview` — preview du build local
+- `npm test` : tests unitaires `node:test`
+- `npm run sprites` : PNG détourés vers WebP
 
 ## Conventions
 
@@ -59,7 +61,7 @@ Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pushe
   Évite les états désync quand le 2e trigger arrive avant le cleanup du 1er.
 
 ### UI / format
-- **Nombres affichés** : séparateur de milliers = espace fine (`1 247`, pas `1,247`). Quand le besoin viendra, prévoir `src/lib/format.js` avec un helper basé sur `Math.floor(n).toLocaleString('fr-FR')`.
+- **Nombres affichés** : séparateur de milliers = espace fine (`1 247`, pas `1,247`). Tout nombre affiché passe par `formatNumber` de `src/lib/format.js`, qui abrège au-delà du million.
 - **Pas de gros nombres flottants** (`1247.83`) — arrondir avant affichage.
 - **Pas d'assets dans `public/`** sauf nécessaire absolu. Emojis et SVG inline en V1.
 
@@ -75,8 +77,8 @@ Cycle pour chaque User Story :
 3. **`/review`** → relecture critique
 4. **`/ce:compound`** → capture des apprentissages
 
-Les US sont listées dans [docs/BACKLOG.md](docs/BACKLOG.md) (tickets par version) et leur état
-d'avancement dans [docs/ROADMAP.md](docs/ROADMAP.md). [SPEC.md](SPEC.md) porte le quoi/pourquoi,
+Les tickets du cadrage sont dans [docs/BACKLOG.md](docs/BACKLOG.md) ; les US livrées et leur état
+sont dans [docs/ROADMAP.md](docs/ROADMAP.md). [SPEC.md](SPEC.md) porte le quoi/pourquoi,
 [docs/DESIGN.md](docs/DESIGN.md) les formules d'équilibrage.
 
 ## Contexte de collaboration

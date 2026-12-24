@@ -243,6 +243,8 @@ Pendant qu'un overlay (toast) est affiché, le combat continue. Si l'overlay est
 
 Quand le combat doit **se mettre en pause** pendant un feedback long (écran "LES RUINES" ~2 s entre deux zones), pas besoin d'un nouveau flag de pause : **réutiliser `isRespawning`**.
 
+> Depuis l'US 41, la transition dure 6 s et porte le carrefour de la Route (`startZoneTransition` dans `App.svelte`). Le mécanisme de pause est le même.
+
 ### Le truc : un état "respawn long" = une pause
 
 `applyOneTick` commence déjà par `if (isRespawning) return`. Le respawn normal lève ce flag 250 ms. La transition le lève **2 s** : le tick passe en no-op tout seul, gratuitement. Pas de `isPaused` séparé à câbler, à tester, à oublier.

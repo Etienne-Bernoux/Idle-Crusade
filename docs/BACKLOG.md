@@ -7,14 +7,14 @@ Conventions :
 - Les tickets P0 d'une version doivent être faits avant de passer à la suivante
 - Les dépendances sont notées explicitement
 
-> **État au 29/07/2026.** Ce backlog a été écrit avant le début du dev et n'a jamais servi de plan
-> d'exécution : le découpage réellement livré est celui des **US 0 → 33**, tracé dans
+> **État au 24/12/2026.** Ce backlog a été écrit avant le début du dev et n'a jamais servi de plan
+> d'exécution : le découpage réellement livré est celui des **US 0 → 53** puis des PR sans numéro d'US, tracé dans
 > [plans/](plans/) et dans l'historique git. Les sections **V1, V2 et V3 ci-dessous sont livrées**
 > et ne sont conservées que pour mémoire — y compris V3, dont les tickets V3-01 → V3-07 décrivent
 > une Forge plate que l'implémentation a remplacée par l'Arbre de Gloire.
 >
-> Les **11 US postérieures à V3** (14, 16 → 26) ne figurent nulle part ici : elles sont nées en
-> cours de route. Leur récapitulatif tient dans [ROADMAP.md](ROADMAP.md) § V3+.
+> Les US postérieures à V3 ne figurent pas en tickets ici : elles sont nées en cours de route. Leur
+> récapitulatif tient dans [ROADMAP.md](ROADMAP.md) § V3+, V4 et V5.
 >
 > **Le seul contenu actionnable de ce fichier est donc la section V4**, plus les quelques reliquats
 > V1/V2 listés ci-dessous.
@@ -49,7 +49,7 @@ Conventions :
 
 - **V1-04** · `[P0/M/core]` Définition du modèle de state TypeScript
   - Types : `GameState`, `Troop`, `Zone`, `Resources`
-  - Voir `docs/ARCHITECTURE.md` section "Save format"
+  - Format réel : `src/lib/save.js`
 - **V1-05** · `[P0/M/core]` Svelte stores : `gameStore`, `combatStore`
   - Store principal + dérivés (DPS calculé, coût prochaine troupe)
 - **V1-06** · `[P0/M/core]` Sauvegarde / chargement localStorage
@@ -158,28 +158,30 @@ Conventions :
 
 ---
 
-## V4 — Polish ⬜ à venir
+## V4 — Polish 🟡 en cours
 
-- **V4-01** · `[P0/M/audio]` Intégration Tone.js ou audio HTML5
-- **V4-02** · `[P0/M/audio]` SFX : clic recrutement, swing, hit, mort boss, prestige
+- **V4-01** · `[P0/M/audio]` Intégration Tone.js ou audio HTML5 → **livré** en Web Audio synthétisé (US 39)
+- **V4-02** · `[P0/M/audio]` SFX : clic recrutement, swing, hit, mort boss, prestige → **partiel** : recrutement, prestige, critique, faille, annonce de boss et succès livrés, pas de swing ni de hit
 - **V4-03** · `[P1/M/audio]` Musique de fond loopable, toggle on/off
 - **V4-04** · `[P0/M/anim]` Animations de swing par classe (paysan ≠ champion)
 - **V4-05** · `[P1/M/anim]` Particules sur les boss à la mort
 - **V4-06** · `[P0/L/achievements]` Système d'achievements
   - 15-20 jalons, sauvegarde dans le save, popup à l'unlock
+  - **Livré** (US 29) : 207 succès
 - **V4-07** · `[P0/M/balance]` Pass d'équilibrage final basé sur retours
 - **V4-08** · `[P0/M/ui]` Page d'accueil / pause / settings
   - Volume, reset hard (avec confirmation), version, crédits
+  - **Partiel** : son, volume et export / import livrés ; reset, version et crédits absents
 
 ---
 
 ## Backlog parking (V5+ ou jamais)
 
-- Nouvelle couche de prestige (Légende)
+- ~~Nouvelle couche de prestige (Légende)~~ → **livrée** (US 28)
 - Skill tree alternatif
 - Events temporels (Halloween, Yule)
 - Boss optionnels rares
-- Responsive / mobile
+- ~~Responsive / mobile~~ → **livré** (US 8)
 - Localisation EN
 - Steam release via Tauri
 - Familiers passifs
