@@ -369,3 +369,63 @@ Même recette et mêmes gabarits que la section 7 ; seul `<sujet>` ou `<lieu>` c
 - `neant_fin` : standing grim reaper with a bright crimson red hooded robe, ivory skull face, holding a large scythe with a glowing cyan blade
 - `neant_zero` : living number zero creature, a thick upright oval ring of glowing electric blue crystal with one eye on top and small arms and legs, standing
 - `neant_boss` : colossal void god boss standing, deep violet body filled with bright pink and blue nebula swirls, huge glowing white eyes, crown of floating broken stone shards, big clawed hands
+
+---
+
+## Icônes de reliques
+
+16 icônes Z Image (`--aspect_ratio 1:1`), nommées `relique_<id>` d'après `src/lib/reliques.js`.
+Détourage par `cutout-sprite.mjs` (`--solo` partout sauf `relique_banniere_loup`, plus `--holes` sur
+`amulette_os`, `anneau_corbeau`, `masse_briseur`, `oeil_faucon`, `lanterne_veilleur`), puis
+`npm run sprites` : le profil `relique_` recadre, centre et sort un 256×256 q68.
+
+Premier gabarit, seulement pour les lignes du premier tableau. Les mots « inventory item » et
+« no text, no UI » y font surgir des chiffres et des objets parasites : ne pas le réutiliser.
+
+```
+Pixel art 16-bit RPG inventory item icon, one single <subject>, object only, large and centered,
+filling 85% of the canvas, thick black pixel outline around the whole object, very chunky big pixels,
+simple bold readable shape, bright saturated colours, retro SNES JRPG item sprite, top-left lighting,
+isolated on a PLAIN PURE WHITE BACKGROUND, flat white studio backdrop, no character, no hands,
+no ground, no cast shadow, no gradient, no frame, no text, no UI, no signature, no watermark, no logo
+```
+
+| Fichier | `<subject>` |
+|---|---|
+| `relique_cotte_maille` | chainmail shirt with short sleeves, made of silver steel rings, brown leather collar trim, front view, empty, nobody wearing it |
+| `relique_heaume_terni` | medieval knight great helm, a tall flat-topped bucket helmet of dull tarnished grey-brown steel with greenish stains, a narrow cross-shaped eye slit and brass bands, empty |
+| `relique_gantelet_brise` | single iron armor gauntlet glove clenched into a closed fist, grey steel plates with a large jagged crack across the back, empty armor piece |
+| `relique_banniere_loup` | bright red war banner hanging from a wooden crossbar with a swallowtail bottom, a large grey wolf head emblem in the middle |
+| `relique_amulette_os` | tribal necklace of ivory white bone beads and curved animal fangs strung on a brown leather cord forming a wide loop, one larger fang at the bottom |
+| `relique_anneau_corbeau` | silver finger ring whose top is a small sculpted black raven head with a yellow beak, a chunky jewellery ring with a large hole in the middle |
+| `relique_dague_traitre` | dagger with a strongly curved crescent shaped dark blade like a sickle fang, thick bright green poison dripping from the tip, purple grip and brass crossguard |
+| `relique_lanterne_veilleur` | old dark iron lantern with a ring handle on top, glass panes and a bright pale blue flame burning inside |
+
+Gabarit à reprendre :
+
+```
+A single <subject>. Exactly one object, alone in the middle of the picture. Pixel art 16-bit game
+sprite, thick black pixel outline, very chunky big pixels, simple bold readable shape, bright
+saturated colours, retro SNES JRPG style, top-left lighting, large, filling 85% of the canvas,
+isolated on a PLAIN PURE WHITE BACKGROUND, flat white studio backdrop
+```
+
+| Fichier | `<subject>` |
+|---|---|
+| `relique_hache_brisee` | battle axe with one straight brown wooden handle and one big single steel axe head, the steel head split by a thick black zigzag crack with a notch missing from its edge |
+| `relique_oriflamme` | battle pennant on a short golden pole, a large golden yellow flag cloth split into two long pointed flame shaped tails with orange red edges, waving to the right, the flag cloth is very large |
+| `relique_oeil_faucon` | round amber orange gemstone pendant shaped like a falcon eye with a black slit pupil, golden frame with two small golden wings, small golden loop on top |
+| `relique_epee_pourfendeuse` | holy longsword pointing straight up, wide pale blue blade with a column of glowing cyan runes, golden wing shaped crossguard, blue grip and golden pommel |
+| `relique_heaume_tueur_rois` | black iron great helm with a glowing red eye slit, its top covered with several broken snapped golden crown fragments stuck at different angles like trophies |
+| `relique_lame_rouillee` | short medieval sword seen flat, floating diagonally, straight double-edged blade covered in big orange rust patches with a notched edge, straight crossguard, brown leather grip and round pommel |
+| `relique_masse_briseur` | huge sledgehammer with one long brown wooden handle and one big rectangular grey stone head with two iron bands, floating diagonally |
+| `relique_cor_heraut` | viking drinking-horn shaped war trumpet, one smooth curved tapering ivory tube, wide open mouth on the left, pointed tip on the right, decorated with three wide gold bands |
+
+Retouches à la main sur le `_raw.png`, avant détourage :
+
+- `anneau_corbeau` : objets parasites recouverts de blanc, contour droit de l'anneau redessiné.
+- `cor_heraut` : pied parasite sous le pavillon recouvert de blanc, puis rotation de -30°.
+- `masse_briseur` : ombre brune au sol effacée.
+- `lame_rouillee` : fond retiré avec un seuil strict (232), le seuil du script mangeait le fil clair.
+- `oriflamme` : touffe d'herbe effacée.
+- `epee_pourfendeuse` : rotation de 45° après détourage, pour rester lisible à 32 px.
