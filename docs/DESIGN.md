@@ -38,6 +38,32 @@ où `n` = nombre déjà possédé, `base` = coût de base du tier.
 | Chevalier  | 1 000  | 4 046     | 1 083 657  | 1.17 G       |
 | Champion   | 10 000 | 40 456    | 10 836 574 | 11.7 G       |
 
+### Début de partie raccourci (US 47)
+
+Le Soldat passe de 12 à **16** dps et le Chevalier de 150 à **200**. Le premier run tombait à
+8 min 55 pour cinq zones, dont 2 min 15 sur la zone 3 et 3 min 53 sur la zone 5 : le Soldat rendait
+0,12 dps par pièce d'or contre 0,20 pour le Paysan, donc les zones 2 et 3 se jouaient encore au
+Paysan, et le Chevalier arrivait trop faible pour porter les zones 4 et 5.
+
+Mesuré sur 3 à 4 graines (`node scripts/simulate.mjs --seeds=3`) :
+
+| | Avant | Après |
+|---|---|---|
+| Premier run, zones 1 à 5 | 8 min 55 | **6 min 16** |
+| Croisade n° 1 | 10 min 09 | **8 min 06** |
+| Croisade n° 2 | 6 min 34 | **5 min 06** |
+| Croisade n° 4 | 2 min 10 | **1 min 54** |
+| Zone 8 sans Gloire | 63 min 57 | 57 min 11 |
+
+L'effet s'éteint de lui-même : au-delà de la zone 5 le gain n'est plus que de 10 %, donc le mur
+qui justifie la Croisade reste en place. Les quatre invariants du banc tiennent (stuff maximal
+×4,05, ×5,20 patiné, succès complets ×1,90).
+
+Trois leviers mesurés et écartés, en écart sur le premier run nu (sans reliques ni actifs,
+4 graines) : retirer deux vagues par zone (−1 %, et la zone 8 s'allonge de 14 %), +30 % d'or en
+zones 2 et 3 (−4 %), et le Chevalier à 220 dps (−30 %, mais la zone 8 perd 27 %, ce qui entame le
+mur ; le réglage retenu donne −22 % et −11 %).
+
 ### DPS d'une troupe
 
 ```

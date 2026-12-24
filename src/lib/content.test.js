@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import {
   ZONES, TROOPS, TROOP_ORDER, BASE_DPS, withSprites, troopsWithSprites,
   zoneAt, cycleOf, themeIndexOf, cycleLabel, THEME_COUNT, ZONE_SCALE, zoneScaleAt,
@@ -75,6 +76,19 @@ test('withSprites résout les clés visuelles en URLs', () => {
   assert.equal(hydrated[1].mobs[1].spriteUrl, null)      // emoji seul
   assert.equal(hydrated[2].bg, ZONES[2].bg)              // gradient CSS conservé
   assert.equal(hydrated[5].boss.spriteUrl, null)
+})
+
+test('chaque ennemi et chaque décor des Terres de Croisade porte une clé de sprite', () => {
+  for (const [n, z] of Object.entries(ZONES)) {
+    assert.ok(z.bgSprite, `zone ${n} sans décor illustré`)
+    for (const e of [...z.mobs, z.boss]) assert.ok(e.spriteKey, `${e.name} sans sprite`)
+  }
+})
+
+test('chaque clé de sprite du bestiaire a son fichier .webp', () => {
+  const dir = new URL('../assets/sprites/', import.meta.url)
+  const keys = Object.values(ZONES).flatMap(z => [z.bgSprite, ...z.mobs.map(m => m.spriteKey), z.boss.spriteKey])
+  for (const key of keys) assert.ok(existsSync(new URL(`${key}.webp`, dir)), `${key}.webp manquant`)
 })
 
 test('withSprites ne mute pas ZONES (le simulateur lit la version pure)', () => {

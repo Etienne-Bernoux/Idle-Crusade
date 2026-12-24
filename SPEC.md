@@ -48,8 +48,8 @@ Quatre tiers, débloqués progressivement. Chaque achat fait monter le coût (×
 | Tier | Nom        | Coût base | DPS de base | Déblocage                          |
 |------|------------|-----------|-------------|------------------------------------|
 | 1    | Paysan     | 10        | 2           | Disponible dès le départ            |
-| 2    | Soldat     | 100       | 12          | Après avoir clear la zone 1         |
-| 3    | Chevalier  | 1 000     | 150         | Après le 1er boss (zone 2)          |
+| 2    | Soldat     | 100       | 16          | Après avoir clear la zone 1         |
+| 3    | Chevalier  | 1 000     | 200         | Après le 1er boss (zone 2)          |
 | 4    | Champion   | 10 000    | 2 000       | Achat avec Points de Gloire (V3+)   |
 
 > Les nombres sont des bases pour le design ; l'équilibrage chiffré final vit dans `docs/DESIGN.md`.

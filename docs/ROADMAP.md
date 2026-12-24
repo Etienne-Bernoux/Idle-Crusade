@@ -48,7 +48,7 @@ Un idle game médiéval qu'on peut lancer dans un onglet, oublier, revenir voir,
 **Livrables**
 - [x] 4 tiers de troupes (Paysan, Soldat, Chevalier, Champion désactivé jusqu'en V3)
 - [x] 5 zones avec progression linéaire
-- [x] 5 boss — *sprites emoji, seule la zone 1 a des sprites pixel art dédiés*
+- [x] 5 boss — *sprites pixel art pour les cinq zones des Terres de Croisade depuis l'US 47*
 - [x] Système de Reliques (drop boss + inventaire + 4 slots équipables) + borne d'inventaire avec fonte auto
 - [x] Actifs : **4 livrés** (US 23), au-delà des 2 cadrés. La Potion de Soin a été **retirée** — elle supposait des PV d'armée qui n'existent pas — et remplacée par Potion de Rage, Percée et Ferveur
 - [x] UI revue — panneaux Caserne / Reliques (la **Forge** arrive avec V3, elle dépense la Gloire)
@@ -125,6 +125,9 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
 - [ ] Équilibrage stable après tests — simulateur recalibré (US 27), mais Légende, succès et
       boss télégraphiés n'ont pas eu de passe complète
 - [x] Écran de réglages — export / import de save (US 33), interrupteur son et volume (US 39)
+- [x] **Décors et bestiaire illustrés** (US 47) — 4 décors et 29 ennemis en pixel art pour les
+      Terres de Croisade ; les quatre autres biomes restent en emojis sur dégradé
+- [x] **Début de partie raccourci** (US 47) — premier run 8 min 55 → 6 min 16 au simulateur
 
 **Definition of Done**
 - [ ] Au moins une session de tests joueurs externe

@@ -37,23 +37,13 @@
   import { UPGRADE_KINDS, milestoneMult, nextMilestone, upgradePrice, levelOf, buyTroopUpgrade, troopDmgMult, roleUpgradeMult, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { BUY_MODES, DEFAULT_BUY_MODE, isBuyMode, plannedPurchase } from './lib/economy.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
-  import paysanSprite from './assets/sprites/paysan.webp'
-  import soldatSprite from './assets/sprites/soldat.webp'
-  import chevalierSprite from './assets/sprites/chevalier.webp'
-  import championSprite from './assets/sprites/champion.webp'
-  import gobelinSprite from './assets/sprites/gobelin.webp'
-  import foretSprite from './assets/sprites/foret.webp'
 
   // Contenu (zones, troupes) : données pures dans src/lib/content.js, résolues
   // ici avec les URLs d'assets Vite. Voir withSprites().
-  const SPRITE_URLS = {
-    paysan: paysanSprite,
-    soldat: soldatSprite,
-    chevalier: chevalierSprite,
-    champion: championSprite,
-    gobelin: gobelinSprite,
-    foret: foretSprite,
-  }
+  const SPRITE_URLS = Object.fromEntries(
+    Object.entries(import.meta.glob('./assets/sprites/*.webp', { eager: true, import: 'default' }))
+      .map(([path, url]) => [path.split('/').pop().replace('.webp', ''), url]),
+  )
   // Les zones ne sont plus une map figée : elles sont générées à la demande et
   // il y en a toujours une de plus (zoneAt). Cache mémoïsé — une zone est
   // immuable, la recalculer à chaque render serait du gaspillage.
