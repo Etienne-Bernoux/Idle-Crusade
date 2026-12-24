@@ -120,11 +120,11 @@ ramener ses ×2 à ×1,5 et les paysans offerts de 425 à 175, tout ensemble, en
 cause est la structure : une zone vaut ×7, une armée ne tient en tension que 3 à 6 zones, et le run
 repart toujours de la zone 1. Le nombre de zones triviales vaut donc le front moins cette rampe.
 
-**Avant-garde (⏳ logique prête, non branchée dans le jeu).** `src/lib/avant-garde.js` calcule un
+**Avant-garde (✅ câblée, au choix dans la fenêtre de Croisade, biome de départ seulement).** `src/lib/avant-garde.js` calcule un
 départ en première zone de cycle, au moins 5 zones sous le record, avec l'or des zones sautées. À la
 9ᵉ Croisade : départ zone 11, 4 zones triviales au lieu de 14, même front, 8 min 40 au lieu de
-10 min, et 40 % de Gloire en moins puisque les vagues sautées ne comptent pas. Deux conditions pour
-le branchement :
+10 min, et 40 % de Gloire en moins puisque les vagues sautées ne comptent pas. Deux conditions,
+tenues par le branchement :
 - le record est `legendeDeepest`, pas `deepestEver` : après une Légende l'Arbre est vide ;
 - la Croisade exige 5 zones **jouées** (`croisadeOuverte`). Sinon, à la 4ᵉ, jouer une seule zone
   rapporte 297 Gloire par minute contre 188 en poussant.

@@ -13,7 +13,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
     'bossPending', 'bossTicksLeft', 'buyMode', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid',
-    'pantheon', 'prestigeCount', 'savedAt', 'soundOn', 'treeNodes', 'troopUpgrades',
+    'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'soundOn', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'volume', 'wave', 'wavesCleared', 'wavesTotal', 'zonesCleared', 'zonesUnlocked',
   ])
   assert.equal(out.version, SAVE_VERSION)

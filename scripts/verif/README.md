@@ -52,6 +52,7 @@ l'installation locale.
 | `quetes.mjs` | La bande montre au plus trois quêtes, barres entre 0 et 100 %, sans débordement à 375 px, et un toucher ouvre les Succès |
 | `armee.mjs` | L'armée sur le champ de bataille (US 52) : rangs, figurines et bannières selon les effectifs, rien de couvert, barre de PV pas poussée, ennemi toujours tapable |
 | `visiteur.mjs` | Le Visiteur (US 53) forcé est visible et tapable à 375 et 1280 px sans débordement ; l'oie paie, le corbeau rend les actifs prêts, le héron donne une relique, et ignoré il repart sans trace |
+| `avantgarde.mjs` | Le départ avancé : offert à partir d'un record zone 11 dans le biome de départ, tapable à 375 et 1280 px, il mène en première zone de cycle avec l'or des zones sautées, et la Croisade ne se rouvre qu'après cinq zones jouées, y compris après rechargement |
 
 Elles partagent `_socle.mjs` : lancement du navigateur, save de test complète, primitives
 d'assertion. Une sonde ne décrit que ce qu'elle vérifie — et l'ajout d'un champ au jeu ne casse pas
