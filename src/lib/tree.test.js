@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   TREE, EDGES, BRANCHES, TIER_COSTS, MAX_DEPTH, ROOT_ID, CHAMPION_ID,
-  nodeById, branchNodes, requirementsOf, isUnlockable, buyNode,
+  nodeById, branchNodes, requirementsOf, isUnlockable, buyNode, buyAllAffordable,
   totalSpent, treeTotalCost, costToReach, treeEffects,
   migrateFromMetaLevels, migrateFromLinearTree,
   isBranchComplete, echoCost, buyEcho, sanitizeEchoes, ECHO_BASE_COST, ECHO_COST_GROWTH,
@@ -420,4 +420,18 @@ test('les déblocages communs sortent en données, pas en branches', () => {
   assert.deepEqual(all.troopsUnlocked, ['champion', 'paladin'])
   assert.deepEqual(all.activesUnlocked, ['chatiment'])
   assert.equal(all.autoRecruit, true)
+})
+
+test('buyAllAffordable achète du moins cher au plus cher tant que la Gloire suffit', () => {
+  const rien = buyAllAffordable([], 0)
+  assert.deepEqual(rien, { gloire: 0, owned: [], bought: [] })
+  const un = buyAllAffordable([], nodeById(ROOT_ID).cost)
+  assert.deepEqual(un.bought, [ROOT_ID])
+  assert.equal(un.gloire, 0)
+  const tout = buyAllAffordable([], treeTotalCost())
+  assert.equal(tout.owned.length, TREE.length)
+  assert.equal(tout.gloire, 0)
+  const partiel = buyAllAffordable([], treeTotalCost() - 1)
+  assert.equal(partiel.owned.length, TREE.length - 1)
+  assert.ok(partiel.owned.every((id, i) => nodeById(id).requires.every(r => partiel.owned.indexOf(r) < i)))
 })

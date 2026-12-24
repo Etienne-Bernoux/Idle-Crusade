@@ -337,6 +337,20 @@ export function buyNode(id, owned, gloire) {
   return { gloire: gloire - node.cost, owned: [...owned, id] }
 }
 
+export function buyAllAffordable(owned, gloire) {
+  let state = { gloire, owned }
+  const bought = []
+  for (;;) {
+    const next = TREE
+      .filter(n => isUnlockable(n.id, state.owned) && n.cost <= state.gloire)
+      .sort((a, b) => a.cost - b.cost)[0]
+    if (!next) break
+    state = buyNode(next.id, state.owned, state.gloire)
+    bought.push(next.id)
+  }
+  return { ...state, bought }
+}
+
 export function totalSpent(owned) {
   return owned.reduce((sum, id) => sum + (byNodeId[id]?.cost ?? 0), 0)
 }
