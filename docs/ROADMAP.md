@@ -119,7 +119,8 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
 **Livrables**
 - [ ] Animations affinées (swing par classe, particules sur boss) — *juice partiel livré :
       télégraphe pulsant, faille, flash de critique, composition qui monte*
-- [x] **Sons et SFX** — synthétisés au Web Audio, zéro asset (US 39)
+- [x] **Sons et SFX** — synthétisés au Web Audio (US 39), puis remplacés par des effets générés
+      en `.m4a`, synthèse gardée en repli (`npm run sounds`, macOS requis)
 - [x] Achievements — **207 livrés** (US 29), très au-delà des 15-20 cadrés, avec raretés et
       multiplicateurs légers
 - [ ] Équilibrage stable après tests — simulateur recalibré (US 27), mais Légende, succès et

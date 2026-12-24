@@ -11,7 +11,7 @@ Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pouss
 - Boss à annonces, 5 actifs, Frappe à la main, Visiteur à attraper
 - Reliques à équiper, forger et fusionner, avec patine
 - Croisade (Arbre de Gloire, Vœux, départ avancé), puis Légende (Panthéon)
-- Succès, quêtes, Conseil du retour, sons synthétisés, export / import de la sauvegarde, trois parties séparées
+- Succès, quêtes, Conseil du retour, bruitages générés avec repli synthétisé, export / import de la sauvegarde, trois parties séparées
 
 ## Démarrer en local
 

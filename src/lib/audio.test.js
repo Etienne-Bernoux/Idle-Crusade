@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SONS, SON_IDS, GAIN_MAX, VOLUME_DEFAUT, clampVolume, doitJouer, creerLecteur } from './audio.js'
+import { SONS, SON_IDS, GAIN_MAX, VOLUME_DEFAUT, clampVolume, doitJouer, creerLecteur, urlsDesSons, sourceDuSon } from './audio.js'
+import { readdirSync, statSync } from 'node:fs'
 
 test('le catalogue est une partition complète et jouable', () => {
   assert.ok(SON_IDS.length >= 8, `${SON_IDS.length} sons`)
@@ -73,3 +74,74 @@ test('le contexte n est réveillé qu une fois suspendu', () => {
   creerLecteur(() => faux).reveiller()
   assert.deepEqual(appels, ['resume'], 'les navigateurs interdisent le son avant un geste')
 })
+
+const tour = () => new Promise(r => setImmediate(r))
+
+function fauxContexte(decode = (_, ok) => ok('tampon')) {
+  const appels = []
+  const rampe = () => ({ setValueAtTime: (v) => appels.push(['gain', v]), exponentialRampToValueAtTime: () => {} })
+  const noeud = (genre) => () => ({
+    connect: (n) => n, gain: rampe(), frequency: rampe(), stop: () => {},
+    start() { if (genre) appels.push([genre, this.buffer]) },
+  })
+  return {
+    appels, currentTime: 0, state: 'running', destination: {}, decodeAudioData: decode,
+    createOscillator: noeud('synthese'), createBufferSource: noeud('echantillon'), createGain: noeud(),
+  }
+}
+
+const reponse = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })
+const sons = { soundOn: true, volume: 0.5 }
+const genres = (c) => c.appels.map(([genre]) => genre)
+
+test('chaque fichier livré correspond à un son du catalogue, et reste léger', () => {
+  const dossier = new URL('../assets/sounds/', import.meta.url)
+  const fichiers = readdirSync(dossier).filter(f => f.endsWith('.m4a'))
+  assert.deepEqual(fichiers.map(f => f.replace('.m4a', '')).sort(), [...SON_IDS].sort())
+  for (const f of fichiers) assert.ok(statSync(new URL(f, dossier)).size < 25_000, f)
+})
+
+test('les URLs sont indexées par identifiant, les fichiers inconnus ignorés', () => {
+  assert.deepEqual(
+    urlsDesSons({ './assets/sounds/frappe.m4a': '/a/frappe-x.m4a', './assets/sounds/intrus.m4a': '/a/i.m4a' }),
+    { frappe: '/a/frappe-x.m4a' },
+  )
+})
+
+test('la synthèse tient tant que l échantillon n est pas là', () => {
+  assert.equal(sourceDuSon('frappe', new Map()), 'synthese')
+  assert.equal(sourceDuSon('frappe', new Map([['frappe', 'tampon']])), 'echantillon')
+})
+
+test('synthèse pendant le chargement, puis échantillon au volume réglé, chargé une fois', async () => {
+  const c = fauxContexte()
+  let demandes = 0
+  const l = creerLecteur(() => c, { urls: { frappe: 'f' }, chercher: () => { demandes++; return reponse() } })
+  assert.equal(demandes, 0)
+  l.jouer('frappe', sons)
+  assert.ok(genres(c).includes('synthese'))
+  await tour()
+  c.appels.length = 0
+  l.reveiller()
+  l.jouer('frappe', sons)
+  assert.deepEqual(c.appels, [['gain', SONS.frappe.gain * 0.5], ['echantillon', 'tampon']])
+  assert.equal(demandes, 1)
+})
+
+for (const [cas, decode, chercher] of [
+  ['fichier absent', undefined, async () => ({ ok: false })],
+  ['réseau coupé', undefined, async () => { throw new Error('bloqué') }],
+  ['décodage impossible', (_, ok, ko) => ko(new Error('format')), reponse],
+  ['décodage rejeté', () => Promise.reject(new Error('format')), reponse],
+  ['pas de fetch', undefined, null],
+]) {
+  test(`repli sur la synthèse : ${cas}`, async () => {
+    const c = fauxContexte(decode)
+    const l = creerLecteur(() => c, { urls: { frappe: 'f' }, chercher })
+    l.reveiller()
+    await tour()
+    assert.equal(l.jouer('frappe', sons), true)
+    assert.ok(genres(c).includes('synthese'))
+    assert.ok(!genres(c).includes('echantillon'))
+  })
+}
