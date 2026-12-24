@@ -10,6 +10,11 @@ export const VISITEURS = {
   heron: { poids: 10, sprite: '🦩', label: 'Attraper le héron d\'or' },
 }
 
+export function visiteurForce(demande, prod, recherche) {
+  if (prod && new URLSearchParams(recherche).get('verif') !== '1') return null
+  return Object.hasOwn(VISITEURS, demande) ? demande : null
+}
+
 export function delaiTicks(alea, tickMs) {
   const ms = VISITEUR_DELAI_MIN_MS + alea * (VISITEUR_DELAI_MAX_MS - VISITEUR_DELAI_MIN_MS)
   return Math.round(ms / tickMs)

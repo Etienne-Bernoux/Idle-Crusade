@@ -577,7 +577,7 @@ header {
   transform-origin: bottom;
   /* Durée pilotée par le JS (--cd-duration) : Discipline raccourcit le cooldown,
      l'overlay doit suivre sinon il ment sur la disponibilité de l'actif. */
-  animation: cooldownSweep var(--cd-duration, 25s) linear forwards;
+  animation: cooldownSweep var(--cd-duration, 25s) linear var(--cd-delay, 0s) forwards;
   pointer-events: none;
 }
 @keyframes cooldownSweep {

@@ -49,5 +49,40 @@ titre('3. Un coup porte est ecrit par la sauvegarde automatique')
   await ctx.close()
 }
 
+const blesseBoss = (o = {}) => SAVE({
+  gold: 0,
+  counts: { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 },
+  wave: zone.waves,
+  enemyName: zone.boss.name,
+  enemyHp: Math.floor(zone.boss.hpMax * 0.6),
+  ...o,
+})
+
+titre('4. Un boss blesse recharge ne rejoue pas une annonce passee')
+for (const [cas, champs, attendu] of [
+  ['annonce deja partie', { bossFired: [0], bossMissed: [] }, 0],
+  ['save sans les champs', {}, 0],
+  ['annonce pas encore partie', { bossFired: [], bossMissed: [] }, 1],
+]) {
+  const { ctx, page, erreurs } = await ouvrir(nav, blesseBoss(champs))
+  await page.waitForTimeout(2500)
+  ck(`${cas} : ${attendu} annonce`, await page.locator('.telegraph').count() === attendu)
+  ck(`${cas} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  await ctx.close()
+}
+
+titre('5. Un actif en recharge le reste apres rechargement')
+{
+  const premier = await ouvrir(nav, blesseBoss())
+  await premier.page.locator('.active-btn').first().click()
+  await premier.page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
+  const ecrite = await save(premier.page)
+  await premier.ctx.close()
+  ck('la recharge est sauvegardee', ecrite.cooldowns?.warcry > 0, String(ecrite.cooldowns?.warcry))
+  const { ctx, page } = await ouvrir(nav, ecrite)
+  ck('l\'actif recharge encore', await page.locator('.active-btn').first().isDisabled())
+  await ctx.close()
+}
+
 await nav.close()
 bilan()

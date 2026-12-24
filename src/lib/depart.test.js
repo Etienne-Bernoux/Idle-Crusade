@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { STALL_SECONDS, secondsToKill, croisadeBuys, nextHerald } from './depart.js'
+import { STALL_SECONDS, secondsToKill, stallSeconds, croisadeBuys, nextHerald } from './depart.js'
 import { ROOT_ID, ECHO_BASE_COST, nodeById, branchNodes, TREE } from './tree.js'
 
 const stalled = STALL_SECONDS + 1
@@ -37,6 +37,36 @@ test('a shown herald survives a small dip and leaves on a clear one', () => {
 
 test('a shown herald leaves once nothing is left to buy', () => {
   assert.equal(nextHerald({ current: 'croisade', seconds: stalled }), null)
+})
+
+test('no Légende herald while banked Gloire can still buy something', () => {
+  const bankedCount = croisadeBuys(0, nodeById(ROOT_ID).cost).length
+  assert.equal(nextHerald({ seconds: stalled, legendePoints: 15, bankedCount }), null)
+  assert.equal(nextHerald({ current: 'legende', seconds: stalled, legendePoints: 15, bankedCount }), null)
+})
+
+const army = {
+  heroDps: 0,
+  troopDps: { paysan: 100 },
+  enemyType: null,
+  armorPct: 50,
+  critChancePct: 10,
+  critMult: 3,
+  ignoreArmor: false,
+  globalMult: 1,
+}
+const measure = (o = {}) => stallSeconds({ hpLeft: 100000, args: army, fx: null, hasArmy: true, tickMs: 800, ...o })
+
+test('the stall ignores the temporary skill effects', () => {
+  const fx = { dmgMult: 2, critBonus: 40, ignoreArmor: true }
+  const boosted = { ...army, globalMult: 2, critChancePct: 50, ignoreArmor: true }
+  assert.equal(measure({ args: boosted, fx }), measure())
+  assert.ok(measure({ args: boosted }) < measure() / 2)
+})
+
+test('the stall follows the HP left to remove', () => {
+  assert.equal(measure({ hpLeft: 50000 }), measure() / 2)
+  assert.equal(measure({ hasArmy: false }), 0)
 })
 
 test('a Croisade buys the unlockable nodes the pending Gloire newly affords', () => {

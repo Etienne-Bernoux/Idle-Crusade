@@ -1,8 +1,11 @@
 import { chromium, ouvrir, ck, titre, bilan, jusqua, save, SAVE } from './_socle.mjs'
+import { zoneAt } from '../../src/lib/content.js'
 
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
 const VUES = [{ width: 1280, height: 900 }, { width: 375, height: 740 }]
 const sansArmee = () => SAVE({ gold: 0, counts: { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 } })
+
+const ouvrirForce = (save, viewport) => ouvrir(nav, save, viewport, '?verif=1')
 
 const forcer = async (page, id) => {
   await page.evaluate((v) => { window.__visiteur = v }, id)
@@ -36,7 +39,7 @@ const attraper = async (page) => {
 for (const vp of VUES) {
   titre(`1. Visible et tapable — ${vp.width}px`)
   for (const id of ['oie', 'corbeau', 'heron']) {
-    const { ctx, page, erreurs } = await ouvrir(nav, sansArmee(), vp)
+    const { ctx, page, erreurs } = await ouvrirForce(sansArmee(), vp)
     await forcer(page, id)
     const m = await mesurer(page)
     ck(`${id} : visible`, m.visible)
@@ -51,7 +54,7 @@ for (const vp of VUES) {
 
   titre(`2. L'oie paie — ${vp.width}px`)
   {
-    const { ctx, page } = await ouvrir(nav, sansArmee(), vp)
+    const { ctx, page } = await ouvrirForce(sansArmee(), vp)
     await forcer(page, 'oie')
     await attraper(page)
     ck('le visiteur disparait', await page.locator('.visiteur').count() === 0)
@@ -62,7 +65,7 @@ for (const vp of VUES) {
 
   titre(`3. Le corbeau rend les actifs prets — ${vp.width}px`)
   {
-    const { ctx, page } = await ouvrir(nav, sansArmee(), vp)
+    const { ctx, page } = await ouvrirForce(sansArmee(), vp)
     const actif = page.locator('.active-btn').first()
     await actif.click()
     ck('l\'actif recharge', await actif.isDisabled())
@@ -74,7 +77,7 @@ for (const vp of VUES) {
 
   titre(`4. Le heron donne une relique — ${vp.width}px`)
   {
-    const { ctx, page } = await ouvrir(nav, sansArmee(), vp)
+    const { ctx, page } = await ouvrirForce(sansArmee(), vp)
     await forcer(page, 'heron')
     await attraper(page)
     ck('une relique en plus', await jusqua(page, async () => (await save(page)).inventory?.length === 1, { max: 10 }))
@@ -84,7 +87,7 @@ for (const vp of VUES) {
 
 titre('5. Ignore, il repart sans trace')
 {
-  const { ctx, page, erreurs } = await ouvrir(nav, sansArmee())
+  const { ctx, page, erreurs } = await ouvrirForce(sansArmee())
   await forcer(page, 'oie')
   ck('il s\'en va', await jusqua(page, async () => await page.locator('.visiteur').count() === 0, { max: 60 }))
   ck('aucun popup', await page.locator('.visiteur-pop').count() === 0)
@@ -95,12 +98,46 @@ titre('5. Ignore, il repart sans trace')
 
 titre('6. Rien pendant une fenetre ouverte')
 {
-  const { ctx, page } = await ouvrir(nav, sansArmee())
+  const { ctx, page } = await ouvrirForce(sansArmee())
   await page.locator('.quest').first().click()
   await page.evaluate(() => { window.__visiteur = 'oie' })
   await page.waitForTimeout(2500)
   ck('aucun visiteur', await page.locator('.visiteur').count() === 0)
   await ctx.close()
+}
+
+titre('7. Sans le parametre de test, le hook ne fait rien')
+{
+  const { ctx, page } = await ouvrir(nav, sansArmee())
+  await page.evaluate(() => { window.__visiteur = 'oie' })
+  await page.waitForTimeout(2500)
+  ck('aucun visiteur', await page.locator('.visiteur').count() === 0)
+  await ctx.close()
+}
+
+titre('8. L\'oie ignore le malus d\'une annonce ratee')
+{
+  const zone = zoneAt(1, 'croisade', 1)
+  const butin = async (bossMissed) => {
+    const { ctx, page } = await ouvrirForce(SAVE({
+      gold: 0,
+      counts: { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 },
+      wave: zone.waves,
+      enemyName: zone.boss.name,
+      enemyHp: zone.boss.hpMax,
+      bossFired: [0],
+      bossMissed,
+    }))
+    await forcer(page, 'oie')
+    await attraper(page)
+    await jusqua(page, async () => (await save(page)).gold > 0, { max: 10 })
+    const or = (await save(page)).gold
+    await ctx.close()
+    return or
+  }
+  const sain = await butin([])
+  const vole = await butin(['rapine'])
+  ck('meme butin', sain > 0 && sain === vole, `${sain} / ${vole}`)
 }
 
 await nav.close()

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { VISITEUR_DELAI_MIN_MS, VISITEUR_DELAI_MAX_MS, OIE_SECONDES, OIE_PLANCHER_VICTIMES,
-  delaiTicks, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets } from './visiteur.js'
+  delaiTicks, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './visiteur.js'
 
 test('le délai reste entre les deux bornes', () => {
   assert.equal(delaiTicks(0, 800), VISITEUR_DELAI_MIN_MS / 800)
@@ -50,4 +50,13 @@ test('le corbeau rend les actifs prêts sans couper ceux en cours', () => {
   const etat = { warcry: { active: true, ready: false }, rage: { active: false, ready: false } }
   assert.deepEqual(actifsPrets(etat), { warcry: { active: true, ready: true }, rage: { active: false, ready: true } })
   assert.equal(etat.rage.ready, false)
+})
+
+test('the forced visitor hook is inert in production without the test parameter', () => {
+  assert.equal(visiteurForce('oie', true, ''), null)
+  assert.equal(visiteurForce('oie', true, '?verif=0'), null)
+  assert.equal(visiteurForce('oie', true, '?verif=1'), 'oie')
+  assert.equal(visiteurForce('oie', false, ''), 'oie')
+  assert.equal(visiteurForce('toString', false, ''), null)
+  assert.equal(visiteurForce(undefined, false, ''), null)
 })

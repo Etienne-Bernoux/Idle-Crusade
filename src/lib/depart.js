@@ -1,10 +1,25 @@
 import { TREE, BRANCHES, isUnlockable, isBranchComplete, echoCost } from './tree.js'
+import { averageHit } from './combat.js'
 
 export const STALL_SECONDS = 300
 
 export function secondsToKill(hp, damagePerTick, tickMs) {
   if (!(damagePerTick > 0)) return 0
   return hp / damagePerTick * tickMs / 1000
+}
+
+export function sansActifs(args, fx) {
+  if (!fx) return args
+  return {
+    ...args,
+    critChancePct: args.critChancePct - fx.critBonus,
+    ignoreArmor: false,
+    globalMult: args.globalMult / fx.dmgMult,
+  }
+}
+
+export function stallSeconds({ hpLeft, args, fx, hasArmy, tickMs }) {
+  return secondsToKill(hpLeft, hasArmy ? averageHit(sansActifs(args, fx)) : 0, tickMs)
 }
 
 export function croisadeBuys(gloire, pending, owned = [], echoes = {}) {
@@ -36,10 +51,10 @@ export function croisadeBuys(gloire, pending, owned = [], echoes = {}) {
   return [...nodes, ...echos].sort((a, b) => b.cost - a.cost)
 }
 
-export function nextHerald({ current = null, seconds = 0, croisadeCount = 0, legendePoints = 0 }) {
+export function nextHerald({ current = null, seconds = 0, croisadeCount = 0, bankedCount = 0, legendePoints = 0 }) {
   const threshold = current ? STALL_SECONDS / 2 : STALL_SECONDS
   if (!(seconds > threshold)) return null
   if (croisadeCount > 0) return 'croisade'
-  if (legendePoints >= 1) return 'legende'
+  if (legendePoints >= 1 && bankedCount === 0) return 'legende'
   return null
 }
