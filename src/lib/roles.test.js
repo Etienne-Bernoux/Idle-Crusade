@@ -115,3 +115,10 @@ test('roleEffects applique la Doctrine tier par tier', () => {
   assert.equal(avec.critChance, sans.critChance * 1.5)
   assert.equal(avec.armyDmgPct, sans.armyDmgPct, 'les autres tiers ne bougent pas')
 })
+
+test('le Paladin verse dans le même pot de dégâts d armée que le Soldat', () => {
+  assert.equal(roleValue('paladin', 10), 20)
+  assert.equal(roleValue('paladin', 999), 100)
+  assert.equal(roleEffects({ soldat: 50, paladin: 10 }).armyDmgPct, 30)
+  assert.deepEqual(roleEffects({}), { critChance: 0, armyDmgPct: 0, armorPen: 0, critMultBonus: 0 })
+})

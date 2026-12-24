@@ -17,8 +17,7 @@ const childrenOf = (id) => EDGES.filter(e => e.from === id).map(e => e.to)
 test('une racine unique, sans prérequis, d où tout part', () => {
   const roots = TREE.filter(n => n.requires.length === 0)
   assert.deepEqual(roots.map(n => n.id), [ROOT_ID])
-  // Les 4 branches, plus le Champion qui est du contenu commun.
-  assert.equal(childrenOf(ROOT_ID).length, BRANCHES.length + 1)
+  assert.equal(childrenOf(ROOT_ID).length, BRANCHES.length + 2)
 })
 
 test('il y a de vraies FOURCHES : des nœuds à plusieurs enfants', () => {
@@ -78,14 +77,15 @@ test('un prérequis est toujours moins profond que son enfant', () => {
   }
 })
 
-test('l arbre fait 50 nœuds, et ne monte plus jusqu au dernier palier', () => {
-  assert.equal(TREE.length, 50)
-  assert.equal(new Set(TREE.map(n => n.id)).size, 50, 'ids uniques')
+test('l arbre fait 53 nœuds, et seul le contenu commun dépasse le palier 7', () => {
+  assert.equal(TREE.length, 53)
+  assert.equal(new Set(TREE.map(n => n.id)).size, 53, 'ids uniques')
   // Depuis l'US 28 le sommet est la clé de voûte d'une VOIE (palier 7). Les
   // paliers 8 et 9 servaient l'apex de branche et la couronne, qui faisaient
   // reconverger l'arbre — ils n'ont plus d'objet.
-  assert.equal(Math.max(...TREE.map(n => n.depth)), 7)
-  assert.ok(MAX_DEPTH >= 7)
+  assert.equal(Math.max(...TREE.filter(n => n.branch).map(n => n.depth)), 7)
+  assert.deepEqual(TREE.filter(n => n.depth > 7).map(n => n.id), ['paladin'])
+  assert.ok(MAX_DEPTH >= 8)
 })
 
 test('chaque nœud est présentable, coûte son palier, et a une place à l écran', () => {
@@ -399,4 +399,25 @@ test('aucun nœud de la branche Reliques n usurpe le nom de la branche Fortune',
 
 test('relicDrops ne sort pas de l Arbre sans nœud acheté', () => {
   assert.equal(treeEffects([]).relicDrops, 0)
+})
+
+test('les trois déblocages communs s étalent de la racine au sommet', () => {
+  const [intendant, chatiment, paladin] = ['intendant', 'chatiment', 'paladin'].map(nodeById)
+  assert.deepEqual(intendant.requires, [ROOT_ID])
+  assert.equal(intendant.cost, nodeById(CHAMPION_ID).cost)
+  assert.deepEqual(chatiment.requires, [CHAMPION_ID])
+  assert.deepEqual(paladin.requires, ['chatiment'])
+  assert.ok(intendant.cost < chatiment.cost && chatiment.cost < paladin.cost)
+  for (const n of [intendant, chatiment, paladin]) assert.equal(n.branch, null)
+})
+
+test('les déblocages communs sortent en données, pas en branches', () => {
+  const none = treeEffects([])
+  assert.deepEqual(none.troopsUnlocked, [])
+  assert.deepEqual(none.activesUnlocked, [])
+  assert.equal(none.autoRecruit, false)
+  const all = treeEffects([ROOT_ID, CHAMPION_ID, 'intendant', 'chatiment', 'paladin'])
+  assert.deepEqual(all.troopsUnlocked, ['champion', 'paladin'])
+  assert.deepEqual(all.activesUnlocked, ['chatiment'])
+  assert.equal(all.autoRecruit, true)
 })

@@ -5,7 +5,7 @@ import {
   BREACH_DMG_MULT, BREACH_TICKS, WORST_CASE_DMG_FLOOR,
   telegraphsFor, isCountered, bossDebuffs, telegraphById,
 } from './boss.js'
-import { ACTIVE_IDS, isActiveUnlocked } from './actives.js'
+import { ACTIVES, ACTIVE_IDS, isActiveUnlocked } from './actives.js'
 import { averageHit } from './combat.js'
 
 test('chaque annonce est présentable et nomme un actif qui existe vraiment', () => {
@@ -19,12 +19,13 @@ test('chaque annonce est présentable et nomme un actif qui existe vraiment', ()
   }
 })
 
-test('les quatre actifs ont chacun exactement une annonce à contrer', () => {
+test('les actifs de zone ont chacun exactement une annonce à contrer', () => {
   // C'est ce qui donne enfin un rôle distinct à chaque actif : sans bijection,
   // un actif resterait sans emploi et un autre servirait deux fois.
   const counters = TELEGRAPH_IDS.map(id => TELEGRAPHS[id].counter)
   assert.equal(new Set(counters).size, counters.length, `doublon : ${counters.join(', ')}`)
-  assert.deepEqual([...counters].sort(), [...ACTIVE_IDS].sort())
+  const zoneActives = ACTIVES.filter(a => !a.requiresMeta).map(a => a.id)
+  assert.deepEqual([...counters].sort(), zoneActives.sort())
 })
 
 test('la fenêtre de réaction laisse le temps de voir et d appuyer', () => {

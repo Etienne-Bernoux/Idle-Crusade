@@ -35,7 +35,7 @@
   import { ACHIEVEMENTS, ACHIEVEMENT_RARITIES, newlyUnlocked, achievementEffects,
     progress as achievementProgress, sanitizeAchievements, achievementById } from './lib/achievements.js'
   import { UPGRADE_KINDS, milestoneMult, nextMilestone, upgradePrice, levelOf, buyTroopUpgrade, troopDmgMult, roleUpgradeMult, sanitizeTroopUpgrades } from './lib/upgrades.js'
-  import { BUY_MODES, DEFAULT_BUY_MODE, isBuyMode, plannedPurchase } from './lib/economy.js'
+  import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
   // Contenu (zones, troupes) : données pures dans src/lib/content.js, résolues
@@ -93,7 +93,7 @@
   let pendingVoeu = null
 
   let gold = 0
-  let counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0 }
+  let counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
   let currentZone = 1
   let wave = 1
   let zonesUnlocked = 1
@@ -202,6 +202,9 @@
   // Mode d'achat (×1 / ×10 / MAX). Persisté : c'est une préférence, la
   // redemander à chaque session serait la friction qu'on vient de supprimer.
   let buyMode = DEFAULT_BUY_MODE
+  let autoRecruitOn = true
+  let autoFlash = {}
+  let autoFlashId = 0
 
   let inventory = []
   let equipped = { arme: null, armure: null, banniere: null, amulette: null }
@@ -226,7 +229,7 @@
   // Marge sur le cleanup vs animation CSS (animation: 1s damage, 1.2s gold).
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
-  const POP_LIFE_MS = { damage: 1100, crit: 1400, gold: 1300, relic: 1700, melt: 1300 }
+  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300 }
 
   function pushPop(kind, value, x = Math.random() * 80 - 40) {
     const id = nextPopId++
@@ -552,10 +555,10 @@
   $: hpPercent = Math.max(0, enemyHp / enemy.hpMax * 100)
   // Déblocage : donnée, pas branche. Une troupe demande une zone (`unlockZone`)
   // et éventuellement un achat de Forge (`requiresMeta`).
-  function isTroopUnlocked(id, championUnlocked = meta.championUnlocked) {
+  function isTroopUnlocked(id, troopsUnlocked = meta.troopsUnlocked) {
     const t = TROOPS[id]
     if (zonesUnlocked < t.unlockZone) return false
-    return !t.requiresMeta || championUnlocked
+    return !t.requiresMeta || troopsUnlocked.includes(t.requiresMeta)
   }
 
   $: troopRows = TROOP_ORDER.map(id => {
@@ -570,12 +573,13 @@
       cost: plan.displayCost,
       buyCount: plan.count,
       buyQty: plan.displayQty,
-      unlocked: isTroopUnlocked(id, meta.championUnlocked),
+      unlocked: isTroopUnlocked(id, meta.troopsUnlocked),
       mult: troopDmgMult(troopUpgrades, id, counts[id]),
       affinity: affinityLabel(id, enemy?.type ?? null),
       role: ROLES[id],
       roleProgress: roleProgress(id, counts[id], doctrineMults[id]),
       nextAt: nextMilestone(counts[id]),
+      autoBought: !!autoFlash[id],
     }
   })
 
@@ -668,6 +672,14 @@
   // Flash bref sur critique : le retour visuel qui rend le hasard satisfaisant.
   let isCritFlash = false
   let critFlashId = 0
+  let isSmite = false
+  let smiteId = 0
+  function triggerSmite() {
+    const my = ++smiteId
+    isSmite = true
+    later(() => { if (my === smiteId) isSmite = false }, 450)
+  }
+
   function triggerCritFlash() {
     const my = ++critFlashId
     isCritFlash = true
@@ -699,6 +711,15 @@
   function castActive(id) {
     if (muet) return
     if (!activeState[id]?.ready) return
+    const burstHits = ACTIVES.find(a => a.id === id)?.effect.burstHits
+    if (burstHits) {
+      if (isRespawning || isTransitioning || armeeDps <= 0) return
+      const dmg = armyHit(burstHits).damage
+      enemyHp -= dmg
+      pushPop('smite', dmg, 0)
+      triggerSmite()
+      sonner('critique')
+    }
     activesCast += 1
     lecteur.reveiller()
     const { durationMs, cooldownMs } = activeTiming[id]
@@ -717,13 +738,13 @@
 
   // Les actifs présentables : débloqués, avec leur état et leur minuterie.
   $: activeRows = ACTIVES
-    .filter(a => isActiveUnlocked(a.id, zonesUnlocked))
+    .filter(a => isActiveUnlocked(a.id, zonesUnlocked, meta.activesUnlocked))
     .map(a => ({
       ...a,
       active: activeState[a.id]?.active ?? false,
       ready: activeState[a.id]?.ready ?? true,
       cdMs: activeTiming[a.id]?.cooldownMs ?? a.cooldownMs,
-      durSec: Math.round((activeTiming[a.id]?.durationMs ?? a.durationMs) / 1000),
+      durSec: a.effect.burstHits ? 0 : Math.round((activeTiming[a.id]?.durationMs ?? a.durationMs) / 1000),
     }))
 
   // --- Croisade (prestige) ---
@@ -860,7 +881,7 @@
     pendingVoeu = null
     legendeDeepest = 0
     gold = 0
-    counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0 }
+    counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}
     ACTIVES.forEach(a => { activeInvocations[a.id] = (activeInvocations[a.id] ?? 0) + 1 })
     activeState = freshActiveState()
@@ -895,7 +916,7 @@
     // Le départ du nouveau run est celui que l'Arbre a payé : or, paysans et
     // zones déjà conquises. Sans arbre, c'est un reset sec (0 / 0 / zone 1).
     gold = meta.startGold
-    counts = { paysan: meta.startTroops, soldat: 0, chevalier: 0, champion: 0 }
+    counts = { paysan: meta.startTroops, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}   // payées en or : elles partent avec le run
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     ACTIVES.forEach(a => { activeInvocations[a.id] = (activeInvocations[a.id] ?? 0) + 1 })
@@ -993,7 +1014,7 @@
   }
 
   // Lignes d'amélioration par tier débloqué, avec prix et solvabilité.
-  $: barracksRows = TROOP_ORDER.filter(id => isTroopUnlocked(id, meta.championUnlocked)).map(id => ({
+  $: barracksRows = TROOP_ORDER.filter(id => isTroopUnlocked(id, meta.troopsUnlocked)).map(id => ({
     id,
     name: TROOPS[id].name,
     spriteUrl: TROOPS[id].spriteUrl,
@@ -1108,7 +1129,43 @@
     echoAffordable: isBranchComplete(b.id, treeNodes) && gloire >= echoCost(echoes[b.id] ?? 0),
   }))
 
+  function armyHit(mult) {
+    return computeHit({
+      heroDps: baseDps,
+      troopDps: troopDpsByTier,
+      enemyType: enemy.type,
+      armorPct: Math.min(95, enemy.armor + bossFx.armorPts),
+      critChancePct: critChance,
+      critMult,
+      critMultFactor: bossFx.critMult,
+      ignoreArmor: activeFx.ignoreArmor,
+      armorPen: roleFx.armorPen,
+      globalMult: mult * globalDmgMult * bossFx.dmgTakenMult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1),
+    })
+  }
+
+  function autoRecruit(withAnim) {
+    const bought = {}
+    for (let i = 0; i < AUTO_RECRUIT_PER_TICK; i++) {
+      const options = TROOP_ORDER.filter(id => isTroopUnlocked(id)).map(id => ({
+        id,
+        cost: purchaseOf(id, 'x1', meta.costMult).displayCost,
+        dps: TROOPS[id].dps * troopDmgMult(troopUpgrades, id, counts[id]),
+      }))
+      const id = autoRecruitPick(options, gold)
+      if (!id) break
+      gold -= options.find(o => o.id === id).cost
+      counts = { ...counts, [id]: counts[id] + 1 }
+      bought[id] = true
+    }
+    if (!withAnim || Object.keys(bought).length === 0) return
+    const my = ++autoFlashId
+    autoFlash = bought
+    later(() => { if (my === autoFlashId) autoFlash = {} }, 400)
+  }
+
   function applyOneTick(withAnim) {
+    if (meta.autoRecruit && autoRecruitOn) autoRecruit(withAnim)
     // Guard du path live uniquement : le catch-up ne lève jamais isRespawning.
     if (isRespawning) return
 
@@ -1157,20 +1214,7 @@
     // il grignotait l'ennemi tout seul et rendait le clic facultatif.
     if (armeeDps > 0) {
       // le hasard du jeu, c'est le critique, et il est visible.
-      const hit = computeHit({
-        heroDps: baseDps,
-        troopDps: troopDpsByTier,
-        enemyType: enemy.type,
-        armorPct: Math.min(95, enemy.armor + bossFx.armorPts),
-        critChancePct: critChance,
-        critMult,
-        critMultFactor: bossFx.critMult,
-        ignoreArmor: activeFx.ignoreArmor,
-        armorPen: roleFx.armorPen,
-        // Le malus d'un contre raté et le bonus d'une faille ouverte se
-        // multiplient ici : ils n'existent que pendant un combat de boss.
-        globalMult: globalDmgMult * bossFx.dmgTakenMult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1),
-      })
+      const hit = armyHit(1)
       const dmg = hit.damage
       if (hit.crit) critCount += 1
       enemyHp -= dmg
@@ -1287,7 +1331,7 @@
   function state() {
     return {
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
-      zonesCleared, wavesCleared, gloire, treeNodes, echoes, prestigeCount, buyMode, troopUpgrades,
+      zonesCleared, wavesCleared, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades,
       biome, voeu, voie, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau, soundOn, volume,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
@@ -1299,7 +1343,7 @@
   // manque des champs (ajout de contenu futur) ne casse pas.
   function hydrate(raw) {
     gold = raw.gold ?? 0
-    counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, ...(raw.counts ?? {}) }
+    counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0, ...(raw.counts ?? {}) }
     currentZone = Number.isFinite(raw.currentZone) && raw.currentZone >= 1 ? Math.floor(raw.currentZone) : 1
     // Clamp défensif : wave dans [1, waves de la zone]. spawnNextEnemy (appelé
     // ensuite dans onMount) reconstruit l'ennemi cohérent (mob ou boss).
@@ -1339,6 +1383,7 @@
     troopUpgrades = sanitizeTroopUpgrades(raw.troopUpgrades, TROOP_ORDER)
     prestigeCount = raw.prestigeCount ?? 0
     buyMode = isBuyMode(raw.buyMode) ? raw.buyMode : DEFAULT_BUY_MODE
+    autoRecruitOn = raw.autoRecruitOn !== false
     // Filtrer les instances dont le defId a disparu du catalogue (relique fantôme).
     const known = (r) => r && RELIQUES[r.defId]
     inventory = (raw.inventory ?? []).filter(known)
@@ -1496,6 +1541,15 @@
           on:click={() => { buyMode = m.id; saveNow(state()) }}
         >{m.label}</button>
       {/each}
+      {#if meta.autoRecruit}
+        <button
+          class="buy-mode auto-recruit"
+          class:active={autoRecruitOn}
+          aria-pressed={autoRecruitOn}
+          title="Recrutement automatique"
+          on:click={() => { autoRecruitOn = !autoRecruitOn; saveNow(state()) }}
+        >📯 Auto</button>
+      {/if}
     </div>
 
     {#each troopRows as t (t.id)}
@@ -1503,6 +1557,7 @@
         class="unit"
         class:locked={!t.unlocked}
         class:insolvable={t.unlocked && t.buyCount === 0}
+        class:auto-bought={t.autoBought}
         on:click={() => t.unlocked && recruit(t.id)}
         on:keydown={(e) => t.unlocked && (e.key === 'Enter' || e.key === ' ') && recruit(t.id)}
         role="button"
@@ -1637,10 +1692,12 @@
         class:relic-pop={pop.kind === 'relic'}
         class:melt-pop={pop.kind === 'melt'}
         class:crit-pop={pop.kind === 'crit'}
+        class:smite-pop={pop.kind === 'smite'}
         style:left="calc(50% + {pop.x}px)"
         style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
       >
         {#if pop.kind === 'crit'}CRITIQUE ! -{formatNumber(pop.value)}
+        {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! -{formatNumber(pop.value)}
         {:else if pop.kind === 'gold'}+{pop.value} or
         {:else if pop.kind === 'relic'}{RELIQUES[pop.value.defId].sprite} {RELIQUES[pop.value.defId].name} !
         {:else if pop.kind === 'melt'}⚗️ relique fondue +{pop.value} or
@@ -1648,6 +1705,13 @@
       </div>
     {/each}
 
+    {#if isSmite}
+      <div class="smite-flash">
+        <svg class="smite-bolt" viewBox="0 0 60 200" aria-hidden="true">
+          <polygon points="34,0 8,96 28,96 14,200 54,78 32,78 46,0" />
+        </svg>
+      </div>
+    {/if}
     {#if isCritFlash}
       <div class="crit-flash"></div>
     {/if}
@@ -1799,7 +1863,7 @@
       >
         <span class="icon">{a.sprite}</span>
         <span class="label">{a.name}</span>
-        <span class="sub">{a.desc} · {a.durSec}s</span>
+        <span class="sub">{a.desc}{#if a.durSec} · {a.durSec}s{/if}</span>
         {#if !a.ready}<div class="cooldown-overlay"></div>{/if}
       </button>
     {/each}

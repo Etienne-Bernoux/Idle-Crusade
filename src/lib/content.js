@@ -166,8 +166,9 @@ export const TROOPS = {
   soldat:    { name: 'Soldat',    spriteKey: 'soldat',    baseCost: 100,   dps: 16,   unlockZone: 2,  hint: 'Bats le boss de la Forêt' },
   chevalier: { name: 'Chevalier', spriteKey: 'chevalier', baseCost: 1000,  dps: 200,  unlockZone: 3,  hint: 'Bats le boss des Ruines' },
   champion:  { name: 'Champion',  spriteKey: 'champion',   baseCost: 10000, dps: 2000, unlockZone: 1,  requiresMeta: 'champion', hint: 'Serment du Champion (Forge)' },
+  paladin:   { name: 'Paladin',   spriteKey: 'paladin',   baseCost: 100000, dps: 25000, unlockZone: 1, requiresMeta: 'paladin', hint: 'Ordre des Paladins (Forge)' },
 }
-export const TROOP_ORDER = ['paysan', 'soldat', 'chevalier', 'champion']
+export const TROOP_ORDER = ['paysan', 'soldat', 'chevalier', 'champion', 'paladin']
 
 // Résout les clés visuelles en URLs d'assets. Pur : renvoie une copie, laisse
 // ZONES intact (le simulateur consomme la version sans sprites).
