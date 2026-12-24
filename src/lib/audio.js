@@ -1,12 +1,13 @@
-// Sons et SFX — synthétisés, jamais chargés.
+// Sons et SFX — échantillons générés, synthèse en repli.
 //
 // Dernier bloc de V4 jamais touché, et la Frappe (US 38) le réclamait : cliquer
 // sans retour sonore, c'est plat.
 //
-// Deux contraintes du projet dictent la forme :
-//   • « pas d'assets lourds » — donc AUCUN fichier audio. Tout est synthétisé
-//     par Web Audio, à partir d'oscillateurs et d'enveloppes. Le catalogue
-//     ci-dessous est une partition, pas une médiathèque ;
+// La règle du projet :
+//   • les EFFETS sonores peuvent être des fichiers audio légers (moins de 25 Ko
+//     chacun, voir `npm run sounds`) ; toujours pas de musique ;
+//   • chaque effet garde sa version synthétisée par Web Audio : fichier absent,
+//     bloqué, indécodable ou pas encore chargé, le jeu sonne quand même ;
 //   • zéro dépendance — Web Audio est natif.
 //
 // Le catalogue est une DONNÉE PURE, donc testable sans navigateur. Seul le
@@ -49,12 +50,59 @@ export function doitJouer(id, { soundOn = true, volume = VOLUME_DEFAUT } = {}) {
 // pouvoir saturer, quel que soit le volume choisi.
 export const GAIN_MAX = Math.max(...SON_IDS.map(id => SONS[id].gain))
 
+export function urlsDesSons(modules) {
+  return Object.fromEntries(
+    Object.entries(modules)
+      .map(([chemin, url]) => [chemin.split('/').pop().replace('.m4a', ''), url])
+      .filter(([id]) => SON_IDS.includes(id)),
+  )
+}
+
+export function sourceDuSon(id, tampons) {
+  return tampons.has(id) ? 'echantillon' : 'synthese'
+}
+
 // Lecteur. `ctxFactory` est injectable pour les tests ; en production on passe
 // le constructeur natif. Renvoie toujours un objet utilisable — un navigateur
 // sans Web Audio ne doit pas casser le jeu, juste rester muet.
-export function creerLecteur(ctxFactory) {
+export function creerLecteur(ctxFactory, { urls = {}, chercher = globalThis.fetch } = {}) {
   let ctx = null
   let muet = false
+  let chargement = false
+  const tampons = new Map()
+
+  async function charger(c, id, url) {
+    try {
+      const reponse = await chercher(url)
+      if (!reponse.ok) return
+      const octets = await reponse.arrayBuffer()
+      const tampon = await new Promise((ok, ko) => c.decodeAudioData(octets, ok, ko)?.catch(ko))
+      tampons.set(id, tampon)
+    } catch (_) {
+      tampons.delete(id)
+    }
+  }
+
+  function precharger(c) {
+    if (chargement) return
+    chargement = true
+    for (const [id, url] of Object.entries(urls)) charger(c, id, url)
+  }
+
+  function jouerEchantillon(c, id, pic) {
+    try {
+      const source = c.createBufferSource()
+      const amp = c.createGain()
+      source.buffer = tampons.get(id)
+      amp.gain.setValueAtTime(pic, c.currentTime)
+      source.connect(amp).connect(c.destination)
+      source.start()
+      return true
+    } catch (_) {
+      tampons.delete(id)
+      return false
+    }
+  }
 
   function contexte() {
     if (muet) return null
@@ -75,13 +123,17 @@ export function creerLecteur(ctxFactory) {
     reveiller() {
       const c = contexte()
       if (c && c.state === 'suspended' && typeof c.resume === 'function') c.resume()
+      if (c) precharger(c)
     },
     jouer(id, reglages = {}) {
       if (!doitJouer(id, reglages)) return false
       const c = contexte()
       if (!c) return false
+      precharger(c)
+      const son = SONS[id]
+      const pic = son.gain * clampVolume(reglages.volume ?? VOLUME_DEFAUT)
+      if (sourceDuSon(id, tampons) === 'echantillon' && jouerEchantillon(c, id, pic)) return true
       try {
-        const son = SONS[id]
         const t = c.currentTime
         const osc = c.createOscillator()
         const amp = c.createGain()
@@ -89,7 +141,6 @@ export function creerLecteur(ctxFactory) {
         osc.frequency.setValueAtTime(son.from, t)
         if (son.to !== son.from) osc.frequency.exponentialRampToValueAtTime(son.to, t + son.dur)
         // Attaque courte puis extinction : sans enveloppe, un oscillateur claque.
-        const pic = son.gain * clampVolume(reglages.volume ?? VOLUME_DEFAUT)
         amp.gain.setValueAtTime(0.0001, t)
         amp.gain.exponentialRampToValueAtTime(Math.max(0.0002, pic), t + 0.01)
         amp.gain.exponentialRampToValueAtTime(0.0001, t + son.dur)

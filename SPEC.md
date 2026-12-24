@@ -148,4 +148,4 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Versions mobiles natives
 - Synchronisation cloud
 - Microtransactions
-- Musique de fond (les effets sonores synthétisés sont livrés)
+- Musique de fond (les effets sonores sont livrés : fichiers générés, synthèse en repli)

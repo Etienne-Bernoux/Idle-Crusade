@@ -20,7 +20,7 @@
   import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil } from './lib/conseil.js'
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
-  import { creerLecteur, clampVolume } from './lib/audio.js'
+  import { creerLecteur, clampVolume, urlsDesSons } from './lib/audio.js'
   import { patineMult, patinePalier, prochainPalier, horodater } from './lib/patine.js'
   import { VOIES, voiesPour, voieEffects, resolveVoie } from './lib/route.js'
   import { formatNumber, formatMult } from './lib/format.js'
@@ -180,7 +180,10 @@
   // geste du joueur — les navigateurs interdisent le son avant.
   let soundOn = true
   let volume = 0.5
-  const lecteur = creerLecteur(() => new (window.AudioContext || window.webkitAudioContext)())
+  const lecteur = creerLecteur(() => new (window.AudioContext || window.webkitAudioContext)(), {
+    urls: urlsDesSons(import.meta.glob('./assets/sounds/*.m4a', { eager: true, query: '?url', import: 'default' })),
+    chercher: (url) => fetch(url),
+  })
   const sonner = (id) => lecteur.jouer(id, { soundOn, volume })
 
   // Un aperçu à chaque réglage : sans retour immédiat, on règle à l'aveugle.

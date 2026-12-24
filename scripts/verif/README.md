@@ -32,7 +32,7 @@ l'installation locale.
 - Elle **attend une condition, jamais un délai**. Un `waitForTimeout` calibré sur une machine au
   repos échoue sous charge — trois sondes l'ont appris.
 - Elle vérifie qu'on peut **agir**, pas seulement que rien ne déborde.
-- Elle mesure une **preuve objective** : ici le nombre d'oscillateurs Web Audio créés, pas la
+- Elle mesure une **preuve objective** : ici le nombre de sources Web Audio créées, pas la
   présence d'un bouton « son ».
 - Elle **ignore ce qu'un cadre défilable peut ramener à l'écran**, sinon tout contenu scrollable est
   un faux positif — trois itérations perdues à « corriger » un arbre qui allait bien.
@@ -43,7 +43,7 @@ l'installation locale.
 |---|---|
 | `jeu.mjs` | La boucle et ses systèmes répondent : Frappe, composition, Conseil, Vœux, chaque écran s'ouvre, export/import |
 | `mobile.mjs` | Le jeu est **jouable** sur 320 → 768 px : rien d'inatteignable, tout est tapable, on peut agir |
-| `son.mjs` | Le son part réellement, se coupe réellement, et ses réglages persistent |
+| `son.mjs` | Le son part réellement, se coupe réellement, et ses réglages persistent ; les échantillons `.m4a` sont décodés et joués, et la synthèse prend le relais s ils sont bloqués |
 | `fin.mjs` | Les trois déblocages de l'Arbre (US 48) : le bouton Auto recrute seul et se coupe, le Châtiment part avec son éclair, le Paladin a son sprite, les trois nœuds sont dessinés, et la barre d'actifs ne mord ni sur la Caserne ni hors de l'écran du téléphone |
 | `decors.mjs` | Chaque zone des cinq biomes affiche son décor illustré et le sprite de son mob comme de son boss, sur bureau et téléphone |
 | `depart.mjs` | Le héraut (US 49) pointe la Croisade, puis la Légende, et reste absent sinon ; la fenêtre montre les achats, et la Légende ramène au biome de départ |
