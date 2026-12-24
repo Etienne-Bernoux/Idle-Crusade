@@ -177,6 +177,92 @@ copier le `_raw.png` sous son nom final, `npm run sprites` le ramène à 910×51
 
 ---
 
+## Bestiaire et décors des Terres Maudites
+
+Mêmes gabarits Z Image que la section 7. Le texte ci-dessous est le `<lieu>` des cinq premiers et le
+`<sujet>` des trente suivants. `maudites_corbeau` a été retourné horizontalement après détourage.
+
+- `maudites_marais` : putrid cursed swamp, stagnant bright acid-green water, rotting mangrove roots, drowned dead trees, giant pale green mushrooms, bubbling mud, sickly yellow-green mist, murky olive sky
+- `maudites_potence` : desolate gallows field at dusk, several large wooden L shaped gibbets each with one diagonal brace and a thick rope noose loop hanging from the beam, dry yellow grass, leaning grave stakes, burnt orange and ochre sky with a huge pale moon
+- `maudites_verger` : petrified orchard landscape, two rows of bare stone-grey fruit trees with twisted branches, hanging glowing amber fruits, cracked dry brown earth with a few dry grass tufts, warm amber twilight sky
+- `maudites_necropole` : sunken necropolis half flooded by deep teal water, drowned stone tombs, broken egyptian style obelisks and columns, glowing turquoise lanterns, pale blue shafts of light
+- `maudites_coeur` : heart of an ancient curse, huge pulsating magenta crystal heart embedded in a cavern of twisted flesh-like roots, glowing purple veins across the ground, crimson and violet sky
+- `maudites_noye` : bloated drowned zombie standing upright, swollen pale turquoise skin, bright green seaweed hanging from head and arms, torn yellow fisherman rags, water dripping
+- `maudites_sangsue` : giant leech monster with only one head, one thick curved body shaped like a comma, standing upright on its tail, glossy bright purple and magenta segmented skin, one round sucker mouth full of tiny teeth at the top, one tail at the bottom
+- `maudites_crapaud` : venomous giant toad standing up on its four legs, bright lime-green skin covered with orange poison warts, big yellow eyes, wide mouth
+- `maudites_moustiques` : compact swarm of three big mosquitoes flying together in mid-air as one cluster, bright red swollen abdomens, pale cyan wings, long needle snouts, angry eyes
+- `maudites_racine` : strangling root monster standing upright on root legs, twisted bright green vines and tan roots forming a creature, long looping tendril arms, glowing yellow eyes
+- `maudites_mere_marais` : huge swamp mother boss, enormous regal toad witch standing upright, bright emerald green skin, crown of pink water lilies and reeds, orange belly, holding a gnarled staff, glowing yellow eyes
+- `maudites_pendu` : undead skeleton villager standing upright, a cut frayed rope noose loosely around its neck, tilted skull, bright blue patched tunic, creaking bony arms
+- `maudites_corbeau` : carrion crow flying in mid-air with wings spread, glossy bright violet and blue feathers, bare pink head, big yellow beak, red eye
+- `maudites_bourreau` : decapitated headless knight body standing upright, absolutely no head and no hood, flat neck stump with a bright green ghostly flame rising above the shoulders, bright crimson red tunic, brown leather apron, holding a large double-bladed axe
+- `maudites_epouvantail` : living scarecrow standing upright, bright orange pumpkin head with glowing yellow grin, straw bursting from a patched blue shirt, pointed brown hat, holding a sickle
+- `maudites_chien` : undead skeleton hound standing on four legs, only bare ivory bones, clearly visible rib cage with empty gaps, bare dog skull with long jaw and sharp teeth, bony spine and bony tail, bright red spiked collar, glowing turquoise eye sockets
+- `maudites_grand_bourreau` : giant grand executioner boss standing upright, bright scarlet red hood with glowing yellow eyes, massive muscular body, black leather straps with gold buckles, holding an enormous golden-edged axe
+- `maudites_arbre` : screaming tree monster standing on root legs, warm orange-brown bark, wide open howling mouth, hollow glowing yellow eyes, branch arms raised, a few bright red leaves
+- `maudites_ronce` : carnivorous bramble plant monster standing upright, big bright crimson rose bulb head with sharp white fangs, green thorny vines as arms and legs
+- `maudites_guepes` : giant angry wasp flying in mid-air, bright yellow and black striped body, orange wings, huge red eyes, long stinger, with two small wasps close beside it
+- `maudites_seve` : corrupted sap slime monster standing upright, glossy translucent bright amber orange goo body, purple bubbles inside, two round glowing eyes, dripping arms
+- `maudites_berger` : petrified old human shepherd man statue come alive standing upright, sandy beige cracked stone skin, long carved stone beard, wide brimmed stone hat, bright green moss patches, bright red scarf, holding a wooden shepherd crook, glowing cyan eyes
+- `maudites_chene` : gigantic ancient oak treant boss standing on thick root legs, massive golden-brown trunk, wise angry face with glowing emerald eyes, crown of bright autumn orange leaves, huge branch fists
+- `maudites_momie` : waterlogged mummy standing upright, soaked pale turquoise bandages unraveling, bright teal glowing eyes, green algae, water dripping
+- `maudites_pretre` : drowned undead priest standing upright, bright royal blue soaked robes with gold trim, tall mitre hat, pale green skin, holding a golden staff with a glowing turquoise orb
+- `maudites_anguille` : spectral eel flying in mid-air in an S shaped curve, glowing bright cyan translucent body, yellow lightning fins, sharp teeth
+- `maudites_statue` : weeping stone guardian statue standing upright, light blue-grey marble body, bright turquoise water streaming from its eyes and cracks, golden egyptian collar
+- `maudites_cloche` : haunted funeral bell monster flying in mid-air, big shiny bronze gold bell with an angry face, glowing violet eyes, purple ribbons, clapper like a tongue
+- `maudites_pharaon` : submerged pharaoh boss standing upright, bright gold and lapis blue striped headdress, turquoise mummy skin, glowing eyes, holding a golden scepter, green seaweed draped on shoulders
+- `maudites_pourriture` : avatar of rot monster standing upright, lumpy bright chartreuse green mass with purple pustules, many yellow eyes, stubby legs and arms
+- `maudites_chimere` : deformed chimera standing on four legs, orange lion body, purple goat head with curved horns, green snake tail, one small bat wing
+- `maudites_aberration` : crawling aberration insect monster standing tall on many long legs, glossy bright reddish-brown cockroach shell, long antennae, too many glowing green eyes
+- `maudites_echo` : plague ghost flying in mid-air, floating bright toxic green spectral skull wearing a white plague doctor beak mask, tattered purple wisps trailing
+- `maudites_gardien` : festering guardian knight standing upright, bright rusty orange armor oozing lime green slime, large round shield with a purple eye, spiked mace
+- `maudites_plaie` : primal curse boss, towering standing demon made of magenta corrupted flesh, one huge glowing yellow eye in its chest, crown of purple crystal horns, long clawed arms
+## 8. Bestiaire et décors du Royaume des Ombres
+
+35 images Z Image, gabarits de la section 7. La colonne donne le `<lieu>` (`ombres_fond_*`) ou le `<sujet>`.
+
+Retouches après détourage : `--solo` sur `ombres_ombre_portee`, `ombres_souffleur` et `ombres_applaudissement` ; miroir horizontal (orientation à gauche) sur `silhouette`, `murmure`, `double`, `eclat`, `scribe`, `encre`, `souffleur`, `absence` et `echo` ; `ombres_page` recadré sur la créature (260, 790, 1060×890) avant détourage, Z Image l'ayant posée sur une feuille et un fond sombre.
+
+| Fichier | Texte |
+|---|---|
+| `ombres_fond_seuil` | threshold of twilight, a tall ancient stone gateway standing open onto a violet dusk sky, bright orange last glow on the horizon, glowing cyan lanterns, purple mist over a flagstone path |
+| `ombres_fond_galerie` | gallery of reflections, a long hall lined with tall ornate silver mirrors glowing bright teal and cyan, polished dark marble floor reflecting pale light, cracked glass shards |
+| `ombres_fond_bibliotheque` | silent ancient library, towering wooden bookshelves with colourful book spines, floating loose pages, warm amber candlelight and pale moonlight from a high arched window |
+| `ombres_fond_theatre` | empty old theatre stage, heavy crimson red velvet curtains, a single bright white spotlight beam, gilded balconies with empty seats, violet haze |
+| `ombres_fond_nuit` | absolute night, an endless deep indigo starless void with a huge eclipsed moon ringed by a bright violet corona, broken floating stone platforms with pale cyan glowing edges |
+| `ombres_voile` | living veil, a floating ghostly sheet of billowing translucent bright violet fabric with two glowing cyan eyes, flying in mid-air |
+| `ombres_silhouette` | mute silhouette man, a standing slender indigo blue shadow person with no mouth, bright cyan glowing rim light around his body and two white eyes |
+| `ombres_chat` | night cat monster standing on four legs, rich violet purple fur with bright cyan rim light, big glowing yellow eyes, raised curved tail |
+| `ombres_lanterne` | possessed lantern monster, the monster is only a floating bright golden brass lantern itself, with two angry glowing cyan eyes and a toothy mouth on its glass, a small curl of lavender smoke on top, no animal, no hands, flying in mid-air |
+| `ombres_murmure` | whisper spirit, a small floating wisp creature shaped like a swirl of bright pink and violet mist with a big whispering mouth and small glowing eyes, flying in mid-air |
+| `ombres_gardien_seuil` | guardian of the threshold boss, a huge standing armored sentinel in bright violet and gold armor carrying a giant golden key, a glowing cyan doorway emblem on his chest |
+| `ombres_reflet` | hostile mirror monster, an ornate golden framed oval standing mirror with a snarling bright cyan face inside the glass and two small clawed legs, the mirror is the whole body, standing |
+| `ombres_double` | inverted doppelganger swordsman, one standing warrior with colour-inverted look, bright white and turquoise skin, magenta armor, glowing eyes, holding a sword |
+| `ombres_eclat` | sharp shard creature, a floating jagged bright cyan crystal shard with a single fierce eye and small pointed claws, flying in mid-air |
+| `ombres_ombre_portee` | cast shadow monster, a standing tall violet shadow blob with long clawed arms, bright magenta rim light, glowing white eyes and toothy grin |
+| `ombres_verre` | hungry glass creature, a standing golem made of bright blue translucent stained glass panes with a huge open mouth full of sharp glass teeth |
+| `ombres_ton_reflet` | your own reflection boss, one standing knight made of shining silver mirror glass with bright cyan cracks and a turquoise cape, holding a mirrored sword |
+| `ombres_grimoire` | snapping grimoire monster, a flying bright crimson red spellbook open like jaws with sharp white teeth and golden clasps, flying in mid-air |
+| `ombres_scribe` | blind scribe, a standing old monk in a bright mustard yellow robe with a red blindfold over his eyes, holding a giant white quill and a scroll |
+| `ombres_encre` | living ink creature, a standing glossy bright royal blue ink slime monster with dripping arms, white glowing eyes and a golden pen nib on its head |
+| `ombres_page` | living paper monster, one single loose blank sheet of bright ivory parchment paper with no writing, curled corners, the sheet itself has two angry red eyes and a jagged grinning mouth, two tiny paper wings, no animal, no body under the paper, flying in mid-air |
+| `ombres_chandelier` | walking candelabrum monster, the monster body is a bright gold three branched candelabrum itself with orange flames, an angry face on its central stem, four curved brass legs, no other creature, standing |
+| `ombres_bibliothecaire` | eyeless librarian boss, a tall standing librarian with smooth face with no eyes, long bright emerald green robe, stacked colourful books on his back, holding a golden lamp |
+| `ombres_masque` | smiling theatre mask monster, a floating bright white and gold comedy mask with a wide grin and flowing magenta ribbons, flying in mid-air |
+| `ombres_marionnette` | broken marionette puppet, one single wooden jester doll with one head, loose dangling cut red strings on its wrists, bright turquoise and pink jester costume, jointed wooden limbs, no stick, no pole, standing |
+| `ombres_applaudissement` | clapping hands icon creature, just two huge white cartoon gloves with bright red cuffs smacking palm against palm, a big yellow star burst at the contact point, nothing else, flying in mid-air |
+| `ombres_rideau` | red curtain monster, a standing creature made of draped bright scarlet red theatre curtain cloth with golden tassels, two big glowing yellow eyes and two long wrapping fabric arms |
+| `ombres_souffleur` | ghost theatre prompter, a floating pale cyan ghost with small round glasses holding an open red script book and a finger to its lips, flying in mid-air |
+| `ombres_premier_role` | lead actor boss, a tall standing phantom performer in a bright purple and gold tailcoat with a red cape, white half mask and a golden star sceptre |
+| `ombres_absence` | absence creature, a standing humanoid shaped hole made of deep indigo starry space with a thick bright white glowing outline |
+| `ombres_faim` | shapeless hunger monster, a floating amorphous bright violet blob with a giant round mouth full of white teeth and pink tongue, many small eyes, flying in mid-air |
+| `ombres_echo` | reversed echo spirit, a floating bright turquoise spirit surrounded by concentric glowing sound rings, head turned backwards, flying in mid-air |
+| `ombres_froid` | living cold elemental, a standing creature made of bright icy light blue crystals with white frost spikes and glowing blue eyes |
+| `ombres_regard` | inverted gaze monster, one single giant floating eyeball with a bright golden iris, white sclera and violet tentacles, flying in mid-air |
+| `ombres_celle_qui_eteint` | boss sorceress who snuffs out light, a tall standing pale woman with long flowing bright violet hair, silver moon crown, indigo gown with glowing cyan trim, holding a golden candle snuffer staff |
+
+---
+
 ## Pipeline
 
 ```bash
@@ -191,3 +277,92 @@ Le script :
 - Retire le fond magenta (tolérance ±60 sur RGB)
 - Efface un coin 200×200 px en bas-droite (watermark Gemini)
 - Sort un PNG avec vrai canal alpha
+
+## Bestiaire et décors de l'Abîme Écarlate
+
+35 images Z Image (Higgsfield CLI), mêmes gabarits que la section 7. Après détourage, les sprites sortis tournés vers la droite ont été retournés en miroir (`ecarlate_nageur`, `ecarlate_filet`, `ecarlate_trident`, `ecarlate_apprenti`, `ecarlate_braise`, `ecarlate_forgeron`, `ecarlate_champion`), et les petites ombres au sol de `ecarlate_artere`, `ecarlate_veine` et `ecarlate_instinct` effacées.
+
+| Fichier | `<sujet>` ou `<lieu>` |
+|---|---|
+| `ecarlate_fleuve` | a wide river of glowing bright crimson red water winding through a canyon of red rocks under an orange and pink sunset sky, red reeds and a small wooden jetty |
+| `ecarlate_nageur` | bright coral red fish-man swimmer monster with smooth scales, big round yellow eyes and orange fins, standing upright |
+| `ecarlate_piranha` | bright crimson red piranha fish monster with big white pointy teeth and orange fins, jumping in mid-air |
+| `ecarlate_vague` | big curling ocean wave monster shaped like a breaking sea wave, made of bright ruby red water with white foam on its curled crest, big cartoon eyes and a wide grin, no legs |
+| `ecarlate_sangsue` | giant queen leech monster with a plump glossy bright magenta pink body, big cartoon eyes and a small golden crown, standing upright on its curled tail |
+| `ecarlate_noye` | angry drowned sailor zombie with bright turquoise skin, red and white striped shirt and red seaweed hair, standing upright with raised fists |
+| `ecarlate_batelier` | huge broad-shouldered ferryman boss monster in a bright scarlet red hooded cloak, with large glowing yellow eyes and a long white beard, holding a big wooden boat oar, standing upright |
+| `ecarlate_arene` | a huge ancient gladiator arena with red stone walls, tall arches, bright red banners and torches, orange sandy floor under a red sunset sky |
+| `ecarlate_gladiateur` | gladiator ghost monster, a spirit with a bright orange body and a ghostly tail, wearing a red crested bronze helmet, holding a short sword and a round shield, flying in mid-air |
+| `ecarlate_fauve` | fierce lion monster with bright orange fur and a flaming crimson red mane, standing on four legs and roaring |
+| `ecarlate_foule` | three-headed bright red spectator imp monster, three cheering faces on one body, waving a small yellow pennant flag, standing upright |
+| `ecarlate_filet` | living fishing net monster made of thick bright orange rope with small steel barbs, two big glowing yellow eyes and rope arms, standing upright |
+| `ecarlate_trident` | living trident weapon monster, a bright orange rusty three pronged trident with one big cartoon eye and two small arms, flying in mid-air |
+| `ecarlate_champion` | undefeated champion gladiator boss, huge muscular warrior in shining golden and crimson red armor with a tall red plume helmet, holding a great sword, standing upright |
+| `ecarlate_forge` | a giant underground blacksmith forge with channels of bright orange molten metal, huge anvils, hanging chains and a great red brick furnace |
+| `ecarlate_enclume` | anvil creature shaped exactly like a blacksmith anvil with a pointed horn and a wide flat top, made of bright red-hot iron, angry yellow cartoon eyes on its side and two tiny legs, standing |
+| `ecarlate_soufflet` | living blacksmith bellows monster, bright red leather bellows with a brass nozzle, big cartoon eyes and two little legs, standing |
+| `ecarlate_lame` | living sword monster, one short wide cartoon broadsword standing point upward, glowing bright orange blade with a big smiling face with two huge round eyes and an open mouth in the middle of the blade, golden crossguard and brown hilt at the bottom, one sword only, flying in mid-air |
+| `ecarlate_apprenti` | melting apprentice monster made of bright orange molten metal with big round yellow eyes and a brown leather apron, standing upright |
+| `ecarlate_braise` | screaming ember monster, a ball of bright yellow and orange fire with a wide open shouting mouth and red glowing coals, flying in mid-air |
+| `ecarlate_forgeron` | master blacksmith boss, big muscular smith with bright red skin and a fiery orange beard, brown leather apron, holding a huge grey steel hammer against his shoulder, standing upright |
+| `ecarlate_autel` | a crimson temple with a great stone altar holding a huge glowing red crystal, tall red pillars, golden candelabras and red curtains |
+| `ecarlate_officiant` | cult priest monster in a bright crimson red hooded robe with golden trim and glowing yellow eyes, holding a golden incense burner, standing upright |
+| `ecarlate_calice` | living golden chalice monster overflowing with sparkling bright pink magic potion, with big cartoon eyes and two little legs, standing |
+| `ecarlate_dague` | living ritual dagger monster, one curved bright pink crystal dagger blade pointing upward with one huge round cartoon eye in the middle of the blade, golden crossguard and golden hilt, one dagger only, no arms, flying in mid-air |
+| `ecarlate_choeur` | singing choir ghost monster, a bright rose pink spirit with its round mouth wide open, wearing a white and red choir collar, flying in mid-air |
+| `ecarlate_veine` | living crystal vine snake monster, bright crimson red twisting vine with glowing pink crystal knots and big cartoon eyes, standing upright on its coil |
+| `ecarlate_pretre` | scarlet high priest boss, tall priest in ornate bright scarlet red and gold robes with a very tall golden mitre, holding a staff topped with a glowing red gem, standing upright |
+| `ecarlate_coeur_monde` | the glowing core of the world, an enormous faceted bright red crystal floating above a chasm of orange lava, surrounded by spiky crimson crystal pillars |
+| `ecarlate_battement` | heart-shaped bright red crystal gemstone monster with cartoon eyes and two small golden wings, flying in mid-air |
+| `ecarlate_artere` | living serpent monster made of glowing bright red segmented crystal with a cartoon face and yellow eyes, rearing up and standing on its coil |
+| `ecarlate_colosse` | huge colossus golem made of smooth bright coral red boulders with glowing yellow cracks, standing upright |
+| `ecarlate_cri` | primal scream spirit monster, a bright magenta creature with a huge wide open shouting mouth and spiky orange hair, flying in mid-air |
+| `ecarlate_instinct` | wild instinct beast, a bright orange-red spirit wolf monster with a flaming mane and yellow eyes, standing on four legs |
+| `ecarlate_coeur` | final boss giant living crystal, a huge heart-shaped faceted bright ruby red gemstone with an angry cartoon face, a golden crown and two crystal arms, flying in mid-air |
+---
+
+## Bestiaire et décors du Néant
+
+Même recette et mêmes gabarits que la section 7 ; seul `<sujet>` ou `<lieu>` change. `neant_nageur_gris`,
+`neant_chanteur_absent` et `neant_instant_repete` sont retournés horizontalement après détourage.
+
+### Décors (`<lieu>`)
+
+- `neant_bord_du_monde` : the edge of the world, a cracked stone cliff ending abruptly in a starless indigo void, a pale luminous white-blue horizon line, small broken rocks floating away, faded violet sky
+- `neant_mer_de_cendres` : an endless sea of ash, rolling grey-violet ash dunes glowing with scattered bright orange embers, half-buried broken statues, a pale amber horizon under a starless dusk sky
+- `neant_horloge_brisee` : a gigantic broken clock tower with a shattered golden clock face, huge brass gears and clock hands floating in mid-air, deep teal-blue starless sky with a pale horizon
+- `neant_choeur_du_vide` : a ruined open-air choir amphitheatre floating in an emerald-teal void, broken stone arches and tall silent organ pipes, ghostly cyan light rings in the sky, pale horizon
+- `neant_pur` : the pure void, a vast starless deep purple emptiness with a single thin glowing white horizon line, a few floating fragments of pale stone, a faint bright magenta rift in the sky
+
+### Ennemis (`<sujet>`)
+
+- `neant_fragment_errant` : floating living boulder creature made of charcoal grey rock shards with bright white-blue glowing cracks and one glowing eye, flying in mid-air
+- `neant_vent_de_rien` : wind spirit shaped as a swirling bright turquoise whirlwind with two hollow glowing eyes and small curled arms, flying in mid-air
+- `neant_silhouette_effacee` : floating humanoid figure in a bright violet hooded cloak with a blank featureless glowing white face, the bottom of the cloak breaking apart into bright violet square pixels, flying in mid-air
+- `neant_poussiere_ancienne` : one single sand golem made entirely of bright golden ochre sand with two glowing turquoise eyes and big sandy fists, standing
+- `neant_bord_coupant` : living blade creature, a sharp triangular shard of bright cyan-blue crystal with one angry eye and two thin blade arms, flying in mid-air
+- `neant_dernier_gardien` : giant ancient stone golem guardian standing, dark slate blue stone armor with glowing bright orange runes and cracks, holding a huge brass halberd
+- `neant_vague_de_cendre` : living wave monster of purple-grey ash curling forward with glowing bright orange embers inside, two fierce yellow eyes and a wide mouth
+- `neant_braise_morte` : standing ember imp made of charcoal black coal with bright ember orange glowing cracks and a small red-orange flame on its head
+- `neant_nageur_gris` : standing slender fish-man swimmer with slate blue-teal scaly skin, bright orange fins on head and arms, webbed hands, empty glowing white eyes
+- `neant_statue_fondue` : standing half-melted bronze knight statue dripping molten bright orange metal, green verdigris patches, drooping helmet
+- `neant_souffle_tiede` : warm breath spirit, one round salmon pink and coral orange cloud creature with puffed cheeks and tiny hands, flying in mid-air
+- `neant_ce_qui_reste` : large ornate brass funeral urn monster standing on two stubby legs, bright crimson red bands, a glowing orange ash ghost with fierce eyes rising out of its opened lid
+- `neant_seconde_perdue` : living hourglass creature with a bright brass frame and glowing blue sand, two eyes on the upper glass bulb and small thin legs, standing
+- `neant_rouage_nu` : living brass gear creature, a big golden cogwheel body with a single red eye in its center and two small metal arms, flying in mid-air
+- `neant_aiguille_folle` : crazy clock hand creature, a tall thin standing figure made of a giant pointed bright red clock hand with a manic grinning face on a brass hub and two waving arms
+- `neant_instant_repete` : twin-headed clockwork jester standing, bright magenta and teal costume, holding a golden circular arrow loop ring
+- `neant_poids_immobile` : heavy living clock weight creature, a massive brass cylinder counterweight with a grumpy face, hanging iron chain on top, short thick iron legs, standing
+- `neant_temps_arrete` : majestic clockwork king boss standing, a huge round clock face with roman numerals as his chest, golden brass armor, royal blue cape, crown made of gears, holding a long clock-hand scepter
+- `neant_note_sans_son` : living musical note creature, a big glossy bright cyan eighth note with one large eye and small arms, flying in mid-air
+- `neant_bouche_cousue` : standing hooded choir monk in a bright crimson red robe with a pale green face and a mouth sewn shut with thick black stitches, wide glowing yellow eyes
+- `neant_resonance_creuse` : living bronze bell creature with two glowing green eyes and a wide open mouth, two small teal arms, jumping in mid-air
+- `neant_chanteur_absent` : empty floating opera singer costume with nobody inside, a bright purple and gold coat with high collar, white gloves, a hovering golden theatre mask where the face should be
+- `neant_silence_epais` : thick blob monster of dense glossy emerald green jelly with sleepy glowing eyes and one finger raised to where its lips would be, standing
+- `neant_note_finale` : towering demonic maestro boss standing, long royal purple tailcoat, golden horns shaped like a treble clef, wild white hair, raising a glowing conductor baton, golden music notes swirling around
+- `neant_rien` : little void creature, a floating cube of deep indigo with bright magenta glowing edges and two big white eyes, flying in mid-air
+- `neant_moins_que_rien` : living black hole creature, a floating ring of swirling bright magenta and orange light around a round dark center with two white eyes and a toothy grin, flying in mid-air
+- `neant_oubli` : forgetful ghost creature, a floating bright lavender pink thought cloud spirit with a sad blank face and small wispy hands, flying in mid-air
+- `neant_fin` : standing grim reaper with a bright crimson red hooded robe, ivory skull face, holding a large scythe with a glowing cyan blade
+- `neant_zero` : living number zero creature, a thick upright oval ring of glowing electric blue crystal with one eye on top and small arms and legs, standing
+- `neant_boss` : colossal void god boss standing, deep violet body filled with bright pink and blue nebula swirls, huge glowing white eyes, crown of floating broken stone shards, big clawed hands

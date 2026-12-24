@@ -7,7 +7,7 @@ Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pushe
 - **Vite + Svelte** (JS pur, pas de TypeScript)
 - Persistance : `localStorage`
 - Déploiement : GitHub Pages, auto via push sur `main` (workflow `.github/workflows/deploy.yml`)
-- Pas de backend, pas d'assets lourds (emojis + SVG inline, et des sprites `.webp` sous `src/assets/sprites/`, 1,2 Mo au total)
+- Pas de backend, pas d'assets lourds (emojis + SVG inline, et des sprites `.webp` sous `src/assets/sprites/`, 5 Mo au total pour les cinq biomes)
 
 ## Commandes
 
@@ -86,7 +86,7 @@ d'avancement dans [docs/ROADMAP.md](docs/ROADMAP.md). [SPEC.md](SPEC.md) porte l
   - Privilégier les feedbacks visuels (emojis, animations CSS simples, chiffres qui poppent)
   - Pas de gros nombres flottants (1247.83) — arrondir avant affichage
   - Si une feature n'a pas de manifestation visible à l'écran, elle attend
-- **Sondes navigateur versionnées** : `scripts/verif/` (`jeu.mjs`, `mobile.mjs`, `son.mjs`, `patine.mjs`, `route.mjs`, `critique.mjs`, `decors.mjs`, `fin.mjs`). Elles
+- **Sondes navigateur versionnées** : `scripts/verif/` (`jeu.mjs`, `mobile.mjs`, `son.mjs`, `patine.mjs`, `route.mjs`, `critique.mjs`, `decors.mjs`, `fin.mjs`, `depart.mjs`, `vague.mjs`, `quetes.mjs`, `armee.mjs`, `visiteur.mjs`, `avantgarde.mjs`). Elles
   pilotent le vrai jeu et vérifient ce qu'aucun test unitaire ne voit. Playwright n'est PAS une
   dépendance : son chemin se passe en argument. Voir `scripts/verif/README.md`.
 - **Banc des invariants** : toute borne d'équilibrage se vérifie en **durée de run**
