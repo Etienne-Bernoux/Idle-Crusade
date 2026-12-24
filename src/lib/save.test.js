@@ -241,3 +241,14 @@ test('a mob index outside the rotation is rejected', () => {
     assert.equal(savedMobIdx({ mobIdx }, 5), null, String(mobIdx))
   }
 })
+
+test('les emplacements : la partie 1 garde la clé historique, les autres ont la leur', async () => {
+  const { slotKey, sanitizeSlot, SLOT_COUNT } = await import('./save.js')
+  assert.equal(SLOT_COUNT, 3)
+  assert.equal(slotKey(1), 'croisade.save')
+  assert.equal(slotKey(2), 'croisade.save.2')
+  assert.equal(slotKey(3), 'croisade.save.3')
+  for (const brut of [null, undefined, '', 'abc', 0, 4, -1, NaN]) assert.equal(sanitizeSlot(brut), 1)
+  assert.equal(sanitizeSlot('2'), 2)
+  assert.equal(sanitizeSlot(3.9), 3)
+})

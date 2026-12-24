@@ -24,7 +24,7 @@
   import { patineMult, patinePalier, prochainPalier, horodater } from './lib/patine.js'
   import { VOIES, voiesPour, voieEffects, resolveVoie } from './lib/route.js'
   import { formatNumber, formatMult } from './lib/format.js'
-  import { loadSave, saveNow, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
+  import { loadSave, saveNow, switchSlot, slotSummaries, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
   import { RELIQUES, RARITIES, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
@@ -193,6 +193,7 @@
   // perte d'un localStorage. Deux couches de prestige et 200 succès ne se
   // reconstituent pas.
   let showSettings = false
+  let parties = []
   let exportCode = ''
   let importText = ''
   let importError = ''
@@ -896,6 +897,8 @@
     importError = ''
     importPreview = null
     copied = false
+    saveNow(state())
+    parties = slotSummaries()
     showSettings = true
   }
 
@@ -916,6 +919,11 @@
     const res = parseImport(importText)
     importPreview = res.ok ? describeSave(res.data) : null
     importError = res.ok ? '' : res.reason
+  }
+
+  function changerPartie(n) {
+    saveNow(state())
+    if (switchSlot(n)) location.reload()
   }
 
   function confirmImport() {
@@ -2097,6 +2105,7 @@
       {exportCode} bind:importText {importError} {importPreview} {copied}
       bind:soundOn bind:volume onSound={reglerSon}
       onCopy={copyExport} onCheck={checkImport} onConfirm={confirmImport}
+      {parties} onPartie={changerPartie}
       onClose={() => showSettings = false}
     />
   {/if}
