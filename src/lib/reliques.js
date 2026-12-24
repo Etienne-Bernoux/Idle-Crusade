@@ -69,7 +69,7 @@ export function rollRelique(rng = Math.random, weights = null) {
 //     rareté. Progression par palier, et surtout : ça donne enfin un usage aux
 //     doublons, qui n'étaient jusqu'ici que fondus en or.
 export const RELIC_TIER_LEVELS = 5
-export const RELIC_MAX_LEVEL = 15
+export const RELIC_LEVEL_LIMIT = 500
 export const RELIC_LEVEL_PCT = 15
 const RELIC_TIER_MULT = 1.75
 const FORGE_LEVEL_COST = 3
@@ -77,40 +77,45 @@ const FORGE_TIER_COST = 3125
 
 export function maxForgeLevel(deepestZone = 0) {
   const zone = Math.max(1, Math.floor(Number(deepestZone) || 0))
-  return Math.min(RELIC_MAX_LEVEL, RELIC_TIER_LEVELS * (1 + Math.floor((zone - 1) / 5)))
+  return RELIC_TIER_LEVELS * (1 + Math.floor((zone - 1) / 5))
 }
 
 export function nextForgeCap(deepestZone = 0) {
   const level = maxForgeLevel(deepestZone) + RELIC_TIER_LEVELS
-  return level > RELIC_MAX_LEVEL ? null : { level, zone: level - RELIC_TIER_LEVELS + 1 }
+  return { level, zone: level - RELIC_TIER_LEVELS + 1 }
+}
+
+function forgedLevel(level) {
+  return Math.min(Math.max(Math.floor(Number(level) || 0), 0), RELIC_LEVEL_LIMIT)
 }
 
 // Multiplicateur d'effet dû aux niveaux forgés.
 export function levelMult(level = 0) {
-  const lvl = Math.min(Math.max(Math.floor(level ?? 0), 0), RELIC_MAX_LEVEL)
+  const lvl = forgedLevel(level)
   const tier = Math.floor(lvl / RELIC_TIER_LEVELS)
   const step = lvl % RELIC_TIER_LEVELS
   return Math.pow(RELIC_TIER_MULT, tier) * (1 + step * RELIC_LEVEL_PCT / 100)
 }
 
-// Prix du prochain niveau. null = déjà au maximum. Le coût suit la rareté : une
+// Prix du prochain niveau. null = déjà au plafond du moment. Le coût suit la rareté : une
 // légendaire est plus chère à forger, ce qui évite de tout investir sur un commun.
 const FORGE_BASE_COST = { commun: 2000, rare: 12000, legendaire: 80000 }
 
 export function forgeCost(rarity, level = 0, maxLevel = RELIC_TIER_LEVELS) {
-  if (level >= Math.min(maxLevel, RELIC_MAX_LEVEL)) return null
+  const lvl = forgedLevel(level)
+  if (lvl >= maxLevel) return null
   const base = FORGE_BASE_COST[rarity]
   if (!base) return null
-  return Math.floor(base * Math.pow(FORGE_LEVEL_COST, level % RELIC_TIER_LEVELS)
-                    * Math.pow(FORGE_TIER_COST, Math.floor(level / RELIC_TIER_LEVELS)))
+  return Math.floor(base * Math.pow(FORGE_LEVEL_COST, lvl % RELIC_TIER_LEVELS)
+                    * Math.pow(FORGE_TIER_COST, Math.floor(lvl / RELIC_TIER_LEVELS)))
 }
 
 // Forge pure : renvoie { gold, relic } ou null si impossible.
 export function forgeRelique(relic, gold, maxLevel = RELIC_TIER_LEVELS) {
   if (!relic || !RELIQUES[relic.defId]) return null
-  const level = relic.level ?? 0
+  const level = forgedLevel(relic.level)
   const cost = forgeCost(relic.rarity, level, maxLevel)
-  if (cost === null || gold < cost) return null
+  if (!Number.isFinite(cost) || !(gold >= cost)) return null
   return { gold: gold - cost, relic: { ...relic, level: level + 1 } }
 }
 
@@ -124,8 +129,8 @@ export function sacrificeCandidates(relic, inventory = []) {
 
 export function sacrificeRelique(relic, inventory, maxLevel = RELIC_TIER_LEVELS) {
   const [victim] = sacrificeCandidates(relic, inventory)
-  const level = relic?.level ?? 0
-  if (!victim || level >= Math.min(maxLevel, RELIC_MAX_LEVEL)) return null
+  const level = forgedLevel(relic?.level)
+  if (!victim || !Number.isFinite(forgeCost(relic.rarity, level, maxLevel))) return null
   return {
     inventory: inventory.filter(r => r.uid !== victim.uid),
     relic: { ...relic, level: level + 1 },

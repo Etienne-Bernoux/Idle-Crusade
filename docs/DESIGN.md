@@ -699,10 +699,21 @@ stuff énorme, et le meilleur stuff mesuré le dépassait déjà (×8,54) sans l
 une seconde borne en sortie zone 8, à ×15 pour ×13,86 mesuré. La recherche s'arrête à un optimum
 local : ce chiffre est un minorant.
 
-**Ce plafond est tenable.** Il demande quatre légendaires, toutes forgées au niveau 15, portées
-40 heures — et les PV de zone montent en exponentielle, donc ×8 achète deux ou trois zones. À
-comparer au Panthéon, explicitement sans plafond : les reliques sont la couche permanente bornée,
-c'est cohérent.
+**Au-delà du niveau 15, la borne se lit par profondeur.** Le plafond de forge n'a plus de limite, mais il
+suit la zone la plus profonde. Le banc joue donc dix Croisades (8 graines), relève le niveau
+réellement forgé sous chaque plafond, et le mesure en sortie zone 12, Patine au plafond. Un joueur nu
+y met 144 fois le minimum d'un tick par vague : rien n'y sature.
+
+| profondeur | plafond | niveau atteint | référence | meilleur mesuré |
+|---|---|---|---|---|
+| 9,0 | +10 | +7 | ×4,20 | ×5,72 |
+| 14,4 | +15 | +15 | ×8,14 | ×16,73 |
+| 17,8 | +20 | +20 | **×14,62** | **×36,11** |
+
+Bornes verrouillées : ×16 pour la référence, ×40 pour le meilleur mesuré, et au moins ×1,5 d'un plafond
+au suivant. Les PV montent de ×5 par zone, donc ×36 achète un peu plus de deux zones. Les bornes de
+sortie zone 5 et 8 restent mesurées au plafond de la zone 11 : au niveau 20, elles ne lisent plus que
+la saturation (×8,54 sur ×8,79 possibles, ×15,37 sur ×15,95).
 
 **Les succès tiennent leur promesse.** ×1,94 pour le catalogue complet, contre le ×2,22 attendu du
 ×0,45 documenté en US 29. Cet invariant-là était juste.
@@ -1355,8 +1366,8 @@ retourner contre le joueur.
 
 ### Le plafond de forge suit la profondeur
 
-`max = min(15, 5 × (1 + ⌊(zone − 1) / 5⌋))`, où la zone est la plus profonde jamais vaincue
-(`deepestEver`) : +5 au départ, +10 après la zone 6, +15 après la zone 11. Ce record survit à la
+`max = 5 × (1 + ⌊(zone − 1) / 5⌋)`, sans limite, où la zone est la plus profonde jamais vaincue
+(`deepestEver`) : +5 au départ, +10 après la zone 6, +15 après la zone 11, +20 après la zone 16. Ce record survit à la
 Croisade **et** à la Légende, donc ni les niveaux achetés ni le droit de forger ne se perdent. Les
 niveaux 0 à 5 valent et coûtent exactement ce qu'ils valaient avant.
 
@@ -1374,8 +1385,25 @@ prenait plus une pièce d'or. Mesuré sur 8 graines (`--courbe 8 --seeds=8`) :
 | front, 16 reliques | 7,3 | 9,0 | 12,0 | 12,9 | 13,3 | 14,4 | 17,0 | 17,1 |
 | or en forge, 16 reliques | 5 % | 16 % | 37 % | 49 % | 37 % | 29 % | 0 % | 0 % |
 
-Le plafond dur de +15 est atteint à la septième Croisade, et la forge s'arrête à nouveau. Sans lui,
-elle prendrait encore 51 % puis 55 % de l'or (mesuré avec 11 reliques).
+Ces mesures portent encore un plafond dur à +15, atteint à la septième Croisade : la forge s'arrêtait
+à nouveau. Il a été levé. Mesuré avec 16 reliques, 8 graines (`--courbe 10 --seeds=8`) ; les cinq
+premières Croisades ne changent pas :
+
+| Croisade | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|
+| durée, plafond +15 | 10:05 | 9:35 | 9:41 | 9:25 | 11:38 |
+| durée, sans plafond dur | 10:04 | 10:39 | 11:21 | 11:03 | 10:28 |
+| front, plafond +15 | 14,4 | 17,0 | 17,1 | 17,1 | 17,6 |
+| front, sans plafond dur | 14,4 | 17,3 | 17,6 | 17,8 | 17,8 |
+| or en forge, plafond +15 | 29 % | 0 % | 0 % | 0 % | 0 % |
+| or en forge, sans plafond dur | 38 % | 61 % | 45 % | 39 % | 15 % |
+
+La forge s'éteint encore à la douzième Croisade sans Légende : le front cale à 17,8 et le plafond +25
+demande la zone 21.
+
+Limite numérique : le prix devient infini au niveau 435 (légendaire), 436 (rare) et 437 (commun), et la
+forge refuse. `RELIC_LEVEL_LIMIT` (500) ne borne que les saves au niveau absurde, jamais un niveau payé.
+
 Coût mesuré : environ deux zones triviales de plus à la cinquième Croisade (7,7 → 10,1 sur 32 graines)
 sans avant-garde, 4,5 avec.
 

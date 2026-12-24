@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   RELIQUES, RARITIES, RELIQUE_SLOTS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
-  RELIC_MAX_LEVEL, RELIC_TIER_LEVELS, EFFECT_LABELS, levelMult, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique,
+  RELIC_LEVEL_LIMIT, RELIC_TIER_LEVELS, EFFECT_LABELS, levelMult, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique,
   applyRelicMult, effectLabel, relicDamageMult, warCryDurationMult, sumEffects, WARCRY_DURATION_MAX, NICHE_LABELS,
   sacrificeCandidates, sacrificeRelique, stackInventory, nextRarity, fusableGroups, fuseRelique,
 } from './reliques.js'
@@ -200,7 +200,8 @@ test('les niveaux forgés majorent l effet, sans dériver en flottant', () => {
 test('levelMult clampe hors bornes', () => {
   assert.equal(levelMult(0), 1)
   assert.equal(levelMult(-3), 1)
-  assert.equal(levelMult(99), levelMult(RELIC_MAX_LEVEL))
+  for (const absurde of [1e300, Infinity]) assert.equal(levelMult(absurde), levelMult(RELIC_LEVEL_LIMIT))
+  for (const illisible of [NaN, null, 'nawak']) assert.equal(levelMult(illisible), 1)
   assert.equal(levelMult(undefined), 1, 'une relique de save ancienne n a pas de niveau')
 })
 
@@ -209,7 +210,8 @@ test('le coût de forge croît avec le niveau ET avec la rareté', () => {
   assert.ok(forgeCost('legendaire', 0) > forgeCost('rare', 0))
   assert.ok(forgeCost('commun', 3) > forgeCost('commun', 0))
   assert.equal(forgeCost('commun', RELIC_TIER_LEVELS), null, 'plus rien à forger au plafond de départ')
-  assert.equal(forgeCost('commun', RELIC_MAX_LEVEL, 99), null, 'le plafond dur tient quoi qu on demande')
+  assert.equal(forgeCost('commun', 15, 15), null)
+  assert.equal(forgeCost('commun', 15, 20), 2000 * 3125 ** 3, 'aucun plafond dur au-dessus de la profondeur')
   assert.equal(forgeCost('nawak', 0), null)
 })
 
@@ -225,7 +227,8 @@ test('forgeRelique refuse sans or, au max, ou sur une relique fantôme', () => {
   const relic = { uid: 1, defId: 'lame_rouillee', rarity: 'commun', level: 0 }
   assert.equal(forgeRelique(relic, 1), null)
   assert.equal(forgeRelique({ ...relic, level: RELIC_TIER_LEVELS }, 1e18), null)
-  assert.equal(forgeRelique({ ...relic, level: RELIC_MAX_LEVEL }, 1e18, 99), null)
+  assert.equal(forgeRelique({ ...relic, level: 15 }, 1e18, 15), null)
+  assert.equal(forgeRelique({ ...relic, level: 15 }, 1e18, 20).relic.level, 16)
   assert.equal(forgeRelique({ ...relic, defId: 'disparue' }, 1e9), null)
   assert.equal(forgeRelique(null, 1e9), null)
 })
@@ -313,7 +316,7 @@ test('le cap d inventaire sacrifie les reliques les plus FAIBLES, niveaux compri
 
 test('BORNE D ÉQUILIBRE : chaque palier de cinq niveaux majore de 75%', () => {
   for (const id of Object.keys(RELIQUES)) {
-    for (let level = RELIC_TIER_LEVELS; level <= RELIC_MAX_LEVEL; level += RELIC_TIER_LEVELS) {
+    for (let level = RELIC_TIER_LEVELS; level <= 100; level += RELIC_TIER_LEVELS) {
       assert.equal((levelMult(level) / levelMult(level - RELIC_TIER_LEVELS)).toFixed(2), '1.75', id)
     }
   }
@@ -332,8 +335,8 @@ test('BORNE D ÉQUILIBRE : plafond par NATURE d effet au premier palier', () => 
   assert.ok(max.crit <= 35, `+${max.crit} pts de critique par slot est trop`)
 })
 
-test('le plafond de forge monte de cinq niveaux toutes les cinq zones, jusqu au plafond dur', () => {
-  assert.deepEqual([0, 1, 5, 6, 10, 11, 16, 200].map(maxForgeLevel), [5, 5, 5, 10, 10, 15, 15, 15])
+test('le plafond de forge monte de cinq niveaux toutes les cinq zones, sans limite', () => {
+  assert.deepEqual([0, 1, 5, 6, 10, 11, 15, 16, 21, 200].map(maxForgeLevel), [5, 5, 5, 10, 10, 15, 15, 20, 25, 200])
   assert.equal(maxForgeLevel(undefined), 5)
   assert.equal(maxForgeLevel(NaN), 5)
 })
@@ -341,8 +344,8 @@ test('le plafond de forge monte de cinq niveaux toutes les cinq zones, jusqu au 
 test('le prochain plafond annoncé est celui qu on obtient réellement', () => {
   assert.deepEqual(nextForgeCap(0), { level: 10, zone: 6 })
   assert.deepEqual(nextForgeCap(8), { level: 15, zone: 11 })
-  assert.equal(nextForgeCap(11), null)
-  for (const profondeur of [0, 6]) {
+  assert.deepEqual(nextForgeCap(11), { level: 20, zone: 16 })
+  for (const profondeur of [0, 6, 11, 16, 57, 300]) {
     const { level, zone } = nextForgeCap(profondeur)
     assert.equal(maxForgeLevel(zone), level)
     assert.ok(maxForgeLevel(zone - 1) < level)
@@ -359,11 +362,38 @@ test('les niveaux 0 à 5 gardent la valeur et le prix d avant les paliers', () =
 })
 
 test('chaque niveau vaut plus et coûte plus que le précédent', () => {
-  for (let level = 1; level <= RELIC_MAX_LEVEL; level++) assert.ok(levelMult(level) > levelMult(level - 1))
-  for (let level = 1; level < RELIC_MAX_LEVEL; level++) {
-    assert.ok(forgeCost('rare', level, 15) > forgeCost('rare', level - 1, 15))
+  for (let level = 1; level <= 100; level++) assert.ok(levelMult(level) > levelMult(level - 1))
+  for (let level = 1; level < 100; level++) {
+    assert.ok(forgeCost('rare', level, 100) > forgeCost('rare', level - 1, 100))
   }
   assert.equal(forgeCost('legendaire', 5, 10), 80000 * 3125)
+})
+
+test('tout niveau payable vaut plus que le précédent, et un prix infini ne se paie jamais', () => {
+  for (const rarity of Object.keys(RARITIES)) {
+    let level = 0
+    while (Number.isFinite(forgeCost(rarity, level, Infinity))) {
+      assert.ok(levelMult(level + 1) > levelMult(level), `${rarity} +${level + 1}`)
+      level += 1
+    }
+    assert.ok(level >= 430 && level < RELIC_LEVEL_LIMIT, `${rarity} : prix infini dès +${level}`)
+    const relic = { uid: 1, defId: 'oriflamme', rarity, level }
+    assert.equal(forgeRelique(relic, Infinity, Infinity), null)
+    assert.equal(sacrificeRelique(relic, [{ ...relic, uid: 2 }], Infinity), null)
+  }
+})
+
+test('une save au niveau absurde ne produit jamais de NaN', () => {
+  for (const level of [1e300, 1e6, -7, 2.5, 'nawak', null]) {
+    const relic = { uid: 1, defId: 'oriflamme', rarity: 'legendaire', level }
+    const relue = parseSave(JSON.stringify(serialize({ inventory: [relic] }))).inventory[0]
+    assert.ok(Number.isFinite(reliqueEffect(relue.defId, relue.rarity, relue.level).pct), `effet à ${level}`)
+    assert.ok(Number.isFinite(meltValue(relue.rarity, relue.level)), `fonte à ${level}`)
+    const cost = forgeCost(relue.rarity, relue.level, Infinity)
+    assert.ok(cost > 0, `prix à ${level}`)
+    const forge = forgeRelique(relue, 1e12, Infinity)
+    if (forge) assert.ok(forge.gold >= 0 && Number.isInteger(forge.relic.level), `forge à ${level}`)
+  }
 })
 
 test('forgeRelique franchit le premier palier seulement si la profondeur l autorise', () => {
@@ -386,7 +416,8 @@ test('le sacrifice consomme la copie la moins forgée et préserve la Patine', (
 
 test('le sacrifice refuse au plafond, sans copie, sous légendaire, ou une copie plus forgée', () => {
   assert.equal(sacrificeRelique(legendaire(1, 5), [legendaire(2)], 5), null)
-  assert.equal(sacrificeRelique(legendaire(1, 15), [legendaire(2)], 99), null)
+  assert.equal(sacrificeRelique(legendaire(1, 15), [legendaire(2)], 15), null)
+  assert.equal(sacrificeRelique(legendaire(1, 15), [legendaire(2)], 20).relic.level, 16)
   assert.equal(sacrificeRelique(legendaire(1), [], 5), null)
   assert.equal(sacrificeRelique(null, [legendaire(2)], 5), null)
   assert.equal(sacrificeRelique(legendaire(1, 1), [legendaire(2, 3)], 5), null)
@@ -464,7 +495,7 @@ test('les dégâts de niche et les dégâts génériques s additionnent', () => 
 test('le Cor du Héraut allonge le Cri, sans jamais dépasser le double', () => {
   assert.equal(warCryDurationMult([]), 1)
   assert.equal(warCryDurationMult([reliqueEffect('cor_heraut', 'commun')]).toFixed(2), '1.14')
-  const forge = reliqueEffect('cor_heraut', 'legendaire', RELIC_MAX_LEVEL)
+  const forge = reliqueEffect('cor_heraut', 'legendaire', maxForgeLevel(11))
   assert.equal(warCryDurationMult([forge]), WARCRY_DURATION_MAX)
   assert.equal(applyRelicMult(forge, 3).pct, 100, 'l effet affiché est l effet appliqué')
   assert.equal(applyRelicMult(reliqueEffect('oriflamme', 'commun'), 3).pct, 30)

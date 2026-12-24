@@ -875,6 +875,19 @@ export function vitesseRelative({ equipped = null, patine = null, achievements =
   return nu / stuffe
 }
 
+export function paliersAtteints({ cycles = 10, seeds = 8 } = {}) {
+  const paliers = new Map()
+  for (const parties of campagne({ cycles, seeds })) {
+    const profondeur = mean(parties.map(p => p.run.state.record))
+    const plafond = maxForgeLevel(profondeur)
+    const forge = mean(parties.flatMap(p => RELIQUE_SLOTS.map(s => p.run.state.equipped[s]?.level ?? 0)))
+    paliers.set(plafond, { profondeur, plafond, niveau: Math.min(plafond, Math.ceil(forge)) })
+  }
+  return [...paliers.values()]
+}
+
+export const SORTIE_PROFONDE = 12
+
 function banc(target, seeds) {
   console.log(`\n=== Banc des invariants — sortie zone ${target}, ${seeds} graines ===`)
   console.log('Ce que les bornes analytiques valent en DURÉE DE RUN.\n')
@@ -890,6 +903,15 @@ function banc(target, seeds) {
       { equipped: meilleurStuff('tout', 'legendaire', level, { patine: 1.5, target, seeds }), patine: 1.5 })
   }
   l(`catalogue de succès complet (${ACHIEVEMENTS.length})`, { achievements: 'all' })
+  console.log(`\nNiveaux réellement forgés en dix Croisades, Patine au plafond, sortie zone ${SORTIE_PROFONDE} :\n`)
+  console.log('| profondeur | plafond | niveau atteint | référence | meilleur mesuré |')
+  console.log('|---|---|---|---|---|')
+  const options = { patine: 1.5, target: SORTIE_PROFONDE }
+  for (const { profondeur, plafond, niveau } of paliersAtteints()) {
+    const reference = vitesseRelative({ equipped: stuffDeReference('legendaire', niveau), ...options })
+    const meilleur = vitesseRelative({ equipped: meilleurStuff('tout', 'legendaire', niveau, options), ...options })
+    console.log(`| ${profondeur.toFixed(1)} | +${plafond} | +${niveau} | **×${reference.toFixed(2)}** | **×${meilleur.toFixed(2)}** |`)
+  }
   console.log('\n⚠ La Patine ne se mesure PAS dans un run : +1,25 %/heure contre des runs de')
   console.log('  quelques minutes. Elle n existe qu entre les sessions — d où le forçage.')
 }
