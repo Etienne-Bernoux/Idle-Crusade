@@ -22,6 +22,13 @@ test('les moments forts sonnent plus fort que les gestes répétés', () => {
   assert.ok(SONS.relique.gain < SONS.legendaire.gain)
 })
 
+test('le marteau de la forge claque bref et reste sous le son d une légendaire', () => {
+  assert.ok(SONS.marteau, 'la forge doit avoir son coup de marteau')
+  assert.ok(SONS.marteau.from > SONS.marteau.to, 'un coup sur l enclume retombe')
+  assert.ok(SONS.marteau.dur < SONS.relique.dur)
+  assert.ok(SONS.marteau.gain < SONS.legendaire.gain)
+})
+
 test('aucun son ne peut saturer, quel que soit le volume', () => {
   assert.ok(GAIN_MAX <= 1)
   for (const id of SON_IDS) assert.ok(SONS[id].gain * clampVolume(1) <= 1)

@@ -41,6 +41,10 @@ export const SLOT_LABELS = { arme: 'Arme', armure: 'Armure', banniere: 'Bannièr
 
 const DEF_IDS = Object.keys(RELIQUES)
 
+export function reliquesWithSprites(spriteUrls) {
+  return Object.fromEntries(DEF_IDS.map(id => [id, { ...RELIQUES[id], spriteUrl: spriteUrls[`relique_${id}`] ?? null }]))
+}
+
 // Tirage pur. rng injecté pour testabilité. Renvoie { defId, rarity }.
 // weights : override des poids de rareté (upgrade Fortune de la Forge) ; les
 // poids par défaut du catalogue s'appliquent si absent. On itère sur les clés de
@@ -78,6 +82,13 @@ const FORGE_TIER_COST = 3125
 export function maxForgeLevel(deepestZone = 0) {
   const zone = Math.max(1, Math.floor(Number(deepestZone) || 0))
   return RELIC_TIER_LEVELS * (1 + Math.floor((zone - 1) / 5))
+}
+
+export function forgeProgress(level = 0, cap = RELIC_TIER_LEVELS) {
+  const maxed = level >= cap
+  const done = Math.floor(level / RELIC_TIER_LEVELS)
+  const full = maxed && level > 0 && level % RELIC_TIER_LEVELS === 0
+  return { maxed, tier: full ? done : done + 1, pips: full ? RELIC_TIER_LEVELS : level % RELIC_TIER_LEVELS }
 }
 
 export function nextForgeCap(deepestZone = 0) {

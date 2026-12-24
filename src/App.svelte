@@ -15,6 +15,8 @@
   import Herald from './components/Herald.svelte'
   import ArmyRanks from './components/ArmyRanks.svelte'
   import Visiteur from './components/Visiteur.svelte'
+  import RelicIcon from './components/RelicIcon.svelte'
+  import RelicPanel from './components/RelicPanel.svelte'
   import { zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './lib/avant-garde.js'
   import { VISITEUR_DUREE_MS, delaiTicks, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
   import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
@@ -27,8 +29,8 @@
   import { loadSave, saveNow, switchSlot, slotSummaries, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
-  import { RELIQUES, RARITIES, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
-    applyRelicMult, effectLabel, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique,
+  import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
+    applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique,
     stackInventory, fusableGroups, fuseRelique } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
   import { TREE, EDGES, BRANCHES, treeEffects, isUnlockable, buyNode, buyAllAffordable, nodeById, costToReach,
@@ -83,6 +85,7 @@
   const baseDps = 0
   let frappeNiveau = 0
   const TROOPS = troopsWithSprites(CONTENT_TROOPS, SPRITE_URLS)
+  const RELIQUES = reliquesWithSprites(SPRITE_URLS)
 
   // tickMs DOIT rester entier constant. lastTickAt += n * tickMs reste exact
   // tant que c'est entier ; un buff qui modifierait tickMs corromprait l'horloge.
@@ -123,6 +126,11 @@
   let isTransitioning = false
   let transitionZoneName = ''
   let transitionRelic = null
+  let transitionTier = 0
+  let forgeFx = null
+  let forgeFxId = 0
+  let tierOpened = 0
+  let tierOpenedId = 0
   let isShaking = false
   let isLegendaryFlash = false
   let activeState = freshActiveState()
@@ -211,7 +219,7 @@
   let bossTicksLeft = 0
   let breachTicksLeft = 0
   let showPrestigeScreen = false
-  let showForge = false
+  let showArbre = false
   let herald = null
   let visiteur = null
   let visiteurCle = 0
@@ -293,6 +301,25 @@
     }
   }
 
+  function triggerForgeFx(fx, ms = 1000) {
+    const my = ++forgeFxId
+    forgeFx = { ...fx, id: my }
+    later(() => { if (my === forgeFxId) forgeFx = null }, ms)
+  }
+
+  function triggerForgeHit(kind, slot, level) {
+    triggerForgeFx({ kind, slot, big: level % RELIC_TIER_LEVELS === 0 })
+    lecteur.reveiller()
+    sonner('marteau')
+  }
+
+  function triggerTierOpened(tier) {
+    const my = ++tierOpenedId
+    tierOpened = tier
+    later(() => sonner('legendaire'), 600)
+    later(() => { if (my === tierOpenedId) tierOpened = 0 }, 3500)
+  }
+
   // Forger la relique d'un slot : de l'or contre un niveau, donc plus d'effet.
   function forgeSlot(slot) {
     const relic = equipped[slot]
@@ -302,6 +329,7 @@
     gold = res.gold
     equipped = { ...equipped, [slot]: res.relic }
     forgeCount += 1
+    triggerForgeHit('forge', slot, res.relic.level)
     saveNow(state())
   }
 
@@ -310,6 +338,7 @@
     if (!res) return
     inventory = res.inventory
     equipped = { ...equipped, [slot]: res.relic }
+    triggerForgeHit('sacrifice', slot, res.relic.level)
     saveNow(state())
   }
 
@@ -322,6 +351,10 @@
     fuseCount += 1
     inventory = res.inventory
     addToInventory([res.relic], true)
+    const { level } = res.relic
+    triggerForgeFx({ kind: 'fuse', def: RELIQUES[defId], rarity: res.relic.rarity, key: `${defId}:${res.relic.rarity}:${level}` }, 2200)
+    lecteur.reveiller()
+    sonner(res.relic.rarity === 'legendaire' ? 'legendaire' : 'relique')
     saveNow(state())
   }
 
@@ -342,6 +375,8 @@
     const suivant = prochainPalier(patine)
     const level = relic.level ?? 0
     const cost = forgeCost(relic.rarity, level, forgeCap)
+    const nextPct = next ? applyRelicMult(next, patine * relicBoost).pct : 0
+    const saturated = nextPct <= effect.pct
     return {
       slot,
       label: SLOT_LABELS[slot],
@@ -352,11 +387,13 @@
       palier,
       suivant,
       level,
-      nextPct: next ? applyRelicMult(next, patine * relicBoost).pct : 0,
-      maxed: level >= forgeCap,
-      copies: level < forgeCap ? sacrificeCandidates(relic, inventory).length : 0,
+      nextPct,
+      saturated,
+      ...forgeProgress(level, forgeCap),
+      copies: level < forgeCap && !saturated ? sacrificeCandidates(relic, inventory).length : 0,
       cost,
       affordable: cost !== null && gold >= cost,
+      funded: cost ? Math.min(1, Math.max(0, gold / cost)) : 1,
       color: RARITIES[relic.rarity].color,
       rarityLabel: RARITIES[relic.rarity].label,
     }
@@ -365,11 +402,10 @@
   // Total cumulé par nature d'effet : c'est ce qu'un joueur veut lire d'un coup.
   $: relicTotals = sumEffects(relicEffects)
 
-  $: sacrificeRows = equippedRows.filter(row => row.copies > 0)
-  $: inventoryRows = stackInventory(inventory).map(s => ({ ...s, effect: applyRelicMult(s.effect, relicBoost) }))
+  $: inventoryRows = stackInventory(inventory).map(s => ({ ...s, def: RELIQUES[s.relic.defId], effect: applyRelicMult(s.effect, relicBoost) }))
 
   // Groupes fusionnables de l'inventaire.
-  $: fusable = fusableGroups(inventory)
+  $: fusionRows = fusableGroups(inventory).map(g => ({ ...g, def: RELIQUES[g.defId] }))
 
   function equip(relic) {
     // Horodaté à l'équipement : la Patine mûrit à partir d'ici, et repart de
@@ -700,13 +736,15 @@
     isFlashing = false
     carrefour = null
   }
-  function startZoneTransition(next, relic) {
+  function startZoneTransition(next, relic, tier = 0) {
     const myId = ++transitionInvocationId
     isFlashing = true
     later(() => { if (myId === transitionInvocationId) isFlashing = false }, 500)
     isTransitioning = true
     transitionZoneName = zoneOf(next, biome, 'directe').name
     transitionRelic = relic
+    transitionTier = tier
+    if (tier) triggerTierOpened(tier)
     // Carrefour : on choisit sa voie pendant la transition, qui est déjà une
     // pause. Ne pas choisir n'immobilise rien — la voie directe s'applique.
     voie = 'directe'
@@ -1074,8 +1112,8 @@
   // le centre, tout simplement. L'ancienne version visait la « frontière » du
   // joueur parce que l'arbre poussait de bas en haut et que la racine se
   // retrouvait sinon sous le pli — ce cas n'existe plus.
-  async function openForge() {
-    showForge = true
+  async function openArbre() {
+    showArbre = true
     await nextRender()
     if (!treeCanvasEl) return
     treeCanvasEl.scrollTop = (treeCanvasEl.scrollHeight - treeCanvasEl.clientHeight) / 2
@@ -1297,7 +1335,7 @@
     visiteurAttente = (visiteurAttente ?? delaiTicks(Math.random(), tickMs)) - 1
     const force = visiteurForce(window.__visiteur, import.meta.env.PROD, location.search)
     if (visiteur || (visiteurAttente > 0 && !force)) return
-    if (isTransitioning || showBarracks || showForge || (showConseil && conseil.length) || showSettings
+    if (isTransitioning || showBarracks || showArbre || (showConseil && conseil.length) || showSettings
       || showAchievements || showLegendeScreen || showPrestigeScreen) return
     delete window.__visiteur
     visiteurAttente = delaiTicks(Math.random(), tickMs)
@@ -1477,7 +1515,9 @@
         zonesCleared = Math.max(zonesCleared, currentZone)
         bossKills += 1
         sonner('bossMort')
+        const capBefore = maxForgeLevel(deepestEver)
         deepestEver = Math.max(deepestEver, currentZone)   // record permanent
+        const capAfter = maxForgeLevel(deepestEver)
         legendeDeepest = Math.max(legendeDeepest, currentZone)
         if (treeNodes.length === 0) deepestNoTree = Math.max(deepestNoTree, currentZone)
         if (!biomesSeen.includes(biome)) biomesSeen = [...biomesSeen, biome]
@@ -1488,7 +1528,7 @@
         zonesUnlocked = Math.max(zonesUnlocked, next)
         if (withAnim) {
           // Live : écran de transition (révèle la relique, gère wave/zone/spawn).
-          startZoneTransition(next, relic)
+          startZoneTransition(next, relic, capAfter > capBefore ? capAfter / RELIC_TIER_LEVELS : 0)
           saveNow(state())   // save sur kill boss : ne pas risquer de perdre la relique
           return
         }
@@ -1720,9 +1760,9 @@
         <span class="label">Succès</span>
         <span class="badge">{achievementCount.done}/{achievementCount.total}</span>
       </button>
-      <button class="header-btn" on:click={openForge}>
-        <span class="icon">🏰</span>
-        <span class="label">Forge</span>
+      <button class="header-btn" on:click={openArbre}>
+        <span class="icon">🌳</span>
+        <span class="label">Arbre</span>
       </button>
       <button
         class="header-btn crusade"
@@ -1925,7 +1965,7 @@
         {#if pop.kind === 'crit'}CRITIQUE ! -{formatNumber(pop.value)}
         {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! -{formatNumber(pop.value)}
         {:else if pop.kind === 'gold'}+{pop.value} or
-        {:else if pop.kind === 'relic'}{RELIQUES[pop.value.defId].sprite} {RELIQUES[pop.value.defId].name} !
+        {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
         {:else if pop.kind === 'melt'}⚗️ relique fondue +{pop.value} or
         {:else if pop.kind === 'visiteur'}{pop.value}
         {:else}-{pop.value}{/if}
@@ -1965,9 +2005,15 @@
         <div class="zone-transition-label">⚔ {transitionZoneName.toUpperCase()} ⚔</div>
         {#if transitionRelic}
           <div class="zone-transition-relic" style="color: {RARITIES[transitionRelic.rarity].color}">
-            Tu as trouvé : {RELIQUES[transitionRelic.defId].sprite} {RELIQUES[transitionRelic.defId].name}
-            <span class="relic-rarity">({RARITIES[transitionRelic.rarity].label})</span>
+            <RelicIcon def={RELIQUES[transitionRelic.defId]} rarity={transitionRelic.rarity} size={72} />
+            <span>
+              Tu as trouvé : {RELIQUES[transitionRelic.defId].name}
+              <span class="relic-rarity">({RARITIES[transitionRelic.rarity].label})</span>
+            </span>
           </div>
+        {/if}
+        {#if transitionTier}
+          <div class="zone-transition-forge">🔨 Palier {transitionTier} de la forge ouvert !</div>
         {/if}
         {#if carrefourRows.length}
           <div class="carrefour">
@@ -1987,113 +2033,10 @@
     {/if}
   </section>
 
-  <!-- RIGHT — FORGE -->
-  <aside class="panel reliques">
-    <div class="panel-title">💎 Reliques</div>
-
-    <div class="relic-slots-detailed">
-      {#each equippedRows as row (row.slot)}
-        <div class="relic-line" class:empty={!row.relic} style:--relic-color={row.color ?? 'var(--leather)'}>
-          <span class="relic-line-slot">{row.label}</span>
-          {#if row.relic}
-            <span class="relic-line-icon">{row.def.sprite}</span>
-            <span class="relic-line-body">
-              <span class="relic-line-name">
-                {row.def.name}
-                {#if row.level > 0}<span class="relic-line-level">+{row.level}</span>{/if}
-                <!-- Affiché à partir du premier palier qui veut dire quelque
-                     chose : dès la première seconde la patine dépasse 1, et un
-                     marqueur « Neuve » ne serait que du bruit. -->
-                {#if row.palier.seuil > 1}
-                  <span class="relic-patine" style:color={row.palier.color}
-                    title="{row.palier.nom} · ×{row.patine.toFixed(2).replace('.', ',')}">
-                    {row.palier.sprite}
-                  </span>
-                {/if}
-              </span>
-              <span class="relic-line-effect">
-                {row.rarityLabel} · +{formatMult(row.effect.pct)}{effectLabel(row.effect)}
-              </span>
-            </span>
-            <button
-              class="relic-forge"
-              disabled={row.maxed || !row.affordable}
-              title={row.maxed ? 'Niveau maximum' : `Forger : passe à +${formatMult(row.nextPct)}${effectLabel(row.effect)}`}
-              on:click={() => forgeSlot(row.slot)}
-            >
-              {#if row.maxed}max{:else}🔨 {formatNumber(row.cost)}{/if}
-            </button>
-          {:else}
-            <span class="relic-line-empty">vide</span>
-          {/if}
-        </div>
-      {/each}
-    </div>
-
-    {#if relicTotals.length}
-      <div class="relic-totals">
-        {#each relicTotals as t (t.label)}
-          <span class="relic-total {t.type}">+{formatMult(t.pct)}{t.label}</span>
-        {/each}
-      </div>
-    {/if}
-
-    <div class="relic-cap">
-      Forge jusqu'à +{forgeCap}{forgeCapNext ? ` · +${forgeCapNext.level} en battant la zone ${forgeCapNext.zone}` : ''}
-    </div>
-
-    {#if sacrificeRows.length}
-      <div class="relic-fusions">
-        <div class="relic-fusions-title">Sacrifier (1 légendaire identique → +1 niveau)</div>
-        {#each sacrificeRows as row (row.slot)}
-          <button class="relic-fuse relic-sacrifice" on:click={() => sacrifice(row.slot)}>
-            <span class="relic-fuse-icon">{row.def.sprite}</span>
-            <span class="relic-fuse-text">{row.def.name} ×{row.copies} : +{row.level} → +{row.level + 1}</span>
-            <span class="relic-fuse-go">🔥</span>
-          </button>
-        {/each}
-      </div>
-    {/if}
-
-    {#if fusable.length}
-      <div class="relic-fusions">
-        <div class="relic-fusions-title">Fusionner (3 → 1 rareté au-dessus)</div>
-        {#each fusable as g (g.defId + g.rarity)}
-          <button class="relic-fuse" on:click={() => fuse(g.defId, g.rarity)}>
-            <span class="relic-fuse-icon">{RELIQUES[g.defId].sprite}</span>
-            <span class="relic-fuse-text">
-              {RELIQUES[g.defId].name} ×{g.count}
-              <span style:color={RARITIES[g.rarity].color}>{RARITIES[g.rarity].label}</span>
-              → <span style:color={RARITIES[g.into].color}>{RARITIES[g.into].label}</span>
-            </span>
-            <span class="relic-fuse-go">⚗️</span>
-          </button>
-        {/each}
-      </div>
-    {/if}
-
-    <div class="relic-inventory">
-      {#if inventory.length === 0}
-        <div class="relic-empty">Tue des boss pour trouver des reliques 💀</div>
-      {:else}
-        {#each inventoryRows as row (row.key)}
-          <button class="relic-item" on:click={() => equip(row.relic)} style:border-color={RARITIES[row.relic.rarity].color}>
-            <span class="relic-item-icon">{RELIQUES[row.relic.defId].sprite}</span>
-            <span class="relic-item-info">
-              <span class="relic-item-name">
-                {RELIQUES[row.relic.defId].name}
-                {#if row.level > 0}<span class="relic-line-level">+{row.level}</span>{/if}
-                {#if row.count > 1}<span class="relic-item-count">×{row.count}</span>{/if}
-              </span>
-              <span class="relic-item-effect" style:color={RARITIES[row.relic.rarity].color}>
-                +{formatMult(row.effect.pct)}{effectLabel(row.effect)}
-              </span>
-            </span>
-          </button>
-        {/each}
-      {/if}
-    </div>
-  </aside>
+  <RelicPanel rows={equippedRows} totals={relicTotals} fusions={fusionRows} items={inventoryRows}
+    capNext={forgeCapNext} capNextName={forgeCapNext ? zoneOf(forgeCapNext.zone, biome).name : ''}
+    fx={forgeFx} {tierOpened}
+    onForge={forgeSlot} onSacrifice={sacrifice} onFuse={fuse} onEquip={equip} />
 
   <!-- BOTTOM — ACTIVES -->
   <div class="actives" bind:clientHeight={activesHeight}>
@@ -2123,13 +2066,13 @@
       onFrappe={ameliorerFrappe} onBuy={buyUnitUpgrade} onClose={() => showBarracks = false} />
   {/if}
 
-  {#if showForge}
+  {#if showArbre}
     <ArbreModal {gloire} colonnes={treeColumns} edges={treeEdges_view} noeuds={treeNodes_view}
       largeur={treeWidth} hauteur={treeHeight} rayon={NODE_R} {selected} {selectedReach}
       bind:canvasEl={treeCanvasEl}
       onEcho={buyBranchEcho} onSelect={selectNode} onKeydown={onNodeKeydown}
       onBuy={buyTreeNode} achetables={treeAchetables} onBuyAll={buyAllTreeNodes}
-      onClose={() => showForge = false} />
+      onClose={() => showArbre = false} />
   {/if}
 
   {#if showConseil && conseil.length}

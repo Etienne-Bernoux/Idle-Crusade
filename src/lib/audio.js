@@ -25,6 +25,7 @@ export const SONS = {
   relique:     { type: 'sine',     from: 700, to: 1200, dur: 0.22, gain: 0.4 },
   legendaire:  { type: 'sine',     from: 500, to: 1800, dur: 0.6,  gain: 0.55 },
   succes:      { type: 'triangle', from: 800, to: 1100, dur: 0.25, gain: 0.4 },
+  marteau:     { type: 'triangle', from: 1500, to: 480, dur: 0.16, gain: 0.42 },
   telegraphe:  { type: 'square',   from: 300, to: 300,  dur: 0.18, gain: 0.45 },
   faille:      { type: 'sawtooth', from: 900, to: 300,  dur: 0.3,  gain: 0.5 },
   prestige:    { type: 'sine',     from: 300, to: 900,  dur: 0.9,  gain: 0.6 },

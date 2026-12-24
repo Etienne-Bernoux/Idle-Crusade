@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import {
   RELIQUES, RARITIES, RELIQUE_SLOTS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
-  RELIC_LEVEL_LIMIT, RELIC_TIER_LEVELS, EFFECT_LABELS, levelMult, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique,
+  RELIC_LEVEL_LIMIT, forgeProgress, reliquesWithSprites, RELIC_TIER_LEVELS, EFFECT_LABELS, levelMult, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique,
   applyRelicMult, effectLabel, relicDamageMult, warCryDurationMult, sumEffects, WARCRY_DURATION_MAX, NICHE_LABELS,
   sacrificeCandidates, sacrificeRelique, stackInventory, nextRarity, fusableGroups, fuseRelique,
 } from './reliques.js'
@@ -509,4 +510,24 @@ test('les libellés disent la cible, et les totaux ne mélangent pas les niches'
     [14, '% durée du Cri de guerre'],
   ])
   assert.equal(effectLabel(reliqueEffect('heaume_tueur_rois', 'commun')), '% dégâts contre les boss')
+})
+
+test('chaque relique a son icône, et l emoji reste quand elle manque', () => {
+  for (const id of Object.keys(RELIQUES)) {
+    assert.ok(existsSync(new URL(`../assets/sprites/relique_${id}.webp`, import.meta.url)), `icône absente : ${id}`)
+  }
+  const defs = reliquesWithSprites({ relique_oriflamme: '/o.webp' })
+  assert.equal(defs.oriflamme.spriteUrl, '/o.webp')
+  assert.equal(defs.lame_rouillee.spriteUrl, null)
+  assert.equal(defs.lame_rouillee.sprite, RELIQUES.lame_rouillee.sprite)
+})
+
+test('les enclumes se remplissent, puis repartent à zéro quand le palier suivant est ouvert', () => {
+  assert.deepEqual(forgeProgress(0, 5), { maxed: false, tier: 1, pips: 0 })
+  assert.deepEqual(forgeProgress(3, 5), { maxed: false, tier: 1, pips: 3 })
+  assert.deepEqual(forgeProgress(5, 5), { maxed: true, tier: 1, pips: 5 })
+  assert.deepEqual(forgeProgress(5, 10), { maxed: false, tier: 2, pips: 0 })
+  assert.deepEqual(forgeProgress(10, 10), { maxed: true, tier: 2, pips: 5 })
+  assert.deepEqual(forgeProgress(12, 15), { maxed: false, tier: 3, pips: 2 })
+  assert.deepEqual(forgeProgress(15, 15), { maxed: true, tier: 3, pips: 5 })
 })

@@ -79,7 +79,7 @@
         <div class="crusade-col kept">
           <div class="crusade-col-title">Tu gardes</div>
           <ul>
-            <li>🏆 Ta Gloire et la Forge</li>
+            <li>🏆 Ta Gloire et ton Arbre</li>
             <li>💎 Tes reliques (équipées incluses)</li>
             <li>⚔ Le compte de tes Croisades</li>
           </ul>

@@ -68,7 +68,7 @@ for (const w of LARGEURS) {
   // défilement cacherait précisément celui qu'il faut.
   ck(`${w} · les 4 actifs sont visibles et pressables ensemble`, actifs.length === 4 && tousVus)
 
-  for (const [nom, sel] of [['Succès', '.header-btn:has-text("Succès")'], ['Forge', '.header-btn:has-text("Forge")'],
+  for (const [nom, sel] of [['Succès', '.header-btn:has-text("Succès")'], ['Arbre', '.header-btn:has-text("Arbre")'],
     ['Réglages', '.header-btn:has-text("Réglages")'], ['Croisade', '.header-btn.crusade']]) {
     const b = await page.$(sel)
     if (!b) { ck(`${w} · ${nom} présent`, false, 'absent'); continue }
@@ -80,7 +80,7 @@ for (const w of LARGEURS) {
   }
 
   // L'Arbre : sous 900 px on privilégie des nœuds TAPABLES à la vue d'ensemble.
-  await page.click('.header-btn:has-text("Forge")').catch(() => {})
+  await page.click('.header-btn:has-text("Arbre")').catch(() => {})
   await page.waitForTimeout(350)
   const arbre = await page.evaluate(() => {
     const c = document.querySelector('.tree-canvas'); if (!c) return null

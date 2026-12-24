@@ -30,7 +30,7 @@
 
 <div class="modal-backdrop" transition:fade={{ duration: 200 }}>
   <div class="modal tree-modal">
-    <div class="modal-title display">🏰 Arbre de Gloire</div>
+    <div class="modal-title display">🌳 Arbre de Gloire</div>
     <div class="scope-note">
       Payé en <strong>Gloire</strong> · effets globaux · <strong>conservé à jamais</strong>
     </div>

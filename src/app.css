@@ -82,7 +82,6 @@ h1, h2, h3, .display {
   }
   .game { padding-bottom: calc(var(--actives-h, 132px) + 8px); }
   .panel { overflow-y: visible; }
-  .relic-inventory { overflow-y: visible; flex: none; }
   header { padding: 0 12px; }
   .title { font-size: 1.05rem; }
   .resources { gap: 10px; }
@@ -373,6 +372,9 @@ header {
   100% { opacity: 1; transform: scale(1) translateY(0); letter-spacing: normal; }
 }
 .zone-transition-relic {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   margin-top: 18px;
   font-family: 'Cinzel', serif;
   font-size: 1.4rem;
@@ -381,6 +383,19 @@ header {
   animation: zoneTransitionIn 0.6s ease-out 0.2s backwards;
 }
 .zone-transition-relic .relic-rarity { font-size: 1rem; opacity: 0.85; }
+.zone-transition-forge {
+  margin-top: 14px;
+  padding: 6px 16px;
+  font-family: 'Cinzel', serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-align: center;
+  color: var(--bg-deep);
+  background: linear-gradient(to bottom, #ffe9a0, var(--gold));
+  border-radius: 6px;
+  box-shadow: 0 0 26px rgba(255, 205, 80, 0.8);
+  animation: zoneTransitionIn 0.6s ease-out 0.5s backwards;
+}
 
 /* Carrefour : trois voies à l'entrée d'une zone. La transition était déjà une
    pause — on y pose la décision plutôt que d'ajouter un écran de plus. */
@@ -422,28 +437,34 @@ header {
   /* Les trois voies doivent tenir SANS défiler : le choix est chronométré,
      une option sous le pli est une option qui n'existe pas. On rétrécit donc
      le titre de zone, qui n'est que décoratif, plutôt que les boutons. */
-  .zone-transition-label { font-size: 1.9rem; white-space: normal; }
-  .zone-transition-relic { margin-top: 10px; font-size: 1.05rem; }
-  .carrefour { margin-top: 0.9rem; }
-  .carrefour-titre { font-size: 0.9rem; margin-bottom: 0.5rem; }
-  .carrefour-voies { flex-direction: column; gap: 0.5rem; }
+  .zone-transition { justify-content: flex-start; padding-top: 0.5rem; }
+  .zone-transition-label { font-size: 1.5rem; line-height: 1.2; white-space: normal; }
+  .zone-transition-relic { --relic-size: 40px; gap: 10px; margin-top: 6px; font-size: 0.95rem; line-height: 1.2; }
+  .zone-transition-forge { margin-top: 6px; padding: 3px 14px; font-size: 0.9rem; line-height: 1.2; }
+  .carrefour { margin-top: 0.4rem; }
+  .carrefour-titre { font-size: 0.8rem; line-height: 1.2; margin-bottom: 0.25rem; }
+  .carrefour-voies { flex-direction: column; flex-wrap: nowrap; gap: 0.35rem; }
   .carrefour-voie {
-    /* En colonne, le `flex: 1 1 190px` du socle s'appliquerait à la HAUTEUR :
-       trois boutons de 190 px qui grandissent encore. */
     flex: 0 0 auto;
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
     align-items: center;
-    justify-content: flex-start;
     text-align: left;
-    gap: 0.2rem 0.6rem;
-    padding: 0.6rem 0.7rem;
+    gap: 0 0.6rem;
+    min-height: 48px;
+    padding: 0.25rem 0.7rem;
+    line-height: 1.2;
   }
-  .carrefour-desc { text-align: left; flex-basis: 100%; padding-left: 2.3rem; }
+  .carrefour-icone { grid-row: 1 / 3; }
+  .carrefour-desc { text-align: left; }
 }
 
 /* Pop de drop de relique : plus gros, couleur de rareté (inline), vit ~1.6s. */
 .pop.relic-pop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   font-family: 'Cinzel', serif;
   font-size: 1.6rem;
   font-weight: 800;
@@ -456,60 +477,6 @@ header {
   color: var(--parchment-dim);
   white-space: nowrap;
 }
-
-/* ---------- RIGHT — FORGE ---------- */
-.reliques { grid-area: right; border-left: 2px solid var(--leather); display: flex; flex-direction: column; }
-.relic-slots {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  padding: 12px;
-  border-bottom: 1px solid rgba(90, 57, 32, 0.4);
-}
-.relic-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 60px;
-  padding: 8px 4px;
-  border: 1px dashed var(--leather);
-  border-radius: 4px;
-}
-.relic-slot.filled { border-style: solid; background: rgba(212, 175, 55, 0.05); }
-.relic-slot-icon { font-size: 1.8rem; line-height: 1; }
-.relic-slot-label { font-size: 0.7rem; color: var(--parchment-dim); }
-.relic-inventory {
-  flex: 1;
-  overflow-y: auto;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.relic-empty { font-size: 0.85rem; color: var(--parchment-dim); text-align: center; padding: 24px 8px; line-height: 1.5; }
-.relic-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  padding: 8px 10px;
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--leather);
-  border-left-width: 4px;
-  border-radius: 3px;
-  cursor: pointer;
-  color: inherit;
-  font-family: inherit;
-  transition: background 0.15s;
-}
-.relic-item:hover { background: rgba(212, 175, 55, 0.08); }
-.relic-item-icon { font-size: 1.5rem; line-height: 1; }
-.relic-item-info { display: flex; flex-direction: column; gap: 2px; }
-.relic-item-name { font-family: 'Cinzel', serif; font-size: 0.9rem; color: var(--parchment); }
-.relic-item-effect { font-size: 0.8rem; font-weight: 600; }
 
 /* ---------- ACTIVES ---------- */
 .actives {
@@ -590,7 +557,7 @@ header {
 .panel::-webkit-scrollbar-track { background: var(--bg-deep); }
 .panel::-webkit-scrollbar-thumb { background: var(--leather); border-radius: 4px; }
 
-/* ---------- HEADER — BOUTONS FORGE / CROISADE ---------- */
+/* ---------- HEADER — BOUTONS ARBRE / CROISADE ---------- */
 .header-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .header-btn {
   position: relative;
@@ -623,7 +590,7 @@ header {
   border-radius: 8px;
 }
 
-/* ---------- MODALS (Croisade / Forge) ---------- */
+/* ---------- MODALS (Croisade / Arbre) ---------- */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -715,9 +682,6 @@ header {
   .header-btn { padding: 7px 10px; }
   .header-actions { gap: 6px; }
   .crusade-columns { grid-template-columns: minmax(0, 1fr); }
-  .forge-row { grid-template-columns: 28px minmax(0, 1fr) auto; row-gap: 6px; }
-  .forge-level { grid-column: 3; }
-  .forge-buy { grid-column: 2 / -1; }
 }
 
 /* ---------- CASERNE — MODE D'ACHAT (×1 / ×10 / MAX) ---------- */
@@ -928,105 +892,6 @@ header {
 }
 .scope-note strong { color: var(--gold); font-weight: 600; }
 
-/* ---------- RELIQUES ÉQUIPÉES : effet lisible et forgeable (US 26) ---------- */
-.relic-slots-detailed { display: flex; flex-direction: column; gap: 5px; padding: 10px; }
-.relic-line {
-  display: grid;
-  grid-template-columns: minmax(58px, auto) 26px minmax(0, 1fr) auto;
-  gap: 7px;
-  align-items: center;
-  padding: 6px 8px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--relic-color);
-  border-radius: 3px;
-}
-.relic-line.empty { border-style: dashed; opacity: 0.5; }
-.relic-line-slot {
-  font-family: 'Cinzel', serif;
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--parchment-dim);
-}
-.relic-line-icon { font-size: 1.15rem; text-align: center; }
-.relic-line-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.relic-line-name { font-family: 'Cinzel', serif; font-size: 0.8rem; color: var(--parchment); }
-.relic-line-level {
-  margin-left: 4px;
-  padding: 0 4px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--bg-deep);
-  background: var(--gold);
-  border-radius: 6px;
-}
-.relic-line-effect { font-size: 0.72rem; color: var(--relic-color); }
-.relic-line-empty { font-size: 0.75rem; font-style: italic; color: var(--parchment-dim); grid-column: 2 / -1; }
-.relic-forge {
-  padding: 4px 8px;
-  font-family: 'Cinzel', serif;
-  font-size: 0.72rem;
-  white-space: nowrap;
-  color: var(--parchment);
-  background: linear-gradient(to bottom, var(--leather-light), var(--leather));
-  border: 1px solid var(--gold);
-  border-radius: 3px;
-  cursor: pointer;
-}
-.relic-forge:hover:not(:disabled) { filter: brightness(1.25); }
-.relic-forge:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--leather-light); }
-
-/* Totaux cumulés : la réponse à « qu'est-ce que mon équipement m'apporte ? » */
-.relic-totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
-  padding: 0 10px 8px;
-}
-.relic-total {
-  padding: 2px 8px;
-  font-family: 'Cinzel', serif;
-  font-size: 0.72rem;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-}
-.relic-total.dmg { color: #e8827a; }
-.relic-total.gold { color: var(--gold); }
-.relic-total.crit { color: #ffb347; }
-.relic-total.warcry { color: #9ad1ff; }
-
-.relic-cap { padding: 0 10px 8px; font-size: 0.72rem; text-align: center; color: var(--parchment-dim); }
-.relic-item-count { margin-left: 4px; font-weight: 700; color: var(--gold); }
-
-.relic-fusions { padding: 0 10px 8px; }
-.relic-fusions-title {
-  font-family: 'Cinzel', serif;
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--parchment-dim);
-  margin-bottom: 4px;
-}
-.relic-fuse {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 20px;
-  gap: 6px;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 4px;
-  padding: 5px 7px;
-  font-family: 'EB Garamond', Georgia, serif;
-  font-size: 0.74rem;
-  text-align: left;
-  color: var(--parchment);
-  background: rgba(212, 175, 55, 0.08);
-  border: 1px dashed var(--gold);
-  border-radius: 3px;
-  cursor: pointer;
-}
-.relic-fuse:hover { filter: brightness(1.3); }
-
 /* Les styles des succès (toast et grille) vivent dans components/AchievementToast.svelte
    et components/AchievementsModal.svelte, scopés. */
 
@@ -1180,6 +1045,3 @@ header {
   color: var(--gold);
   opacity: 0.85;
 }
-
-/* --- Patine des reliques (US 40) --- */
-.relic-patine { margin-left: 3px; font-size: 0.85rem; cursor: help; }
