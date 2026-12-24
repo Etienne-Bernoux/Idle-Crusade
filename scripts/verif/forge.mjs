@@ -36,6 +36,12 @@ const progression = (page) => page.evaluate((sel) => ({
   enclumes: document.querySelectorAll(`${sel} .forge-pip.lit`).length,
   total: document.querySelectorAll(`${sel} .forge-pip`).length,
 }), arme)
+const mesurerForges = (page) => page.$$eval('.relic-forge', bs => bs.map(b => {
+  const r = b.getBoundingClientRect()
+  const carte = b.closest('.relic-line').getBoundingClientRect()
+  return { h: Math.round(r.height), part: r.width / carte.width, dedans: r.left >= 0 && r.right <= innerWidth, coupe: b.scrollWidth > b.clientWidth, texte: b.textContent }
+}))
+const tapable = (b) => b.h >= 44 && b.part > 0.85 && b.dedans && !b.coupe
 
 for (const vp of VUES) {
   const w = vp.width
@@ -65,13 +71,9 @@ for (const vp of VUES) {
     const cadres = await page.$$eval('.relic-line-icon .relic-frame', fs => fs.map(f => getComputedStyle(f).borderTopColor))
     ck(`${w} · la couleur du cadre suit la rareté`, new Set(cadres).size === 3 && cadres[0] === cadres[3], cadres.join(' '))
 
-    const boutons = await page.$$eval('.relic-forge', bs => bs.map(b => {
-      const r = b.getBoundingClientRect()
-      const carte = b.closest('.relic-line').getBoundingClientRect()
-      return { h: Math.round(r.height), part: r.width / carte.width, dedans: r.left >= 0 && r.right <= innerWidth, coupe: b.scrollWidth > b.clientWidth, texte: b.textContent }
-    }))
+    const boutons = await mesurerForges(page)
     ck(`${w} · trois boutons de forge, le slot au plafond n en a pas`, boutons.length === 3, `${boutons.length}`)
-    ck(`${w} · chaque bouton fait au moins 44 px, sur toute la largeur`, boutons.every(b => b.h >= 44 && b.part > 0.85 && b.dedans && !b.coupe), JSON.stringify(boutons.map(b => [b.h, b.coupe])))
+    ck(`${w} · chaque bouton fait au moins 44 px, sur toute la largeur`, boutons.every(tapable), JSON.stringify(boutons.map(b => [b.h, b.coupe])))
     ck(`${w} · le gain et le prix sont écrits dessus`, boutons.every(b => /\+[\d,]+\s%\s*→\s*\+[\d,]+\s%.*🪙/.test(b.texte)), boutons[0]?.texte.trim())
 
     const jauge = await page.evaluate(() => {
@@ -83,6 +85,16 @@ for (const vp of VUES) {
     ck(`${w} · payable, le bouton s allume`, await page.locator(`${arme} .relic-forge.ready`).isEnabled())
     await sain(page, erreurs, `${w} · panneau garni`)
     await capture(page, 'panneau', vp)
+
+    const dehors = await page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name).filter(u => !u.startsWith('data:') && new URL(u).origin !== location.origin))
+    ck(`${w} · le jeu ne charge rien hors de son propre serveur`, dehors.length === 0, dehors.slice(0, 2).join(' '))
+    await ctx.route(/\.woff2|fonts\./, r => r.abort())
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.relic-forge')
+    ck(`${w} · polices bloquées : la police de repli est bien à l écran`, await jusqua(page, () => page.evaluate(() => document.fonts.status === 'loaded' && ![...document.fonts].some(f => f.status === 'loaded'))))
+    const repli = await mesurerForges(page)
+    ck(`${w} · polices bloquées : aucun bouton de forge coupé`, repli.length === 3 && repli.every(tapable), JSON.stringify(repli.map(b => [b.h, b.coupe])))
+    await capture(page, 'repli', vp)
     await ctx.close()
   }
 
@@ -186,7 +198,7 @@ for (const vp of VUES) {
     ck(`${w} · avant : au maximum pour l instant`, await page.locator(`${arme} .forge-full`).count() === 1)
     ck(`${w} · la transition annonce le palier`, await jusqua(page, () => page.isVisible('.zone-transition-forge'), { pas: 100, max: 200 }))
     ck(`${w} · le panneau s illumine`, await page.locator('.reliques.tier-open').count() === 1)
-    ck(`${w} · la relique trouvée montre son icône`, await page.locator('.zone-transition-relic img').evaluate(i => i.naturalWidth > 0))
+    ck(`${w} · la relique trouvée montre son icône`, await jusqua(page, () => page.evaluate(() => document.querySelector('.zone-transition-relic img')?.naturalWidth > 0), { pas: 50, max: 30 }))
     if (process.env.CAPTURES) {
       await page.waitForTimeout(1300)
       await page.screenshot({ path: `${process.env.CAPTURES}/forge-palier-${w}.png` })

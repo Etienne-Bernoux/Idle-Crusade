@@ -56,7 +56,7 @@ l'installation locale.
 | `visiteur.mjs` | Le Visiteur (US 53) forcé est visible et tapable à 375 et 1280 px sans débordement ; l'oie paie, le corbeau rend les actifs prêts, le héron donne une relique, et ignoré il repart sans trace |
 | `avantgarde.mjs` | Le départ avancé : offert à partir d'un record zone 11 dans le biome de départ, tapable à 375 et 1280 px, il mène en première zone de cycle avec l'or des zones sautées, et la Croisade ne se rouvre qu'après cinq zones jouées, y compris après rechargement |
 | `parties.mjs` | Les trois parties des Réglages sont séparées : changer d'emplacement recharge le jeu, et aucune partie n'écrase l'autre, sur bureau et téléphone |
-| `forge.mjs` | À 375 et 1280 px : les icônes des reliques sont chargées, le bouton de forge fait 44 px, débite l'or et monte le niveau, bute à +5 en zone 5 et à +10 en zone 6, le sacrifice consomme une copie de la pile, la fusion se voit, et battre le boss de la zone 6 ouvre le palier 2 sans cacher les voies du carrefour |
+| `forge.mjs` | À 375 et 1280 px : les icônes des reliques sont chargées, le bouton de forge fait 44 px et n'est pas coupé même sans les polices, rien ne se charge hors du serveur du jeu, il débite l'or et monte le niveau, bute à +5 en zone 5 et à +10 en zone 6, le sacrifice consomme une copie de la pile, la fusion se voit, et battre le boss de la zone 6 ouvre le palier 2 sans cacher les voies du carrefour |
 
 Elles partagent `_socle.mjs` : lancement du navigateur, save de test complète, primitives
 d'assertion. Une sonde ne décrit que ce qu'elle vérifie — et l'ajout d'un champ au jeu ne casse pas
