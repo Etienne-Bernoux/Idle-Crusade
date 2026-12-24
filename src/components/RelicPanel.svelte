@@ -283,9 +283,10 @@
   .relic-forge {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 0 8px;
     width: 100%;
     min-height: 48px;
     padding: 6px 10px;
