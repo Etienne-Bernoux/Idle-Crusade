@@ -10,6 +10,7 @@ const ABBREV_FROM = 1e6   // en dessous, les séparateurs de milliers suffisent
 // espace ASCII — comportement standard du locale fr-FR.
 // Au-delà : abrégé (`1,07 M`, `2,3 Md`), jamais de pavé de chiffres.
 export function formatNumber(n) {
+  if (n === Infinity) return '∞'
   const abs = Math.abs(n)
   if (abs < ABBREV_FROM) return Math.floor(n).toLocaleString('fr-FR')
 

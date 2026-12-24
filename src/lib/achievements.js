@@ -43,9 +43,9 @@ function rarityAt(index, total) {
 
 // Une famille = un compteur, une échelle, une stat. `read` extrait la valeur de
 // l'instantané ; `label` compose l'intitulé du palier.
-function family({ prefix, sprite, stat, read, label, desc, thresholds, passive = false }) {
+function family({ prefix, sprite, stat, read, label, desc, thresholds, keys = thresholds, passive = false }) {
   return thresholds.map((n, i) => ({
-    id: `${prefix}-${n}`,
+    id: `${prefix}-${keys[i]}`,
     sprite,
     name: label(n),
     desc: desc(n),
@@ -60,57 +60,64 @@ function family({ prefix, sprite, stat, read, label, desc, thresholds, passive =
 }
 
 const fr = n => Math.floor(n).toLocaleString('fr-FR').replace(/ | /g, ' ')
-const troop = (id, nom, sprite, thresholds) => family({
+const troop = (id, nom, sprite) => family({
   prefix: `troupe-${id}`, sprite, stat: 'dmgMult',
   read: s => s.counts[id] ?? 0,
   label: n => `${nom} ×${fr(n)}`,
   desc: n => `Avoir ${fr(n)} ${nom.toLowerCase()}s en même temps`,
-  thresholds,
+  keys: TROOP_KEYS,
+  thresholds: TROOP_STEPS,
 })
 
-const TROOP_STEPS = [10, 50, 150, 400, 1000, 2500, 6000, 15000]
+const TROOP_KEYS = [10, 50, 150, 400, 1000, 2500, 6000, 15000]
+const TROOP_STEPS = [10, 25, 50, 100, 150, 225, 300, 400]
 
 // --- Les familles ------------------------------------------------------------
 const FAMILIES = [
-  ...troop('paysan', 'Paysan', '🌾', TROOP_STEPS),
-  ...troop('soldat', 'Soldat', '⚔️', TROOP_STEPS),
-  ...troop('chevalier', 'Chevalier', '🐎', TROOP_STEPS),
-  ...troop('champion', 'Champion', '🛡️', TROOP_STEPS),
+  ...troop('paysan', 'Paysan', '🌾'),
+  ...troop('soldat', 'Soldat', '⚔️'),
+  ...troop('chevalier', 'Chevalier', '🐎'),
+  ...troop('champion', 'Champion', '🛡️'),
 
   ...family({
     prefix: 'profondeur', sprite: '🗺️', stat: 'dmgMult',
     read: s => s.deepestEver,
     label: n => `Zone ${n}`,
     desc: n => `Atteindre la zone ${n}`,
-    thresholds: [2, 3, 5, 7, 10, 13, 16, 20, 25, 30, 40, 50, 65, 80, 100, 125, 150, 200, 250, 300],
+    keys: [2, 3, 5, 7, 10, 13, 16, 20, 25, 30, 40, 50, 65, 80, 100, 125, 150, 200, 250, 300],
+    thresholds: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 20, 23, 27, 32, 40, 50],
   }),
   ...family({
     prefix: 'boss', sprite: '💀', stat: 'dmgMult', passive: true,
     read: s => s.bossKills,
     label: n => `${fr(n)} boss`,
     desc: n => `Terrasser ${fr(n)} boss`,
-    thresholds: [1, 5, 20, 60, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000],
+    keys: [1, 5, 20, 60, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000],
+    thresholds: [1, 3, 6, 12, 25, 50, 100, 200, 400, 700, 1200, 2000],
   }),
   ...family({
     prefix: 'vagues', sprite: '🌊', stat: 'goldMult', passive: true,
     read: s => s.wavesTotal,
     label: n => `${fr(n)} vagues`,
     desc: n => `Vaincre ${fr(n)} vagues au total`,
-    thresholds: [25, 100, 400, 1200, 4000, 12000, 35000, 100000, 300000, 1e6, 3e6, 1e7],
+    keys: [25, 100, 400, 1200, 4000, 12000, 35000, 100000, 300000, 1e6, 3e6, 1e7],
+    thresholds: [10, 30, 100, 250, 600, 1200, 2500, 4500, 8000, 13000, 20000, 30000],
   }),
   ...family({
     prefix: 'crit', sprite: '💥', stat: 'dmgMult', passive: true,
     read: s => s.critCount,
     label: n => `${fr(n)} critiques`,
     desc: n => `Placer ${fr(n)} coups critiques`,
-    thresholds: [10, 100, 500, 2000, 8000, 25000, 80000, 250000, 750000, 2e6, 6e6, 2e7],
+    keys: [10, 100, 500, 2000, 8000, 25000, 80000, 250000, 750000, 2e6, 6e6, 2e7],
+    thresholds: [10, 50, 200, 600, 1500, 4000, 10000, 25000, 50000, 100000, 180000, 300000],
   }),
   ...family({
     prefix: 'actifs', sprite: '📯', stat: 'dmgMult',
     read: s => s.activesCast,
     label: n => `${fr(n)} invocations`,
     desc: n => `Déclencher ${fr(n)} actifs`,
-    thresholds: [5, 25, 100, 400, 1200, 3500, 10000, 30000, 90000, 250000, 700000, 2e6],
+    keys: [5, 25, 100, 400, 1200, 3500, 10000, 30000, 90000, 250000, 700000, 2e6],
+    thresholds: [5, 15, 30, 60, 120, 220, 350, 550, 850, 1300, 2000, 3000],
   }),
 
   ...family({
@@ -118,28 +125,32 @@ const FAMILIES = [
     read: s => s.relicsFound,
     label: n => `${fr(n)} reliques`,
     desc: n => `Trouver ${fr(n)} reliques`,
-    thresholds: [1, 5, 20, 60, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000],
+    keys: [1, 5, 20, 60, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000],
+    thresholds: [1, 5, 15, 30, 60, 120, 250, 500, 900, 1500, 2200, 3000],
   }),
   ...family({
     prefix: 'legendaires', sprite: '🌟', stat: 'relicMult', passive: true,
     read: s => s.legendaryFound,
     label: n => `${fr(n)} légendaires`,
     desc: n => `Trouver ${fr(n)} reliques légendaires`,
-    thresholds: [1, 5, 20, 60, 150, 400, 1000, 3000],
+    keys: [1, 5, 20, 60, 150, 400, 1000, 3000],
+    thresholds: [1, 3, 8, 20, 45, 90, 180, 350],
   }),
   ...family({
     prefix: 'forge', sprite: '🔨', stat: 'relicMult',
     read: s => s.forgeCount,
     label: n => `${fr(n)} forges`,
     desc: n => `Forger ${fr(n)} fois une relique`,
-    thresholds: [1, 5, 20, 60, 150, 400, 1000, 3000],
+    keys: [1, 5, 20, 60, 150, 400, 1000, 3000],
+    thresholds: [1, 3, 6, 10, 20, 35, 60, 100],
   }),
   ...family({
     prefix: 'fusion', sprite: '⚗️', stat: 'relicMult',
     read: s => s.fuseCount,
     label: n => `${fr(n)} fusions`,
     desc: n => `Fusionner ${fr(n)} fois des reliques`,
-    thresholds: [1, 5, 20, 60, 150, 400, 1000, 3000],
+    keys: [1, 5, 20, 60, 150, 400, 1000, 3000],
+    thresholds: [1, 3, 6, 10, 20, 35, 60, 100],
   }),
 
   ...family({
@@ -155,14 +166,16 @@ const FAMILIES = [
     read: s => s.prestigeCount,
     label: n => `${fr(n)} Croisades`,
     desc: n => `Partir en Croisade ${fr(n)} fois`,
-    thresholds: [1, 3, 10, 25, 60, 150, 350, 800, 2000, 5000, 12000, 30000],
+    keys: [1, 3, 10, 25, 60, 150, 350, 800, 2000, 5000, 12000, 30000],
+    thresholds: [1, 2, 3, 5, 7, 9, 12, 16, 20, 25, 32, 40],
   }),
   ...family({
     prefix: 'legende', sprite: '✨', stat: 'gloireMult',
     read: s => s.legendeCount,
     label: n => `${fr(n)} Légendes`,
     desc: n => `Entrer dans la Légende ${fr(n)} fois`,
-    thresholds: [1, 3, 8, 20, 50, 120, 300, 750, 2000, 5000],
+    keys: [1, 3, 8, 20, 50, 120, 300, 750, 2000, 5000],
+    thresholds: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12],
   }),
   ...family({
     prefix: 'arbre', sprite: '🏰', stat: 'gloireMult',
@@ -176,14 +189,16 @@ const FAMILIES = [
     read: s => s.pantheonSpent,
     label: n => `${fr(n)} points de Légende`,
     desc: n => `Placer ${fr(n)} points dans le Panthéon`,
-    thresholds: [1, 10, 40, 120, 350, 1000, 3000, 9000, 27000, 80000],
+    keys: [1, 10, 40, 120, 350, 1000, 3000, 9000, 27000, 80000],
+    thresholds: [1, 4, 10, 20, 35, 55, 80, 120, 180, 250],
   }),
   ...family({
     prefix: 'ameliorations', sprite: '⚒', stat: 'goldMult',
     read: s => s.upgradeLevels,
     label: n => `${fr(n)} améliorations`,
     desc: n => `Acheter ${fr(n)} niveaux d'amélioration de troupe`,
-    thresholds: [1, 5, 15, 35, 70, 130, 220, 350],
+    keys: [1, 5, 15, 35, 70, 130, 220, 350],
+    thresholds: [1, 5, 10, 18, 26, 36, 48, 60],
   }),
 ]
 

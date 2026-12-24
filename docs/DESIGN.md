@@ -530,9 +530,16 @@ Mesuré au simulateur (`opts.achievements`), premier cycle de référence 9 min 
 | Vétéran — zone 60, 500 Croisades | 147 | ×1,29 | ×0,69 |
 | Catalogue complet (théorique) | 207 | ×1,83 | ×0,45 |
 
-La dernière ligne n'est pas atteignable : elle exige la zone 300, 10 millions de vagues et 30 000
-Croisades. « Léger » est donc tenu **là où le joueur vit réellement** — imperceptible au début, un
-appoint franc en milieu de partie, une vraie récompense de complétionniste au bout.
+Les profils ci-dessus datent d'avant le réétalonnage des seuils : les mêmes succès tombent
+désormais plus tôt, le bonus du catalogue complet est inchangé.
+
+### Seuils atteignables
+
+Le coût d'une troupe croît de ×1,15 par unité : l'or nécessaire est exponentiel, donc un effectif
+n'augmente que linéairement avec la profondeur (environ 58 unités toutes les 5 zones). Aucun palier
+de troupe ne dépasse 400, et le dernier palier de chaque famille vise quelques dizaines d'heures.
+Les ids gardent les anciens nombres (`troupe-paysan-15000` se débloque à 400) pour que les
+sauvegardes conservent leurs succès sans migration.
 
 > Réserve posée puis levée par la mesure : doter les succès d'effets crée bien un troisième système
 > de progression face à l'Arbre et au Panthéon. Ce qui le rend acceptable est que sa pente est

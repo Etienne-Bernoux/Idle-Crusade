@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { formatNumber, formatMult } from './format.js'
+import { unitCost } from './economy.js'
 
 test('formatNumber groupe les milliers sous un million et arrondit vers le bas', () => {
   // Le séparateur de fr-FR est U+202F (espace insécable étroit), pas un espace
@@ -46,4 +47,8 @@ test('formatMult garde une décimale pour les petits multiplicateurs', () => {
 test('formatMult repasse à l entier au-delà de 10', () => {
   assert.equal(formatMult(12.4), '12')
   assert.equal(formatMult(159.7), '159')
+})
+
+test('un prix qui dépasse les flottants s affiche ∞ et pas NaN', () => {
+  assert.equal(formatNumber(unitCost(10, 5063)), '∞')
 })

@@ -4,6 +4,10 @@ import {
   ACHIEVEMENTS, ACHIEVEMENT_RARITIES, ACHIEVEMENT_STATS,
   newlyUnlocked, achievementEffects, progress, sanitizeAchievements, achievementById,
 } from './achievements.js'
+import { unitCost } from './economy.js'
+import { TROOPS, zoneAt } from './content.js'
+import { TREE } from './tree.js'
+import { UPGRADE_KINDS } from './upgrades.js'
 
 test('le catalogue dépasse 200 succès, tous présentables et sans doublon', () => {
   assert.ok(ACHIEVEMENTS.length >= 200, `${ACHIEVEMENTS.length} succès`)
@@ -74,7 +78,7 @@ test('un succès déjà obtenu n est pas re-signalé', () => {
 })
 
 test('les paliers d une famille tombent dans l ordre, sans en sauter', () => {
-  const a = newlyUnlocked({ bossKills: 20 }, []).filter(id => id.startsWith('boss-'))
+  const a = newlyUnlocked({ bossKills: 6 }, []).filter(id => id.startsWith('boss-'))
   assert.deepEqual(a, ['boss-1', 'boss-5', 'boss-20'])
 })
 
@@ -109,4 +113,59 @@ test('sanitize protège d une save trafiquée', () => {
 test('achievementById répond sur le catalogue et rien d autre', () => {
   assert.ok(achievementById('boss-1').name.includes('boss'))
   assert.equal(achievementById('nope'), null)
+})
+
+const IDS_DEJA_SAUVES = {
+  'troupe-paysan': [10, 50, 150, 400, 1000, 2500, 6000, 15000],
+  'troupe-soldat': [10, 50, 150, 400, 1000, 2500, 6000, 15000],
+  'troupe-chevalier': [10, 50, 150, 400, 1000, 2500, 6000, 15000],
+  'troupe-champion': [10, 50, 150, 400, 1000, 2500, 6000, 15000],
+  profondeur: [2, 3, 5, 7, 10, 13, 16, 20, 25, 30, 40, 50, 65, 80, 100, 125, 150, 200, 250, 300],
+  boss: [1, 5, 20, 60, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000],
+  vagues: [25, 100, 400, 1200, 4000, 12000, 35000, 100000, 300000, 1e6, 3e6, 1e7],
+  crit: [10, 100, 500, 2000, 8000, 25000, 80000, 250000, 750000, 2e6, 6e6, 2e7],
+  actifs: [5, 25, 100, 400, 1200, 3500, 10000, 30000, 90000, 250000, 700000, 2e6],
+  reliques: [1, 5, 20, 60, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000],
+  legendaires: [1, 5, 20, 60, 150, 400, 1000, 3000],
+  forge: [1, 5, 20, 60, 150, 400, 1000, 3000],
+  fusion: [1, 5, 20, 60, 150, 400, 1000, 3000],
+  or: [1000, 25000, 5e5, 1e7, 2e8, 5e9, 1e11, 2e12, 5e13, 1e15, 2e16, 5e17, 1e19, 1e21],
+  croisade: [1, 3, 10, 25, 60, 150, 350, 800, 2000, 5000, 12000, 30000],
+  legende: [1, 3, 8, 20, 50, 120, 300, 750, 2000, 5000],
+  arbre: [1, 5, 12, 22, 32, 42, 48, 50],
+  pantheon: [1, 10, 40, 120, 350, 1000, 3000, 9000, 27000, 80000],
+  ameliorations: [1, 5, 15, 35, 70, 130, 220, 350],
+}
+
+const PLAFONDS = {
+  'troupe-paysan': 400, 'troupe-soldat': 400, 'troupe-chevalier': 400, 'troupe-champion': 400,
+  profondeur: 50, boss: 2000, vagues: 30000, crit: 300000, actifs: 3000, reliques: 3000,
+  legendaires: 350, forge: 100, fusion: 100, or: 1e21, croisade: 40, legende: 12,
+  arbre: TREE.length, pantheon: 250,
+  ameliorations: Object.keys(TROOPS).length * UPGRADE_KINDS.reduce((s, k) => s + k.maxLevel, 0),
+}
+
+const paliers = prefix => ACHIEVEMENTS.filter(a => a.family === prefix)
+  .map(a => a.progress({ counts: {} }).target)
+
+test('les ids présents dans les sauvegardes existantes survivent au réétalonnage', () => {
+  const attendus = Object.entries(IDS_DEJA_SAUVES).flatMap(([p, ns]) => ns.map(n => `${p}-${n}`))
+  assert.equal(attendus.length + 9, ACHIEVEMENTS.length)
+  assert.deepEqual(sanitizeAchievements(attendus), attendus)
+})
+
+test('aucun palier ne dépasse ce que le jeu permet d atteindre', () => {
+  for (const [prefix, max] of Object.entries(PLAFONDS)) {
+    const ns = paliers(prefix)
+    assert.ok(ns.every((n, i) => i === 0 || n > ns[i - 1]), `${prefix} n est pas croissant`)
+    assert.ok(ns.at(-1) <= max, `${prefix} monte à ${ns.at(-1)}, plafond ${max}`)
+  }
+})
+
+test('le dernier palier de chaque tier s achète avec l or de la zone 35', () => {
+  const bourse = zoneAt(35).boss.gold * 1000
+  for (const id of ['paysan', 'soldat', 'chevalier', 'champion']) {
+    const dernier = paliers(`troupe-${id}`).at(-1)
+    assert.ok(unitCost(TROOPS[id].baseCost, dernier - 1) < bourse, `${id} ×${dernier} hors de portée`)
+  }
 })
