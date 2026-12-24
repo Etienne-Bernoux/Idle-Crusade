@@ -64,4 +64,22 @@
     background: var(--gold);
     transition: width 0.3s;
   }
+  @media (max-width: 600px) {
+    .quests {
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      gap: 4px;
+      width: 52px;
+      align-self: flex-start;
+      position: relative;
+      z-index: 1;
+      margin-top: 4px;
+      margin-bottom: -96px;
+    }
+    .quest { flex-direction: column; gap: 2px; min-height: 28px; height: 28px; padding: 2px 4px; }
+    .quest-sprite { font-size: 0.95rem; }
+    .quest-body { flex: none; width: 100%; }
+    .quest-label { display: none; }
+    .quest-bar { height: 5px; }
+  }
 </style>
