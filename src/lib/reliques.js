@@ -10,7 +10,7 @@ export const RARITIES = {
   legendaire: { label: 'Légendaire', weight: 5,  color: '#d4af37', mult: 6 },
 }
 
-// Définitions. effect.type ∈ { 'dmg', 'gold', 'crit' }.
+// Définitions. effect.type ∈ { 'dmg', 'gold', 'crit', 'warcry' }.
 // 'crit' ajoute des POINTS de chance de critique (pas un pourcentage relatif) :
 // +6 sur une base de 8 fait passer à 14% de chance, ce qui est lisible.
 // base = effet en % à la rareté commune ; magnitude = base * RARITIES[rarity].mult.
@@ -26,12 +26,24 @@ export const RELIQUES = {
   dague_traitre:  { name: 'Dague du Traître',  slot: 'arme',     sprite: '🔪', effect: { type: 'crit', base: 3 } },
   oeil_faucon:    { name: 'Œil du Faucon',     slot: 'amulette', sprite: '🦅', effect: { type: 'crit', base: 2 } },
   gantelet_brise: { name: 'Gantelet Brisé',    slot: 'armure',   sprite: '🥊', effect: { type: 'crit', base: 2 } },
+  epee_pourfendeuse: { name: 'Épée Pourfendeuse',    slot: 'arme',     sprite: '⚔️', effect: { type: 'dmg',    base: 15, contre: 'demon' } },
+  masse_briseur:     { name: 'Masse du Briseur',     slot: 'arme',     sprite: '🔨', effect: { type: 'dmg',    base: 15, contre: 'construct' } },
+  heaume_tueur_rois: { name: 'Heaume du Tueur de Rois', slot: 'armure', sprite: '👑', effect: { type: 'dmg',   base: 10, contre: 'boss' } },
+  lanterne_veilleur: { name: 'Lanterne du Veilleur', slot: 'amulette', sprite: '🏮', effect: { type: 'dmg',    base: 12, contre: 'ombre' } },
+  cor_heraut:        { name: 'Cor du Héraut',        slot: 'banniere', sprite: '📯', effect: { type: 'warcry', base: 14 } },
 }
 
 export const RELIQUE_SLOTS = ['arme', 'armure', 'banniere', 'amulette']
+export const EFFECT_LABELS = { dmg: '% dégâts', gold: '% or', crit: ' pts crit', warcry: '% durée du Cri de guerre' }
+export const NICHE_LABELS = { demon: 'les démons', construct: 'les constructs', ombre: 'les ombres', boss: 'les boss' }
+export const WARCRY_DURATION_MAX = 2
 export const SLOT_LABELS = { arme: 'Arme', armure: 'Armure', banniere: 'Bannière', amulette: 'Amulette' }
 
 const DEF_IDS = Object.keys(RELIQUES)
+
+export function reliquesWithSprites(spriteUrls) {
+  return Object.fromEntries(DEF_IDS.map(id => [id, { ...RELIQUES[id], spriteUrl: spriteUrls[`relique_${id}`] ?? null }]))
+}
 
 // Tirage pur. rng injecté pour testabilité. Renvoie { defId, rarity }.
 // weights : override des poids de rareté (upgrade Fortune de la Forge) ; les
@@ -55,43 +67,85 @@ export function rollRelique(rng = Math.random, weights = null) {
 // ---------- AMÉLIORATION DES RELIQUES (US 26) ----------
 //
 // Deux voies, volontairement différentes :
-//   • FORGER — payer de l'or pour ajouter des niveaux (+15% de l'effet chacun).
+//   • FORGER — payer de l'or pour ajouter des niveaux.
 //     Progression continue, disponible tout de suite.
 //   • FUSIONNER — sacrifier trois exemplaires identiques pour monter d'une
 //     rareté. Progression par palier, et surtout : ça donne enfin un usage aux
 //     doublons, qui n'étaient jusqu'ici que fondus en or.
-//
-// Borne d'équilibre : une légendaire niveau 5 vaut base × 6 (rareté) × 1,75
-// (niveaux) = base × 10,5. Sur quatre slots, amplifié par l'Arbre (×5 max), cela
-// reste dans les ordres de grandeur d'avant US 26 majorés de 75% — pas d'un
-// facteur qui exigerait de réétalonner la courbe. Un test borne ce total.
-export const RELIC_MAX_LEVEL = 5
+export const RELIC_TIER_LEVELS = 5
+export const RELIC_LEVEL_LIMIT = 500
 export const RELIC_LEVEL_PCT = 15
+const RELIC_TIER_MULT = 1.75
+const FORGE_LEVEL_COST = 3
+const FORGE_TIER_COST = 3125
+
+export function maxForgeLevel(deepestZone = 0) {
+  const zone = Math.max(1, Math.floor(Number(deepestZone) || 0))
+  return RELIC_TIER_LEVELS * (1 + Math.floor((zone - 1) / 5))
+}
+
+export function forgeProgress(level = 0, cap = RELIC_TIER_LEVELS) {
+  const maxed = level >= cap
+  const done = Math.floor(level / RELIC_TIER_LEVELS)
+  const full = maxed && level > 0 && level % RELIC_TIER_LEVELS === 0
+  return { maxed, tier: full ? done : done + 1, pips: full ? RELIC_TIER_LEVELS : level % RELIC_TIER_LEVELS }
+}
+
+export function nextForgeCap(deepestZone = 0) {
+  const level = maxForgeLevel(deepestZone) + RELIC_TIER_LEVELS
+  return { level, zone: level - RELIC_TIER_LEVELS + 1 }
+}
+
+function forgedLevel(level) {
+  return Math.min(Math.max(Math.floor(Number(level) || 0), 0), RELIC_LEVEL_LIMIT)
+}
 
 // Multiplicateur d'effet dû aux niveaux forgés.
 export function levelMult(level = 0) {
-  const lvl = Math.min(Math.max(Math.floor(level ?? 0), 0), RELIC_MAX_LEVEL)
-  return 1 + lvl * RELIC_LEVEL_PCT / 100
+  const lvl = forgedLevel(level)
+  const tier = Math.floor(lvl / RELIC_TIER_LEVELS)
+  const step = lvl % RELIC_TIER_LEVELS
+  return Math.pow(RELIC_TIER_MULT, tier) * (1 + step * RELIC_LEVEL_PCT / 100)
 }
 
-// Prix du prochain niveau. null = déjà au maximum. Le coût suit la rareté : une
+// Prix du prochain niveau. null = déjà au plafond du moment. Le coût suit la rareté : une
 // légendaire est plus chère à forger, ce qui évite de tout investir sur un commun.
 const FORGE_BASE_COST = { commun: 2000, rare: 12000, legendaire: 80000 }
 
-export function forgeCost(rarity, level = 0) {
-  if (level >= RELIC_MAX_LEVEL) return null
+export function forgeCost(rarity, level = 0, maxLevel = RELIC_TIER_LEVELS) {
+  const lvl = forgedLevel(level)
+  if (lvl >= maxLevel) return null
   const base = FORGE_BASE_COST[rarity]
   if (!base) return null
-  return Math.floor(base * Math.pow(3, level))
+  return Math.floor(base * Math.pow(FORGE_LEVEL_COST, lvl % RELIC_TIER_LEVELS)
+                    * Math.pow(FORGE_TIER_COST, Math.floor(lvl / RELIC_TIER_LEVELS)))
 }
 
 // Forge pure : renvoie { gold, relic } ou null si impossible.
-export function forgeRelique(relic, gold) {
+export function forgeRelique(relic, gold, maxLevel = RELIC_TIER_LEVELS) {
   if (!relic || !RELIQUES[relic.defId]) return null
-  const level = relic.level ?? 0
-  const cost = forgeCost(relic.rarity, level)
-  if (cost === null || gold < cost) return null
+  const level = forgedLevel(relic.level)
+  const cost = forgeCost(relic.rarity, level, maxLevel)
+  if (!Number.isFinite(cost) || !(gold >= cost)) return null
   return { gold: gold - cost, relic: { ...relic, level: level + 1 } }
+}
+
+export function sacrificeCandidates(relic, inventory = []) {
+  if (!relic || !RELIQUES[relic.defId] || relic.rarity !== 'legendaire') return []
+  const level = relic.level ?? 0
+  return inventory
+    .filter(r => r.uid !== relic.uid && r.defId === relic.defId && r.rarity === relic.rarity && (r.level ?? 0) <= level)
+    .sort((a, b) => (a.level ?? 0) - (b.level ?? 0))
+}
+
+export function sacrificeRelique(relic, inventory, maxLevel = RELIC_TIER_LEVELS) {
+  const [victim] = sacrificeCandidates(relic, inventory)
+  const level = forgedLevel(relic?.level)
+  if (!victim || !Number.isFinite(forgeCost(relic.rarity, level, maxLevel))) return null
+  return {
+    inventory: inventory.filter(r => r.uid !== victim.uid),
+    relic: { ...relic, level: level + 1 },
+  }
 }
 
 // Fusion : trois exemplaires de MÊME définition et MÊME rareté donnent une
@@ -147,7 +201,40 @@ export function reliqueEffect(defId, rarity, level = 0) {
   if (!def) return null
   const pct = def.effect.base * (RARITIES[rarity]?.mult ?? 1) * levelMult(level)
   // Arrondi à une décimale : 6 × 2,5 × 1,45 donnerait 21,749999999999996.
-  return { type: def.effect.type, pct: Math.round(pct * 10) / 10 }
+  const effect = { type: def.effect.type, pct: Math.round(pct * 10) / 10 }
+  return def.effect.contre ? { ...effect, contre: def.effect.contre } : effect
+}
+
+export function applyRelicMult(effect, mult = 1) {
+  const pct = effect.pct * mult
+  return { ...effect, pct: effect.type === 'warcry' ? Math.min(pct, (WARCRY_DURATION_MAX - 1) * 100) : pct }
+}
+
+export function effectLabel(effect) {
+  const label = EFFECT_LABELS[effect.type]
+  return effect.contre ? `${label} contre ${NICHE_LABELS[effect.contre]}` : label
+}
+
+export function relicDamageMult(effects, enemyType = null, isBoss = false) {
+  return 1 + effects
+    .filter(e => e.type === 'dmg' && (!e.contre || e.contre === enemyType || (e.contre === 'boss' && isBoss)))
+    .reduce((s, e) => s + e.pct / 100, 0)
+}
+
+export function warCryDurationMult(effects) {
+  const pct = effects.filter(e => e.type === 'warcry').reduce((s, e) => s + e.pct, 0)
+  return Math.min(WARCRY_DURATION_MAX, 1 + pct / 100)
+}
+
+export function sumEffects(effects) {
+  const totals = new Map()
+  for (const e of effects) {
+    const label = effectLabel(e)
+    totals.set(label, { ...e, label, pct: (totals.get(label)?.pct ?? 0) + e.pct })
+  }
+  const order = Object.keys(EFFECT_LABELS)
+  return [...totals.values()].sort((a, b) =>
+    order.indexOf(a.type) - order.indexOf(b.type) || (a.contre ? 1 : 0) - (b.contre ? 1 : 0))
 }
 
 // Or rendu par la fonte (auto-recyclage) d'une relique, par rareté.
@@ -159,18 +246,41 @@ export function meltValue(rarity, level = 0) {
   return Math.floor((MELT_GOLD[rarity] ?? 0) * levelMult(level))
 }
 
-// Magnitude d'effet d'une instance — sert à classer "la plus faible".
-function magnitude(r) {
-  const e = reliqueEffect(r.defId, r.rarity, r.level)
-  return e ? e.pct : 0
+export function stackInventory(inventory = []) {
+  const stacks = new Map()
+  for (const r of inventory) {
+    if (!RELIQUES[r.defId]) continue
+    const level = r.level ?? 0
+    const key = `${r.defId}:${r.rarity}:${level}`
+    const stack = stacks.get(key)
+    if (stack) stack.count += 1
+    else stacks.set(key, { key, relic: r, level, count: 1, slot: RELIQUES[r.defId].slot, effect: reliqueEffect(r.defId, r.rarity, level) })
+  }
+  return [...stacks.values()].sort((a, b) =>
+    RELIQUE_SLOTS.indexOf(a.slot) - RELIQUE_SLOTS.indexOf(b.slot) ||
+    b.effect.pct - a.effect.pct ||
+    a.key.localeCompare(b.key))
 }
 
-// Ramène l'inventaire à `cap` en retirant les instances de plus faible effet.
-// Renvoie { inventory: gardées, melted: [retirées] }. Pur, immutable.
+function strength(r) {
+  return RELIQUES[r.defId] ? (RARITIES[r.rarity]?.mult ?? 1) * levelMult(r.level) : 0
+}
+
 export function capInventory(inventory, cap) {
   if (inventory.length <= cap) return { inventory, melted: [] }
-  const sorted = [...inventory].sort((a, b) => magnitude(b) - magnitude(a)) // fort → faible
-  return { inventory: sorted.slice(0, cap), melted: sorted.slice(cap) }
+  const best = new Map()
+  for (const r of inventory) {
+    if (!RELIQUES[r.defId]) continue
+    const cur = best.get(r.defId)
+    if (!cur || strength(r) > strength(cur)) best.set(r.defId, r)
+  }
+  const melted = inventory
+    .filter(r => best.get(r.defId) !== r)
+    .reverse()
+    .sort((a, b) => strength(a) - strength(b))
+    .slice(0, inventory.length - cap)
+  const gone = new Set(melted)
+  return { inventory: inventory.filter(r => !gone.has(r)), melted }
 }
 
 // Équipe une relique (pur, immutable). La retire de l'inventaire, l'installe

@@ -213,7 +213,7 @@ const UNIQUES = [
     desc: 'Avoir les quatre slots de reliques équipés',
     test: s => s.equippedCount >= 4 },
   { id: 'relique-max', sprite: '⚒️', name: 'Chef-d\'œuvre', rarity: 'legendaire', stat: 'relicMult',
-    desc: 'Forger une relique au niveau maximum',
+    desc: 'Forger une relique jusqu\'au plafond du moment',
     test: s => s.maxForged >= 1 },
   { id: 'arbre-complet', sprite: '👑', name: 'Grand Œuvre', rarity: 'mythique', stat: 'gloireMult',
     desc: 'Acheter l\'Arbre de Gloire en entier',

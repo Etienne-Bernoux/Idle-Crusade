@@ -7,6 +7,7 @@
 // Tailles cibles :
 // - Unités / mobs : 512x512 q85 (les sprites sont rendus à ~144px max écran)
 // - Décors : 1024x512 q80 (plus large, plus tolérant à la compression)
+// - Icônes `relique_*` : 256x256 q68, objet recadré et centré
 
 import { readdir, stat } from 'node:fs/promises'
 import { join, basename, extname } from 'node:path'
@@ -17,6 +18,8 @@ const SPRITES_DIR = fileURLToPath(new URL('../src/assets/sprites/', import.meta.
 
 // id → { size, quality }. Décors plus larges, qualité un peu plus basse.
 const BACKGROUND = { width: 1024, height: 512, quality: 80 }
+const ICON = { width: 256, height: 256, quality: 68, centred: true }
+const ICON_MARGIN = 12
 const PROFILES = {
   foret: BACKGROUND,
   ruines: BACKGROUND,
@@ -47,7 +50,19 @@ const PROFILES = {
 }
 
 function profileFor(spriteName) {
+  if (spriteName.startsWith('relique_')) return ICON
   return PROFILES[spriteName] ?? PROFILES.__default
+}
+
+async function iconPipeline(srcPath, { width, height }) {
+  const clear = { r: 0, g: 0, b: 0, alpha: 0 }
+  const trimmed = await sharp(srcPath).trim({ threshold: 1 }).toBuffer()
+  const fitted = await sharp(trimmed)
+    .resize(width - 2 * ICON_MARGIN, height - 2 * ICON_MARGIN, { fit: 'contain', background: clear })
+    .toBuffer()
+  return sharp(fitted).extend({
+    top: ICON_MARGIN, bottom: ICON_MARGIN, left: ICON_MARGIN, right: ICON_MARGIN, background: clear,
+  })
 }
 
 async function shouldRebuild(srcPath, outPath) {
@@ -81,10 +96,13 @@ async function main() {
       continue
     }
 
-    const { width, height, quality } = profileFor(name)
+    const profile = profileFor(name)
+    const { width, height, quality } = profile
+    const image = profile.centred
+      ? await iconPipeline(srcPath, profile)
+      : sharp(srcPath).resize(width, height, { fit: 'inside', withoutEnlargement: true })
 
-    await sharp(srcPath)
-      .resize(width, height, { fit: 'inside', withoutEnlargement: true })
+    await image
       .webp({ quality })
       .toFile(outPath)
 

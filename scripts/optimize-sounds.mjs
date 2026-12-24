@@ -26,6 +26,7 @@ const MAX_SECONDS = {
   telegraphe: 0.55,
   faille: 0.8,
   prestige: 2.6,
+  marteau: 0.4,
 }
 const PEAK = 0.89
 const SILENCE_RATIO = 0.02

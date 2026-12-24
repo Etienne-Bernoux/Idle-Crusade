@@ -1,0 +1,209 @@
+import { chromium, ouvrir, save, jusqua, ck, titre, bilan, SAVE } from './_socle.mjs'
+import { forgeCost, stackInventory } from '../../src/lib/reliques.js'
+import { SONS } from '../../src/lib/audio.js'
+import { zoneAt } from '../../src/lib/content.js'
+
+const nav = await chromium.launch({ channel: 'chrome', headless: true })
+const VUES = [{ width: 1280, height: 900 }, { width: 375, height: 780, hasTouch: true, isMobile: true }]
+const SANS_ARMEE = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
+const NUS = { arme: null, armure: null, banniere: null, amulette: null }
+
+const relique = (uid, defId, rarity, level = 0) => ({ uid, defId, rarity, level })
+const partie = (o = {}) => SAVE({
+  counts: SANS_ARMEE, gold: 5e6, deepestEver: 5, zonesUnlocked: 6, nextReliqueUid: 100, soundOn: true, volume: 0.3, ...o,
+})
+const arme = '.relic-line[data-slot="arme"]'
+const capture = async (page, nom, vp) => {
+  if (!process.env.CAPTURES) return
+  await page.locator('.reliques').screenshot({ path: `${process.env.CAPTURES}/forge-${nom}-${vp.width}.png` })
+}
+const ecouter = (page) => page.evaluate(() => {
+  window.__notes = []
+  const natif = AudioParam.prototype.setValueAtTime
+  AudioParam.prototype.setValueAtTime = function (valeur, quand) { window.__notes.push(valeur); return natif.call(this, valeur, quand) }
+})
+const entendu = (page, id) => page.evaluate((note) => window.__notes.includes(note), SONS[id].from)
+const sain = async (page, erreurs, nom) => {
+  const debord = await page.evaluate(() => {
+    const panneau = document.querySelector('.reliques')
+    return { page: document.documentElement.scrollWidth - innerWidth, panneau: panneau.scrollWidth - panneau.clientWidth }
+  })
+  ck(`${nom} : pas de débordement horizontal`, debord.page <= 0 && debord.panneau <= 0, JSON.stringify(debord))
+  ck(`${nom} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+}
+const progression = (page) => page.evaluate((sel) => ({
+  palier: document.querySelector(`${sel} .forge-tier`)?.textContent.trim(),
+  enclumes: document.querySelectorAll(`${sel} .forge-pip.lit`).length,
+  total: document.querySelectorAll(`${sel} .forge-pip`).length,
+}), arme)
+
+for (const vp of VUES) {
+  const w = vp.width
+
+  titre(`1. Icônes et bouton de forge — ${w}px`)
+  {
+    const inventory = [
+      relique(5, 'hache_brisee', 'commun'), relique(6, 'oeil_faucon', 'rare'), relique(7, 'epee_pourfendeuse', 'legendaire'),
+      relique(8, 'masse_briseur', 'rare'), relique(9, 'gantelet_brise', 'commun'), relique(10, 'anneau_corbeau', 'legendaire'),
+    ]
+    const { ctx, page, erreurs } = await ouvrir(nav, partie({
+      gold: 1e6,
+      equipped: {
+        arme: relique(1, 'lame_rouillee', 'legendaire', 2), armure: relique(2, 'heaume_tueur_rois', 'rare', 3),
+        banniere: relique(3, 'oriflamme', 'commun', 5), amulette: relique(4, 'lanterne_veilleur', 'legendaire', 3),
+      },
+      inventory,
+    }), vp)
+    const icones = (sel) => page.$$eval(sel, imgs => imgs.map(i => ({ ok: i.complete && i.naturalWidth > 0, src: i.src })))
+    const attendues = [['équipées', '.relic-line-icon img', 4], ['inventaire', '.relic-item img', inventory.length]]
+    for (const [nom, sel, n] of attendues) {
+      await jusqua(page, async () => (await icones(sel)).filter(i => i.ok).length === n)
+      const vues = await icones(sel)
+      ck(`${w} · ${nom} : les ${n} icônes sont chargées`, vues.length === n && vues.every(i => i.ok), `${vues.filter(i => i.ok).length}/${vues.length}`)
+      ck(`${w} · ${nom} : une icône différente par relique`, new Set(vues.map(i => i.src)).size === n)
+    }
+    const cadres = await page.$$eval('.relic-line-icon .relic-frame', fs => fs.map(f => getComputedStyle(f).borderTopColor))
+    ck(`${w} · la couleur du cadre suit la rareté`, new Set(cadres).size === 3 && cadres[0] === cadres[3], cadres.join(' '))
+
+    const boutons = await page.$$eval('.relic-forge', bs => bs.map(b => {
+      const r = b.getBoundingClientRect()
+      const carte = b.closest('.relic-line').getBoundingClientRect()
+      return { h: Math.round(r.height), part: r.width / carte.width, dedans: r.left >= 0 && r.right <= innerWidth, coupe: b.scrollWidth > b.clientWidth, texte: b.textContent }
+    }))
+    ck(`${w} · trois boutons de forge, le slot au plafond n en a pas`, boutons.length === 3, `${boutons.length}`)
+    ck(`${w} · chaque bouton fait au moins 44 px, sur toute la largeur`, boutons.every(b => b.h >= 44 && b.part > 0.85 && b.dedans && !b.coupe), JSON.stringify(boutons.map(b => [b.h, b.coupe])))
+    ck(`${w} · le gain et le prix sont écrits dessus`, boutons.every(b => /\+[\d,]+\s%\s*→\s*\+[\d,]+\s%.*🪙/.test(b.texte)), boutons[0]?.texte.trim())
+
+    const jauge = await page.evaluate(() => {
+      const b = document.querySelector('.relic-line[data-slot="amulette"] .relic-forge')
+      return { bloque: b.disabled, part: parseFloat(b.querySelector('.forge-fill').style.width) }
+    })
+    const voulu = 100 * 1e6 / forgeCost('legendaire', 3)
+    ck(`${w} · trop chère, la jauge d or suit la bourse`, jauge.bloque && Math.abs(jauge.part - voulu) < 1, `${jauge.part.toFixed(1)} % pour ${voulu.toFixed(1)} %`)
+    ck(`${w} · payable, le bouton s allume`, await page.locator(`${arme} .relic-forge.ready`).isEnabled())
+    await sain(page, erreurs, `${w} · panneau garni`)
+    await capture(page, 'panneau', vp)
+    await ctx.close()
+  }
+
+  titre(`2. Forger — ${w}px`)
+  {
+    const { ctx, page, erreurs } = await ouvrir(nav, partie({ equipped: { ...NUS, arme: relique(1, 'lame_rouillee', 'legendaire', 2) } }), vp)
+    await ecouter(page)
+    const effetAvant = await page.textContent(`${arme} .relic-line-effect`)
+    await page.click(`${arme} .relic-forge`)
+    ck(`${w} · le coup de marteau se voit`, await page.locator('.forge-fx.forge .spark').count() > 0)
+    ck(`${w} · et s entend`, await entendu(page, 'marteau'))
+    await capture(page, 'coup', vp)
+    await jusqua(page, async () => (await save(page)).equipped.arme.level === 3)
+    const st = await save(page)
+    ck(`${w} · un niveau de plus`, st.equipped.arme.level === 3, `+${st.equipped.arme.level}`)
+    ck(`${w} · l or est débité du prix exact`, st.gold === 5e6 - forgeCost('legendaire', 2), `${st.gold}`)
+    ck(`${w} · l effet affiché monte`, (await page.textContent(`${arme} .relic-line-effect`)) !== effetAvant, effetAvant)
+    ck(`${w} · trois enclumes sur cinq`, JSON.stringify(await progression(page)) === JSON.stringify({ palier: 'Palier 1', enclumes: 3, total: 5 }))
+    ck(`${w} · l effet visuel s efface`, await jusqua(page, async () => await page.locator('.forge-fx').count() === 0))
+    await sain(page, erreurs, `${w} · forge`)
+    await ctx.close()
+  }
+
+  titre(`3. Le plafond — ${w}px`)
+  {
+    const riche = (deepestEver, level) => partie({ gold: 1e15, deepestEver, equipped: { ...NUS, arme: relique(1, 'lame_rouillee', 'commun', level) } })
+    const zone5 = await ouvrir(nav, riche(5, 4), vp)
+    await zone5.page.click(`${arme} .relic-forge`)
+    ck(`${w} · zone 5 : le +5 s atteint`, await jusqua(zone5.page, async () => (await save(zone5.page)).equipped.arme.level === 5))
+    ck(`${w} · zone 5 : le bouton disparaît à +5`, await jusqua(zone5.page, async () => await zone5.page.locator(`${arme} .relic-forge`).count() === 0))
+    ck(`${w} · zone 5 : cinq enclumes pleines`, (await progression(zone5.page)).enclumes === 5)
+    const plein = (await zone5.page.textContent(`${arme} .forge-full`)).replace(/\s+/g, ' ')
+    ck(`${w} · zone 5 : il dit quoi battre`, plein.includes("maximum pour l'instant") && plein.includes('zone 6') && plein.includes(zoneAt(6).name), plein.trim())
+    await sain(zone5.page, zone5.erreurs, `${w} · plafond`)
+    await zone5.ctx.close()
+
+    const zone6 = await ouvrir(nav, riche(6, 5), vp)
+    const p6 = await progression(zone6.page)
+    ck(`${w} · zone 6 : palier 2, enclumes vides`, p6.palier === 'Palier 2' && p6.enclumes === 0, JSON.stringify(p6))
+    for (let niveau = 6; niveau <= 10; niveau++) {
+      await zone6.page.click(`${arme} .relic-forge`)
+      await jusqua(zone6.page, async () => (await save(zone6.page)).equipped.arme.level === niveau)
+    }
+    ck(`${w} · zone 6 : la forge monte jusqu à +10`, (await save(zone6.page)).equipped.arme.level === 10)
+    ck(`${w} · zone 6 : et s y arrête`, await jusqua(zone6.page, async () => await zone6.page.locator(`${arme} .relic-forge`).count() === 0))
+    await zone6.ctx.close()
+
+    const cor = await ouvrir(nav, partie({ gold: 1e15, equipped: { ...NUS, banniere: relique(1, 'cor_heraut', 'legendaire', 3) } }), vp)
+    const banniere = '.relic-line[data-slot="banniere"]'
+    ck(`${w} · un effet déjà à son maximum ne se vend plus`, await cor.page.locator(`${banniere} .relic-forge`).count() === 0
+      && (await cor.page.textContent(`${banniere} .forge-full`)).includes('effet est au maximum'))
+    await cor.ctx.close()
+  }
+
+  titre(`4. Pile et sacrifice — ${w}px`)
+  {
+    const inventory = [2, 3, 4].map(uid => relique(uid, 'lame_rouillee', 'legendaire'))
+    const { ctx, page, erreurs } = await ouvrir(nav, partie({ equipped: { ...NUS, arme: relique(1, 'lame_rouillee', 'legendaire', 1) }, inventory }), vp)
+    ck(`${w} · trois copies tiennent sur une ligne`, await page.locator('.relic-item').count() === stackInventory(inventory).length)
+    ck(`${w} · marquée ×3`, (await page.textContent('.relic-item .relic-item-count')).trim() === '×3')
+    ck(`${w} · le sacrifice est tapable`, (await page.locator('.relic-sacrifice').boundingBox()).height >= 44)
+    await capture(page, 'pile', vp)
+    await page.click('.relic-sacrifice')
+    ck(`${w} · le sacrifice se voit`, await page.locator('.forge-fx.sacrifice .spark').count() > 0)
+    await jusqua(page, async () => (await save(page)).inventory.length === 2)
+    const st = await save(page)
+    ck(`${w} · une seule copie part`, st.inventory.length === 2, `${st.inventory.length}`)
+    ck(`${w} · un niveau de plus`, st.equipped.arme.level === 2, `+${st.equipped.arme.level}`)
+    ck(`${w} · sans toucher à l or`, st.gold === 5e6, `${st.gold}`)
+    ck(`${w} · la pile passe à ×2`, (await page.textContent('.relic-item .relic-item-count')).trim() === '×2')
+    await sain(page, erreurs, `${w} · sacrifice`)
+    await ctx.close()
+  }
+
+  titre(`5. Fusion — ${w}px`)
+  {
+    const { ctx, page, erreurs } = await ouvrir(nav, partie({ inventory: [1, 2, 3].map(uid => relique(uid, 'oriflamme', 'commun')) }), vp)
+    const fusion = page.locator('.relic-fuse')
+    ck(`${w} · trois icônes en donnent une`, await fusion.locator('img').count() === 4)
+    ck(`${w} · la fusion est tapable`, (await fusion.boundingBox()).height >= 44)
+    await capture(page, 'fusion', vp)
+    await fusion.click()
+    ck(`${w} · la relique obtenue s affiche en grand`, await page.isVisible('.fuse-result .relic-frame.rare'))
+    ck(`${w} · sa ligne d inventaire s illumine`, await page.locator('.relic-item.fused').count() === 1)
+    await capture(page, 'fusionnee', vp)
+    await jusqua(page, async () => (await save(page)).inventory.length === 1)
+    const st = await save(page)
+    ck(`${w} · trois communs deviennent une rare`, st.inventory.length === 1 && st.inventory[0].rarity === 'rare')
+    ck(`${w} · la fête s efface`, await jusqua(page, async () => !(await page.isVisible('.fuse-result'))))
+    await sain(page, erreurs, `${w} · fusion`)
+    await ctx.close()
+  }
+
+  titre(`6. Battre le boss de la zone 6 ouvre le palier 2 — ${w}px`)
+  {
+    const { ctx, page, erreurs } = await ouvrir(nav, partie({
+      counts: { paysan: 4000, soldat: 4000, chevalier: 4000, champion: 4000, paladin: 0 },
+      currentZone: 6, wave: zoneAt(6).waves, zonesCleared: 5, treeNodes: ['racine', 'champion'],
+      equipped: { ...NUS, arme: relique(1, 'lame_rouillee', 'commun', 5) },
+    }), vp)
+    ck(`${w} · avant : au maximum pour l instant`, await page.locator(`${arme} .forge-full`).count() === 1)
+    ck(`${w} · la transition annonce le palier`, await jusqua(page, () => page.isVisible('.zone-transition-forge'), { pas: 100, max: 200 }))
+    ck(`${w} · le panneau s illumine`, await page.locator('.reliques.tier-open').count() === 1)
+    ck(`${w} · la relique trouvée montre son icône`, await page.locator('.zone-transition-relic img').evaluate(i => i.naturalWidth > 0))
+    if (process.env.CAPTURES) {
+      await page.waitForTimeout(1300)
+      await page.screenshot({ path: `${process.env.CAPTURES}/forge-palier-${w}.png` })
+    }
+    const tapables = () => page.$$eval('.carrefour-voie', bs => bs.filter(b => {
+      const r = b.getBoundingClientRect()
+      return [r.top + 6, r.bottom - 6].every(y => b.contains(document.elementFromPoint(r.left + r.width / 2, y)))
+    }).length)
+    await jusqua(page, async () => await tapables() === 3, { pas: 100, max: 20 })
+    ck(`${w} · les trois voies du carrefour sont tapables sans défiler`, await tapables() === 3, `${await tapables()}/3`)
+    const p = await progression(page)
+    ck(`${w} · le bouton de forge revient, palier 2`, p.palier === 'Palier 2' && await page.locator(`${arme} .relic-forge`).count() === 1, JSON.stringify(p))
+    ck(`${w} · la fête s efface`, await jusqua(page, async () => await page.locator('.reliques.tier-open').count() === 0))
+    await sain(page, erreurs, `${w} · palier`)
+    await ctx.close()
+  }
+}
+
+await nav.close()
+bilan()

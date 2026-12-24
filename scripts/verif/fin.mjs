@@ -73,7 +73,7 @@ titre('4. L Arbre montre les trois noeuds, au telephone comme au bureau')
 for (const vp of [{ width: 1280, height: 900 }, { width: 375, height: 740 }]) {
   const { ctx, page, erreurs } = await ouvrir(nav, riche({ treeNodes: ['racine'], gloire: 5000, autoRecruitOn: false }), vp)
   ck(`${vp.width} : pas de debordement horizontal en jeu`, !(await debordement(page)))
-  await page.locator('.header-btn', { hasText: '🏰' }).click()
+  await page.locator('.header-btn', { hasText: '🌳' }).click()
   await page.waitForSelector('.tree-node-g')
   ck(`${vp.width} : ${TREE.length} noeuds dessines`, (await page.locator('.tree-node-g').count()) === TREE.length)
   for (const nom of ["Intendant de l'Ost", 'Foudre du Ciel', 'Ordre des Paladins']) {

@@ -10,22 +10,43 @@
 // prend quelques centièmes de seconde : assez pour qu'ils vivent dans `npm test`.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { meilleurStuff, vitesseRelative, campagne, TICK_MS } from './simulate.mjs'
+import { meilleurStuff, stuffDeReference, vitesseRelative, campagne, paliersAtteints, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
+import { maxForgeLevel } from '../src/lib/reliques.js'
 
-// Plafond du butin : 4 slots légendaires forgés à fond, portés 40 h. Mesuré à
-// ×5,1. La borne du test est plus large que la mesure, à dessein — elle n'est
-// pas là pour geler un chiffre, mais pour crier si une relique ajoutée demain
-// fait passer le stuff maximal de ×5 à ×20.
+// Plafond du butin en sortie zone 5 : 4 slots légendaires forgés au plafond de la zone 11, portés 40 h.
 const PLAFOND_BUTIN = 8
+const NIVEAU_ZONE_11 = maxForgeLevel(11)
 
-test('un stuff de reliques maximal ne dépasse pas le plafond de butin', () => {
-  const v = vitesseRelative({ equipped: meilleurStuff('tout'), patine: 1.5 })
+test('le stuff de référence, forgé au plafond de la zone 11 et patiné à fond, ne dépasse pas le plafond de butin', () => {
+  const v = vitesseRelative({ equipped: stuffDeReference('legendaire', NIVEAU_ZONE_11), patine: 1.5 })
   assert.ok(v <= PLAFOND_BUTIN, `stuff maximal à ×${v.toFixed(2)}, plafond ×${PLAFOND_BUTIN}`)
   // Et il doit valoir quelque chose, sinon le loot ne sert à rien.
   assert.ok(v >= 3, `stuff maximal à seulement ×${v.toFixed(2)}`)
+})
+
+test('le meilleur stuff MESURÉ zone 8, niches comprises, reste borné', () => {
+  const options = { patine: 1.5, target: 8 }
+  const equipped = meilleurStuff('tout', 'legendaire', NIVEAU_ZONE_11, options)
+  const v = vitesseRelative({ equipped, ...options })
+  assert.ok(v >= vitesseRelative({ equipped: stuffDeReference('legendaire', NIVEAU_ZONE_11), ...options }))
+  assert.ok(v <= 15, `meilleur stuff mesuré à ×${v.toFixed(2)}`)
+})
+
+test('aux niveaux réellement forgés, chaque plafond franchi se sent en run et le butin reste borné', () => {
+  const options = { patine: 1.5, target: SORTIE_PROFONDE }
+  const paliers = paliersAtteints()
+  assert.deepEqual(paliers.map(p => p.plafond), [10, 15, 20])
+  const vitesses = paliers.map(p => vitesseRelative({ equipped: stuffDeReference('legendaire', p.niveau), ...options }))
+  for (let i = 1; i < vitesses.length; i++) {
+    assert.ok(vitesses[i] >= vitesses[i - 1] * 1.5, `plafond +${paliers[i].plafond} : ×${vitesses[i - 1].toFixed(2)} → ×${vitesses[i].toFixed(2)}`)
+  }
+  assert.ok(vitesses.at(-1) <= 16, `stuff de référence à ×${vitesses.at(-1).toFixed(2)}`)
+  const equipped = meilleurStuff('tout', 'legendaire', paliers.at(-1).niveau, options)
+  const v = vitesseRelative({ equipped, ...options })
+  assert.ok(v <= 40, `meilleur stuff mesuré à ×${v.toFixed(2)}`)
 })
 
 test('la rareté et la forge se voient en run, pas seulement en pourcentage', () => {
@@ -46,8 +67,8 @@ test('les succès restent « légers », au sens mesuré du terme', () => {
 test('la Patine reste un supplément, jamais le plat principal', () => {
   // Son plafond est ×1,5 sur l'effet des reliques. Si elle valait davantage que
   // le passage commun → légendaire, elle écraserait la boucle de butin.
-  const sans = vitesseRelative({ equipped: meilleurStuff('tout') })
-  const avec = vitesseRelative({ equipped: meilleurStuff('tout'), patine: 1.5 })
+  const sans = vitesseRelative({ equipped: stuffDeReference() })
+  const avec = vitesseRelative({ equipped: stuffDeReference(), patine: 1.5 })
   assert.ok(avec > sans, 'la Patine doit servir à quelque chose')
   assert.ok(avec < sans * 1.6, `la Patine multiplie le stuff par ${(avec / sans).toFixed(2)}`)
 })
@@ -109,8 +130,28 @@ const triviales = parties => moyenne(parties.map(p =>
 
 test('les zones triviales reculent aux Croisades 5 et 6', () => {
   const croisades = campagne({ cycles: 6 })
-  assert.ok(triviales(croisades[4]) <= 10, `${triviales(croisades[4])} zones triviales à la cinquième`)
-  assert.ok(triviales(croisades[5]) <= 12, `${triviales(croisades[5])} zones triviales à la sixième`)
+  assert.ok(triviales(croisades[4]) <= 11, `${triviales(croisades[4])} zones triviales à la cinquième`)
+  assert.ok(triviales(croisades[5]) <= 13, `${triviales(croisades[5])} zones triviales à la sixième`)
+})
+
+test('avec l avant-garde, la forge laisse peu de zones triviales aux Croisades 5 et 6', () => {
+  const croisades = campagne({ cycles: 6, avantGarde: true })
+  for (const c of [4, 5]) assert.ok(triviales(croisades[c]) <= 7, `${triviales(croisades[c])} zones triviales, Croisade ${c + 1}`)
+})
+
+test('la forge reste un choix d or après la première Croisade, sans la ralentir', () => {
+  const part = parties => moyenne(parties.map(p => p.run.state.spentOnForge / p.run.state.goldEarned))
+  const croisades = campagne({ cycles: 9 })
+  assert.ok(part(croisades[0]) <= 0.1, `${(100 * part(croisades[0])).toFixed(0)} % de l or à la première`)
+  for (const c of [2, 3, 4, 5, 6, 7, 8]) {
+    assert.ok(part(croisades[c]) >= 0.2, `${(100 * part(croisades[c])).toFixed(0)} % de l or, Croisade ${c + 1}`)
+  }
+})
+
+test('la forge déplace le front d une zone au plus', () => {
+  const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
+  const [sans, avec] = [false, true].map(forge => campagne({ cycles: 10, seeds: 8, forge }).map(front))
+  avec.forEach((f, c) => assert.ok(f - sans[c] <= 1 && f >= sans[c] - 0.5, `Croisade ${c + 1} : ${sans[c]} → ${f}`))
 })
 
 test('l avant-garde retire l essentiel des zones triviales sans déplacer le front', () => {

@@ -109,7 +109,7 @@ titre('6. Chaque écran s ouvre et rend quelque chose')
   const ecrans = [
     ['Améliorer', '.header-btn:has-text("Améliorer")', '.modal'],
     ['Succès', '.header-btn:has-text("Succès")', '.achievement'],
-    ['Forge', '.header-btn:has-text("Forge")', 'g[role=button]'],
+    ['Arbre', '.header-btn:has-text("Arbre")', 'g[role=button]'],
     ['Réglages', '.header-btn:has-text("Réglages")', '.settings-code'],
     ['Croisade', '.header-btn.crusade', '.modal'],
     ['Légende', '.header-btn.legende', '.modal'],
