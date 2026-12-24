@@ -50,6 +50,7 @@ l'installation locale.
 | `vague.mjs` | Un ennemi entamé garde ses PV et son usure au chargement, et une valeur corrompue repart à pleins PV |
 | `patine.mjs` | Une relique portée prend de la valeur, et changer d'avis la fait retomber |
 | `quetes.mjs` | La bande montre au plus trois quêtes, barres entre 0 et 100 %, sans débordement à 375 px, et un toucher ouvre les Succès |
+| `armee.mjs` | L'armée sur le champ de bataille (US 52) : rangs, figurines et bannières selon les effectifs, rien de couvert, barre de PV pas poussée, ennemi toujours tapable |
 
 Elles partagent `_socle.mjs` : lancement du navigateur, save de test complète, primitives
 d'assertion. Une sonde ne décrit que ce qu'elle vérifie — et l'ajout d'un champ au jeu ne casse pas

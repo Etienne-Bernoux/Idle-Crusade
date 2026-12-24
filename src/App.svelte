@@ -13,6 +13,7 @@
   import LegendeModal from './components/LegendeModal.svelte'
   import CroisadeModal from './components/CroisadeModal.svelte'
   import Herald from './components/Herald.svelte'
+  import ArmyRanks from './components/ArmyRanks.svelte'
   import { croisadeBuys, nextHerald, secondsToKill } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil } from './lib/conseil.js'
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
@@ -110,6 +111,7 @@
   let isRespawning = false
   let isFlashing = false
   let showVictoryToast = false
+  let army
   let victoryMessage = ''
   let isTransitioning = false
   let transitionZoneName = ''
@@ -261,6 +263,7 @@
     if (count === 0) return
     gold -= cost
     counts = { ...counts, [id]: counts[id] + count }
+    army?.hop(id)
   }
 
   // Ajoute des reliques à l'inventaire et applique le cap : les plus faibles
@@ -739,6 +742,7 @@
       sonner('critique')
     }
     activesCast += 1
+    army?.lunge()
     lecteur.reveiller()
     const { durationMs, cooldownMs } = activeTiming[id]
     const my = (activeInvocations[id] = (activeInvocations[id] ?? 0) + 1)
@@ -892,6 +896,7 @@
   // fait d'elle un vrai changement d'échelle et pas une Croisade en plus grand.
   function doLegende() {
     if (!canLegende) return
+    army?.march()
     legendePoints += pendingLegende
     legendeCount += 1
     gloire = 0
@@ -929,6 +934,7 @@
   // touche pas à ce qui doit survivre — Gloire, Forge, reliques, compteur.
   function doPrestige() {
     if (!canPrestige) return
+    army?.march()
     gloire += pendingGloire
     prestigeCount += 1
     // Le biome retenu dans l'écran de Croisade prend effet maintenant.
@@ -1682,6 +1688,7 @@
           {/if}
         </span>
       </button>
+      <ArmyRanks bind:this={army} {counts} troops={TROOPS} order={TROOP_ORDER} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>

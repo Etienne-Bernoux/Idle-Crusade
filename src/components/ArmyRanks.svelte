@@ -1,0 +1,148 @@
+<script>
+  import { onDestroy } from 'svelte'
+  import { fly } from 'svelte/transition'
+  import { armyRanks } from '../lib/army.js'
+
+  export let counts
+  export let troops
+  export let order
+
+  const rankEls = {}
+  let army
+  let ghost = null
+
+  $: ranks = armyRanks(counts, order)
+
+  function still() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }
+
+  function enter(node) {
+    return fly(node, { x: -24, duration: still() ? 0 : 350 })
+  }
+
+  export function hop(id) {
+    if (still()) return
+    rankEls[id]?.animate(
+      [{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }],
+      { duration: 260, easing: 'ease-out' },
+    )
+  }
+
+  export function lunge() {
+    if (still()) return
+    army?.animate(
+      [{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(9px)' }, { transform: 'translateX(0)' }],
+      { duration: 400, easing: 'ease-in-out' },
+    )
+  }
+
+  export function march() {
+    if (still() || !army?.childElementCount) return
+    ghost?.remove()
+    const leaving = army.cloneNode(true)
+    ghost = leaving
+    leaving.classList.add('departing')
+    army.after(leaving)
+    const steps = Array.from({ length: 9 }, (_, i) => ({
+      transform: `translate(${-i * 7}vw, ${i % 2 ? -5 : 0}px)`,
+      opacity: i < 5 ? 1 : (8 - i) / 4,
+    }))
+    leaving.animate(steps, { duration: 1100, fill: 'forwards' }).onfinish = () => leaving.remove()
+    army.animate(
+      [{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }],
+      { duration: 1400 },
+    )
+  }
+
+  onDestroy(() => ghost?.remove())
+</script>
+
+<div class="army-ground" aria-hidden="true">
+  <div class="army-side">
+    <div class="army" bind:this={army}>
+      {#each ranks as rank (rank.id)}
+        <div class="army-rank" data-troop={rank.id} bind:this={rankEls[rank.id]}>
+          {#if rank.banners}
+            <div class="army-banners">
+              {#each Array(rank.banners) as _}
+                <span class="army-banner"></span>
+              {/each}
+            </div>
+          {/if}
+          {#each Array(rank.figures) as _, i (i)}
+            <img class="army-figure" src={troops[rank.id].spriteUrl} alt="" in:enter|global />
+          {/each}
+        </div>
+      {/each}
+    </div>
+  </div>
+</div>
+
+<style>
+  .army-ground {
+    position: relative;
+    align-self: stretch;
+    height: 0;
+    margin-top: -16px;
+    pointer-events: none;
+  }
+  .army-side {
+    --figure: 36px;
+    position: absolute;
+    bottom: 10px;
+    right: calc(50% + 88px);
+    width: min(140px, calc(50vw - 392px));
+  }
+  .army {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    width: 100%;
+  }
+  .army:global(.departing) {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+  }
+  .army-rank {
+    display: flex;
+    flex: 0 1 26px;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+  }
+  .army-figure {
+    flex: none;
+    width: var(--figure);
+    height: var(--figure);
+    image-rendering: pixelated;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.8));
+  }
+  .army-figure + .army-figure { margin-top: calc(var(--figure) * -0.55); }
+  .army-banners {
+    display: flex;
+    gap: 1px;
+    margin-bottom: -4px;
+    position: relative;
+    z-index: 1;
+  }
+  .army-banner {
+    width: 5px;
+    height: 10px;
+    background: var(--gold);
+    border-top: 2px solid var(--blood-bright);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
+  }
+  @media (max-width: 900px) {
+    .army-side { width: min(140px, calc(50vw - 112px)); }
+  }
+  @media (max-width: 600px) {
+    .army-side {
+      --figure: 30px;
+      right: auto;
+      left: calc(50% + 88px);
+      transform: scaleX(-1);
+    }
+  }
+</style>
