@@ -51,6 +51,17 @@ export const ACTIVES = [
     cooldownMs: 60000,
     unlockZone: 4,
   },
+  {
+    id: 'chatiment',
+    name: 'Châtiment',
+    sprite: '⚡',
+    desc: '15 coups d\'armée d\'un seul coup',
+    effect: { burstHits: 15 },
+    durationMs: 800,
+    cooldownMs: 75000,
+    unlockZone: 1,
+    requiresMeta: 'chatiment',
+  },
 ]
 
 export const ACTIVE_IDS = ACTIVES.map(a => a.id)
@@ -65,9 +76,10 @@ export function emptyActiveState() {
   return ACTIVE_IDS.reduce((acc, id) => ({ ...acc, [id]: { active: false, ready: true } }), {})
 }
 
-export function isActiveUnlocked(id, zonesUnlocked = 1) {
+export function isActiveUnlocked(id, zonesUnlocked = 1, metaActives = []) {
   const a = byId[id]
-  return !!a && zonesUnlocked >= a.unlockZone
+  if (!a || zonesUnlocked < a.unlockZone) return false
+  return !a.requiresMeta || metaActives.includes(a.requiresMeta)
 }
 
 // Durée et cooldown effectifs.

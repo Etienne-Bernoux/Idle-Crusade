@@ -9,7 +9,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
     enemy: { hpMax: 999 }, enemyHp: 12, pops: [1, 2], isFlashing: true, lastTickAt: 123,
   })
   assert.deepEqual(Object.keys(out).sort(), [
-    'achievements', 'activesCast', 'biome', 'biomesSeen', 'bossKills', 'buyMode', 'conseil', 'counts',
+    'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossKills', 'buyMode', 'conseil', 'counts',
     'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'equipped', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'neantCrusades', 'nextReliqueUid',

@@ -367,6 +367,31 @@ pour trois joueurs sur quatre.
 Save migrée v3 → v4 **par remboursement**, comme v1→v2 et v2→v3. Un nœud dont le prérequis a disparu
 est retiré et remboursé lui aussi : le garder laisserait un acquis ni utilisable ni rachetable.
 
+### Trois déblocages communs, étalés de la racine au sommet (US 48)
+
+La sauvegarde d'une vraie joueuse (2 Croisades, 14 nœuds sur 50, Champion jamais pris) a montré que
+du contenu posé au sommet de l'Arbre ne serait vu de presque personne. Les trois nœuds sont donc
+communs (hors branche, comme le Serment du Champion) et étalés :
+
+| Nœud | Palier | Coût | Prérequis | Débloque |
+|---|---|---|---|---|
+| 📯 Intendant de l'Ost | 3 | 45 | racine | le recrutement automatique (bouton « Auto » de la Caserne) |
+| ⚡ Foudre du Ciel | 5 | 120 | Serment du Champion | la compétence Châtiment |
+| 🌟 Ordre des Paladins | 8 | 480 | Foudre du Ciel | le tier Paladin |
+
+- **Recrutement automatique** : à chaque tick, jusqu'à 10 achats à l'unité, en prenant à chaque fois
+  la troupe payable au meilleur dps par pièce d'or. Il se coupe d'un clic (état sauvegardé), sinon il
+  mange l'or qu'on voulait garder pour une amélioration.
+- **Châtiment** : un coup, pas un état. 15 coups d'armée appliqués d'un bloc, soit +16 % de dégâts
+  moyens au cooldown de base (75 s) et +64 % au plancher de cooldown de l'Arbre. Il ne contre aucune
+  annonce de boss : les quatre actifs de zone gardent leur bijection avec les quatre annonces.
+- **Paladin** : ×10 le coût du Champion, ×12,5 son dps, aucune faiblesse.
+
+Mesure (`node scripts/simulate.mjs --seeds=3`) : les trois premières Croisades ne bougent pas
+(8 min 06, 5 min 06, 3 min 13), la quatrième passe de 1 min 54 à 2 min 06 parce que le joueur simulé
+paie l'Intendant, qui ne lui sert à rien puisqu'il recrute déjà de façon optimale. Le banc des
+invariants est inchangé.
+
 ### Disposition radiale (US 36)
 
 L'arbre partait du bas et montait en éventail. Il **rayonne désormais depuis son centre** : la
@@ -959,6 +984,7 @@ de 5 ans la rate. Une annonce doit être une invitation, pas un test de réflexe
 | 🧪 Potion de Rage | +40 pts de critique | 8 s | 40 s | zone 2 |
 | 🗡️ Percée | ignore l'armure | 12 s | 50 s | zone 3 |
 | 💰 Ferveur | ×3 or | 15 s | 60 s | zone 4 |
+| ⚡ Châtiment | 15 coups d'armée d'un seul coup | instantané | 75 s | nœud de l'Arbre (US 48) |
 
 Garde-fous testés : **durée < cooldown** pour chacun (un actif reste un acte, pas un état), paliers de
 déblocage **distincts**, et chaque actif exploite un levier différent — aucun n'est la variante d'un
@@ -1106,6 +1132,7 @@ ZONE**, pas par la créature : la consigne tactique doit être lisible d'un coup
 | Soldat | Mort-vivant | Ombre |
 | Chevalier | Démon, Construct | Bête |
 | Champion | Ombre, Démon | — |
+| Paladin | Mort-vivant, Démon | — |
 
 À dps nominal identique, l'écart entre la meilleure et la pire composition va de **×1,43 à ×2,14**.
 L'armée équilibrée n'est jamais optimale ni catastrophique : arbitrage spécialisation / polyvalence.
@@ -1142,6 +1169,7 @@ Chaque tier apporte une capacité passive à l'armée, en plus de son dps. Avant
 | ⚔️ Soldat | Discipline | +1% dégâts d'armée | 5 | +50% | 250 |
 | 🐎 Chevalier | Charge | +1 pt de pénétration | 1 | 40 | 40 |
 | 🛡️ Champion | Étendard | +0,25 au ×critique | 1 | +3 | 12 |
+| 🌟 Paladin | Aura sacrée | +2% de dégâts d'armée (même pot que la Discipline) | 1 | +100% | 50 |
 
 **Seuils** pour que la progression se voie arriver, **plafonds** pour qu'aucun rôle ne casse le jeu.
 Les deux sont testés, ainsi que l'atteignabilité réelle des plafonds.

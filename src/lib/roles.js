@@ -62,6 +62,16 @@ export const ROLES = {
     unit: '× sur les critiques',
     desc: '+0,25 au multiplicateur de critique par champion',
   },
+  paladin: {
+    name: 'Aura sacrée',
+    sprite: '🌟',
+    effect: 'armyDmgPct',
+    per: 1,
+    amount: 2,
+    cap: 100,
+    unit: '% dégâts',
+    desc: "+2% de dégâts à toute l'armée par paladin",
+  },
 }
 
 // Apport d'un tier seul, plafonné. `mult` vient de la Doctrine (amélioration en
@@ -96,13 +106,11 @@ export function roleProgress(troopId, count = 0, mult = 1) {
 // Effets cumulés de la composition. Un seul objet, consommé par le combat.
 // `mults` : multiplicateur de Doctrine par tier ({ paysan: 1.5, … }).
 export function roleEffects(counts = {}, mults = {}) {
-  const m = (id) => mults[id] ?? 1
-  return {
-    critChance: roleValue('paysan', counts.paysan ?? 0, m('paysan')),
-    armyDmgPct: roleValue('soldat', counts.soldat ?? 0, m('soldat')),
-    armorPen: roleValue('chevalier', counts.chevalier ?? 0, m('chevalier')),
-    critMultBonus: roleValue('champion', counts.champion ?? 0, m('champion')),
+  const out = { critChance: 0, armyDmgPct: 0, armorPen: 0, critMultBonus: 0 }
+  for (const [id, role] of Object.entries(ROLES)) {
+    out[role.effect] += roleValue(id, counts[id] ?? 0, mults[id] ?? 1)
   }
+  return out
 }
 
 // Plafonds théoriques, pour les tests d'équilibre et l'affichage d'objectifs.

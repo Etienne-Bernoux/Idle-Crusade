@@ -56,6 +56,33 @@ const CHAMPION = {
   effect: { unlockChampion: true },
 }
 
+const COMMON_NODES = [
+  {
+    id: 'intendant',
+    name: 'Intendant de l\'Ost',
+    desc: 'Débloque le recrutement automatique',
+    sprite: '📯',
+    effect: { autoRecruit: true },
+    depth: 3, x: 4, y: 3, requires: [ROOT.id],
+  },
+  {
+    id: 'chatiment',
+    name: 'Foudre du Ciel',
+    desc: 'Débloque la compétence Châtiment',
+    sprite: '⚡',
+    effect: { unlockActive: 'chatiment' },
+    depth: 5, x: 0, y: 5, requires: [CHAMPION.id],
+  },
+  {
+    id: 'paladin',
+    name: 'Ordre des Paladins',
+    desc: 'Débloque le tier Paladin',
+    sprite: '🌟',
+    effect: { unlockTroop: 'paladin' },
+    depth: 8, x: 0, y: 8, requires: ['chatiment'],
+  },
+]
+
 const CROWN = {
   id: 'couronne',
   name: 'Couronne de Croisade',
@@ -208,6 +235,7 @@ function buildTree() {
   const nodes = [{ ...ROOT, branch: null, depth: 0, x: 0, y: 0, requires: [], cost: TIER_COSTS[0] }]
   // Nœud commun : accessible depuis la racine, hors de toute spécialisation.
   nodes.push({ ...CHAMPION, branch: null, depth: 3, x: 0, y: 3, requires: [ROOT.id], cost: TIER_COSTS[3], keystone: true })
+  COMMON_NODES.forEach(n => nodes.push({ ...n, branch: null, cost: TIER_COSTS[n.depth], keystone: true }))
 
   BRANCHES.forEach((branch, i) => {
     const spec = BRANCH_SPECS[branch.id]
@@ -400,6 +428,12 @@ export function treeEffects(owned = [], echoes = {}) {
     startTroops: sum('startTroops'),
     startGold: sum('startGold'),
     championUnlocked: has('unlockChampion'),
+    troopsUnlocked: [
+      ...(has('unlockChampion') ? ['champion'] : []),
+      ...owned.map(id => byNodeId[id]?.effect.unlockTroop).filter(Boolean),
+    ],
+    activesUnlocked: owned.map(id => byNodeId[id]?.effect.unlockActive).filter(Boolean),
+    autoRecruit: has('autoRecruit'),
   }
 }
 
