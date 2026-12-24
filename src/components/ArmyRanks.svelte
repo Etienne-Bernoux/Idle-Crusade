@@ -134,6 +134,12 @@
     border-top: 2px solid var(--blood-bright);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
   }
+  @media (min-width: 1100px) {
+    .army-side { --figure: 48px; width: min(220px, calc(50vw - 392px)); }
+    .army-rank { flex-basis: 38px; }
+    .army-banner { width: 8px; height: 15px; }
+    .army-banners { gap: 2px; }
+  }
   @media (max-width: 900px) {
     .army-side { width: min(140px, calc(50vw - 112px)); }
   }
