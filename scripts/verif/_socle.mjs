@@ -58,7 +58,7 @@ export async function ouvrir(navigateur, save, viewport = { width: 1280, height:
   page.on('console', m => {
     if (m.type() !== 'error') return
     if ((m.location()?.url ?? '').endsWith('/favicon.ico')) return   // le projet n'a pas de favicon
-    erreurs.push(m.text())
+    erreurs.push(`${m.text()} ${m.location()?.url ?? ""}`.trim())
   })
   await page.goto(URL_JEU + requete, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.game')
