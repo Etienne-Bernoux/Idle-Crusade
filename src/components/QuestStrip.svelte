@@ -74,10 +74,10 @@
       position: relative;
       z-index: 1;
       margin-top: 4px;
-      margin-bottom: -96px;
+      margin-bottom: -120px;
     }
-    .quest { flex-direction: column; gap: 2px; min-height: 28px; height: 28px; padding: 2px 4px; }
-    .quest-sprite { font-size: 0.95rem; }
+    .quest { flex-direction: column; gap: 3px; min-height: 36px; height: 36px; padding: 3px 4px; }
+    .quest-sprite { font-size: 1.1rem; }
     .quest-body { flex: none; width: 100%; }
     .quest-label { display: none; }
     .quest-bar { height: 5px; }
