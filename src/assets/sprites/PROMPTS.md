@@ -130,6 +130,51 @@ SAME ART STYLE FAMILY as the reference soldier sprite: same pixel grain,
 same black outline philosophy on key elements, same color palette tone
 ```
 
+## 7. Bestiaire et décors des Terres de Croisade (US 47) — Z Image
+
+29 ennemis et 4 décors générés avec **Z Image** (Higgsfield CLI, 0,15 crédit l'image). Ce modèle
+n'accepte ni image de référence ni fond transparent, et **ignore la consigne de fond magenta** : il
+rend un dégradé avec une ombre au sol, donc `chroma_key.py` ne s'applique pas. La recette qui tient
+est un **fond blanc** détouré par `scripts/cutout-sprite.mjs`.
+
+Gabarit d'un ennemi (`--aspect_ratio 1:1`), `<sujet>` étant la seule partie qui change :
+
+```
+Pixel art 16-bit game sprite, one single <sujet>, full body, 3/4 view facing LEFT,
+chibi proportions with big head, thick black pixel outline around the whole character,
+chunky visible pixels, retro SNES JRPG enemy sprite, dark fantasy palette, top-left lighting,
+character centered and filling 80% of the canvas, isolated on a PLAIN PURE WHITE BACKGROUND,
+flat white studio backdrop, no ground, no floor, no cast shadow, no gradient, no text, no UI,
+no signature, no watermark, no logo
+```
+
+Gabarit d'un décor (`--aspect_ratio 16:9`) :
+
+```
+Pixel art 16-bit landscape background, <lieu>, no characters, no text, ominous mood,
+chunky visible pixels, black outlines on key elements, retro SNES JRPG battle background,
+lower third left clear for combat sprites, no signature, no watermark, no logo
+```
+
+Trois pièges rencontrés, tous réglés dans le sujet du prompt plutôt qu'au détourage :
+
+- **Un sujet « accroupi », « rôdant » ou « à genoux » fait apparaître une dalle grise** soudée au
+  personnage, que le détourage ne peut pas séparer. Écrire « standing », « flying in mid-air » ou
+  « jumping in mid-air ».
+- **Un sujet décrit comme sombre sur toute la ligne donne une image noire.** Nommer une couleur
+  claire et saturée (« bright cyan-blue », « bright crimson red »).
+- **Le fond rendu est parfois gris, pas blanc.** `cutout-sprite.mjs` cale donc son seuil sur la
+  luminosité réelle de la première ligne de l'image.
+
+```bash
+node scripts/cutout-sprite.mjs <nom>_raw.png src/assets/sprites/<nom>.png [--holes] [--solo]
+npm run sprites
+```
+
+`--holes` retire les poches de fond blanc enfermées (entre des ailes, entre des jambes), `--solo`
+ne garde que le plus gros morceau (ombre détachée, second personnage). Un décor ne se détoure pas :
+copier le `_raw.png` sous son nom final, `npm run sprites` le ramène à 910×512.
+
 ---
 
 ## Pipeline

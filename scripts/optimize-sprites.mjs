@@ -16,8 +16,13 @@ import sharp from 'sharp'
 const SPRITES_DIR = fileURLToPath(new URL('../src/assets/sprites/', import.meta.url))
 
 // id → { size, quality }. Décors plus larges, qualité un peu plus basse.
+const BACKGROUND = { width: 1024, height: 512, quality: 80 }
 const PROFILES = {
-  foret: { width: 1024, height: 512, quality: 80 },
+  foret: BACKGROUND,
+  ruines: BACKGROUND,
+  chateau: BACKGROUND,
+  cathedrale: BACKGROUND,
+  enfer: BACKGROUND,
   __default: { width: 512, height: 512, quality: 85 },
 }
 

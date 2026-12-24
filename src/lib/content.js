@@ -29,20 +29,20 @@ export const THEME_COUNT = ZONE_TEMPLATE.length
 const BIOME_BESTIARY = {
   croisade: [
     ['Forêt Sombre', { bgSprite: 'foret', type: 'bete' },
-      [['Gobelin Maraudeur', '👹', 'gobelin'], ['Sanglier Enragé', '🐗'], ['Loup Galeux', '🐺'], ['Orc Brute', '👺'], ['Rat Géant', '🐀']],
-      ['Roi Gobelin', '👑']],
-    ['Ruines', { bg: 'radial-gradient(circle at 50% 20%, #3b3f4a 0%, #1a1c22 60%, #0e0f13 100%)', type: 'mortvivant' },
-      [['Squelette Brisé', '💀'], ['Chauve-souris Vorace', '🦇'], ['Araignée Géante', '🕷️'], ['Spectre Errant', '👻'], ['Goule Affamée', '🧟']],
-      ['Liche des Ruines', '💀']],
-    ['Château Hanté', { bg: 'radial-gradient(circle at 50% 25%, #3a2d4a 0%, #1a1422 55%, #0c0810 100%)', type: 'ombre' },
-      [['Armure Hantée', '🛡️'], ['Fantôme Hurlant', '👻'], ['Gargouille', '🗿'], ['Chauve-souris Géante', '🦇'], ['Corbeau Maudit', '🐦‍⬛']],
-      ['Comte Vampire', '🧛']],
-    ['Cathédrale Profanée', { bg: 'radial-gradient(circle at 50% 25%, #4a1f2a 0%, #1f0e14 55%, #0c0608 100%)', type: 'demon' },
-      [['Cultiste Déchu', '🧎'], ['Démon Mineur', '👿'], ['Gargouille de Pierre', '🗿'], ['Spectre de Crypte', '👻'], ['Chauve-souris Maudite', '🦇']],
-      ['Archidémon', '😈']],
-    ['Enfer', { bg: 'radial-gradient(circle at 50% 30%, #7a2410 0%, #3a0f06 50%, #0a0402 100%)', type: 'demon' },
-      [['Diablotin', '👿'], ['Chien des Enfers', '🐺'], ['Âme Damnée', '👻'], ['Golem de Lave', '🗿'], ['Démon Ailé', '🦇']],
-      ['Seigneur des Enfers', '👹']],
+      [['Gobelin Maraudeur', '👹', 'gobelin'], ['Sanglier Enragé', '🐗', 'sanglier'], ['Loup Galeux', '🐺', 'loup'], ['Orc Brute', '👺', 'orc'], ['Rat Géant', '🐀', 'rat']],
+      ['Roi Gobelin', '👑', 'roi_gobelin']],
+    ['Ruines', { bgSprite: 'ruines', bg: 'radial-gradient(circle at 50% 20%, #3b3f4a 0%, #1a1c22 60%, #0e0f13 100%)', type: 'mortvivant' },
+      [['Squelette Brisé', '💀', 'squelette'], ['Chauve-souris Vorace', '🦇', 'chauve_souris'], ['Araignée Géante', '🕷️', 'araignee'], ['Spectre Errant', '👻', 'spectre'], ['Goule Affamée', '🧟', 'goule']],
+      ['Liche des Ruines', '💀', 'liche']],
+    ['Château Hanté', { bgSprite: 'chateau', bg: 'radial-gradient(circle at 50% 25%, #3a2d4a 0%, #1a1422 55%, #0c0810 100%)', type: 'ombre' },
+      [['Armure Hantée', '🛡️', 'armure'], ['Fantôme Hurlant', '👻', 'fantome'], ['Gargouille', '🗿', 'gargouille'], ['Chauve-souris Géante', '🦇', 'chauve_souris_geante'], ['Corbeau Maudit', '🐦‍⬛', 'corbeau']],
+      ['Comte Vampire', '🧛', 'vampire']],
+    ['Cathédrale Profanée', { bgSprite: 'cathedrale', bg: 'radial-gradient(circle at 50% 25%, #4a1f2a 0%, #1f0e14 55%, #0c0608 100%)', type: 'demon' },
+      [['Cultiste Déchu', '🧎', 'cultiste'], ['Démon Mineur', '👿', 'demon_mineur'], ['Gargouille de Pierre', '🗿', 'gargouille_pierre'], ['Spectre de Crypte', '👻', 'spectre_crypte'], ['Chauve-souris Maudite', '🦇', 'chauve_souris_maudite']],
+      ['Archidémon', '😈', 'archidemon']],
+    ['Enfer', { bgSprite: 'enfer', bg: 'radial-gradient(circle at 50% 30%, #7a2410 0%, #3a0f06 50%, #0a0402 100%)', type: 'demon' },
+      [['Diablotin', '👿', 'diablotin'], ['Chien des Enfers', '🐺', 'chien_enfers'], ['Âme Damnée', '👻', 'ame_damnee'], ['Golem de Lave', '🗿', 'golem_lave'], ['Démon Ailé', '🦇', 'demon_aile']],
+      ['Seigneur des Enfers', '👹', 'seigneur_enfers']],
   ],
 
   maudites: [
@@ -163,8 +163,8 @@ export const BIOME_IDS = Object.keys(BIOME_BESTIARY)
 export const BASE_DPS = 12
 export const TROOPS = {
   paysan:    { name: 'Paysan',    spriteKey: 'paysan',    baseCost: 10,    dps: 2,    unlockZone: 1,  hint: '' },
-  soldat:    { name: 'Soldat',    spriteKey: 'soldat',    baseCost: 100,   dps: 12,   unlockZone: 2,  hint: 'Bats le boss de la Forêt' },
-  chevalier: { name: 'Chevalier', spriteKey: 'chevalier', baseCost: 1000,  dps: 150,  unlockZone: 3,  hint: 'Bats le boss des Ruines' },
+  soldat:    { name: 'Soldat',    spriteKey: 'soldat',    baseCost: 100,   dps: 16,   unlockZone: 2,  hint: 'Bats le boss de la Forêt' },
+  chevalier: { name: 'Chevalier', spriteKey: 'chevalier', baseCost: 1000,  dps: 200,  unlockZone: 3,  hint: 'Bats le boss des Ruines' },
   champion:  { name: 'Champion',  spriteKey: 'champion',   baseCost: 10000, dps: 2000, unlockZone: 1,  requiresMeta: 'champion', hint: 'Serment du Champion (Forge)' },
 }
 export const TROOP_ORDER = ['paysan', 'soldat', 'chevalier', 'champion']
@@ -176,9 +176,9 @@ export function withSprites(zones, spriteUrls) {
   for (const [id, z] of Object.entries(zones)) {
     out[id] = {
       ...z,
-      bg: z.bgSprite ? `url(${spriteUrls[z.bgSprite]})` : z.bg,
-      mobs: z.mobs.map(m => ({ ...m, spriteUrl: m.spriteKey ? spriteUrls[m.spriteKey] : null })),
-      boss: { ...z.boss, spriteUrl: z.boss.spriteKey ? spriteUrls[z.boss.spriteKey] : null },
+      bg: spriteUrls[z.bgSprite] ? `url(${spriteUrls[z.bgSprite]})` : z.bg,
+      mobs: z.mobs.map(m => ({ ...m, spriteUrl: spriteUrls[m.spriteKey] ?? null })),
+      boss: { ...z.boss, spriteUrl: spriteUrls[z.boss.spriteKey] ?? null },
     }
   }
   return out

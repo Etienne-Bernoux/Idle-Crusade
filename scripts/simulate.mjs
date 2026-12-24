@@ -770,7 +770,7 @@ function main() {
       (c.spread ? `   écart graines ×${c.spread.toFixed(2)}` : ''),
     )
   }
-  console.log('\n  Référence mesurée au navigateur (US 27) : 1er cycle 10 min 11.')
+  console.log('\n  Référence mesurée au navigateur (US 27, avant le rééquilibrage d US 47) : 1er cycle 10 min 11.')
 }
 
 // Exécuté directement (et non importé par un test) → on lance la mesure.
