@@ -6,8 +6,8 @@ import { pickQuests } from './quests.js'
 const ids = quests => quests.map(q => q.id)
 
 test('every threshold family exposes its progress, one-off achievements do not', () => {
-  assert.deepEqual(achievementById('boss-20').progress({ bossKills: 7 }), { current: 7, target: 20 })
-  assert.deepEqual(achievementById('troupe-paysan-50').progress({ counts: { paysan: 3 } }), { current: 3, target: 50 })
+  assert.deepEqual(achievementById('boss-20').progress({ bossKills: 7 }), { current: 7, target: 6 })
+  assert.deepEqual(achievementById('troupe-paysan-50').progress({ counts: { paysan: 3 } }), { current: 3, target: 25 })
   assert.equal(achievementById('armee-complete').progress, undefined)
 })
 
@@ -17,16 +17,16 @@ test('exactly the automatic total counters are passive', () => {
 })
 
 test('closest quests come first, one per family', () => {
-  const quests = pickQuests({ forgeCount: 4, fuseCount: 3, activesCast: 1 }, ['forge-1', 'fusion-1'])
-  assert.deepEqual(ids(quests), ['forge-5', 'fusion-5', 'actifs-5'])
-  assert.deepEqual(quests.map(q => q.ratio), [0.8, 0.6, 0.2])
+  const quests = pickQuests({ forgeCount: 4, fuseCount: 3, activesCast: 1 }, ['forge-1', 'fusion-1', 'forge-5', 'fusion-5'])
+  assert.deepEqual(ids(quests), ['forge-20', 'fusion-20', 'actifs-5'])
+  assert.deepEqual(quests.map(q => q.ratio), [4 / 6, 0.5, 0.2])
 })
 
 test('at most one passive counter is shown', () => {
-  const quests = pickQuests({ bossKills: 19, wavesTotal: 99, critCount: 99 },
-    ['boss-1', 'boss-5', 'vagues-25', 'crit-10'])
+  const quests = pickQuests({ bossKills: 5, wavesTotal: 99, critCount: 45 },
+    ['boss-1', 'boss-5', 'vagues-25', 'vagues-100', 'crit-10'])
   assert.equal(quests.filter(q => q.passive).length, 1)
-  assert.equal(quests[0].id, 'vagues-100')
+  assert.equal(quests[0].id, 'vagues-400')
   assert.equal(quests.length, 3)
 })
 
