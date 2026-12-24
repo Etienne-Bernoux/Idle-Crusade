@@ -23,6 +23,11 @@ const PROFILES = {
   chateau: BACKGROUND,
   cathedrale: BACKGROUND,
   enfer: BACKGROUND,
+  maudites_marais: BACKGROUND,
+  maudites_potence: BACKGROUND,
+  maudites_verger: BACKGROUND,
+  maudites_necropole: BACKGROUND,
+  maudites_coeur: BACKGROUND,
   __default: { width: 512, height: 512, quality: 85 },
 }
 

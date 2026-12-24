@@ -177,6 +177,49 @@ copier le `_raw.png` sous son nom final, `npm run sprites` le ramène à 910×51
 
 ---
 
+## Bestiaire et décors des Terres Maudites
+
+Mêmes gabarits Z Image que la section 7. Le texte ci-dessous est le `<lieu>` des cinq premiers et le
+`<sujet>` des trente suivants. `maudites_corbeau` a été retourné horizontalement après détourage.
+
+- `maudites_marais` : putrid cursed swamp, stagnant bright acid-green water, rotting mangrove roots, drowned dead trees, giant pale green mushrooms, bubbling mud, sickly yellow-green mist, murky olive sky
+- `maudites_potence` : desolate gallows field at dusk, several large wooden L shaped gibbets each with one diagonal brace and a thick rope noose loop hanging from the beam, dry yellow grass, leaning grave stakes, burnt orange and ochre sky with a huge pale moon
+- `maudites_verger` : petrified orchard landscape, two rows of bare stone-grey fruit trees with twisted branches, hanging glowing amber fruits, cracked dry brown earth with a few dry grass tufts, warm amber twilight sky
+- `maudites_necropole` : sunken necropolis half flooded by deep teal water, drowned stone tombs, broken egyptian style obelisks and columns, glowing turquoise lanterns, pale blue shafts of light
+- `maudites_coeur` : heart of an ancient curse, huge pulsating magenta crystal heart embedded in a cavern of twisted flesh-like roots, glowing purple veins across the ground, crimson and violet sky
+- `maudites_noye` : bloated drowned zombie standing upright, swollen pale turquoise skin, bright green seaweed hanging from head and arms, torn yellow fisherman rags, water dripping
+- `maudites_sangsue` : giant leech monster with only one head, one thick curved body shaped like a comma, standing upright on its tail, glossy bright purple and magenta segmented skin, one round sucker mouth full of tiny teeth at the top, one tail at the bottom
+- `maudites_crapaud` : venomous giant toad standing up on its four legs, bright lime-green skin covered with orange poison warts, big yellow eyes, wide mouth
+- `maudites_moustiques` : compact swarm of three big mosquitoes flying together in mid-air as one cluster, bright red swollen abdomens, pale cyan wings, long needle snouts, angry eyes
+- `maudites_racine` : strangling root monster standing upright on root legs, twisted bright green vines and tan roots forming a creature, long looping tendril arms, glowing yellow eyes
+- `maudites_mere_marais` : huge swamp mother boss, enormous regal toad witch standing upright, bright emerald green skin, crown of pink water lilies and reeds, orange belly, holding a gnarled staff, glowing yellow eyes
+- `maudites_pendu` : undead skeleton villager standing upright, a cut frayed rope noose loosely around its neck, tilted skull, bright blue patched tunic, creaking bony arms
+- `maudites_corbeau` : carrion crow flying in mid-air with wings spread, glossy bright violet and blue feathers, bare pink head, big yellow beak, red eye
+- `maudites_bourreau` : decapitated headless knight body standing upright, absolutely no head and no hood, flat neck stump with a bright green ghostly flame rising above the shoulders, bright crimson red tunic, brown leather apron, holding a large double-bladed axe
+- `maudites_epouvantail` : living scarecrow standing upright, bright orange pumpkin head with glowing yellow grin, straw bursting from a patched blue shirt, pointed brown hat, holding a sickle
+- `maudites_chien` : undead skeleton hound standing on four legs, only bare ivory bones, clearly visible rib cage with empty gaps, bare dog skull with long jaw and sharp teeth, bony spine and bony tail, bright red spiked collar, glowing turquoise eye sockets
+- `maudites_grand_bourreau` : giant grand executioner boss standing upright, bright scarlet red hood with glowing yellow eyes, massive muscular body, black leather straps with gold buckles, holding an enormous golden-edged axe
+- `maudites_arbre` : screaming tree monster standing on root legs, warm orange-brown bark, wide open howling mouth, hollow glowing yellow eyes, branch arms raised, a few bright red leaves
+- `maudites_ronce` : carnivorous bramble plant monster standing upright, big bright crimson rose bulb head with sharp white fangs, green thorny vines as arms and legs
+- `maudites_guepes` : giant angry wasp flying in mid-air, bright yellow and black striped body, orange wings, huge red eyes, long stinger, with two small wasps close beside it
+- `maudites_seve` : corrupted sap slime monster standing upright, glossy translucent bright amber orange goo body, purple bubbles inside, two round glowing eyes, dripping arms
+- `maudites_berger` : petrified old human shepherd man statue come alive standing upright, sandy beige cracked stone skin, long carved stone beard, wide brimmed stone hat, bright green moss patches, bright red scarf, holding a wooden shepherd crook, glowing cyan eyes
+- `maudites_chene` : gigantic ancient oak treant boss standing on thick root legs, massive golden-brown trunk, wise angry face with glowing emerald eyes, crown of bright autumn orange leaves, huge branch fists
+- `maudites_momie` : waterlogged mummy standing upright, soaked pale turquoise bandages unraveling, bright teal glowing eyes, green algae, water dripping
+- `maudites_pretre` : drowned undead priest standing upright, bright royal blue soaked robes with gold trim, tall mitre hat, pale green skin, holding a golden staff with a glowing turquoise orb
+- `maudites_anguille` : spectral eel flying in mid-air in an S shaped curve, glowing bright cyan translucent body, yellow lightning fins, sharp teeth
+- `maudites_statue` : weeping stone guardian statue standing upright, light blue-grey marble body, bright turquoise water streaming from its eyes and cracks, golden egyptian collar
+- `maudites_cloche` : haunted funeral bell monster flying in mid-air, big shiny bronze gold bell with an angry face, glowing violet eyes, purple ribbons, clapper like a tongue
+- `maudites_pharaon` : submerged pharaoh boss standing upright, bright gold and lapis blue striped headdress, turquoise mummy skin, glowing eyes, holding a golden scepter, green seaweed draped on shoulders
+- `maudites_pourriture` : avatar of rot monster standing upright, lumpy bright chartreuse green mass with purple pustules, many yellow eyes, stubby legs and arms
+- `maudites_chimere` : deformed chimera standing on four legs, orange lion body, purple goat head with curved horns, green snake tail, one small bat wing
+- `maudites_aberration` : crawling aberration insect monster standing tall on many long legs, glossy bright reddish-brown cockroach shell, long antennae, too many glowing green eyes
+- `maudites_echo` : plague ghost flying in mid-air, floating bright toxic green spectral skull wearing a white plague doctor beak mask, tattered purple wisps trailing
+- `maudites_gardien` : festering guardian knight standing upright, bright rusty orange armor oozing lime green slime, large round shield with a purple eye, spiked mace
+- `maudites_plaie` : primal curse boss, towering standing demon made of magenta corrupted flesh, one huge glowing yellow eye in its chest, crown of purple crystal horns, long clawed arms
+
+---
+
 ## Pipeline
 
 ```bash
