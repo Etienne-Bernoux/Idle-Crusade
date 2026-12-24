@@ -14,6 +14,8 @@
   import CroisadeModal from './components/CroisadeModal.svelte'
   import Herald from './components/Herald.svelte'
   import ArmyRanks from './components/ArmyRanks.svelte'
+  import Visiteur from './components/Visiteur.svelte'
+  import { VISITEURS, VISITEUR_DUREE_MS, delaiTicks, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets } from './lib/visiteur.js'
   import { croisadeBuys, nextHerald, secondsToKill } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil } from './lib/conseil.js'
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
@@ -204,6 +206,9 @@
   let showPrestigeScreen = false
   let showForge = false
   let herald = null
+  let visiteur = null
+  let visiteurCle = 0
+  let visiteurAttente = null
   let showBarracks = false   // modale des améliorations de troupes
   let selectedNodeId = null   // nœud mis en avant dans le panneau de détail
 
@@ -237,7 +242,7 @@
   // Marge sur le cleanup vs animation CSS (animation: 1s damage, 1.2s gold).
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
-  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300 }
+  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300 }
 
   function pushPop(kind, value, x = Math.random() * 80 - 40) {
     const id = nextPopId++
@@ -1186,6 +1191,78 @@
     })
   }
 
+  function recompense(base, ferveur) {
+    const bio = currentBiomeFx()
+    return Math.floor(base * routeFx.goldMult * vowFx.goldMult * bossFx.goldMult * relicGoldMult * meta.goldMult * legFx.goldMult * achFx.goldMult * bio.rewardMult * bio.goldMult * ferveur)
+  }
+
+  function butinsParBoss() {
+    const base = currentBiomeFx().relicDrops
+    return base > 0 ? base + meta.relicDrops + vowFx.relicDrops + routeFx.relicDrops : 0
+  }
+
+  function avancerVisiteur() {
+    if (document.hidden) return
+    visiteurAttente = (visiteurAttente ?? delaiTicks(Math.random(), tickMs)) - 1
+    const force = VISITEURS[window.__visiteur] ? window.__visiteur : null
+    if (visiteur || (visiteurAttente > 0 && !force)) return
+    if (isTransitioning || showBarracks || showForge || (showConseil && conseil.length) || showSettings
+      || showAchievements || showLegendeScreen || showPrestigeScreen) return
+    delete window.__visiteur
+    visiteurAttente = delaiTicks(Math.random(), tickMs)
+    const exclus = [muet && 'corbeau', butinsParBoss() <= 0 && 'heron']
+    const cle = ++visiteurCle
+    visiteur = { cle, id: force ?? choisirVisiteur(Math.random(), exclus) }
+    later(() => { if (visiteur?.cle === cle) visiteur = null }, VISITEUR_DUREE_MS)
+  }
+
+  function revenuCourant() {
+    const ferveur = muet ? activeFx.goldMult : 1
+    const cibles = zoneOf(currentZone, biome, voie).mobs.map(scaledEnemy).map(m => ({
+      or: recompense(m.gold, ferveur),
+      pv: m.hpMax,
+      coup: armeeDps > 0 ? averageHit({
+        ...armyArgs(1),
+        enemyType: m.type,
+        armorPct: m.armor,
+        critChancePct: muet ? critChance : critChance - activeFx.critBonus,
+        critMultFactor: 1,
+        ignoreArmor: false,
+        globalMult: muet ? globalDmgMult : globalDmgMult / activeFx.dmgMult,
+      }) : 0,
+    }))
+    return revenuParSeconde(cibles, tickMs)
+  }
+
+  function attraperVisiteur() {
+    if (!visiteur) return
+    const { id } = visiteur
+    visiteur = null
+    lecteur.reveiller()
+    if (id === 'oie') {
+      const butin = butinOie(revenuCourant(), recompense(enemy.gold, 1))
+      gold += butin
+      goldTotal += butin
+      pushPop('visiteur', `🪿 +${formatNumber(butin)} or !`, 0)
+      sonner('succes')
+    } else if (id === 'corbeau') {
+      activeState = actifsPrets(activeState)
+      pushPop('visiteur', '✉️ Tous tes pouvoirs sont prêts !', 0)
+      sonner('succes')
+    } else {
+      const relic = { uid: nextReliqueUid++, ...rollRelique(Math.random, dropWeights) }
+      const legendaire = relic.rarity === 'legendaire'
+      if (legendaire) {
+        legendaryFound += 1
+        triggerLegendaryFlash()
+      }
+      sonner(legendaire ? 'legendaire' : 'relique')
+      pushPop('relic', relic, 0)
+      addToInventory([relic], true)
+    }
+    saveNow(state())
+  }
+
   function autoRecruit(withAnim) {
     const bought = {}
     for (let i = 0; i < AUTO_RECRUIT_PER_TICK; i++) {
@@ -1273,7 +1350,7 @@
     if (enemyHp <= 0) {
       herald = null
       const bio = currentBiomeFx()
-      const earned = Math.floor(enemy.gold * routeFx.goldMult * vowFx.goldMult * bossFx.goldMult * relicGoldMult * meta.goldMult * legFx.goldMult * achFx.goldMult * bio.rewardMult * bio.goldMult * activeFx.goldMult)
+      const earned = recompense(enemy.gold, activeFx.goldMult)
       gold += earned
       goldTotal += earned
       wavesCleared += 1
@@ -1359,6 +1436,7 @@
     if (n === 1) {
       applyOneTick(true)
       updateHerald()
+      avancerVisiteur()
     } else {
       // Catch-up : on simule sec, puis un seul popup "welcome back" centré
       // résume le gain. Sinon le compteur d'or saute "magiquement" et le joueur
@@ -1745,6 +1823,7 @@
         class:melt-pop={pop.kind === 'melt'}
         class:crit-pop={pop.kind === 'crit'}
         class:smite-pop={pop.kind === 'smite'}
+        class:visiteur-pop={pop.kind === 'visiteur'}
         style:left="calc(50% + {pop.x}px)"
         style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
       >
@@ -1753,9 +1832,14 @@
         {:else if pop.kind === 'gold'}+{pop.value} or
         {:else if pop.kind === 'relic'}{RELIQUES[pop.value.defId].sprite} {RELIQUES[pop.value.defId].name} !
         {:else if pop.kind === 'melt'}⚗️ relique fondue +{pop.value} or
+        {:else if pop.kind === 'visiteur'}{pop.value}
         {:else}-{pop.value}{/if}
       </div>
     {/each}
+
+    {#if visiteur}
+      {#key visiteur.cle}<Visiteur id={visiteur.id} onAttrape={attraperVisiteur} />{/key}
+    {/if}
 
     {#if isSmite}
       <div class="smite-flash">
