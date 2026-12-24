@@ -127,6 +127,8 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
 - [x] Écran de réglages — export / import de save (US 33), interrupteur son et volume (US 39)
 - [x] **Décors et bestiaire illustrés** (US 47) — 4 décors et 29 ennemis en pixel art pour les
       Terres de Croisade ; les quatre autres biomes restent en emojis sur dégradé
+- [x] **Trois déblocages dans l'Arbre** (US 48) — recrutement automatique (45 Gloire), compétence
+  Châtiment (120), tier Paladin avec son sprite (480), étalés de la racine au sommet
 - [x] **Début de partie raccourci** (US 47) — premier run 8 min 55 → 6 min 16 au simulateur
 
 **Definition of Done**

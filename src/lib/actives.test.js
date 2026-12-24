@@ -13,9 +13,9 @@ test('la Potion de Soin a disparu du catalogue', () => {
   assert.ok(names.includes('Potion de Rage'))
 })
 
-test('quatre actifs, ids uniques, tous présentables', () => {
-  assert.equal(ACTIVES.length, 4)
-  assert.equal(new Set(ACTIVE_IDS).size, 4)
+test('cinq actifs, ids uniques, tous présentables', () => {
+  assert.equal(ACTIVES.length, 5)
+  assert.equal(new Set(ACTIVE_IDS).size, 5)
   for (const a of ACTIVES) {
     assert.ok(a.name && a.sprite && a.desc, `${a.id} pas présentable`)
     assert.ok(a.durationMs > 0 && a.cooldownMs > 0, `${a.id} mal borné`)
@@ -42,8 +42,8 @@ test('les actifs se débloquent progressivement, le Cri d emblée', () => {
   assert.ok(isActiveUnlocked('ferveur', 4))
   assert.equal(isActiveUnlocked('inconnu', 99), false)
   // Chaque actif a un palier distinct : on ne noie pas le joueur.
-  const zones = ACTIVES.map(a => a.unlockZone)
-  assert.equal(new Set(zones).size, ACTIVES.length)
+  const byZone = ACTIVES.filter(a => !a.requiresMeta)
+  assert.equal(new Set(byZone.map(a => a.unlockZone)).size, byZone.length)
 })
 
 test('l état initial : tout prêt, rien d actif', () => {
@@ -116,4 +116,16 @@ test('activeTimings : plancher de cooldown à une seconde', () => {
 test('activeById tolère l inconnu', () => {
   assert.equal(activeById('nawak'), null)
   assert.deepEqual(activeTimings('nawak'), { durationMs: 0, cooldownMs: 0 })
+})
+
+test('le Châtiment attend son nœud de l Arbre, quelle que soit la zone', () => {
+  assert.equal(isActiveUnlocked('chatiment', 99), false)
+  assert.equal(isActiveUnlocked('chatiment', 1, ['autre']), false)
+  assert.ok(isActiveUnlocked('chatiment', 1, ['chatiment']))
+  assert.ok(isActiveUnlocked('warcry', 1, []))
+})
+
+test('le Châtiment est un coup, pas un état : il ne pèse sur aucun multiplicateur', () => {
+  const fx = activeEffects({ chatiment: { active: true, ready: false } })
+  assert.deepEqual(fx, { dmgMult: 1, goldMult: 1, critBonus: 0, ignoreArmor: false })
 })

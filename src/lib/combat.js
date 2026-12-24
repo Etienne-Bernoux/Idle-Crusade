@@ -33,6 +33,7 @@ export const TROOP_AFFINITY = {
   soldat:    { strong: ['mortvivant'],          faible: ['ombre'] },
   chevalier: { strong: ['demon', 'construct'],  faible: ['bete'] },
   champion:  { strong: ['ombre', 'demon'],      faible: [] },
+  paladin:   { strong: ['mortvivant', 'demon'], faible: [] },
 }
 
 // Multiplicateur d'un tier contre un type. 1 si neutre ou inconnu.

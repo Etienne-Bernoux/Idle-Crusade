@@ -71,6 +71,7 @@ export function serialize(state) {
     soundOn: state.soundOn !== false,
     volume: state.volume ?? 0.5,
     buyMode: state.buyMode ?? 'x1',
+    autoRecruitOn: state.autoRecruitOn ?? true,
   }
 }
 

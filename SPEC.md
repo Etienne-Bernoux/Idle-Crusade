@@ -51,6 +51,7 @@ Quatre tiers, débloqués progressivement. Chaque achat fait monter le coût (×
 | 2    | Soldat     | 100       | 16          | Après avoir clear la zone 1         |
 | 3    | Chevalier  | 1 000     | 200         | Après le 1er boss (zone 2)          |
 | 4    | Champion   | 10 000    | 2 000       | Achat avec Points de Gloire (V3+)   |
+| 5    | Paladin    | 100 000   | 25 000      | Nœud « Ordre des Paladins » de l'Arbre (US 48) |
 
 > Les nombres sont des bases pour le design ; l'équilibrage chiffré final vit dans `docs/DESIGN.md`.
 
@@ -73,6 +74,7 @@ Cliquables, à effet immédiat ou court, avec cooldown.
 | 🧪 Potion de Rage | +40 points de critique | 8 s | 40 s | zone 2 |
 | 🗡️ Percée | ignore l'armure | 12 s | 50 s | zone 3 |
 | 💰 Ferveur | ×3 or | 15 s | 60 s | zone 4 |
+| ⚡ Châtiment | 15 coups d'armée d'un seul coup | instantané | 75 s | nœud « Foudre du Ciel » de l'Arbre (US 48) |
 
 > **La Potion de Soin est retirée (US 23).** Elle promettait de restaurer des PV que l'armée n'a pas
 > (cf. § Combat) ; lui en donner aurait introduit la mort, donc le soft-lock, dans un jeu conçu sans.
