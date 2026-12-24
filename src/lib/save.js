@@ -5,6 +5,55 @@
 import { migrateFromMetaLevels, migrateFromLinearTree, migrateFromConvergentTree } from './tree.js'
 
 const SAVE_KEY = 'croisade.save'
+const SLOT_KEY = 'croisade.slot'
+export const SLOT_COUNT = 3
+
+export function sanitizeSlot(raw) {
+  const n = Math.floor(Number(raw))
+  return n >= 1 && n <= SLOT_COUNT ? n : 1
+}
+
+export function slotKey(slot) {
+  const n = sanitizeSlot(slot)
+  return n === 1 ? SAVE_KEY : `${SAVE_KEY}.${n}`
+}
+
+function readSlot() {
+  try {
+    return sanitizeSlot(localStorage.getItem(SLOT_KEY))
+  } catch (_) {
+    return 1
+  }
+}
+
+const slot = readSlot()
+
+export function activeSlot() {
+  return slot
+}
+
+export function switchSlot(next) {
+  const n = sanitizeSlot(next)
+  if (n === slot) return false
+  try {
+    localStorage.setItem(SLOT_KEY, String(n))
+  } catch (_) {
+    return false
+  }
+  return true
+}
+
+export function slotSummaries() {
+  return Array.from({ length: SLOT_COUNT }, (_, i) => {
+    let raw = null
+    try {
+      raw = localStorage.getItem(slotKey(i + 1))
+    } catch (_) {
+      raw = null
+    }
+    return { slot: i + 1, active: i + 1 === slot, resume: describeSave(parseSave(raw)) }
+  })
+}
 export const SAVE_VERSION = 4
 
 const emptyEquipped = () => ({ arme: null, armure: null, banniere: null, amulette: null })
@@ -88,7 +137,7 @@ export function serialize(state) {
 // planter le jeu.
 export function saveNow(state) {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(serialize(state)))
+    localStorage.setItem(slotKey(slot), JSON.stringify(serialize(state)))
   } catch (_) {
     /* quota / mode privé : échec silencieux */
   }
@@ -188,7 +237,7 @@ export function savedEnemyHp(data, enemy) {
 export function loadSave() {
   let raw
   try {
-    raw = localStorage.getItem(SAVE_KEY)
+    raw = localStorage.getItem(slotKey(slot))
   } catch (_) {
     return null
   }

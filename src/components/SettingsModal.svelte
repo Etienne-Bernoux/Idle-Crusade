@@ -23,6 +23,8 @@
   export let onCheck = () => {}
   export let onConfirm = () => {}
   export let onClose = () => {}
+  export let parties = []
+  export let onPartie = () => {}
 </script>
 
 <div class="modal-backdrop" transition:fade={{ duration: 200 }}>
@@ -41,6 +43,23 @@
           disabled={!soundOn} on:input={() => onSound(soundOn, volume)} />
         <span class="settings-vol-val">{Math.round(volume * 100)} %</span>
       </label>
+    </div>
+
+    <div class="settings-block">
+      <div class="settings-title">💾 Parties</div>
+      <p class="settings-hint">Trois parties séparées sur cet appareil. Chacune garde sa progression.</p>
+      <div class="parties">
+        {#each parties as p (p.slot)}
+          <button class="partie" class:active={p.active} disabled={p.active} on:click={() => onPartie(p.slot)}>
+            <span class="partie-nom">Partie {p.slot}{p.active ? ' · en cours' : ''}</span>
+            {#if p.resume}
+              <span class="partie-resume">Zone {p.resume.zone} · ⚔ {p.resume.croisades} · 🏅 {p.resume.succes}</span>
+            {:else}
+              <span class="partie-resume">Nouvelle partie</span>
+            {/if}
+          </button>
+        {/each}
+      </div>
     </div>
 
     <div class="settings-block">
@@ -99,6 +118,23 @@
     font-family: 'Cinzel', serif;
     color: var(--gold);
   }
+  .parties { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .partie {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 56px;
+    padding: 8px 6px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.3);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .partie.active { border-color: #d4af37; background: rgba(212, 175, 55, 0.15); cursor: default; }
+  .partie-nom { font-weight: 700; font-size: 0.85rem; }
+  .partie-resume { font-size: 0.72rem; opacity: 0.8; }
   .settings-hint { margin-bottom: 8px; font-size: 0.8rem; opacity: 0.8; }
   .settings-ligne {
     display: flex;
