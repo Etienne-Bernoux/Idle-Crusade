@@ -1,0 +1,54 @@
+# language: fr
+Fonctionnalité: Trancher une carte du Conseil
+  Trois cartes existent, chacune avec deux choix qui rapportent des choses
+  différentes. Les montants suivent la progression : l'or de l'ennemi en face, la
+  Gloire que rapporterait la Croisade, le nombre de paysans.
+
+  Scénario: Les trois cartes et leurs deux choix
+    Alors le choix se présente ainsi sur chaque carte :
+      | carte                 | premier choix    | gain    | second choix           | autre gain |
+      | Un prisonnier         | Rançon           | or      | Exécution              | Gloire     |
+      | Une chapelle en ruine | Fouiller         | relique | Récupérer la ferraille | or         |
+      | Un déserteur          | Faire un exemple | Gloire  | Le renvoyer au rang    | paysans    |
+
+  Plan du Scénario: Ce que rapporte chaque choix
+    Étant donné le Conseil juge face à un ennemi qui vaut 40 or, avec 100 Gloire à gagner et 200 paysans
+    Alors le choix "<choix>" de la carte "<carte>" rapporte "<gain>"
+
+    Exemples:
+      | carte                 | choix                  | gain        |
+      | Un prisonnier         | Rançon                 | 600 or      |
+      | Un prisonnier         | Exécution              | 20 Gloire   |
+      | Une chapelle en ruine | Fouiller               | une relique |
+      | Une chapelle en ruine | Récupérer la ferraille | 1 200 or    |
+      | Un déserteur          | Faire un exemple       | 15 Gloire   |
+      | Un déserteur          | Le renvoyer au rang    | 50 paysans  |
+
+  Plan du Scénario: Même au tout début, aucun choix n'est vide
+    Étant donné le Conseil juge face à un ennemi qui vaut 5 or, avec 0 Gloire à gagner et 0 paysans
+    Alors le choix "<choix>" de la carte "<carte>" rapporte "<gain>"
+
+    Exemples:
+      | carte         | choix               | gain       |
+      | Un prisonnier | Exécution           | 1 Gloire   |
+      | Un déserteur  | Faire un exemple    | 1 Gloire   |
+      | Un déserteur  | Le renvoyer au rang | 10 paysans |
+
+  @navigateur
+  Plan du Scénario: Le choix pris est versé aussitôt, au cours de l'ennemi en face
+    Étant donné le Conseil attend avec la carte "<carte>" et un camp sans armée à 100 or
+    Et le jeu est ouvert
+    Alors l'écran affiche "Sanglier Enragé"
+    Quand j'ouvre l'écran "Conseil"
+    Et je clique sur "<choix>"
+    Alors le Conseil fait passer "<ressource>" à <total>
+    Et le Conseil montre 0 carte à l'écran
+
+    Exemples:
+      | carte                 | choix                  | ressource | total |
+      | Un prisonnier         | Rançon                 | or        | 205   |
+      | Un prisonnier         | Exécution              | Gloire    | 1     |
+      | Une chapelle en ruine | Récupérer la ferraille | or        | 310   |
+      | Une chapelle en ruine | Fouiller               | reliques  | 1     |
+      | Un déserteur          | Le renvoyer au rang    | paysans   | 10    |
+      | Un déserteur          | Faire un exemple       | Gloire    | 1     |
