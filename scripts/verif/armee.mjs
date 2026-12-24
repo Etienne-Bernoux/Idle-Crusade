@@ -1,0 +1,84 @@
+import { chromium, ouvrir, ck, titre, bilan, jusqua, SAVE } from './_socle.mjs'
+import { MILESTONES } from '../../src/lib/upgrades.js'
+
+const nav = await chromium.launch({ channel: 'chrome', headless: true })
+const [P1, P2, P3] = MILESTONES
+const figurines = (n) => Math.min(5, String(n).length)
+const bannieresDe = (n) => MILESTONES.filter(m => n >= m).length
+const CAS = [
+  ['aucune troupe', {}],
+  ['quelques paysans', { paysan: 9 }],
+  ['deux rangs', { paysan: P1, soldat: 10 }],
+  ['armee complete', { paysan: 12000, soldat: P3, chevalier: P2, champion: P1, paladin: 1 }],
+]
+
+const hautPV = (page) => page.evaluate(() => document.querySelector('.hp-bar').getBoundingClientRect().top + window.scrollY)
+
+for (const [nom, troupes] of CAS) {
+  const effectifs = Object.values(troupes)
+  const attendu = {
+    rangs: effectifs.length,
+    figures: effectifs.reduce((s, n) => s + figurines(n), 0),
+    bannieres: effectifs.reduce((s, n) => s + bannieresDe(n), 0),
+  }
+  for (const vp of [{ width: 1280, height: 900 }, { width: 375, height: 740 }]) {
+    titre(`${nom} — ${vp.width}px`)
+    const counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0, ...troupes }
+    const { ctx, page, erreurs } = await ouvrir(nav, SAVE({ counts, zonesUnlocked: 4 }), vp)
+    await jusqua(page, async () => await page.locator('.army-figure').count() === attendu.figures)
+    const vu = {
+      rangs: await page.locator('.army-rank').count(),
+      figures: await page.locator('.army-figure').count(),
+      bannieres: await page.locator('.army-banner').count(),
+    }
+    ck('nombre de rangs', vu.rangs === attendu.rangs, `${vu.rangs} / ${attendu.rangs}`)
+    ck('nombre de figurines', vu.figures === attendu.figures, `${vu.figures} / ${attendu.figures}`)
+    ck('nombre de bannieres', vu.bannieres === attendu.bannieres, `${vu.bannieres} / ${attendu.bannieres}`)
+    await jusqua(page, () => page.evaluate(() => [...document.querySelectorAll('.army-figure')]
+      .every(f => f.getAnimations().length === 0)))
+
+    const genes = await page.evaluate(() => {
+      const touche = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1
+      const cibles = ['.enemy-sprite', '.hp-bar', '.hp-label', '.enemy-name', '.quest', '.zone-header']
+      return [...document.querySelectorAll('.army-figure, .army-banner')].flatMap(el => {
+        const r = el.getBoundingClientRect()
+        const corps = el.classList.contains('army-figure')
+          ? { left: r.left + r.width * 0.2, right: r.right - r.width * 0.2, top: r.top + r.height * 0.15, bottom: r.bottom - r.height * 0.15 }
+          : r
+        const couverts = cibles.filter(s => [...document.querySelectorAll(s)].some(c => touche(corps, c.getBoundingClientRect())))
+        if (corps.left < 0 || corps.right > window.innerWidth) couverts.push('hors ecran')
+        return couverts
+      })
+    })
+    ck('l armee ne couvre rien et reste a l ecran', genes.length === 0, [...new Set(genes)].join(', '))
+
+    const debord = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    ck('pas de debordement horizontal', debord <= 0, String(debord))
+
+    const avec = await hautPV(page)
+    const style = await page.addStyleTag({ content: '.army-ground { display: none !important }' })
+    const sans = await hautPV(page)
+    await style.evaluate(el => el.remove())
+    ck('la barre de PV n est pas poussee vers le bas', avec <= sans + 0.5, `${avec} / ${sans}`)
+
+    const tap = await page.evaluate(async () => {
+      const cible = document.querySelector('.enemy-sprite')
+      cible.scrollIntoView({ block: 'center' })
+      const r = cible.getBoundingClientRect()
+      const libre = [0.15, 0.5, 0.85].every(x =>
+        cible.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * 0.6)))
+      const lire = () => document.querySelector('.hp-label').textContent + document.querySelectorAll('.pop').length
+      const avant = lire()
+      cible.click()
+      await Promise.resolve()
+      return { libre, touche: avant !== lire() }
+    })
+    ck('l ennemi reste tapable', tap.libre)
+    ck('un toucher inflige des degats', tap.touche)
+    ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+    await ctx.close()
+  }
+}
+
+await nav.close()
+bilan()

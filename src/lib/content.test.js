@@ -139,12 +139,11 @@ test('il y a toujours une zone suivante : le jeu ne se termine plus', () => {
   }
 })
 
-test('la difficulté monte SANS marche entre zones consécutives, cycles compris', () => {
-  // Le point sensible est le passage 5 → 6 (fin d un cycle) : un saut brutal
-  // ferait un mur, un saut mou ferait un palier ennuyeux.
+test('la difficulté monte à chaque zone, avec un souffle à chaque nouveau cycle', () => {
   for (let n = 1; n < 20; n++) {
     const ratio = zoneAt(n + 1).boss.hpMax / zoneAt(n).boss.hpMax
-    assert.ok(ratio > 6 && ratio < 9, `zone ${n}→${n + 1} : ×${ratio.toFixed(2)} hors de la plage attendue`)
+    const [min, max] = cycleOf(n + 1) > cycleOf(n) ? [1, 2] : [6, 9]
+    assert.ok(ratio > min && ratio < max, `zone ${n}→${n + 1} : ×${ratio.toFixed(2)} hors de la plage attendue`)
   }
 })
 

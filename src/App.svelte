@@ -4,19 +4,28 @@
   import SettingsModal from './components/SettingsModal.svelte'
   import AchievementToast from './components/AchievementToast.svelte'
   import AchievementsModal from './components/AchievementsModal.svelte'
+  import QuestStrip from './components/QuestStrip.svelte'
+  import { pickQuests } from './lib/quests.js'
   import CompositionReadout from './components/CompositionReadout.svelte'
   import ConseilModal from './components/ConseilModal.svelte'
   import BarracksModal from './components/BarracksModal.svelte'
   import ArbreModal from './components/ArbreModal.svelte'
   import LegendeModal from './components/LegendeModal.svelte'
   import CroisadeModal from './components/CroisadeModal.svelte'
+  import Herald from './components/Herald.svelte'
+  import ArmyRanks from './components/ArmyRanks.svelte'
+  import Visiteur from './components/Visiteur.svelte'
+  import { VISITEUR_DUREE_MS, delaiTicks, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
+  import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil } from './lib/conseil.js'
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
   import { creerLecteur, clampVolume } from './lib/audio.js'
   import { patineMult, patinePalier, prochainPalier, horodater } from './lib/patine.js'
   import { VOIES, voiesPour, voieEffects, resolveVoie } from './lib/route.js'
   import { formatNumber, formatMult } from './lib/format.js'
-  import { loadSave, saveNow, exportSave, parseImport, describeSave } from './lib/save.js'
+  import { loadSave, saveNow, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
+  import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
+  import { wearStage } from './lib/wear.js'
   import { RELIQUES, RARITIES, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
     RELIC_MAX_LEVEL, forgeCost, forgeRelique, fusableGroups, fuseRelique } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
@@ -25,7 +34,7 @@
   import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT } from './lib/combat.js'
   import { ROLES, roleEffects, roleProgress } from './lib/roles.js'
   import { compositionValue, bestNextStep } from './lib/composition.js'
-  import { ACTIVES, activeTimings, activeEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
+  import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
   import { BIOMES, DEFAULT_BIOME, biomeById, biomeEffects, isBiomeUnlocked, resolveBiome, nextBiome } from './lib/biomes.js'
   import { PANTHEON, LEGENDE_MIN_ZONE, legendeGain, canEnterLegende, emptyPantheon,
     levelOf as pantheonLevel, buyPantheon, pantheonEffects, totalSpent as legendeSpent } from './lib/legende.js'
@@ -105,13 +114,13 @@
   let isRespawning = false
   let isFlashing = false
   let showVictoryToast = false
+  let army
   let victoryMessage = ''
   let isTransitioning = false
   let transitionZoneName = ''
   let transitionRelic = null
   let isShaking = false
   let isLegendaryFlash = false
-  // Un état { active, ready } par actif. Jamais persisté : voir freshActiveState.
   let activeState = freshActiveState()
 
   // Prestige. zonesCleared = boss de zone battus dans le run courant (base du
@@ -186,8 +195,7 @@
   let importError = ''
   let importPreview = null
   let copied = false
-  // Scène de boss : annonces télégraphiées et leur résolution. Tout est
-  // transient — rien de ceci n'entre dans la save, un boss se rejoue.
+  // Scène de boss : annonces télégraphiées et leur résolution.
   let bossPlan = []            // les annonces prévues pour ce boss
   let bossFired = []           // seuils déjà déclenchés
   let bossMissed = []          // annonces ratées : leurs malus durent jusqu'à la mort
@@ -196,6 +204,10 @@
   let breachTicksLeft = 0
   let showPrestigeScreen = false
   let showForge = false
+  let herald = null
+  let visiteur = null
+  let visiteurCle = 0
+  let visiteurAttente = null
   let showBarracks = false   // modale des améliorations de troupes
   let selectedNodeId = null   // nœud mis en avant dans le panneau de détail
 
@@ -229,7 +241,7 @@
   // Marge sur le cleanup vs animation CSS (animation: 1s damage, 1.2s gold).
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
-  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300 }
+  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300 }
 
   function pushPop(kind, value, x = Math.random() * 80 - 40) {
     const id = nextPopId++
@@ -255,6 +267,7 @@
     if (count === 0) return
     gold -= cost
     counts = { ...counts, [id]: counts[id] + count }
+    army?.hop(id)
   }
 
   // Ajoute des reliques à l'inventaire et applique le cap : les plus faibles
@@ -553,6 +566,7 @@
   })
   $: zone = zoneOf(currentZone, biome, voie)
   $: hpPercent = Math.max(0, enemyHp / enemy.hpMax * 100)
+  $: wear = wearStage(enemyHp / enemy.hpMax)
   // Déblocage : donnée, pas branche. Une troupe demande une zone (`unlockZone`)
   // et éventuellement un achat de Forge (`requiresMeta`).
   function isTroopUnlocked(id, troopsUnlocked = meta.troopsUnlocked) {
@@ -599,7 +613,9 @@
     return scaled
   }
 
+  let respawnId = 0
   function spawnNextEnemy() {
+    respawnId++
     const z = zoneOf(currentZone, biome, voie)
     if (wave === z.waves) {
       enemy = scaledEnemy(z.boss)
@@ -617,6 +633,24 @@
     bossTelegraph = null
     bossTicksLeft = 0
     breachTicksLeft = 0
+    herald = null
+  }
+
+  function resumeEnemy(saved) {
+    const z = zoneOf(currentZone, biome, voie)
+    const boss = wave === z.waves
+    mobIdx = savedMobIdx(saved, z.mobs.length) ?? 0
+    const hp = savedEnemyHp(saved, scaledEnemy(boss ? z.boss : z.mobs[mobIdx]))
+    if (hp !== null && !boss) mobIdx = (mobIdx + z.mobs.length - 1) % z.mobs.length
+    spawnNextEnemy()
+    if (hp === null) return
+    enemyHp = hp
+    if (!isBoss) return
+    const fight = restoreBoss(saved, hp / enemy.hpMax)
+    bossFired = fight.fired
+    bossMissed = fight.missed
+    bossTelegraph = fight.telegraph
+    bossTicksLeft = fight.ticksLeft
   }
 
   // Jalon de profondeur : entrer dans un nouveau cycle de thèmes (la Forêt
@@ -636,6 +670,12 @@
   // Transition cinématique entre zones (path live uniquement). Pause le combat
   // ~2 s, affiche l'écran "LES RUINES", puis bascule sur la zone suivante.
   let transitionInvocationId = 0
+  function cancelTransition() {
+    transitionInvocationId++
+    isTransitioning = false
+    isFlashing = false
+    carrefour = null
+  }
   function startZoneTransition(next, relic) {
     const myId = ++transitionInvocationId
     isFlashing = true
@@ -696,18 +736,44 @@
   // Durées et cooldowns effectifs, une entrée par actif. L'Arbre réduit le
   // cooldown de TOUS les actifs ; les bonus de durée du Cri ne touchent que lui
   // (fidélité aux libellés — voir activeTimings).
+  function timingOf(id, cooldownMult, biomeId) {
+    return activeTimings(id, {
+      cooldownMult,
+      biomeWarCryDurMult: biomeEffects(biomeId).warCryDurMult,
+      biomeWarCryCdMult: biomeEffects(biomeId).warCryCdMult,
+    })
+  }
   $: activeTiming = ACTIVES.reduce((acc, a) => ({
     ...acc,
-    [a.id]: activeTimings(a.id, {
-      cooldownMult: meta.cooldownMult,
-      biomeWarCryDurMult: biomeEffects(biome).warCryDurMult,
-      biomeWarCryCdMult: biomeEffects(biome).warCryCdMult,
-    }),
+    [a.id]: timingOf(a.id, meta.cooldownMult, biome),
   }), {})
 
   // Un invocationId par actif : deux actifs différents ne doivent pas annuler
   // les timers l'un de l'autre.
   const activeInvocations = {}
+  let cooldownEnds = {}
+  function startCooldown(id, ms) {
+    const my = activeInvocations[id]
+    cooldownEnds[id] = performance.now() + ms
+    later(() => {
+      if (my !== activeInvocations[id]) return
+      activeState = { ...activeState, [id]: { ...activeState[id], ready: true } }
+    }, ms)
+  }
+  function resetActives() {
+    ACTIVE_IDS.forEach(id => { activeInvocations[id] = (activeInvocations[id] ?? 0) + 1 })
+    activeState = freshActiveState()
+    cooldownEnds = {}
+  }
+  function resumeActives(saved) {
+    const { cooldownMult } = treeEffects(treeNodes, echoes)
+    const durations = Object.fromEntries(ACTIVE_IDS.map(id => [id, timingOf(id, cooldownMult, biome).cooldownMs]))
+    resetActives()
+    for (const [id, { remainingMs, elapsedMs }] of Object.entries(restoreCooldowns(saved?.cooldowns, durations))) {
+      activeState = { ...activeState, [id]: { active: false, ready: false, elapsedMs } }
+      startCooldown(id, remainingMs)
+    }
+  }
   function castActive(id) {
     if (muet) return
     if (!activeState[id]?.ready) return
@@ -721,6 +787,7 @@
       sonner('critique')
     }
     activesCast += 1
+    army?.lunge()
     lecteur.reveiller()
     const { durationMs, cooldownMs } = activeTiming[id]
     const my = (activeInvocations[id] = (activeInvocations[id] ?? 0) + 1)
@@ -730,10 +797,7 @@
       if (my !== activeInvocations[id]) return
       activeState = { ...activeState, [id]: { ...activeState[id], active: false } }
     }, durationMs)
-    later(() => {
-      if (my !== activeInvocations[id]) return
-      activeState = { ...activeState, [id]: { ...activeState[id], ready: true } }
-    }, cooldownMs)
+    startCooldown(id, cooldownMs)
   }
 
   // Les actifs présentables : débloqués, avec leur état et leur minuterie.
@@ -743,6 +807,7 @@
       ...a,
       active: activeState[a.id]?.active ?? false,
       ready: activeState[a.id]?.ready ?? true,
+      elapsedMs: activeState[a.id]?.elapsedMs ?? 0,
       cdMs: activeTiming[a.id]?.cooldownMs ?? a.cooldownMs,
       durSec: a.effect.burstHits ? 0 : Math.round((activeTiming[a.id]?.durationMs ?? a.durationMs) / 1000),
     }))
@@ -750,6 +815,7 @@
   // --- Croisade (prestige) ---
   $: canPrestige = zonesCleared >= PRESTIGE_MIN_ZONES
   $: pendingGloire = Math.floor(gloireGain(wavesCleared, zonesCleared) * meta.gloireMult * legFx.gloireMult * achFx.gloireMult * vowFx.gloireMult * routeFx.gloireMult * biomeEffects(biome).rewardMult * biomeEffects(biome).gloireMult)
+  $: croisadeAchats = canPrestige ? croisadeBuys(gloire, pendingGloire, treeNodes, echoes) : []
 
   // --- Succès ---
   // Instantané recalculé par Svelte : la vérification suit l'état sans qu'aucun
@@ -781,6 +847,7 @@
     { label: 'Gloire', v: achFx.gloireMult },
   ].filter(x => x.v > 1)
   $: achievementCount = achievementProgress(achievements)
+  $: quests = pickQuests(achievementSnapshot, achievements)
 
   let achievementToastId = 0
   // Première passe après un chargement : on crédite SANS toast. Sinon une save
@@ -849,9 +916,11 @@
   function confirmImport() {
     const res = parseImport(importText)
     if (!res.ok) { importError = res.reason; return }
+    cancelTransition()
     hydrate(res.data)
+    resumeActives(res.data)
+    resumeEnemy(res.data)
     saveNow(state())
-    spawnNextEnemy()
     lastTickAt = performance.now()
     showSettings = false
     victoryMessage = '📥 PARTIE CHARGÉE'
@@ -872,6 +941,7 @@
   // fait d'elle un vrai changement d'échelle et pas une Croisade en plus grand.
   function doLegende() {
     if (!canLegende) return
+    army?.march()
     legendePoints += pendingLegende
     legendeCount += 1
     gloire = 0
@@ -880,11 +950,12 @@
     voeu = null
     pendingVoeu = null
     legendeDeepest = 0
+    biome = DEFAULT_BIOME
+    pendingBiome = DEFAULT_BIOME
     gold = 0
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}
-    ACTIVES.forEach(a => { activeInvocations[a.id] = (activeInvocations[a.id] ?? 0) + 1 })
-    activeState = freshActiveState()
+    resetActives()
     currentZone = 1
     wave = 1
     zonesUnlocked = 1
@@ -892,8 +963,8 @@
     wavesCleared = 0
     mobIdx = 0
     showLegendeScreen = false
-    transitionInvocationId++
-    isTransitioning = false
+    cancelTransition()
+    voie = 'directe'
     spawnNextEnemy()
     lastTickAt = performance.now()
     victoryMessage = `✨ LÉGENDE #${legendeCount} ✨`
@@ -907,6 +978,7 @@
   // touche pas à ce qui doit survivre — Gloire, Forge, reliques, compteur.
   function doPrestige() {
     if (!canPrestige) return
+    army?.march()
     gloire += pendingGloire
     prestigeCount += 1
     // Le biome retenu dans l'écran de Croisade prend effet maintenant.
@@ -919,8 +991,7 @@
     counts = { paysan: meta.startTroops, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}   // payées en or : elles partent avec le run
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
-    ACTIVES.forEach(a => { activeInvocations[a.id] = (activeInvocations[a.id] ?? 0) + 1 })
-    activeState = freshActiveState()
+    resetActives()
     currentZone = 1
     wave = 1
     zonesUnlocked = 1
@@ -930,8 +1001,8 @@
     showPrestigeScreen = false
     // Invalide une transition de zone encore en vol : sans ça son timer lèverait
     // isTransitioning/isRespawning sur le nouveau run (overlay fantôme).
-    transitionInvocationId++
-    isTransitioning = false
+    cancelTransition()
+    voie = 'directe'
     spawnNextEnemy()
     // L'horloge du catch-up repart d'ici : sinon les ticks accumulés pendant que
     // l'écran de prestige était ouvert s'appliqueraient au nouveau run.
@@ -978,8 +1049,7 @@
   // rien ne justifie de lui faire attendre la fin du compte à rebours.
   function choisirVoie(id) {
     voie = resolveVoie(id)
-    carrefour = null
-    isTransitioning = false
+    cancelTransition()
     spawnNextEnemy()
     saveNow(state())
   }
@@ -1129,8 +1199,8 @@
     echoAffordable: isBranchComplete(b.id, treeNodes) && gloire >= echoCost(echoes[b.id] ?? 0),
   }))
 
-  function armyHit(mult) {
-    return computeHit({
+  function armyArgs(mult) {
+    return {
       heroDps: baseDps,
       troopDps: troopDpsByTier,
       enemyType: enemy.type,
@@ -1140,8 +1210,99 @@
       critMultFactor: bossFx.critMult,
       ignoreArmor: activeFx.ignoreArmor,
       armorPen: roleFx.armorPen,
-      globalMult: mult * globalDmgMult * bossFx.dmgTakenMult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1),
+      globalMult: mult * globalDmgMult * bossFx.dmgTakenMult,
+    }
+  }
+
+  function armyHit(mult) {
+    return computeHit(armyArgs(mult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1)))
+  }
+
+  function updateHerald() {
+    if (isRespawning || isTransitioning) return
+    herald = nextHerald({
+      current: herald,
+      seconds: stallSeconds({
+        hpLeft: enemyHp,
+        args: armyArgs(1),
+        fx: muet ? null : activeFx,
+        hasArmy: armeeDps > 0,
+        tickMs,
+      }),
+      croisadeCount: croisadeAchats.length,
+      bankedCount: croisadeBuys(0, gloire, treeNodes, echoes).length,
+      legendePoints: canLegende ? pendingLegende : 0,
     })
+  }
+
+  function recompense(base, ferveur, malus = bossFx.goldMult) {
+    const bio = currentBiomeFx()
+    return Math.floor(base * routeFx.goldMult * vowFx.goldMult * malus * relicGoldMult * meta.goldMult * legFx.goldMult * achFx.goldMult * bio.rewardMult * bio.goldMult * ferveur)
+  }
+
+  function butinsParBoss() {
+    const base = currentBiomeFx().relicDrops
+    return base > 0 ? base + meta.relicDrops + vowFx.relicDrops + routeFx.relicDrops : 0
+  }
+
+  function avancerVisiteur() {
+    if (document.hidden) return
+    visiteurAttente = (visiteurAttente ?? delaiTicks(Math.random(), tickMs)) - 1
+    const force = visiteurForce(window.__visiteur, import.meta.env.PROD, location.search)
+    if (visiteur || (visiteurAttente > 0 && !force)) return
+    if (isTransitioning || showBarracks || showForge || (showConseil && conseil.length) || showSettings
+      || showAchievements || showLegendeScreen || showPrestigeScreen) return
+    delete window.__visiteur
+    visiteurAttente = delaiTicks(Math.random(), tickMs)
+    const exclus = [muet && 'corbeau', butinsParBoss() <= 0 && 'heron']
+    const cle = ++visiteurCle
+    visiteur = { cle, id: force ?? choisirVisiteur(Math.random(), exclus) }
+    later(() => { if (visiteur?.cle === cle) visiteur = null }, VISITEUR_DUREE_MS)
+  }
+
+  function revenuCourant() {
+    const ferveur = muet ? activeFx.goldMult : 1
+    const cibles = zoneOf(currentZone, biome, voie).mobs.map(scaledEnemy).map(m => ({
+      or: recompense(m.gold, ferveur, 1),
+      pv: m.hpMax,
+      coup: armeeDps > 0 ? averageHit({
+        ...sansActifs(armyArgs(1), muet ? null : activeFx),
+        enemyType: m.type,
+        armorPct: m.armor,
+        critMultFactor: 1,
+        globalMult: muet ? globalDmgMult : globalDmgMult / activeFx.dmgMult,
+      }) : 0,
+    }))
+    return revenuParSeconde(cibles, tickMs)
+  }
+
+  function attraperVisiteur() {
+    if (!visiteur) return
+    const { id } = visiteur
+    visiteur = null
+    lecteur.reveiller()
+    if (id === 'oie') {
+      const butin = butinOie(revenuCourant(), recompense(enemy.gold, 1, 1))
+      gold += butin
+      goldTotal += butin
+      pushPop('visiteur', `🪿 +${formatNumber(butin)} or !`, 0)
+      sonner('succes')
+    } else if (id === 'corbeau') {
+      activeState = actifsPrets(activeState)
+      pushPop('visiteur', '✉️ Tous tes pouvoirs sont prêts !', 0)
+      sonner('succes')
+    } else {
+      const relic = { uid: nextReliqueUid++, ...rollRelique(Math.random, dropWeights) }
+      const legendaire = relic.rarity === 'legendaire'
+      if (legendaire) {
+        legendaryFound += 1
+        triggerLegendaryFlash()
+      }
+      sonner(legendaire ? 'legendaire' : 'relique')
+      pushPop('relic', relic, 0)
+      addToInventory([relic], true)
+    }
+    saveNow(state())
   }
 
   function autoRecruit(withAnim) {
@@ -1229,8 +1390,9 @@
     }
 
     if (enemyHp <= 0) {
+      herald = null
       const bio = currentBiomeFx()
-      const earned = Math.floor(enemy.gold * routeFx.goldMult * vowFx.goldMult * bossFx.goldMult * relicGoldMult * meta.goldMult * legFx.goldMult * achFx.goldMult * bio.rewardMult * bio.goldMult * activeFx.goldMult)
+      const earned = recompense(enemy.gold, activeFx.goldMult)
       gold += earned
       goldTotal += earned
       wavesCleared += 1
@@ -1292,7 +1454,8 @@
 
       if (withAnim) {
         isRespawning = true
-        later(spawnNextEnemy, 250)
+        const my = respawnId
+        later(() => { if (my === respawnId) spawnNextEnemy() }, 250)
       } else {
         // Catch-up : spawn instantané, pas de popup, pas de flash/toast.
         spawnNextEnemy()
@@ -1315,6 +1478,8 @@
 
     if (n === 1) {
       applyOneTick(true)
+      updateHerald()
+      avancerVisiteur()
     } else {
       // Catch-up : on simule sec, puis un seul popup "welcome back" centré
       // résume le gain. Sinon le compteur d'or saute "magiquement" et le joueur
@@ -1330,6 +1495,9 @@
   // jamais les dérivés ni les transients comme enemy/pops/lastTickAt).
   function state() {
     return {
+      mobIdx, enemyName: enemy.name, enemyHp,
+      ...bossSnapshot({ isBoss, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
+      cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades,
       biome, voeu, voie, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
@@ -1347,8 +1515,8 @@
     currentZone = Number.isFinite(raw.currentZone) && raw.currentZone >= 1 ? Math.floor(raw.currentZone) : 1
     // Clamp défensif : wave dans [1, waves de la zone]. spawnNextEnemy (appelé
     // ensuite dans onMount) reconstruit l'ennemi cohérent (mob ou boss).
-    voie = resolveVoie(raw.voie)   // avant le clamp : elle décide du nombre de vagues
-    wave = Math.min(Math.max(1, raw.wave ?? 1), zoneOf(currentZone, biome, voie).waves)
+    voie = resolveVoie(raw.voie)
+    wave = savedWave(raw, currentZone)
     zonesUnlocked = raw.zonesUnlocked ?? 1
     nextReliqueUid = raw.nextReliqueUid ?? 0
     // Prestige : défauts pour les saves V2 qui n'ont aucun de ces champs.
@@ -1415,10 +1583,11 @@
     // hydrate() a réassigné l'état, donc une passe réactive suit forcément :
     // c'est elle qui sera silencieuse.
     hydrated = true
+    resumeActives(saved)
+    resumeEnemy(saved)
     // Une save migrée doit être réécrite immédiatement : tant que l'ancien
     // format traîne en localStorage, un rechargement rejouerait la migration.
     if (saved?.migrated) saveNow(state())
-    spawnNextEnemy()                 // ennemi cohérent avec currentZone/wave
     lastTickAt = performance.now()   // après hydrate (pas d'offline-progress : voulu)
     const intervalId = setInterval(tick, tickMs)
     const autosaveId = setInterval(() => saveNow(state()), autosaveMs)
@@ -1511,6 +1680,7 @@
         class:ready={canPrestige}
         on:click={() => showPrestigeScreen = true}
       >
+        {#if herald === 'croisade'}<Herald target="croisade" />{/if}
         <span class="icon">⚔</span>
         <span class="label">Croisade</span>
         {#if canPrestige}<span class="badge">+{pendingGloire}</span>{/if}
@@ -1521,6 +1691,7 @@
           class:ready={canLegende}
           on:click={() => showLegendeScreen = true}
         >
+          {#if herald === 'legende'}<Herald target="legende" />{/if}
           <span class="icon">✨</span>
           <span class="label">Légende</span>
           {#if canLegende}<span class="badge">+{pendingLegende}</span>{/if}
@@ -1622,6 +1793,8 @@
       </div>
     </div>
 
+    <QuestStrip {quests} onOpen={() => showAchievements = true} />
+
     <div class="enemy">
       <button
         class="enemy-sprite"
@@ -1631,12 +1804,15 @@
         on:click={frapper}
         aria-label="Frapper {enemy.name}"
       >
-        {#if enemy.spriteUrl}
-          <img src={enemy.spriteUrl} alt={enemy.name} class="sprite-img" />
-        {:else}
-          {enemy.sprite}
-        {/if}
+        <span class="foe-look" data-wear={wear}>
+          {#if enemy.spriteUrl}
+            <img src={enemy.spriteUrl} alt={enemy.name} class="sprite-img" />
+          {:else}
+            {enemy.sprite}
+          {/if}
+        </span>
       </button>
+      <ArmyRanks bind:this={army} {counts} troops={TROOPS} order={TROOP_ORDER} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
@@ -1693,6 +1869,7 @@
         class:melt-pop={pop.kind === 'melt'}
         class:crit-pop={pop.kind === 'crit'}
         class:smite-pop={pop.kind === 'smite'}
+        class:visiteur-pop={pop.kind === 'visiteur'}
         style:left="calc(50% + {pop.x}px)"
         style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
       >
@@ -1701,9 +1878,14 @@
         {:else if pop.kind === 'gold'}+{pop.value} or
         {:else if pop.kind === 'relic'}{RELIQUES[pop.value.defId].sprite} {RELIQUES[pop.value.defId].name} !
         {:else if pop.kind === 'melt'}⚗️ relique fondue +{pop.value} or
+        {:else if pop.kind === 'visiteur'}{pop.value}
         {:else}-{pop.value}{/if}
       </div>
     {/each}
+
+    {#if visiteur}
+      {#key visiteur.cle}<Visiteur id={visiteur.id} onAttrape={attraperVisiteur} />{/key}
+    {/if}
 
     {#if isSmite}
       <div class="smite-flash">
@@ -1858,6 +2040,7 @@
         class:cooling={!a.ready}
         disabled={!a.ready || muet}
         style:--cd-duration="{a.cdMs}ms"
+        style:--cd-delay="-{a.elapsedMs}ms"
         title={a.desc}
         on:click={() => castActive(a.id)}
       >
@@ -1919,6 +2102,7 @@
       {biomeInfo} {gold} {deepestEver} {biome} biomes={biomeChoices} {voeuRows} {upcomingBiome}
       bind:pendingBiome bind:pendingVoeu
       seuil={PRESTIGE_MIN_ZONES} zoneSeuil={zoneOf(PRESTIGE_MIN_ZONES, biome).name}
+      achats={croisadeAchats}
       onPrestige={doPrestige} onClose={() => showPrestigeScreen = false} />
   {/if}
 

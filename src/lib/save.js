@@ -18,6 +18,14 @@ export function serialize(state) {
     counts: state.counts ?? {},
     currentZone: state.currentZone ?? 1,
     wave: state.wave ?? 1,
+    mobIdx: state.mobIdx ?? 0,
+    enemyName: state.enemyName ?? null,
+    enemyHp: state.enemyHp ?? null,
+    bossFired: state.bossFired ?? null,
+    bossMissed: state.bossMissed ?? null,
+    bossPending: state.bossPending ?? null,
+    bossTicksLeft: state.bossTicksLeft ?? 0,
+    cooldowns: state.cooldowns ?? {},
     zonesUnlocked: state.zonesUnlocked ?? 1,
     inventory: state.inventory ?? [],
     equipped: state.equipped ?? emptyEquipped(),
@@ -163,6 +171,17 @@ export function parseSave(raw) {
   }
   if (typeof data !== 'object' || data == null) return null
   return migrate(data)
+}
+
+export function savedMobIdx(data, mobCount) {
+  const idx = data?.mobIdx
+  return Number.isInteger(idx) && idx >= 0 && idx < mobCount ? idx : null
+}
+
+export function savedEnemyHp(data, enemy) {
+  const hp = data?.enemyHp
+  if (data?.enemyName !== enemy.name) return null
+  return Number.isFinite(hp) && hp > 0 && hp <= enemy.hpMax ? hp : null
 }
 
 export function loadSave() {

@@ -15,6 +15,8 @@
 // cents bonus qui s'empilent, même petits, déplacent la courbe : le total est
 // borné par un test et mesuré au simulateur, pas laissé à l'intuition.
 
+import { formatNumber } from './format.js'
+
 // Raretés : on prolonge l'échelle des reliques (commun / rare / légendaire)
 // d'un cran, parce que 200 succès demandent plus de granularité au sommet que
 // 24 reliques.
@@ -41,7 +43,7 @@ function rarityAt(index, total) {
 
 // Une famille = un compteur, une échelle, une stat. `read` extrait la valeur de
 // l'instantané ; `label` compose l'intitulé du palier.
-function family({ prefix, sprite, stat, read, label, desc, thresholds }) {
+function family({ prefix, sprite, stat, read, label, desc, thresholds, passive = false }) {
   return thresholds.map((n, i) => ({
     id: `${prefix}-${n}`,
     sprite,
@@ -50,6 +52,10 @@ function family({ prefix, sprite, stat, read, label, desc, thresholds }) {
     rarity: rarityAt(i, thresholds.length),
     stat,
     test: s => read(s) >= n,
+    family: prefix,
+    passive,
+    short: label(n).replace(fr(n), formatNumber(n)),
+    progress: s => ({ current: read(s), target: n }),
   }))
 }
 
@@ -79,21 +85,21 @@ const FAMILIES = [
     thresholds: [2, 3, 5, 7, 10, 13, 16, 20, 25, 30, 40, 50, 65, 80, 100, 125, 150, 200, 250, 300],
   }),
   ...family({
-    prefix: 'boss', sprite: '💀', stat: 'dmgMult',
+    prefix: 'boss', sprite: '💀', stat: 'dmgMult', passive: true,
     read: s => s.bossKills,
     label: n => `${fr(n)} boss`,
     desc: n => `Terrasser ${fr(n)} boss`,
     thresholds: [1, 5, 20, 60, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000],
   }),
   ...family({
-    prefix: 'vagues', sprite: '🌊', stat: 'goldMult',
+    prefix: 'vagues', sprite: '🌊', stat: 'goldMult', passive: true,
     read: s => s.wavesTotal,
     label: n => `${fr(n)} vagues`,
     desc: n => `Vaincre ${fr(n)} vagues au total`,
     thresholds: [25, 100, 400, 1200, 4000, 12000, 35000, 100000, 300000, 1e6, 3e6, 1e7],
   }),
   ...family({
-    prefix: 'crit', sprite: '💥', stat: 'dmgMult',
+    prefix: 'crit', sprite: '💥', stat: 'dmgMult', passive: true,
     read: s => s.critCount,
     label: n => `${fr(n)} critiques`,
     desc: n => `Placer ${fr(n)} coups critiques`,
@@ -108,14 +114,14 @@ const FAMILIES = [
   }),
 
   ...family({
-    prefix: 'reliques', sprite: '💎', stat: 'relicMult',
+    prefix: 'reliques', sprite: '💎', stat: 'relicMult', passive: true,
     read: s => s.relicsFound,
     label: n => `${fr(n)} reliques`,
     desc: n => `Trouver ${fr(n)} reliques`,
     thresholds: [1, 5, 20, 60, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000],
   }),
   ...family({
-    prefix: 'legendaires', sprite: '🌟', stat: 'relicMult',
+    prefix: 'legendaires', sprite: '🌟', stat: 'relicMult', passive: true,
     read: s => s.legendaryFound,
     label: n => `${fr(n)} légendaires`,
     desc: n => `Trouver ${fr(n)} reliques légendaires`,
@@ -137,7 +143,7 @@ const FAMILIES = [
   }),
 
   ...family({
-    prefix: 'or', sprite: '🪙', stat: 'goldMult',
+    prefix: 'or', sprite: '🪙', stat: 'goldMult', passive: true,
     read: s => s.goldTotal,
     label: n => `${fr(n)} or amassés`,
     desc: n => `Amasser ${fr(n)} or au total`,
@@ -232,8 +238,12 @@ const EMPTY = {
   deepestNoTree: 0,
 }
 
+export function normalizeSnapshot(snapshot) {
+  return { ...EMPTY, ...snapshot, counts: { ...EMPTY.counts, ...(snapshot?.counts ?? {}) } }
+}
+
 export function newlyUnlocked(snapshot = {}, already = []) {
-  const s = { ...EMPTY, ...snapshot, counts: { ...EMPTY.counts, ...(snapshot?.counts ?? {}) } }
+  const s = normalizeSnapshot(snapshot)
   const owned = new Set(already)
   const out = []
   for (const a of ACHIEVEMENTS) {

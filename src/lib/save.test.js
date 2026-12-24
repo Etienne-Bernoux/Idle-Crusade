@@ -1,18 +1,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { serialize, parseSave, SAVE_VERSION } from './save.js'
+import { serialize, parseSave, savedMobIdx, savedEnemyHp, SAVE_VERSION } from './save.js'
 
 test('serialize ne garde que les primitifs durables + version', () => {
   const out = serialize({
     gold: 42, counts: { paysan: 3 }, currentZone: 2, zonesUnlocked: 2,
     // transients qui ne doivent PAS être sérialisés :
-    enemy: { hpMax: 999 }, enemyHp: 12, pops: [1, 2], isFlashing: true, lastTickAt: 123,
+    enemy: { hpMax: 999 }, pops: [1, 2], isFlashing: true, lastTickAt: 123,
   })
   assert.deepEqual(Object.keys(out).sort(), [
-    'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossKills', 'buyMode', 'conseil', 'counts',
-    'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'equipped', 'forgeCount',
+    'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossFired', 'bossKills', 'bossMissed',
+    'bossPending', 'bossTicksLeft', 'buyMode', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
-    'legendeDeepest', 'legendePoints', 'neantCrusades', 'nextReliqueUid',
+    'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid',
     'pantheon', 'prestigeCount', 'savedAt', 'soundOn', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'volume', 'wave', 'wavesCleared', 'wavesTotal', 'zonesCleared', 'zonesUnlocked',
   ])
@@ -207,4 +207,37 @@ test('les réglages de son sont persistés — la DoD de V4 l exige', () => {
 test('la voie empruntée est persistée, et neutre par défaut', () => {
   assert.equal(serialize({ gold: 1 }).voie, 'directe')
   assert.equal(serialize({ voie: 'riche' }).voie, 'riche')
+})
+
+const foe = { name: 'Loup', hpMax: 100 }
+const reload = (state) => parseSave(JSON.stringify(serialize(state)))
+
+test('the damaged enemy survives a save round trip', () => {
+  const data = reload({ mobIdx: 3, enemyName: 'Loup', enemyHp: 42 })
+  assert.equal(savedMobIdx(data, 5), 3)
+  assert.equal(savedEnemyHp(data, foe), 42)
+  assert.equal(savedEnemyHp(reload({ enemyName: 'Loup', enemyHp: 100 }), foe), 100)
+})
+
+test('an old save without enemy fields resumes nothing', () => {
+  const old = parseSave(JSON.stringify({ version: SAVE_VERSION, gold: 1, currentZone: 1, wave: 2 }))
+  assert.equal(savedMobIdx(old, 5), null)
+  assert.equal(savedEnemyHp(old, foe), null)
+  assert.equal(savedEnemyHp(null, foe), null)
+})
+
+test('an unusable enemy HP is rejected', () => {
+  for (const enemyHp of [0, -5, 101, NaN, Infinity, '42', null]) {
+    assert.equal(savedEnemyHp({ enemyName: 'Loup', enemyHp }, foe), null, String(enemyHp))
+  }
+})
+
+test('the HP of another enemy is rejected', () => {
+  assert.equal(savedEnemyHp({ enemyName: 'Sanglier', enemyHp: 42 }, foe), null)
+})
+
+test('a mob index outside the rotation is rejected', () => {
+  for (const mobIdx of [-1, 5, 1.5, NaN, '2', null]) {
+    assert.equal(savedMobIdx({ mobIdx }, 5), null, String(mobIdx))
+  }
 })

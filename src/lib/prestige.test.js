@@ -42,28 +42,25 @@ test('rarityWeights est monotone : plus de Fortune, plus de légendaires', () =>
   }
 })
 
-test('depthMultiplier : neutre jusqu au minimum de Croisade, puis ×4 par zone', () => {
+test('depthMultiplier : neutre jusqu au minimum de Croisade, puis ×1,6 par zone', () => {
   assert.equal(depthMultiplier(1), 1)
   assert.equal(depthMultiplier(PRESTIGE_MIN_ZONES), 1)
-  assert.equal(depthMultiplier(PRESTIGE_MIN_ZONES + 1), 4)
-  assert.equal(depthMultiplier(PRESTIGE_MIN_ZONES + 3), 64)
+  assert.equal(depthMultiplier(PRESTIGE_MIN_ZONES + 1), 1.6)
+  assert.equal(depthMultiplier(PRESTIGE_MIN_ZONES + 3).toFixed(3), '4.096')
 })
 
-test('après la racine, la profondeur rapporte ×2 par zone', () => {
-  // C'est ce qui compense le surcoût de temps (×1,7 à ×2,3 par zone mesuré) :
-  // en dessous, personne n'irait jamais au-delà de la zone 5.
+test('après la racine, la profondeur rapporte ×1,3 par zone', () => {
   const a = gloireGain(100, PRESTIGE_MIN_ZONES)
   const b = gloireGain(100, PRESTIGE_MIN_ZONES + 1)
-  assert.equal((b / a).toFixed(1), '2.0')
+  assert.equal((b / a).toFixed(1), '1.3')
 })
 
 test('la profondeur augmente le gain sans le faire exploser', () => {
   const base = gloireGain(70, 5)
   assert.equal(base, 83)                                  // inchangé vs avant
   assert.ok(gloireGain(80, 6) > base, 'pousser doit rapporter plus')
-  // Sous la racine : 5 zones de plus multiplient le gain par ~40, pas par 1 000.
   const deep = gloireGain(130, 10) / base
-  assert.ok(deep > 20 && deep < 80, `×${deep.toFixed(1)} hors de la plage voulue`)
+  assert.ok(deep > 4 && deep < 16, `×${deep.toFixed(1)} hors de la plage voulue`)
 })
 
 test('sans profondeur précisée, le gain reste celui d une sortie au minimum', () => {

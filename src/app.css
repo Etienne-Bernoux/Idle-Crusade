@@ -577,7 +577,7 @@ header {
   transform-origin: bottom;
   /* Durée pilotée par le JS (--cd-duration) : Discipline raccourcit le cooldown,
      l'overlay doit suivre sinon il ment sur la disponibilité de l'actif. */
-  animation: cooldownSweep var(--cd-duration, 25s) linear forwards;
+  animation: cooldownSweep var(--cd-duration, 25s) linear var(--cd-delay, 0s) forwards;
   pointer-events: none;
 }
 @keyframes cooldownSweep {
@@ -613,7 +613,6 @@ header {
 .header-btn.crusade.ready {
   border-color: var(--blood-bright);
   box-shadow: 0 0 12px rgba(196, 30, 58, 0.5);
-  animation: crusadePulse 2.2s ease-in-out infinite;
 }
 .header-btn .badge {
   padding: 1px 6px;
@@ -622,10 +621,6 @@ header {
   color: var(--bg-deep);
   background: var(--gold);
   border-radius: 8px;
-}
-@keyframes crusadePulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(196, 30, 58, 0.4); }
-  50% { box-shadow: 0 0 18px rgba(196, 30, 58, 0.75); }
 }
 
 /* ---------- MODALS (Croisade / Forge) ---------- */
@@ -1146,6 +1141,29 @@ header {
   -webkit-tap-highlight-color: transparent;
 }
 .enemy-sprite:active { transform: scale(0.94); }
+.foe-look {
+  --crack-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M62 12 L52 27 L60 36 L49 49 M52 27 L42 31' stroke='%23120806' stroke-width='6'/%3E%3Cpath d='M62 12 L52 27 L60 36 L49 49 M52 27 L42 31' stroke='%23fff1d6' stroke-width='2'/%3E%3C/svg%3E");
+  --crack-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 46 L30 52 L27 62 L42 68 L39 79 M30 52 L40 45' stroke='%23120806' stroke-width='6'/%3E%3Cpath d='M16 46 L30 52 L27 62 L42 68 L39 79 M30 52 L40 45' stroke='%23fff1d6' stroke-width='2'/%3E%3C/svg%3E");
+  --crack-c: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M86 50 L71 55 L73 66 L58 71 L61 90 M49 49 L56 60 L48 67 M22 20 L34 30 L31 39' stroke='%23120806' stroke-width='6'/%3E%3Cpath d='M86 50 L71 55 L73 66 L58 71 L61 90 M49 49 L56 60 L48 67 M22 20 L34 30 L31 39' stroke='%23fff1d6' stroke-width='2'/%3E%3C/svg%3E");
+  display: block;
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  transition: filter 0.3s;
+}
+.foe-look::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: center / contain no-repeat;
+}
+.foe-look[data-wear='1'] { filter: saturate(0.8) brightness(0.92); }
+.foe-look[data-wear='1']::after { background-image: var(--crack-a); }
+.foe-look[data-wear='2'] { filter: sepia(0.45) saturate(1.6) hue-rotate(-20deg) brightness(0.88); }
+.foe-look[data-wear='2']::after { background-image: var(--crack-a), var(--crack-b); }
+.foe-look[data-wear='3'] { filter: sepia(0.75) saturate(2.8) hue-rotate(-38deg) brightness(0.78); }
+.foe-look[data-wear='3']::after { background-image: var(--crack-a), var(--crack-b), var(--crack-c); }
 /* Sans armée, le seul moyen d'avancer est de cliquer : on le dit là où ça
    se passe, sous la barre de vie, et seulement quand le dps est nul. */
 .dps-frappe { color: var(--gold); }

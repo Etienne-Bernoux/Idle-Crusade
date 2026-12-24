@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideation: Idle Crusade plus satisfaisant</title>
+<style>
+  :root { --ink: #24211c; --muted: #5f584c; --line: #d9d2c3; --paper: #faf7f0; --card: #ffffff; --accent: #8a5a12; --tint: #f3ead6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 Georgia, 'Iowan Old Style', 'Times New Roman', serif; overflow-wrap: anywhere; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .4rem; }
+  h2 { font-size: 1.45rem; margin: 3rem 0 .8rem; padding-bottom: .3rem; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 1.15rem; margin: 0 0 .6rem; color: var(--accent); }
+  .eyebrow { font: 600 .78rem/1.2 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .3rem; }
+  header p { margin: .2rem 0; color: var(--muted); }
+  details.meta { margin: 1rem 0 0; font: .85rem/1.5 system-ui, sans-serif; color: var(--muted); }
+  details.meta dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; margin: .5rem 0 0; }
+  details.meta dt { font-family: ui-monospace, Menlo, monospace; }
+  details.meta dd { margin: 0; }
+  article { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1.2rem 1.3rem; margin: 1.2rem 0; }
+  article dl { margin: 0; }
+  article dt { font: 600 .78rem/1.2 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: .9rem; }
+  article dd { margin: .2rem 0 0; }
+  code { font: .86em ui-monospace, Menlo, monospace; background: var(--tint); padding: .05em .3em; border-radius: 3px; }
+  .lead { background: var(--tint); border-radius: 8px; padding: 1rem 1.2rem; }
+  .lead p { margin: .5rem 0; }
+  ol.jump { padding-left: 1.3rem; }
+  ol.axes li, ol.jump li { margin: .2rem 0; }
+  a { color: var(--accent); }
+  figure { margin: 1.2rem 0; overflow-x: auto; }
+  figcaption { font: .82rem/1.4 system-ui, sans-serif; color: var(--muted); margin-top: .3rem; }
+  svg { width: 100%; min-width: 560px; height: auto; display: block; }
+  svg text { font: 13px system-ui, sans-serif; fill: var(--ink); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+  th, td { text-align: left; vertical-align: top; padding: .45rem .6rem; border-bottom: 1px solid var(--line); }
+  th { font: 600 .78rem/1.2 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  footer.composition-signal { margin-top: 3rem; font: .82rem/1.5 system-ui, sans-serif; color: var(--muted); border-top: 1px solid var(--line); padding-top: .8rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="eyebrow">Ideation</p>
+  <h1>Ideation: Idle Crusade plus satisfaisant, plus addictif</h1>
+  <p><time datetime="2026-12-24">24 décembre 2026</time></p>
+  <p>Focus : rendre le jeu plus satisfaisant et plus addictif, en regardant ce qui se fait dans les idle games.</p>
+</header>
+<details class="meta">
+  <summary>Document metadata</summary>
+  <dl>
+    <dt>date</dt><dd>2026-12-24</dd>
+    <dt>topic</dt><dd>satisfaction-retention</dd>
+    <dt>mode</dt><dd>repo-grounded</dd>
+  </dl>
+</details>
+
+<section id="grounding-context">
+<h2>Grounding Context</h2>
+<p class="eyebrow">Codebase Context</p>
+<div class="lead">
+  <p><strong>Le mur de fin mesuré sur la sauvegarde d'Etienne est surtout un choix de biome et une sortie non prise.</strong> L'ennemi à 895 T PV contre 105 Md dps (environ 2 h 20 pour une vague) est un ennemi du Royaume des Ombres, biome à <code>hpMult: 25</code> (<code>src/lib/biomes.js:54</code>). 15 points de Légende attendent, contre 9 dépensés en tout (<code>src/lib/legende.js:56</code>), et le seul signal est un badge <code>+15</code> (<code>src/App.svelte:1526</code>).</p>
+  <p>Conséquence : ajouter de la puissance de fin de partie déplace le mur sans le lever. Ce qui manque est de dire au joueur quand partir, sur les deux couches de prestige. La soeur d'Etienne a le même défaut un étage plus bas : 30 Gloire en banque, au moins 468 en attente, bloquée au boss de zone 7.</p>
+</div>
+<p>Autres faits établis dans le code ou en jeu :</p>
+<ul>
+  <li>Le bouton Croisade pulse en permanence dès qu'elle est possible (<code>src/app.css:616</code>, animation infinie). Un signal toujours allumé n'apprend rien.</li>
+  <li><code>doLegende()</code> (<code>src/App.svelte:873</code>) remet à zéro la Gloire, l'Arbre, les Échos, l'or et les troupes, mais pas le biome. Entrer en Légende depuis les Ombres fait repartir en zone 1 avec des ennemis à ×25 et une armée vide.</li>
+  <li>Les PV de l'ennemi en cours ne sont pas sauvegardés : la sauvegarde chargée dans le jeu construit affiche 895 T sur 895 T. Sur une vague de deux heures, chaque rechargement efface le travail.</li>
+  <li>Dépenser les 30,2 P d'or avec le recrutement automatique et le Paladin ne donne que ×2,4 de dps (mesuré en jeu).</li>
+  <li>Etienne : 67 compétences lancées pour 249 981 critiques. Sa soeur : 375 lancers. Deux façons de jouer opposées.</li>
+  <li>Le champ de bataille ne dessine que l'ennemi. Les sprites des cinq troupes existent mais ne servent que d'icônes dans le panneau de recrutement (<code>src/App.svelte:1567</code>).</li>
+  <li>Absents du jeu : objectifs courts, événement à toucher, bestiaire, runs à contrainte avec record. La progression hors ligne est exclue volontairement.</li>
+  <li>Budget d'images : environ 25 sprites. Quatre biomes sur cinq sont encore en emojis.</li>
+</ul>
+<p>Leçons passées qui ont servi de filtre : un choix qui se classe sur une seule échelle devient un automatisme ; ne jamais afficher un score contre un optimum théorique ; automatiser une décision la tue ; une seconde surface de jeu doit s'équilibrer contre la première ; la Frappe amorce un run, elle ne le porte pas.</p>
+</section>
+
+<section id="topic-axes">
+<h2>Topic Axes</h2>
+<ol class="axes">
+  <li>Le mur de fin</li>
+  <li>Le moment de la Croisade</li>
+  <li>Jouer activement</li>
+  <li>Le spectacle à l'écran</li>
+  <li>Revenir</li>
+</ol>
+</section>
+
+<section id="ranked-ideas">
+<h2>Ranked Ideas</h2>
+<ol class="jump">
+  <li><a href="#i1">Le signal de départ</a></li>
+  <li><a href="#i2">La vague qui se souvient</a></li>
+  <li><a href="#i3">L'Armée en marche</a></li>
+  <li><a href="#i4">Le Visiteur</a></li>
+  <li><a href="#i5">Trois quêtes</a></li>
+  <li><a href="#i6">Serments de Croisade</a></li>
+  <li><a href="#i7">Le Monstre dessiné par le petit</a></li>
+</ol>
+
+<p>Les sept idées se séparent surtout par deux choses : l'effort à fournir, et à qui elles parlent d'abord (le joueur de fin de partie, ou l'enfant qui regarde et touche).</p>
+<figure>
+<svg viewBox="0 0 640 350" role="img" aria-label="Carte des sept idées selon l'effort et le public">
+  <rect x="60" y="30" width="560" height="270" fill="#ffffff" stroke="#d9d2c3"/>
+  <text x="60" y="20">Parle d'abord au joueur de fin de partie</text>
+  <text x="60" y="320">Parle d'abord à l'enfant</text>
+  <text x="620" y="340" text-anchor="end">Effort : petit à gauche, gros à droite</text>
+  <circle cx="116" cy="72" r="6" fill="#8a5a12"/><text x="128" y="76">2 La vague qui se souvient</text>
+  <circle cx="284" cy="118" r="6" fill="#8a5a12"/><text x="296" y="122">1 Le signal de départ</text>
+  <circle cx="536" cy="72" r="6" fill="#8a5a12"/><text x="524" y="76" text-anchor="end">6 Serments de Croisade</text>
+  <circle cx="200" cy="190" r="6" fill="#8a5a12"/><text x="212" y="194">5 Trois quêtes</text>
+  <circle cx="330" cy="232" r="6" fill="#8a5a12"/><text x="318" y="236" text-anchor="end">4 Le Visiteur</text>
+  <circle cx="450" cy="262" r="6" fill="#8a5a12"/><text x="462" y="266">3 L'Armée en marche</text>
+  <circle cx="116" cy="282" r="6" fill="#8a5a12"/><text x="128" y="286">7 Le Monstre dessiné</text>
+</svg>
+<figcaption>Illustratif. Les positions sont un jugement, pas une mesure.</figcaption>
+</figure>
+
+<article id="i1">
+<h3>1. Le signal de départ</h3>
+<dl>
+  <dt>Description</dt>
+  <dd>Quand partir vaut le coup, la scène le dit une fois, sans clignoter et sans rien automatiser : un héraut avec son cor vient se poster près du bouton, et il y reste. Il n'apparaît que sur un rapport que le joueur peut vérifier lui-même, par exemple « la Gloire en attente dépasse tout ce que tu as gagné jusqu'ici ». La fenêtre de Croisade montre ce que le gain achète : les noeuds de l'Arbre qui deviendraient accessibles s'allument. Le même signal sert pour la Légende, avec deux corrections qui vont avec : le pouls permanent du bouton disparaît, et l'entrée en Légende ramène au biome de départ.</dd>
+  <dt>Axis</dt>
+  <dd>Le moment de la Croisade</dd>
+  <dt>Basis</dt>
+  <dd>Quoted from <code>src/App.svelte:1516</code> : <code>{#if canPrestige}&lt;span class="badge"&gt;+{pendingGloire}&lt;/span&gt;{/if}</code>, un nombre nu. Quoted from <code>src/components/CroisadeModal.svelte:44</code> : « Va plus loin pour en gagner plus. », soit le conseil inverse. Mesuré sur les deux sauvegardes : 468 Gloire en attente contre 438 gagnées à vie d'un côté, 15 points de Légende contre 9 de l'autre. Prior art : le bouton Legacy de Cookie Clicker affiche ce que le reset rapporte, Antimatter Dimensions affiche le gain par minute.</dd>
+  <dt>Rationale</dt>
+  <dd>Les deux seuls joueurs réels sont bloqués par le même manque, chacun sur une couche. C'est la seule idée qui débloque les deux le jour même, et elle rend visible du contenu déjà livré au lieu d'en ajouter.</dd>
+  <dt>Downsides</dt>
+  <dd>Le seuil de déclenchement est une décision à trancher, et un mauvais seuil recrée le pouls permanent. Un critère en Gloire par minute demande une horloge de run que la sauvegarde n'a pas ; le critère « attente supérieure au total gagné » n'en demande pas. Les cartes Gloire du Conseil paient 15 à 20 % de la Gloire en attente sans Croisade, ce qui récompense un peu d'attendre.</dd>
+  <dt>Complexity</dt>
+  <dd>Medium</dd>
+</dl>
+</article>
+
+<article id="i2">
+<h3>2. La vague qui se souvient</h3>
+<dl>
+  <dt>Description</dt>
+  <dd>Sauvegarder les PV de l'ennemi en cours et lequel c'est, pour qu'un rechargement reprenne le combat où il en était. L'ennemi montre ses dégâts par paliers visibles (fissures au quart, à la moitié, aux trois quarts), que l'on retrouve en revenant.</dd>
+  <dt>Axis</dt>
+  <dd>Le mur de fin</dd>
+  <dt>Basis</dt>
+  <dd>Quoted from <code>src/App.svelte:102</code> : <code>let enemyHp = enemy.hpMax</code>. La sauvegarde (<code>src/App.svelte:1333</code>) ne contient ni les PV ni l'index de l'ennemi, et le chargement en jeu affiche 895 T sur 895 T.</dd>
+  <dt>Rationale</dt>
+  <dd>Sur une vague longue, fermer l'onglet annule aujourd'hui tout le travail, sans que rien ne le dise. C'est proche d'une correction de défaut, et les fissures en font quelque chose que l'enfant voit.</dd>
+  <dt>Downsides</dt>
+  <dd>Un onglet fermé n'inflige toujours aucun dégât, c'est voulu. La variante « forteresse qui garde ses dégâts d'une Croisade à l'autre » est écartée : elle ajoute de l'état pour un mur que le joueur quitte et retrouve dans un autre biome.</dd>
+  <dt>Complexity</dt>
+  <dd>Low</dd>
+</dl>
+</article>
+
+<article id="i3">
+<h3>3. L'Armée en marche</h3>
+<dl>
+  <dt>Description</dt>
+  <dd>L'armée se tient sur le champ de bataille, face à l'ennemi, en rangs faits des sprites de troupes existants : une figurine par ordre de grandeur possédé. Un rang gagne une bannière à 25, 100 et 400 unités, les paliers qui doublent déjà ses dégâts. Acheter fait entrer une recrue, lancer une compétence fait bouger le rang, partir en Croisade fait sortir l'armée de l'écran.</dd>
+  <dt>Axis</dt>
+  <dd>Le spectacle à l'écran</dd>
+  <dt>Basis</dt>
+  <dd>Quoted from <code>src/App.svelte:1567</code> : <code>&lt;img src={t.spriteUrl} alt={t.name} class="unit-icon-img" /&gt;</code>, dans le panneau de recrutement ; le champ de bataille ne rend que <code>enemy.spriteUrl</code> (<code>src/App.svelte:1635</code>). Quoted from <code>docs/DESIGN.md:75</code> : « franchir 25, 100 ou 400 unités d'un tier double son dps ». Le backlog V1 prévoyait déjà une scène « armée + ennemi ».</dd>
+  <dt>Rationale</dt>
+  <dd>Un jeu où l'on construit une armée ne la montre jamais. Les cinq sprites existent, donc aucun crédit d'image. C'est aussi le support dont d'autres idées ont besoin : bannières des Serments, costumes, récompenses visibles.</dd>
+  <dt>Downsides</dt>
+  <dd>La place sur téléphone est comptée, et le champ de bataille porte déjà l'ennemi, les popups et les annonces de boss. Armures dorées et bannières se font en surcouche CSS, sinon elles coûtent des sprites.</dd>
+  <dt>Complexity</dt>
+  <dd>Medium</dd>
+</dl>
+</article>
+
+<article id="i4">
+<h3>4. Le Visiteur</h3>
+<dl>
+  <dt>Description</dt>
+  <dd>Toutes les quelques minutes de jeu à l'écran, quelque chose de gros traverse le ciel ou le champ de bataille : une oie grasse, un corbeau porteur d'une lettre, un héron doré. Un toucher l'attrape. Chaque visiteur paie dans une monnaie différente : quelques minutes de revenu, toutes les compétences prêtes, une relique. Ne pas le toucher ne coûte rien et rien ne le fait remarquer.</dd>
+  <dt>Axis</dt>
+  <dd>Jouer activement</dd>
+  <dt>Basis</dt>
+  <dd>Prior art : le cookie doré de Cookie Clicker (toutes les 5 à 15 minutes, environ 13 secondes à l'écran, gains exprimés en temps de production donc jamais périmés). Quoted from <code>src/lib/conseil.js:83</code> : « Calibrage : une carte doit peser quelques minutes de jeu, pas un palier. », la règle de dosage déjà écrite. Aucun événement à toucher n'existe dans le dépôt.</dd>
+  <dt>Rationale</dt>
+  <dd>Pendant une vague longue, rien ne change à l'écran. Un seul gros geste, sans mauvais moment, donne à l'enfant son métier dans le jeu sans que le jeu en dépende. Trois gains de natures différentes ne se classent pas sur une échelle.</dd>
+  <dt>Downsides</dt>
+  <dd>Le dosage est le piège connu : le Conseil a d'abord payé 60 vagues de revenu avant d'être ramené à 15 et 30. En direct uniquement, jamais pendant le rattrapage. Etienne, avec 67 lancers à vie, ne le touchera peut-être pas : l'idée sert l'enfant et la soeur.</dd>
+  <dt>Complexity</dt>
+  <dd>Medium</dd>
+</dl>
+</article>
+
+<article id="i5">
+<h3>5. Trois quêtes</h3>
+<dl>
+  <dt>Description</dt>
+  <dd>Un bandeau montre les trois succès les plus proches d'être obtenus, chacun en image avec sa barre de progression. Quand l'un tombe, il est fêté et le suivant prend sa place.</dd>
+  <dt>Axis</dt>
+  <dd>Revenir</dd>
+  <dt>Basis</dt>
+  <dd>Quoted from <code>src/lib/achievements.js:52</code> : <code>test: s =&gt; read(s) &gt;= n</code>. Les 207 succès ont déjà une lecture et un seuil par famille ; la fenêtre des succès ne montre que « obtenu » ou « verrouillé », jamais « presque ». Prior art : les lots de quêtes d'Idle Slayer.</dd>
+  <dt>Rationale</dt>
+  <dd>Le jeu n'a aucun objectif court alors que 207 objectifs dorment dans une fenêtre fermée. Une session y gagne un but et une fin, sans nouvelle économie.</dd>
+  <dt>Downsides</dt>
+  <dd>« Le plus proche » tombera souvent sur des compteurs passifs (critiques, vagues) qui ne demandent rien : il faut choisir un critère qui favorise ce que le joueur peut provoquer. <code>family()</code> doit exposer la lecture et les seuils, aujourd'hui enfermés dans la fermeture.</dd>
+  <dt>Complexity</dt>
+  <dd>Low</dd>
+</dl>
+</article>
+
+<article id="i6">
+<h3>6. Serments de Croisade</h3>
+<dl>
+  <dt>Description</dt>
+  <dd>Le joueur qui a fini l'Arbre peut jurer un Serment avant une Croisade : une règle (sans Arbre, sans reliques, troupes plus chères) et une zone à atteindre. Réussir donne un Sceau permanent qui ne se compte pas en dégâts : une bannière au-dessus de l'armée, une couleur, une automatisation. Battre son propre record améliore le Sceau.</dd>
+  <dt>Axis</dt>
+  <dd>Le mur de fin</dd>
+  <dt>Basis</dt>
+  <dd>Quoted from <code>src/lib/biomes.js:15</code> : « Les règles n'utilisent que des leviers DÉJÀ présents dans la boucle de jeu ». Quoted from <code>src/App.svelte:1273</code> : <code>if (treeNodes.length === 0) deepestNoTree = Math.max(deepestNoTree, currentZone)</code>, un record déjà tenu. Prior art : les Challenge² de Trimps, les défis de NGU Idle et d'Antimatter Dimensions, qui débloquent de l'automatisation.</dd>
+  <dt>Rationale</dt>
+  <dd>C'est la seule réponse au mur qui ne le déplace pas : la contrainte ramène le joueur là où le jeu est rapide. Les trois Voeux existants modifient un run contre de la Gloire, sans cible, sans record et sans récompense durable ; le Serment ajoute ces trois choses.</dd>
+  <dt>Downsides</dt>
+  <dd>Le plus gros lot de la liste, et il dépend de l'Armée en marche pour montrer ses récompenses. Interdire un tier de troupes a déjà été mesuré deux fois et rendait la zone 13 inatteignable (<code>src/lib/voeux.js:105</code>) : chaque Serment doit passer au banc avec sa cible. La variante « batailles composées » à main imposée est écartée, elle refait la seconde surface de jeu du mode 60 secondes.</dd>
+  <dt>Complexity</dt>
+  <dd>High</dd>
+</dl>
+</article>
+
+<article id="i7">
+<h3>7. Le Monstre dessiné par le petit</h3>
+<dl>
+  <dt>Description</dt>
+  <dd>L'enfant dessine un monstre sur une feuille. Le dessin est scanné, détouré par le script de sprites existant et entre dans le jeu comme un vrai ennemi, à la place d'un emoji d'un biome non illustré. Il lui donne son nom.</dd>
+  <dt>Axis</dt>
+  <dd>Le spectacle à l'écran</dd>
+  <dt>Basis</dt>
+  <dd>Quoted from <code>src/App.svelte:1634</code> : <code>{#if enemy.spriteUrl}</code> suivi de l'image, donc tout fichier image devient un ennemi. Argument : les sprites pèsent 15 à 43 Ko, et un dessin versionné en webp ne demande ni capture en jeu ni crédit d'image.</dd>
+  <dt>Rationale</dt>
+  <dd>Quatre biomes manquent d'images, le budget ne les couvre pas, et l'artiste le plus motivé de la maison n'est pas mis à contribution. Aucun autre jeu ne peut offrir « mon monstre est dedans », et l'essai tient en une soirée.</dd>
+  <dt>Downsides</dt>
+  <dd>Chaque zone a exactement cinq emplacements d'ennemis liés à une table de PV : le dessin remplace un ennemi, il ne s'ajoute pas. <code>scripts/cutout-sprite.mjs</code> détoure sur fond clair, ce qui convient au papier blanc en principe, mais des zones pâles du dessin peuvent partir avec le fond : non essayé sur un scan.</dd>
+  <dt>Complexity</dt>
+  <dd>Low</dd>
+</dl>
+</article>
+</section>
+
+<section id="rejection-summary">
+<h2>Rejection Summary</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>#</th><th>Idea</th><th>Reason Rejected</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Le Fantôme de la dernière Croisade</td><td>Le fantôme gagne à la première Croisade (8 min 06 contre 6 min 16), là où il faudrait encourager ; des runs dans des biomes différents ne se comparent pas.</td></tr>
+<tr><td>2</td><td>La Déferlante (dégâts en trop reportés sur les vagues suivantes)</td><td>Solide mais ne fait rien pour le mur, et le simulateur ne modélise ni transitions ni réapparition : le gain ne peut pas être vérifié au banc aujourd'hui.</td></tr>
+<tr><td>3</td><td>La Cathédrale (or versé dans un bâtiment permanent)</td><td>Verser un or qui va être perdu est gratuit, donc toujours juste : un automatisme, pas un choix. Demande des dessins sur un budget déjà court.</td></tr>
+<tr><td>4</td><td>Le Tribut (payer une vague pour qu'elle parte)</td><td>Base réfutée : sur la sauvegarde qui la motive, l'ennemi suivant est le boss, qui refuse ; le prix est dérisoire ou arbitraire.</td></tr>
+<tr><td>5</td><td>La forteresse qui garde ses dégâts d'une Croisade à l'autre</td><td>État en plus pour un mur que le joueur quitte ; la partie utile est gardée dans l'idée 2.</td></tr>
+<tr><td>6</td><td>Cinq places au front</td><td>Système lourd posé sur les rôles et affinités qui couvrent déjà « qui combat à côté de qui » ; tout effet multiplicatif finira classé.</td></tr>
+<tr><td>7</td><td>Le Cor de guerre, la Frappe en temps d'armée</td><td>Contredit l'invariant écrit et testé (« elle amorce un run, elle ne peut pas le porter ») ; le Châtiment livré fait déjà un coup chiffré en frappes d'armée.</td></tr>
+<tr><td>8</td><td>L'écuyer apprenti, les Vétérans, les Ordres de bataille</td><td>Les annonces de boss sont ce qui donne une décision aux compétences ; les automatiser défait ce travail, et le Voeu de Silence offre déjà un run sans annonces.</td></tr>
+<tr><td>9</td><td>Le Grimoire des monstres</td><td>Solide, mais quatre cinquièmes de l'album seraient des silhouettes d'emojis ; à reprendre quand un deuxième biome sera illustré.</td></tr>
+<tr><td>10</td><td>Le Théâtre d'ombres, recoloration des sprites par biome</td><td>Les ennemis des autres biomes n'ont pas de sprite à mettre en silhouette, et réutiliser ceux du premier contredit les bestiaires distincts ; les boss seuls consomment presque tous les crédits.</td></tr>
+<tr><td>11</td><td>La Fenêtre du petit</td><td>Vide tant que le champ de bataille n'offre rien à toucher ni à regarder ; devient pertinente après les idées 3 et 4.</td></tr>
+<tr><td>12</td><td>La Bannière du jour, le Géant du jour</td><td>Un combat à part refait la seconde surface de jeu qui a fait écarter le mode 60 secondes.</td></tr>
+<tr><td>13</td><td>Le Livre d'heures</td><td>Un objectif par mois est trop lent pour donner envie de rouvrir, et douze pages demandent des dessins.</td></tr>
+<tr><td>14</td><td>Le Camp endormi</td><td>Le résumé de retour à découper n'existe pas pour un onglet fermé ; il reste un habillage de trois cartes du Conseil.</td></tr>
+<tr><td>15</td><td>Batailles composées</td><td>Variante des Serments écartée pour la même raison que le mode 60 secondes.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Les cinq axes ont au moins une idée retenue.</p>
+</section>
+
+<footer class="composition-signal">Composed 2026-12-24 by ce-ideate from the request « rendre le jeu encore plus satisfaisant / addictif », deux sauvegardes réelles mesurées en jeu, et la précédente idéation <code>docs/ideation/2026-07-29-prochains-gros-morceaux.md</code>.</footer>
+</main>
+</body>
+</html>

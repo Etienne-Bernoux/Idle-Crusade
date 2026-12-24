@@ -48,7 +48,7 @@ export const BRANCHE = (b) => ['racine', 'champion', `${b}-tronc1`, `${b}-tronc2
   .concat(['1', '2', '3', '4'].map(i => `${b}-${{ guerre: 'lame', fortune: 'pillage', reliques: 'chance', croisade: 'gloire' }[b]}${i}`))
   .concat([`${b}-${{ guerre: 'lame', fortune: 'pillage', reliques: 'chance', croisade: 'gloire' }[b]}-apex`])
 
-export async function ouvrir(navigateur, save, viewport = { width: 1280, height: 900 }) {
+export async function ouvrir(navigateur, save, viewport = { width: 1280, height: 900 }, requete = '') {
   const { width, height, ...reste } = viewport
   const ctx = await navigateur.newContext({ viewport: { width, height }, ...reste })
   await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), ['croisade.save', JSON.stringify(save)])
@@ -60,7 +60,7 @@ export async function ouvrir(navigateur, save, viewport = { width: 1280, height:
     if ((m.location()?.url ?? '').endsWith('/favicon.ico')) return   // le projet n'a pas de favicon
     erreurs.push(m.text())
   })
-  await page.goto(URL_JEU, { waitUntil: 'domcontentloaded' })
+  await page.goto(URL_JEU + requete, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.game')
   await page.waitForTimeout(400)
   return { ctx, page, erreurs }

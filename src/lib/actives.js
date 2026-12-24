@@ -123,9 +123,8 @@ export function activeEffects(state = {}) {
   return { dmgMult, goldMult, critBonus, ignoreArmor }
 }
 
-// Nettoie un état venu d'une save. Les actifs ne sont PAS persistés en cours
-// d'effet : au chargement tout est prêt et rien n'est actif — sinon un buff
-// pourrait être figé pour toujours par un rechargement au mauvais moment.
+// Les actifs ne sont PAS persistés en cours d'effet : sinon un buff pourrait
+// être figé pour toujours par un rechargement au mauvais moment.
 export function freshActiveState() {
   return emptyActiveState()
 }

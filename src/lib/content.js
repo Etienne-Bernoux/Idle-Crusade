@@ -11,13 +11,13 @@
 // permet d'avoir cinq mondes différents sans qu'aucun ne devienne
 // accidentellement plus dur ou plus rentable que sa fiche ne l'annonce.
 //
-// Progression relevée puis figée : ×7,1 par zone sur les PV comme sur l'or.
+// Progression relevée puis figée : ×7,1 par zone sur les PV comme sur l'or des mobs.
 export const ZONE_TEMPLATE = [
-  { waves: 10, mobHp: [60, 75, 50, 95, 40], mobGold: [5, 7, 4, 10, 3], bossHp: 700, bossGold: 120, mobArmor: 0, bossArmor: 15 },
-  { waves: 12, mobHp: [420, 360, 560, 480, 620], mobGold: [28, 22, 40, 34, 50], bossHp: 5000, bossGold: 1000, mobArmor: 5, bossArmor: 25 },
-  { waves: 14, mobHp: [3000, 2600, 4000, 2400, 3200], mobGold: [180, 150, 260, 140, 200], bossHp: 35000, bossGold: 7000, mobArmor: 10, bossArmor: 35 },
+  { waves: 10, mobHp: [60, 75, 50, 95, 40], mobGold: [5, 7, 4, 10, 3], bossHp: 700, bossGold: 1000, mobArmor: 0, bossArmor: 15 },
+  { waves: 12, mobHp: [420, 360, 560, 480, 620], mobGold: [28, 22, 40, 34, 50], bossHp: 5000, bossGold: 5000, mobArmor: 5, bossArmor: 25 },
+  { waves: 14, mobHp: [3000, 2600, 4000, 2400, 3200], mobGold: [180, 150, 260, 140, 200], bossHp: 35000, bossGold: 20000, mobArmor: 10, bossArmor: 35 },
   { waves: 16, mobHp: [20000, 17000, 28000, 19000, 16000], mobGold: [1100, 950, 1700, 1050, 900], bossHp: 250000, bossGold: 50000, mobArmor: 15, bossArmor: 45 },
-  { waves: 18, mobHp: [130000, 110000, 100000, 180000, 145000], mobGold: [8000, 7000, 6500, 13000, 9500], bossHp: 1800000, bossGold: 350000, mobArmor: 20, bossArmor: 55 },
+  { waves: 18, mobHp: [130000, 110000, 100000, 180000, 145000], mobGold: [8000, 7000, 6500, 13000, 9500], bossHp: 1800000, bossGold: 3000000, mobArmor: 20, bossArmor: 55 },
 ]
 
 export const THEME_COUNT = ZONE_TEMPLATE.length
@@ -164,7 +164,7 @@ export const BASE_DPS = 12
 export const TROOPS = {
   paysan:    { name: 'Paysan',    spriteKey: 'paysan',    baseCost: 10,    dps: 2,    unlockZone: 1,  hint: '' },
   soldat:    { name: 'Soldat',    spriteKey: 'soldat',    baseCost: 100,   dps: 16,   unlockZone: 2,  hint: 'Bats le boss de la Forêt' },
-  chevalier: { name: 'Chevalier', spriteKey: 'chevalier', baseCost: 1000,  dps: 200,  unlockZone: 3,  hint: 'Bats le boss des Ruines' },
+  chevalier: { name: 'Chevalier', spriteKey: 'chevalier', baseCost: 1000,  dps: 200,  unlockZone: 4,  hint: 'Bats le boss du Château' },
   champion:  { name: 'Champion',  spriteKey: 'champion',   baseCost: 10000, dps: 2000, unlockZone: 1,  requiresMeta: 'champion', hint: 'Serment du Champion (Forge)' },
   paladin:   { name: 'Paladin',   spriteKey: 'paladin',   baseCost: 100000, dps: 25000, unlockZone: 1, requiresMeta: 'paladin', hint: 'Ordre des Paladins (Forge)' },
 }
@@ -205,10 +205,7 @@ export function troopsWithSprites(troops, spriteUrls) {
 // que le joueur reconnaît (« je suis dans les Ruines »), et c'est la maille
 // naturelle d'un futur regroupement en biomes — un biome = un thème, un cycle =
 // une profondeur. Voir docs/plans/2026-07-27-006-*.md § Suite.
-// Facteur par zone, relevé sur la progression écrite à la main des 5 premières
-// (700 → 5 000 → 35 000 → 250 000 → 1 800 000, soit ×7,1 constant). Un cycle
-// complet vaut donc ×7,1^5, ce qui enchaîne sans marche ni palier mou.
-export const ZONE_SCALE = 7.1
+export const ZONE_SCALE = 5
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X',
   'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX']

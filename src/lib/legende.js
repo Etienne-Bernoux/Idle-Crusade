@@ -1,7 +1,7 @@
 // La Légende — deuxième couche de prestige.
 //
 // Raison d'être, mesurée (cf. docs/plans/2026-07-29-001) : le contenu croît
-// ×7,4 par zone, la puissance ×1,5. Aucun réglage ne rattrape un écart
+// d'environ ×5 par zone, la puissance ×1,5. Aucun réglage ne rattrape un écart
 // exponentiel ; il fallait une source de puissance exponentielle.
 //
 // Le principe tient en une ligne : une monnaie qui croît LINÉAIREMENT avec la
@@ -15,7 +15,7 @@
 
 // Profondeur à atteindre pour entrer dans la Légende. Assez tard pour que la
 // Croisade ait été comprise et pratiquée, assez tôt pour arriver avant le mur
-// (mesuré vers la zone 15-16).
+// (mesuré vers la zone 18).
 export const LEGENDE_MIN_ZONE = 10
 
 // Points gagnés par zone au-delà du seuil.
@@ -24,14 +24,9 @@ export const LEGENDE_MIN_ZONE = 10
 // qu'un cycle couvre à lui seul le contenu qu'il ouvre — c'est que les points
 // s'ACCUMULENT d'une Légende à l'autre pendant que leur effet se multiplie.
 //
-// Profondeur atteinte sur 6 cycles, budget de 30 min par run :
-//   K=10 → 14 → 20 → 33 → 45   (+23 zones d'un coup : le contenu est avalé)
-//   K=3  → 14 → 15 → 18 → 21 → 25 → 31   ← retenu
-//   K=2  → 14 → 15 → 16 → 18 → 20 → 23   (trop plat pour se sentir récompensé)
-//
 // L'accélération est inhérente : les points croissent avec la profondeur ET leur
 // effet est multiplicatif. On la veut douce au début, franche ensuite.
-export const LEGENDE_PER_ZONE = 3
+export const LEGENDE_PER_ZONE = 2
 
 // Multiplicateur par niveau, commun à toutes les voies : la comparaison entre
 // voies doit porter sur ce qu'elles multiplient, jamais sur un taux caché.

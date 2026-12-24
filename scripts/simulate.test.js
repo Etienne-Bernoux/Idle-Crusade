@@ -10,8 +10,10 @@
 // prend quelques centièmes de seconde : assez pour qu'ils vivent dans `npm test`.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { meilleurStuff, vitesseRelative } from './simulate.mjs'
+import { meilleurStuff, vitesseRelative, campagne, TICK_MS } from './simulate.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
+import { TREE } from '../src/lib/tree.js'
+import { gloireGain } from '../src/lib/prestige.js'
 
 // Plafond du butin : 4 slots légendaires forgés à fond, portés 40 h. Mesuré à
 // ×5,1. La borne du test est plus large que la mesure, à dessein — elle n'est
@@ -48,4 +50,72 @@ test('la Patine reste un supplément, jamais le plat principal', () => {
   const avec = vitesseRelative({ equipped: meilleurStuff('tout'), patine: 1.5 })
   assert.ok(avec > sans, 'la Patine doit servir à quelque chose')
   assert.ok(avec < sans * 1.6, `la Patine multiplie le stuff par ${(avec / sans).toFixed(2)}`)
+})
+
+const moyenne = xs => xs.reduce((a, b) => a + b, 0) / xs.length
+const ticksParVague = (parties, zone) => moyenne(parties.map(p => {
+  const z = p.run.perZone[zone - 1]
+  return z.ticks / z.waves
+}))
+
+test('la zone 6 du premier run est un souffle, pas un mur', () => {
+  for (const politique of [undefined, 'epargnant']) {
+    const [premier] = campagne({ cycles: 1, target: 6, patienceSec: 3600, politique })
+    const ratio = ticksParVague(premier, 6) / ticksParVague(premier, 5)
+    assert.ok(ratio < 2, `zone 5 → 6 : ×${ratio.toFixed(2)} (${politique ?? 'impatient'})`)
+  }
+})
+
+test('pousser une zone de plus que le minimum rapporte plus de Gloire par minute', () => {
+  const [premier] = campagne({ cycles: 1, target: 6, patienceSec: 3600 })
+  const rendement = zone => moyenne(premier.map(p => {
+    const vagues = p.run.perZone.slice(0, zone).reduce((a, z) => a + z.waves, 0)
+    return gloireGain(vagues, zone) / p.run.perZone[zone - 1].cumulative
+  }))
+  assert.ok(rendement(6) > rendement(5), `${rendement(6)} contre ${rendement(5)}`)
+})
+
+test('l Arbre tient au moins six Croisades à un joueur qui pousse', () => {
+  const croisades = campagne({ cycles: 6 })
+  const noeuds = moyenne(croisades[5].map(p => p.noeuds))
+  assert.ok(noeuds < TREE.length - 2, `arbre à ${noeuds}/${TREE.length} au départ de la sixième Croisade`)
+})
+
+test('le premier run est en dents de scie : dur, soulagé, dur, soulagé', () => {
+  for (const politique of [undefined, 'epargnant']) {
+    const qui = politique ?? 'impatient'
+    const [premier] = campagne({ cycles: 1, target: 6, patienceSec: 3600, politique })
+    const pas = zone => ticksParVague(premier, zone) / ticksParVague(premier, zone - 1)
+    assert.ok(pas(2) <= 0.85, `Soldat, zone 1 → 2 : ×${pas(2).toFixed(2)} (${qui})`)
+    assert.ok(pas(3) >= 1.5, `zone 2 → 3 : ×${pas(3).toFixed(2)} (${qui})`)
+    assert.ok(pas(4) <= 0.7, `Chevalier, zone 3 → 4 : ×${pas(4).toFixed(2)} (${qui})`)
+    assert.ok(pas(5) >= 1.5, `zone 4 → 5 : ×${pas(5).toFixed(2)} (${qui})`)
+    assert.ok(pas(6) <= 0.85, `zone 5 → 6 : ×${pas(6).toFixed(2)} (${qui})`)
+  }
+})
+
+test('le premier run donne une victoire vite sans devenir trivial', () => {
+  for (const politique of [undefined, 'epargnant']) {
+    const [premier] = campagne({ cycles: 1, target: 5, patienceSec: 3600, politique })
+    const secondes = zone => moyenne(premier.map(p => p.run.perZone[zone - 1].cumulative)) * TICK_MS / 1000
+    assert.ok(secondes(2) <= 75, `deux premières zones en ${secondes(2).toFixed(0)} s`)
+    assert.ok(secondes(5) >= 300, `cinq zones en ${secondes(5).toFixed(0)} s`)
+    for (let zone = 1; zone <= 5; zone++) assert.ok(ticksParVague(premier, zone) >= 2.5, `zone ${zone} triviale`)
+  }
+})
+
+const triviales = parties => moyenne(parties.map(p =>
+  p.run.perZone.filter(z => !z.abandoned && z.ticks / z.waves <= 1.2).length))
+
+test('les zones triviales reculent aux Croisades 5 et 6', () => {
+  const croisades = campagne({ cycles: 6 })
+  assert.ok(triviales(croisades[4]) <= 10, `${triviales(croisades[4])} zones triviales à la cinquième`)
+  assert.ok(triviales(croisades[5]) <= 12, `${triviales(croisades[5])} zones triviales à la sixième`)
+})
+
+test('l avant-garde retire l essentiel des zones triviales sans déplacer le front', () => {
+  const [sans, avec] = [false, true].map(avantGarde => campagne({ cycles: 9, avantGarde })[8])
+  const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
+  assert.ok(triviales(avec) <= triviales(sans) / 2, `${triviales(sans)} → ${triviales(avec)} zones triviales`)
+  assert.ok(Math.abs(front(avec) - front(sans)) <= 1, `front ${front(sans)} → ${front(avec)}`)
 })
