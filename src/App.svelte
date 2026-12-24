@@ -4,6 +4,8 @@
   import SettingsModal from './components/SettingsModal.svelte'
   import AchievementToast from './components/AchievementToast.svelte'
   import AchievementsModal from './components/AchievementsModal.svelte'
+  import QuestStrip from './components/QuestStrip.svelte'
+  import { pickQuests } from './lib/quests.js'
   import CompositionReadout from './components/CompositionReadout.svelte'
   import ConseilModal from './components/ConseilModal.svelte'
   import BarracksModal from './components/BarracksModal.svelte'
@@ -781,6 +783,7 @@
     { label: 'Gloire', v: achFx.gloireMult },
   ].filter(x => x.v > 1)
   $: achievementCount = achievementProgress(achievements)
+  $: quests = pickQuests(achievementSnapshot, achievements)
 
   let achievementToastId = 0
   // Première passe après un chargement : on crédite SANS toast. Sinon une save
@@ -1621,6 +1624,8 @@
         {/if}
       </div>
     </div>
+
+    <QuestStrip {quests} onOpen={() => showAchievements = true} />
 
     <div class="enemy">
       <button

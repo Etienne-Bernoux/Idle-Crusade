@@ -47,6 +47,7 @@ l'installation locale.
 | `fin.mjs` | Les trois déblocages de l'Arbre (US 48) : le bouton Auto recrute seul et se coupe, le Châtiment part avec son éclair, le Paladin a son sprite, les trois nœuds sont dessinés, et la barre d'actifs ne mord ni sur la Caserne ni hors de l'écran du téléphone |
 | `decors.mjs` | Chaque zone des Terres de Croisade affiche son décor illustré et le sprite de son mob comme de son boss, sur bureau et téléphone |
 | `patine.mjs` | Une relique portée prend de la valeur, et changer d'avis la fait retomber |
+| `quetes.mjs` | La bande montre au plus trois quêtes, barres entre 0 et 100 %, sans débordement à 375 px, et un toucher ouvre les Succès |
 
 Elles partagent `_socle.mjs` : lancement du navigateur, save de test complète, primitives
 d'assertion. Une sonde ne décrit que ce qu'elle vérifie — et l'ajout d'un champ au jeu ne casse pas
