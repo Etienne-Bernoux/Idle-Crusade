@@ -92,6 +92,17 @@ test('chaque clé de sprite du bestiaire a son fichier .webp', () => {
   for (const key of keys) assert.ok(existsSync(new URL(`${key}.webp`, dir)), `${key}.webp manquant`)
 })
 
+test('le Royaume des Ombres est illustré en entier, fichiers compris', () => {
+  const dir = new URL('../assets/sprites/', import.meta.url)
+  for (let n = 1; n <= THEME_COUNT; n++) {
+    const z = zoneAt(n, 'ombres')
+    for (const key of [z.bgSprite, ...z.mobs.map(m => m.spriteKey), z.boss.spriteKey]) {
+      assert.ok(key, `ombres zone ${n} : clé de sprite manquante`)
+      assert.ok(existsSync(new URL(`${key}.webp`, dir)), `${key}.webp manquant`)
+    }
+  }
+})
+
 test('withSprites ne mute pas ZONES (le simulateur lit la version pure)', () => {
   withSprites(ZONES, { foret: 'X', gobelin: 'Y' })
   assert.equal(ZONES[1].bg, undefined)

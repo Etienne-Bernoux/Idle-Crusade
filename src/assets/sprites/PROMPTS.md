@@ -217,6 +217,49 @@ Mêmes gabarits Z Image que la section 7. Le texte ci-dessous est le `<lieu>` de
 - `maudites_echo` : plague ghost flying in mid-air, floating bright toxic green spectral skull wearing a white plague doctor beak mask, tattered purple wisps trailing
 - `maudites_gardien` : festering guardian knight standing upright, bright rusty orange armor oozing lime green slime, large round shield with a purple eye, spiked mace
 - `maudites_plaie` : primal curse boss, towering standing demon made of magenta corrupted flesh, one huge glowing yellow eye in its chest, crown of purple crystal horns, long clawed arms
+## 8. Bestiaire et décors du Royaume des Ombres
+
+35 images Z Image, gabarits de la section 7. La colonne donne le `<lieu>` (`ombres_fond_*`) ou le `<sujet>`.
+
+Retouches après détourage : `--solo` sur `ombres_ombre_portee`, `ombres_souffleur` et `ombres_applaudissement` ; miroir horizontal (orientation à gauche) sur `silhouette`, `murmure`, `double`, `eclat`, `scribe`, `encre`, `souffleur`, `absence` et `echo` ; `ombres_page` recadré sur la créature (260, 790, 1060×890) avant détourage, Z Image l'ayant posée sur une feuille et un fond sombre.
+
+| Fichier | Texte |
+|---|---|
+| `ombres_fond_seuil` | threshold of twilight, a tall ancient stone gateway standing open onto a violet dusk sky, bright orange last glow on the horizon, glowing cyan lanterns, purple mist over a flagstone path |
+| `ombres_fond_galerie` | gallery of reflections, a long hall lined with tall ornate silver mirrors glowing bright teal and cyan, polished dark marble floor reflecting pale light, cracked glass shards |
+| `ombres_fond_bibliotheque` | silent ancient library, towering wooden bookshelves with colourful book spines, floating loose pages, warm amber candlelight and pale moonlight from a high arched window |
+| `ombres_fond_theatre` | empty old theatre stage, heavy crimson red velvet curtains, a single bright white spotlight beam, gilded balconies with empty seats, violet haze |
+| `ombres_fond_nuit` | absolute night, an endless deep indigo starless void with a huge eclipsed moon ringed by a bright violet corona, broken floating stone platforms with pale cyan glowing edges |
+| `ombres_voile` | living veil, a floating ghostly sheet of billowing translucent bright violet fabric with two glowing cyan eyes, flying in mid-air |
+| `ombres_silhouette` | mute silhouette man, a standing slender indigo blue shadow person with no mouth, bright cyan glowing rim light around his body and two white eyes |
+| `ombres_chat` | night cat monster standing on four legs, rich violet purple fur with bright cyan rim light, big glowing yellow eyes, raised curved tail |
+| `ombres_lanterne` | possessed lantern monster, the monster is only a floating bright golden brass lantern itself, with two angry glowing cyan eyes and a toothy mouth on its glass, a small curl of lavender smoke on top, no animal, no hands, flying in mid-air |
+| `ombres_murmure` | whisper spirit, a small floating wisp creature shaped like a swirl of bright pink and violet mist with a big whispering mouth and small glowing eyes, flying in mid-air |
+| `ombres_gardien_seuil` | guardian of the threshold boss, a huge standing armored sentinel in bright violet and gold armor carrying a giant golden key, a glowing cyan doorway emblem on his chest |
+| `ombres_reflet` | hostile mirror monster, an ornate golden framed oval standing mirror with a snarling bright cyan face inside the glass and two small clawed legs, the mirror is the whole body, standing |
+| `ombres_double` | inverted doppelganger swordsman, one standing warrior with colour-inverted look, bright white and turquoise skin, magenta armor, glowing eyes, holding a sword |
+| `ombres_eclat` | sharp shard creature, a floating jagged bright cyan crystal shard with a single fierce eye and small pointed claws, flying in mid-air |
+| `ombres_ombre_portee` | cast shadow monster, a standing tall violet shadow blob with long clawed arms, bright magenta rim light, glowing white eyes and toothy grin |
+| `ombres_verre` | hungry glass creature, a standing golem made of bright blue translucent stained glass panes with a huge open mouth full of sharp glass teeth |
+| `ombres_ton_reflet` | your own reflection boss, one standing knight made of shining silver mirror glass with bright cyan cracks and a turquoise cape, holding a mirrored sword |
+| `ombres_grimoire` | snapping grimoire monster, a flying bright crimson red spellbook open like jaws with sharp white teeth and golden clasps, flying in mid-air |
+| `ombres_scribe` | blind scribe, a standing old monk in a bright mustard yellow robe with a red blindfold over his eyes, holding a giant white quill and a scroll |
+| `ombres_encre` | living ink creature, a standing glossy bright royal blue ink slime monster with dripping arms, white glowing eyes and a golden pen nib on its head |
+| `ombres_page` | living paper monster, one single loose blank sheet of bright ivory parchment paper with no writing, curled corners, the sheet itself has two angry red eyes and a jagged grinning mouth, two tiny paper wings, no animal, no body under the paper, flying in mid-air |
+| `ombres_chandelier` | walking candelabrum monster, the monster body is a bright gold three branched candelabrum itself with orange flames, an angry face on its central stem, four curved brass legs, no other creature, standing |
+| `ombres_bibliothecaire` | eyeless librarian boss, a tall standing librarian with smooth face with no eyes, long bright emerald green robe, stacked colourful books on his back, holding a golden lamp |
+| `ombres_masque` | smiling theatre mask monster, a floating bright white and gold comedy mask with a wide grin and flowing magenta ribbons, flying in mid-air |
+| `ombres_marionnette` | broken marionette puppet, one single wooden jester doll with one head, loose dangling cut red strings on its wrists, bright turquoise and pink jester costume, jointed wooden limbs, no stick, no pole, standing |
+| `ombres_applaudissement` | clapping hands icon creature, just two huge white cartoon gloves with bright red cuffs smacking palm against palm, a big yellow star burst at the contact point, nothing else, flying in mid-air |
+| `ombres_rideau` | red curtain monster, a standing creature made of draped bright scarlet red theatre curtain cloth with golden tassels, two big glowing yellow eyes and two long wrapping fabric arms |
+| `ombres_souffleur` | ghost theatre prompter, a floating pale cyan ghost with small round glasses holding an open red script book and a finger to its lips, flying in mid-air |
+| `ombres_premier_role` | lead actor boss, a tall standing phantom performer in a bright purple and gold tailcoat with a red cape, white half mask and a golden star sceptre |
+| `ombres_absence` | absence creature, a standing humanoid shaped hole made of deep indigo starry space with a thick bright white glowing outline |
+| `ombres_faim` | shapeless hunger monster, a floating amorphous bright violet blob with a giant round mouth full of white teeth and pink tongue, many small eyes, flying in mid-air |
+| `ombres_echo` | reversed echo spirit, a floating bright turquoise spirit surrounded by concentric glowing sound rings, head turned backwards, flying in mid-air |
+| `ombres_froid` | living cold elemental, a standing creature made of bright icy light blue crystals with white frost spikes and glowing blue eyes |
+| `ombres_regard` | inverted gaze monster, one single giant floating eyeball with a bright golden iris, white sclera and violet tentacles, flying in mid-air |
+| `ombres_celle_qui_eteint` | boss sorceress who snuffs out light, a tall standing pale woman with long flowing bright violet hair, silver moon crown, indigo gown with glowing cyan trim, holding a golden candle snuffer staff |
 
 ---
 
