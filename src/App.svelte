@@ -20,7 +20,8 @@
   import { patineMult, patinePalier, prochainPalier, horodater } from './lib/patine.js'
   import { VOIES, voiesPour, voieEffects, resolveVoie } from './lib/route.js'
   import { formatNumber, formatMult } from './lib/format.js'
-  import { loadSave, saveNow, exportSave, parseImport, describeSave } from './lib/save.js'
+  import { loadSave, saveNow, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
+  import { wearStage } from './lib/wear.js'
   import { RELIQUES, RARITIES, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
     RELIC_MAX_LEVEL, forgeCost, forgeRelique, fusableGroups, fuseRelique } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
@@ -558,6 +559,7 @@
   })
   $: zone = zoneOf(currentZone, biome, voie)
   $: hpPercent = Math.max(0, enemyHp / enemy.hpMax * 100)
+  $: wear = wearStage(enemyHp / enemy.hpMax)
   // Déblocage : donnée, pas branche. Une troupe demande une zone (`unlockZone`)
   // et éventuellement un achat de Forge (`requiresMeta`).
   function isTroopUnlocked(id, troopsUnlocked = meta.troopsUnlocked) {
@@ -623,6 +625,16 @@
     bossTicksLeft = 0
     breachTicksLeft = 0
     herald = null
+  }
+
+  function resumeEnemy(saved) {
+    const z = zoneOf(currentZone, biome, voie)
+    const boss = wave === z.waves
+    mobIdx = savedMobIdx(saved, z.mobs.length) ?? 0
+    const hp = savedEnemyHp(saved, scaledEnemy(boss ? z.boss : z.mobs[mobIdx]))
+    if (hp !== null && !boss) mobIdx = (mobIdx + z.mobs.length - 1) % z.mobs.length
+    spawnNextEnemy()
+    if (hp !== null) enemyHp = hp
   }
 
   // Jalon de profondeur : entrer dans un nouveau cycle de thèmes (la Forêt
@@ -858,8 +870,8 @@
     const res = parseImport(importText)
     if (!res.ok) { importError = res.reason; return }
     hydrate(res.data)
+    resumeEnemy(res.data)
     saveNow(state())
-    spawnNextEnemy()
     lastTickAt = performance.now()
     showSettings = false
     victoryMessage = '📥 PARTIE CHARGÉE'
@@ -1356,6 +1368,7 @@
   // jamais les dérivés ni les transients comme enemy/pops/lastTickAt).
   function state() {
     return {
+      mobIdx, enemyName: enemy.name, enemyHp,
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades,
       biome, voeu, voie, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
@@ -1441,10 +1454,10 @@
     // hydrate() a réassigné l'état, donc une passe réactive suit forcément :
     // c'est elle qui sera silencieuse.
     hydrated = true
+    resumeEnemy(saved)
     // Une save migrée doit être réécrite immédiatement : tant que l'ancien
     // format traîne en localStorage, un rechargement rejouerait la migration.
     if (saved?.migrated) saveNow(state())
-    spawnNextEnemy()                 // ennemi cohérent avec currentZone/wave
     lastTickAt = performance.now()   // après hydrate (pas d'offline-progress : voulu)
     const intervalId = setInterval(tick, tickMs)
     const autosaveId = setInterval(() => saveNow(state()), autosaveMs)
@@ -1661,11 +1674,13 @@
         on:click={frapper}
         aria-label="Frapper {enemy.name}"
       >
-        {#if enemy.spriteUrl}
-          <img src={enemy.spriteUrl} alt={enemy.name} class="sprite-img" />
-        {:else}
-          {enemy.sprite}
-        {/if}
+        <span class="foe-look" data-wear={wear}>
+          {#if enemy.spriteUrl}
+            <img src={enemy.spriteUrl} alt={enemy.name} class="sprite-img" />
+          {:else}
+            {enemy.sprite}
+          {/if}
+        </span>
       </button>
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
