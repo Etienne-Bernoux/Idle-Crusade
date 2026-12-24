@@ -277,3 +277,45 @@ Le script :
 - Retire le fond magenta (tolérance ±60 sur RGB)
 - Efface un coin 200×200 px en bas-droite (watermark Gemini)
 - Sort un PNG avec vrai canal alpha
+
+## Bestiaire et décors de l'Abîme Écarlate
+
+35 images Z Image (Higgsfield CLI), mêmes gabarits que la section 7. Après détourage, les sprites sortis tournés vers la droite ont été retournés en miroir (`ecarlate_nageur`, `ecarlate_filet`, `ecarlate_trident`, `ecarlate_apprenti`, `ecarlate_braise`, `ecarlate_forgeron`, `ecarlate_champion`), et les petites ombres au sol de `ecarlate_artere`, `ecarlate_veine` et `ecarlate_instinct` effacées.
+
+| Fichier | `<sujet>` ou `<lieu>` |
+|---|---|
+| `ecarlate_fleuve` | a wide river of glowing bright crimson red water winding through a canyon of red rocks under an orange and pink sunset sky, red reeds and a small wooden jetty |
+| `ecarlate_nageur` | bright coral red fish-man swimmer monster with smooth scales, big round yellow eyes and orange fins, standing upright |
+| `ecarlate_piranha` | bright crimson red piranha fish monster with big white pointy teeth and orange fins, jumping in mid-air |
+| `ecarlate_vague` | big curling ocean wave monster shaped like a breaking sea wave, made of bright ruby red water with white foam on its curled crest, big cartoon eyes and a wide grin, no legs |
+| `ecarlate_sangsue` | giant queen leech monster with a plump glossy bright magenta pink body, big cartoon eyes and a small golden crown, standing upright on its curled tail |
+| `ecarlate_noye` | angry drowned sailor zombie with bright turquoise skin, red and white striped shirt and red seaweed hair, standing upright with raised fists |
+| `ecarlate_batelier` | huge broad-shouldered ferryman boss monster in a bright scarlet red hooded cloak, with large glowing yellow eyes and a long white beard, holding a big wooden boat oar, standing upright |
+| `ecarlate_arene` | a huge ancient gladiator arena with red stone walls, tall arches, bright red banners and torches, orange sandy floor under a red sunset sky |
+| `ecarlate_gladiateur` | gladiator ghost monster, a spirit with a bright orange body and a ghostly tail, wearing a red crested bronze helmet, holding a short sword and a round shield, flying in mid-air |
+| `ecarlate_fauve` | fierce lion monster with bright orange fur and a flaming crimson red mane, standing on four legs and roaring |
+| `ecarlate_foule` | three-headed bright red spectator imp monster, three cheering faces on one body, waving a small yellow pennant flag, standing upright |
+| `ecarlate_filet` | living fishing net monster made of thick bright orange rope with small steel barbs, two big glowing yellow eyes and rope arms, standing upright |
+| `ecarlate_trident` | living trident weapon monster, a bright orange rusty three pronged trident with one big cartoon eye and two small arms, flying in mid-air |
+| `ecarlate_champion` | undefeated champion gladiator boss, huge muscular warrior in shining golden and crimson red armor with a tall red plume helmet, holding a great sword, standing upright |
+| `ecarlate_forge` | a giant underground blacksmith forge with channels of bright orange molten metal, huge anvils, hanging chains and a great red brick furnace |
+| `ecarlate_enclume` | anvil creature shaped exactly like a blacksmith anvil with a pointed horn and a wide flat top, made of bright red-hot iron, angry yellow cartoon eyes on its side and two tiny legs, standing |
+| `ecarlate_soufflet` | living blacksmith bellows monster, bright red leather bellows with a brass nozzle, big cartoon eyes and two little legs, standing |
+| `ecarlate_lame` | living sword monster, one short wide cartoon broadsword standing point upward, glowing bright orange blade with a big smiling face with two huge round eyes and an open mouth in the middle of the blade, golden crossguard and brown hilt at the bottom, one sword only, flying in mid-air |
+| `ecarlate_apprenti` | melting apprentice monster made of bright orange molten metal with big round yellow eyes and a brown leather apron, standing upright |
+| `ecarlate_braise` | screaming ember monster, a ball of bright yellow and orange fire with a wide open shouting mouth and red glowing coals, flying in mid-air |
+| `ecarlate_forgeron` | master blacksmith boss, big muscular smith with bright red skin and a fiery orange beard, brown leather apron, holding a huge grey steel hammer against his shoulder, standing upright |
+| `ecarlate_autel` | a crimson temple with a great stone altar holding a huge glowing red crystal, tall red pillars, golden candelabras and red curtains |
+| `ecarlate_officiant` | cult priest monster in a bright crimson red hooded robe with golden trim and glowing yellow eyes, holding a golden incense burner, standing upright |
+| `ecarlate_calice` | living golden chalice monster overflowing with sparkling bright pink magic potion, with big cartoon eyes and two little legs, standing |
+| `ecarlate_dague` | living ritual dagger monster, one curved bright pink crystal dagger blade pointing upward with one huge round cartoon eye in the middle of the blade, golden crossguard and golden hilt, one dagger only, no arms, flying in mid-air |
+| `ecarlate_choeur` | singing choir ghost monster, a bright rose pink spirit with its round mouth wide open, wearing a white and red choir collar, flying in mid-air |
+| `ecarlate_veine` | living crystal vine snake monster, bright crimson red twisting vine with glowing pink crystal knots and big cartoon eyes, standing upright on its coil |
+| `ecarlate_pretre` | scarlet high priest boss, tall priest in ornate bright scarlet red and gold robes with a very tall golden mitre, holding a staff topped with a glowing red gem, standing upright |
+| `ecarlate_coeur_monde` | the glowing core of the world, an enormous faceted bright red crystal floating above a chasm of orange lava, surrounded by spiky crimson crystal pillars |
+| `ecarlate_battement` | heart-shaped bright red crystal gemstone monster with cartoon eyes and two small golden wings, flying in mid-air |
+| `ecarlate_artere` | living serpent monster made of glowing bright red segmented crystal with a cartoon face and yellow eyes, rearing up and standing on its coil |
+| `ecarlate_colosse` | huge colossus golem made of smooth bright coral red boulders with glowing yellow cracks, standing upright |
+| `ecarlate_cri` | primal scream spirit monster, a bright magenta creature with a huge wide open shouting mouth and spiky orange hair, flying in mid-air |
+| `ecarlate_instinct` | wild instinct beast, a bright orange-red spirit wolf monster with a flaming mane and yellow eyes, standing on four legs |
+| `ecarlate_coeur` | final boss giant living crystal, a huge heart-shaped faceted bright ruby red gemstone with an angry cartoon face, a golden crown and two crystal arms, flying in mid-air |

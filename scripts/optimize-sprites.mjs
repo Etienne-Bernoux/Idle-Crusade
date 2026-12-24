@@ -33,6 +33,11 @@ const PROFILES = {
   ombres_fond_bibliotheque: BACKGROUND,
   ombres_fond_theatre: BACKGROUND,
   ombres_fond_nuit: BACKGROUND,
+  ecarlate_fleuve: BACKGROUND,
+  ecarlate_arene: BACKGROUND,
+  ecarlate_forge: BACKGROUND,
+  ecarlate_autel: BACKGROUND,
+  ecarlate_coeur_monde: BACKGROUND,
   __default: { width: 512, height: 512, quality: 85 },
 }
 
