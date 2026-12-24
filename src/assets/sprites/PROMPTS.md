@@ -319,3 +319,50 @@ Le script :
 | `ecarlate_cri` | primal scream spirit monster, a bright magenta creature with a huge wide open shouting mouth and spiky orange hair, flying in mid-air |
 | `ecarlate_instinct` | wild instinct beast, a bright orange-red spirit wolf monster with a flaming mane and yellow eyes, standing on four legs |
 | `ecarlate_coeur` | final boss giant living crystal, a huge heart-shaped faceted bright ruby red gemstone with an angry cartoon face, a golden crown and two crystal arms, flying in mid-air |
+---
+
+## Bestiaire et décors du Néant
+
+Même recette et mêmes gabarits que la section 7 ; seul `<sujet>` ou `<lieu>` change. `neant_nageur_gris`,
+`neant_chanteur_absent` et `neant_instant_repete` sont retournés horizontalement après détourage.
+
+### Décors (`<lieu>`)
+
+- `neant_bord_du_monde` : the edge of the world, a cracked stone cliff ending abruptly in a starless indigo void, a pale luminous white-blue horizon line, small broken rocks floating away, faded violet sky
+- `neant_mer_de_cendres` : an endless sea of ash, rolling grey-violet ash dunes glowing with scattered bright orange embers, half-buried broken statues, a pale amber horizon under a starless dusk sky
+- `neant_horloge_brisee` : a gigantic broken clock tower with a shattered golden clock face, huge brass gears and clock hands floating in mid-air, deep teal-blue starless sky with a pale horizon
+- `neant_choeur_du_vide` : a ruined open-air choir amphitheatre floating in an emerald-teal void, broken stone arches and tall silent organ pipes, ghostly cyan light rings in the sky, pale horizon
+- `neant_pur` : the pure void, a vast starless deep purple emptiness with a single thin glowing white horizon line, a few floating fragments of pale stone, a faint bright magenta rift in the sky
+
+### Ennemis (`<sujet>`)
+
+- `neant_fragment_errant` : floating living boulder creature made of charcoal grey rock shards with bright white-blue glowing cracks and one glowing eye, flying in mid-air
+- `neant_vent_de_rien` : wind spirit shaped as a swirling bright turquoise whirlwind with two hollow glowing eyes and small curled arms, flying in mid-air
+- `neant_silhouette_effacee` : floating humanoid figure in a bright violet hooded cloak with a blank featureless glowing white face, the bottom of the cloak breaking apart into bright violet square pixels, flying in mid-air
+- `neant_poussiere_ancienne` : one single sand golem made entirely of bright golden ochre sand with two glowing turquoise eyes and big sandy fists, standing
+- `neant_bord_coupant` : living blade creature, a sharp triangular shard of bright cyan-blue crystal with one angry eye and two thin blade arms, flying in mid-air
+- `neant_dernier_gardien` : giant ancient stone golem guardian standing, dark slate blue stone armor with glowing bright orange runes and cracks, holding a huge brass halberd
+- `neant_vague_de_cendre` : living wave monster of purple-grey ash curling forward with glowing bright orange embers inside, two fierce yellow eyes and a wide mouth
+- `neant_braise_morte` : standing ember imp made of charcoal black coal with bright ember orange glowing cracks and a small red-orange flame on its head
+- `neant_nageur_gris` : standing slender fish-man swimmer with slate blue-teal scaly skin, bright orange fins on head and arms, webbed hands, empty glowing white eyes
+- `neant_statue_fondue` : standing half-melted bronze knight statue dripping molten bright orange metal, green verdigris patches, drooping helmet
+- `neant_souffle_tiede` : warm breath spirit, one round salmon pink and coral orange cloud creature with puffed cheeks and tiny hands, flying in mid-air
+- `neant_ce_qui_reste` : large ornate brass funeral urn monster standing on two stubby legs, bright crimson red bands, a glowing orange ash ghost with fierce eyes rising out of its opened lid
+- `neant_seconde_perdue` : living hourglass creature with a bright brass frame and glowing blue sand, two eyes on the upper glass bulb and small thin legs, standing
+- `neant_rouage_nu` : living brass gear creature, a big golden cogwheel body with a single red eye in its center and two small metal arms, flying in mid-air
+- `neant_aiguille_folle` : crazy clock hand creature, a tall thin standing figure made of a giant pointed bright red clock hand with a manic grinning face on a brass hub and two waving arms
+- `neant_instant_repete` : twin-headed clockwork jester standing, bright magenta and teal costume, holding a golden circular arrow loop ring
+- `neant_poids_immobile` : heavy living clock weight creature, a massive brass cylinder counterweight with a grumpy face, hanging iron chain on top, short thick iron legs, standing
+- `neant_temps_arrete` : majestic clockwork king boss standing, a huge round clock face with roman numerals as his chest, golden brass armor, royal blue cape, crown made of gears, holding a long clock-hand scepter
+- `neant_note_sans_son` : living musical note creature, a big glossy bright cyan eighth note with one large eye and small arms, flying in mid-air
+- `neant_bouche_cousue` : standing hooded choir monk in a bright crimson red robe with a pale green face and a mouth sewn shut with thick black stitches, wide glowing yellow eyes
+- `neant_resonance_creuse` : living bronze bell creature with two glowing green eyes and a wide open mouth, two small teal arms, jumping in mid-air
+- `neant_chanteur_absent` : empty floating opera singer costume with nobody inside, a bright purple and gold coat with high collar, white gloves, a hovering golden theatre mask where the face should be
+- `neant_silence_epais` : thick blob monster of dense glossy emerald green jelly with sleepy glowing eyes and one finger raised to where its lips would be, standing
+- `neant_note_finale` : towering demonic maestro boss standing, long royal purple tailcoat, golden horns shaped like a treble clef, wild white hair, raising a glowing conductor baton, golden music notes swirling around
+- `neant_rien` : little void creature, a floating cube of deep indigo with bright magenta glowing edges and two big white eyes, flying in mid-air
+- `neant_moins_que_rien` : living black hole creature, a floating ring of swirling bright magenta and orange light around a round dark center with two white eyes and a toothy grin, flying in mid-air
+- `neant_oubli` : forgetful ghost creature, a floating bright lavender pink thought cloud spirit with a sad blank face and small wispy hands, flying in mid-air
+- `neant_fin` : standing grim reaper with a bright crimson red hooded robe, ivory skull face, holding a large scythe with a glowing cyan blade
+- `neant_zero` : living number zero creature, a thick upright oval ring of glowing electric blue crystal with one eye on top and small arms and legs, standing
+- `neant_boss` : colossal void god boss standing, deep violet body filled with bright pink and blue nebula swirls, huge glowing white eyes, crown of floating broken stone shards, big clawed hands

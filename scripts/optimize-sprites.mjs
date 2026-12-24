@@ -38,6 +38,11 @@ const PROFILES = {
   ecarlate_forge: BACKGROUND,
   ecarlate_autel: BACKGROUND,
   ecarlate_coeur_monde: BACKGROUND,
+  neant_bord_du_monde: BACKGROUND,
+  neant_mer_de_cendres: BACKGROUND,
+  neant_horloge_brisee: BACKGROUND,
+  neant_choeur_du_vide: BACKGROUND,
+  neant_pur: BACKGROUND,
   __default: { width: 512, height: 512, quality: 85 },
 }
 
