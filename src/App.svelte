@@ -12,6 +12,8 @@
   import ArbreModal from './components/ArbreModal.svelte'
   import LegendeModal from './components/LegendeModal.svelte'
   import CroisadeModal from './components/CroisadeModal.svelte'
+  import Herald from './components/Herald.svelte'
+  import { croisadeBuys, nextHerald, secondsToKill } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil } from './lib/conseil.js'
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
   import { creerLecteur, clampVolume } from './lib/audio.js'
@@ -198,6 +200,7 @@
   let breachTicksLeft = 0
   let showPrestigeScreen = false
   let showForge = false
+  let herald = null
   let showBarracks = false   // modale des améliorations de troupes
   let selectedNodeId = null   // nœud mis en avant dans le panneau de détail
 
@@ -619,6 +622,7 @@
     bossTelegraph = null
     bossTicksLeft = 0
     breachTicksLeft = 0
+    herald = null
   }
 
   // Jalon de profondeur : entrer dans un nouveau cycle de thèmes (la Forêt
@@ -752,6 +756,7 @@
   // --- Croisade (prestige) ---
   $: canPrestige = zonesCleared >= PRESTIGE_MIN_ZONES
   $: pendingGloire = Math.floor(gloireGain(wavesCleared, zonesCleared) * meta.gloireMult * legFx.gloireMult * achFx.gloireMult * vowFx.gloireMult * routeFx.gloireMult * biomeEffects(biome).rewardMult * biomeEffects(biome).gloireMult)
+  $: croisadeAchats = canPrestige ? croisadeBuys(gloire, pendingGloire, treeNodes, echoes) : []
 
   // --- Succès ---
   // Instantané recalculé par Svelte : la vérification suit l'état sans qu'aucun
@@ -883,6 +888,8 @@
     voeu = null
     pendingVoeu = null
     legendeDeepest = 0
+    biome = DEFAULT_BIOME
+    pendingBiome = DEFAULT_BIOME
     gold = 0
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}
@@ -1132,8 +1139,8 @@
     echoAffordable: isBranchComplete(b.id, treeNodes) && gloire >= echoCost(echoes[b.id] ?? 0),
   }))
 
-  function armyHit(mult) {
-    return computeHit({
+  function armyArgs(mult) {
+    return {
       heroDps: baseDps,
       troopDps: troopDpsByTier,
       enemyType: enemy.type,
@@ -1143,7 +1150,21 @@
       critMultFactor: bossFx.critMult,
       ignoreArmor: activeFx.ignoreArmor,
       armorPen: roleFx.armorPen,
-      globalMult: mult * globalDmgMult * bossFx.dmgTakenMult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1),
+      globalMult: mult * globalDmgMult * bossFx.dmgTakenMult,
+    }
+  }
+
+  function armyHit(mult) {
+    return computeHit(armyArgs(mult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1)))
+  }
+
+  function updateHerald() {
+    if (isRespawning || isTransitioning) return
+    herald = nextHerald({
+      current: herald,
+      seconds: secondsToKill(enemy.hpMax, armeeDps > 0 ? averageHit(armyArgs(1)) : 0, tickMs),
+      croisadeCount: croisadeAchats.length,
+      legendePoints: canLegende ? pendingLegende : 0,
     })
   }
 
@@ -1232,6 +1253,7 @@
     }
 
     if (enemyHp <= 0) {
+      herald = null
       const bio = currentBiomeFx()
       const earned = Math.floor(enemy.gold * routeFx.goldMult * vowFx.goldMult * bossFx.goldMult * relicGoldMult * meta.goldMult * legFx.goldMult * achFx.goldMult * bio.rewardMult * bio.goldMult * activeFx.goldMult)
       gold += earned
@@ -1318,6 +1340,7 @@
 
     if (n === 1) {
       applyOneTick(true)
+      updateHerald()
     } else {
       // Catch-up : on simule sec, puis un seul popup "welcome back" centré
       // résume le gain. Sinon le compteur d'or saute "magiquement" et le joueur
@@ -1514,6 +1537,7 @@
         class:ready={canPrestige}
         on:click={() => showPrestigeScreen = true}
       >
+        {#if herald === 'croisade'}<Herald target="croisade" />{/if}
         <span class="icon">⚔</span>
         <span class="label">Croisade</span>
         {#if canPrestige}<span class="badge">+{pendingGloire}</span>{/if}
@@ -1524,6 +1548,7 @@
           class:ready={canLegende}
           on:click={() => showLegendeScreen = true}
         >
+          {#if herald === 'legende'}<Herald target="legende" />{/if}
           <span class="icon">✨</span>
           <span class="label">Légende</span>
           {#if canLegende}<span class="badge">+{pendingLegende}</span>{/if}
@@ -1924,6 +1949,7 @@
       {biomeInfo} {gold} {deepestEver} {biome} biomes={biomeChoices} {voeuRows} {upcomingBiome}
       bind:pendingBiome bind:pendingVoeu
       seuil={PRESTIGE_MIN_ZONES} zoneSeuil={zoneOf(PRESTIGE_MIN_ZONES, biome).name}
+      achats={herald === 'croisade' ? croisadeAchats : []}
       onPrestige={doPrestige} onClose={() => showPrestigeScreen = false} />
   {/if}
 

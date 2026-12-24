@@ -22,6 +22,9 @@
   export let pendingVoeu = null
   export let seuil = 0
   export let zoneSeuil = ''
+  export let achats = []
+
+  const ACHATS_MAX = 6
   export let onPrestige = () => {}
   export let onClose = () => {}
 </script>
@@ -40,10 +43,26 @@
         dans les {biomeInfo.name}{/if}.
         {#if pendingBiome !== biome}
           <em>Le biome choisi s'appliquera au prochain run.</em>
-        {:else}
+        {:else if !achats.length}
           Va plus loin pour en gagner plus.
         {/if}
       </div>
+      {#if achats.length}
+        <div class="achats">
+          <div class="achats-titre">Maintenant à ta portée</div>
+          <ul class="achats-liste">
+            {#each achats.slice(0, ACHATS_MAX) as a (a.id)}
+              <li class="achat" style:--achat-color={a.color}>
+                <span class="achat-sprite">{a.sprite}{#if a.echo}<span class="achat-echo">∞</span>{/if}</span>
+                <span class="achat-nom">{a.name}</span>
+              </li>
+            {/each}
+          </ul>
+          {#if achats.length > ACHATS_MAX}
+            <div class="achats-reste">et {achats.length - ACHATS_MAX} autre{achats.length - ACHATS_MAX > 1 ? 's' : ''}</div>
+          {/if}
+        </div>
+      {/if}
       <div class="crusade-columns">
         <div class="crusade-col lost">
           <div class="crusade-col-title">Tu perds</div>
@@ -153,3 +172,32 @@
     {/if}
   </div>
 </div>
+
+<style>
+  .achats { margin-bottom: 18px; }
+  .achats-titre {
+    margin-bottom: 8px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+  }
+  .achats-liste { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; list-style: none; }
+  .achat { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 80px; min-width: 0; }
+  .achat-sprite {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    font-size: 1.6rem;
+    border: 2px solid var(--achat-color);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.3);
+  }
+  .achat-echo { position: absolute; right: -6px; bottom: -4px; font-size: 1rem; color: var(--gold); }
+  .achat-nom { font-size: 0.75rem; line-height: 1.2; color: var(--parchment); overflow-wrap: anywhere; }
+  .achats-reste { margin-top: 6px; font-size: 0.8rem; color: var(--parchment-dim); }
+</style>

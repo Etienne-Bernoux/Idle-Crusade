@@ -16,6 +16,8 @@
   export let onVoie = () => {}
   export let onLegende = () => {}
   export let onClose = () => {}
+
+  const NIVEAUX_MAX = 15
 </script>
 
 <div class="modal-backdrop" transition:fade={{ duration: 200 }}>
@@ -26,6 +28,15 @@
       <div class="crusade-gain">
         <span class="crusade-gain-value">+{formatNumber(pending)}</span>
         <span class="crusade-gain-label">✨ Points de Légende</span>
+      </div>
+      <div class="niveaux">
+        <div class="niveaux-pions" aria-hidden="true">
+          {#each Array(Math.min(pending, NIVEAUX_MAX)) as _}<span>⬆️</span>{/each}{#if pending > NIVEAUX_MAX}<span>…</span>{/if}
+        </div>
+        <div class="niveaux-texte">
+          {#each rows as v (v.id)}<span aria-hidden="true">{v.sprite}</span>{/each}
+          <strong>+{formatNumber(pending)} niveau{pending > 1 ? 'x' : ''} de Panthéon</strong>
+        </div>
       </div>
       <div class="crusade-detail">
         Pour être descendu jusqu'à la zone {legendeDeepest}. Chaque point est un
@@ -38,6 +49,7 @@
             <li>🏆 Ta Gloire, l'Arbre et les Échos</li>
             <li>⚔ Tes troupes et leurs améliorations</li>
             <li>🗺️ Ta progression de zone</li>
+            <li>🌿 Ton biome : retour aux Terres de Croisade</li>
           </ul>
         </div>
         <div class="crusade-col kept">
@@ -93,3 +105,9 @@
     </div>
   </div>
 </div>
+
+<style>
+  .niveaux { margin-bottom: 12px; }
+  .niveaux-pions { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; font-size: 1.1rem; }
+  .niveaux-texte { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; font-size: 0.95rem; color: var(--gold); }
+</style>

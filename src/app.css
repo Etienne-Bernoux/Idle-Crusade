@@ -613,7 +613,6 @@ header {
 .header-btn.crusade.ready {
   border-color: var(--blood-bright);
   box-shadow: 0 0 12px rgba(196, 30, 58, 0.5);
-  animation: crusadePulse 2.2s ease-in-out infinite;
 }
 .header-btn .badge {
   padding: 1px 6px;
@@ -622,10 +621,6 @@ header {
   color: var(--bg-deep);
   background: var(--gold);
   border-radius: 8px;
-}
-@keyframes crusadePulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(196, 30, 58, 0.4); }
-  50% { box-shadow: 0 0 18px rgba(196, 30, 58, 0.75); }
 }
 
 /* ---------- MODALS (Croisade / Forge) ---------- */
