@@ -55,13 +55,36 @@ for (const vp of vues) {
   const debord = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   ck('pas de debordement horizontal', debord <= 0, String(debord))
   if (captures) {
-    await page.locator('.army').evaluate(el => el.scrollIntoView({ block: 'center' }))
-    await page.screenshot({ path: `${captures}/champ-${vp.width}.png` })
     await page.locator('.liens').screenshot({ path: `${captures}/caserne-${vp.width}.png` })
   }
   await page.reload()
   await page.waitForSelector('.game')
   ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  await ctx.close()
+}
+
+for (const width of [375, 768, 1100, 1280]) {
+  titre(`Fanions et Sceaux — ${width}px`)
+  const { ctx, page } = await ouvrir(nav, SAVE({
+    counts: armee, zonesUnlocked: 4, compagnonnages: ['milice', 'ecuyers', 'lances'],
+    sceaux: { pelerin: 15, mains: 17, solde: 17 },
+  }), { width, height: width === 375 ? 740 : 900 })
+  await page.waitForTimeout(1200)
+  ck('trois Sceaux et trois fanions', await page.locator('.standard').count() === 3 && await page.locator('.fanion-corde').count() === 3)
+  const croisements = await page.evaluate(() => {
+    const touche = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1
+    const boites = s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect())
+    const fanions = boites('.fanion-corde, .fanion-drap')
+    const sceaux = boites('.standard > :not(.standard-hampe)')
+    return fanions.filter(f => sceaux.some(s => touche(f, s))).length
+  })
+  ck('aucun fanion sur un Sceau', croisements === 0, String(croisements))
+  const genes = await genesDesFanions(page)
+  ck('les fanions ne couvrent rien sous les Sceaux', genes.length === 0, [...new Set(genes)].join(', '))
+  if (captures) {
+    await page.locator('.army').evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await page.screenshot({ path: `${captures}/champ-${width}.png` })
+  }
   await ctx.close()
 }
 

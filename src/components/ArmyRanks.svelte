@@ -107,7 +107,8 @@
           style:--couleur={c.couleur}
           style:right="calc(var(--pas) * {c.debut + 0.5})"
           style:width="calc(var(--pas) * {c.fin - c.debut})"
-          style:bottom="calc(var(--figure) * {1 + (c.hauteur - 1) * 0.45} + var(--banner) + {etage * 9}px)">
+          style:--etage="{etage * 9}px"
+          style:--haut="calc(var(--figure) * {1 + (c.hauteur - 1) * 0.45} + var(--banner) + {etage * 9}px)">
           <span class="fanion-drap"></span>
         </div>
       {/each}
@@ -191,6 +192,7 @@
   .fanion-corde {
     position: absolute;
     z-index: 2;
+    bottom: var(--haut);
     height: 7px;
     border-top: 3px solid var(--couleur);
     border-left: 2px solid var(--couleur);
@@ -224,6 +226,15 @@
   @media (min-width: 1100px) and (max-width: 1279px) {
     .army-side.etendards { --figure: 36px; }
     .etendards .army-banner { width: 5px; height: 10px; }
+  }
+  @media (max-width: 1279px) {
+    .etendards .fanion-corde {
+      top: calc(100% + var(--etage));
+      bottom: auto;
+      border-top: 0;
+      border-bottom: 3px solid var(--couleur);
+    }
+    .etendards .fanion-drap { top: 100%; bottom: auto; margin: 1px 0 0; }
   }
   @media (min-width: 1280px) {
     .standards { top: -40px; left: auto; right: 156px; width: 112px; }

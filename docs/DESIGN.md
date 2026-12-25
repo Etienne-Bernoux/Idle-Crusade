@@ -1609,3 +1609,6 @@ Les bornes des Serments du banc tiennent. Avec tous les visiteurs attrapés, les
 passent de 872, 836, 758, 645, 600, 583 s à 956, 820, 736, 667, 607, 575 s : le front va plus loin à
 chacune (de z7,1, 8,8, 12,3, 12,9, 13,1, 14,5 à z7,5, 10,1, 12,6, 13,1, 13,8, 15,6). La première
 Croisade y prend 84 s de plus pour 0,4 zone de mieux.
+
+Sous 1280 px, dès qu'un Sceau flotte au-dessus de l'armée, les liens passent sous les pieds des
+troupes : les étendards occupent la place des fanions.
