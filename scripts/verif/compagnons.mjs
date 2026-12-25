@@ -37,6 +37,13 @@ for (const vp of vues) {
   ck('aucun fanion avant l achat', await page.locator('.fanion-corde').count() === 0)
   const hauteurs = await page.locator('.lien-achat').evaluateAll(els => els.map(e => e.getBoundingClientRect().height))
   ck('boutons d au moins 44 px', hauteurs.length === 3 && hauteurs.every(h => h >= 44), hauteurs.join(', '))
+  const lignes = await page.locator('.lien').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)))
+  ck('une ligne par paire a sceller', lignes.every(h => h <= 64), lignes.join(', '))
+  const coupes = await page.locator('.lien-nom').evaluateAll(els => els.filter(e => e.scrollWidth > e.clientWidth).length)
+  ck('aucun nom de lien coupe', coupes === 0, String(coupes))
+  if (captures) {
+    await page.locator('.liens').screenshot({ path: `${captures}/caserne-ouverte-${vp.width}.png` })
+  }
   const dpsAvant = await page.locator('.unit', { hasText: 'Paysan' }).first().locator('.unit-stats').innerText()
   for (const id of ['milice', 'ecuyers', 'lances']) {
     await page.locator(`.lien[data-lien="${id}"] .lien-achat`).click()
@@ -50,6 +57,8 @@ for (const vp of vues) {
   for (const id of ['milice', 'ecuyers', 'lances']) {
     ck(`le fanion ${id} relie ses deux rangs`, await relie(page, id))
   }
+  const bloc = await page.locator('.liens').evaluate(e => Math.round(e.getBoundingClientRect().height))
+  ck('les liens scelles tiennent en une bande', bloc <= 90, String(bloc))
   const genes = await genesDesFanions(page)
   ck('les fanions ne couvrent rien et restent a l ecran', genes.length === 0, [...new Set(genes)].join(', '))
   const debord = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

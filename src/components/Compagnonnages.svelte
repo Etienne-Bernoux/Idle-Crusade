@@ -16,80 +16,96 @@
 
 {#if liste.length}
   <div class="liens">
-    <div class="liens-titre display">🚩 Compagnonnages</div>
-    {#each liste as c (c.id)}
-      {@const pris = acquis.includes(c.id)}
-      {@const reuni = compagnonnageReuni(c.id, counts)}
-      <div class="lien" class:pris data-lien={c.id} style:--couleur={c.couleur}>
-        <div class="lien-nom display">{c.name}</div>
-        <div class="lien-paire">
-          {#each c.troupes as id (id)}
-            <div class="lien-troupe">
+    {#if liste.some(c => acquis.includes(c.id))}
+      <div class="liens-scelles">
+        {#each liste.filter(c => acquis.includes(c.id)) as c (c.id)}
+          <div class="lien pris" data-lien={c.id} style:--couleur={c.couleur} title={c.name}>
+            <span class="lien-cache">{c.name}</span>
+            {#each c.troupes as id (id)}
               <img src={troops[id].spriteUrl} alt={troops[id].name} />
-              {#if pris || reuni}
-                <span class="lien-gain">+{gainDe(c.id, id, counts)} %</span>
-              {:else}
+            {/each}
+            <span class="lien-gain">+{gainDe(c.id, c.troupes[0], counts)} %</span>
+          </div>
+        {/each}
+      </div>
+    {/if}
+    {#each liste.filter(c => !acquis.includes(c.id)) as c (c.id)}
+      {@const reuni = compagnonnageReuni(c.id, counts)}
+      <div class="lien ouvert" data-lien={c.id} style:--couleur={c.couleur}>
+        <div class="lien-texte">
+          <div class="lien-nom display">{c.name}</div>
+          <div class="lien-etat">
+            {#each c.troupes as id, i (id)}
+              <img src={troops[id].spriteUrl} alt={troops[id].name} />
+              {#if !reuni}
                 <span class="lien-compte" class:assez={counts[id] >= SEUIL_COMPAGNONNAGE}>
                   {formatNumber(Math.min(counts[id], SEUIL_COMPAGNONNAGE))}/{SEUIL_COMPAGNONNAGE}
                 </span>
+              {:else if i === 0}
+                <span class="lien-gain">+{gainDe(c.id, id, counts)} %</span>
               {/if}
-              <span class="lien-troupe-nom">{troops[id].name}</span>
-            </div>
-          {/each}
+            {/each}
+          </div>
         </div>
-        {#if pris}
-          <div class="lien-scelle">🤝 Compagnons</div>
-        {:else}
-          <button class="lien-achat" disabled={!reuni || gold < c.price} on:click={() => onBuy(c.id)}>
-            🤝 Lier · 🪙 {formatNumber(c.price)}
-          </button>
-        {/if}
+        <button class="lien-achat" disabled={!reuni || gold < c.price} on:click={() => onBuy(c.id)}>
+          🤝 🪙 {formatNumber(c.price)}
+        </button>
       </div>
     {/each}
   </div>
 {/if}
 
 <style>
-  .liens { padding: 10px 12px; }
-  .liens-titre {
-    margin-bottom: 8px;
-    font-size: 0.85rem;
-    color: var(--gold);
-    text-align: center;
-    text-transform: uppercase;
+  .liens { padding: 6px 12px; }
+  .liens-scelles { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .lien img { width: 24px; height: 24px; image-rendering: pixelated; }
+  .lien.pris {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 8px 2px 4px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--couleur);
+    border-radius: 14px;
   }
-  .lien {
-    margin-bottom: 8px;
-    padding: 8px;
+  .lien-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lien.ouvert {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding: 4px 6px;
     background: rgba(0, 0, 0, 0.25);
     border: 1px solid var(--leather);
     border-left: 4px solid var(--couleur);
     border-radius: 3px;
-    text-align: center;
   }
-  .lien.pris { border-color: var(--couleur); }
-  .lien-nom { font-size: 0.85rem; color: var(--parchment); }
-  .lien-paire {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    margin: 4px 0 6px;
+  .lien-nom {
+    font-size: 0.8rem;
+    color: var(--parchment);
+    line-height: 1.15;
   }
-  .lien-troupe { display: flex; flex-direction: column; align-items: center; }
-  .lien-troupe img { width: 36px; height: 36px; image-rendering: pixelated; }
-  .lien-troupe-nom { font-size: 0.75rem; color: var(--parchment-dim); }
+  .lien-etat { display: flex; gap: 4px; align-items: center; font-size: 0.75rem; white-space: nowrap; }
+  .lien-etat img { width: 20px; height: 20px; }
   .lien-compte { font-family: 'Cinzel', serif; font-weight: 700; color: var(--parchment-dim); }
   .lien-compte.assez { color: #7ac74f; }
   .lien-gain {
     font-family: 'Cinzel', serif;
-    font-size: 1.15rem;
+    font-size: 0.9rem;
     font-weight: 700;
     color: var(--couleur);
   }
-  .lien-scelle { font-size: 0.8rem; color: var(--gold); }
   .lien-achat {
-    width: 100%;
     min-height: 44px;
+    padding: 0 8px;
     font-family: 'Cinzel', serif;
     font-size: 0.85rem;
     color: var(--parchment);
@@ -97,6 +113,7 @@
     border: 1px solid var(--gold);
     border-radius: 3px;
     cursor: pointer;
+    white-space: nowrap;
   }
   .lien-achat:not(:disabled) { animation: appel 1.2s ease-in-out infinite; }
   .lien-achat:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--leather-light); }
