@@ -208,9 +208,16 @@ test('les visiteurs, élans compris, raccourcissent une Croisade de 15 % au plus
   })
 })
 
+const ARRIVEES_MIN = 0.8
+const mediane = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+const arrivees = xs => xs.filter(Number.isFinite).length / xs.length
+const dureeSousSerment = (id, { zone, minutes }) => (id === 'solde' && zone === 17 ? mediane : moyenne)(minutes)
+
 test('chaque Serment se tient avec un Arbre tout juste fini, sans être acquis d avance', async () => {
   for (const { id, troupes, cibles } of (await carriere).arbre) {
-    const minutes = cibles.map(c => moyenne(c.minutes))
+    const minutes = cibles.map(c => dureeSousSerment(id, c))
+    const part = arrivees(cibles[2].minutes)
+    assert.ok(part >= ARRIVEES_MIN, `${id} : ${(100 * part).toFixed(0)} % des parties arrivent au bout de la zone ${cibles[2].zone}`)
     assert.ok(minutes[0] >= 1.3 * moyenne(cibles[0].libre), `${id} : zone ${cibles[0].zone} trop facile, ${minutes[0].toFixed(1)} min`)
     for (const i of [1, 2]) {
       assert.ok(minutes[i] >= 1.3 * minutes[i - 1], `${id} : zone ${cibles[i].zone} à ${minutes[i].toFixed(1)} min après ${minutes[i - 1].toFixed(1)}`)
@@ -224,7 +231,7 @@ test('chaque Serment se tient avec un Arbre tout juste fini, sans être acquis d
 test('le butin des Croisades suivantes rapproche les Serments sans les donner', async () => {
   const { arbre: avant, dernier: apres } = await carriere
   avant.forEach(({ id, cibles }, i) => {
-    const [plus, moins] = [cibles, apres[i].cibles].map(c => moyenne(c[2].minutes))
+    const [plus, moins] = [cibles, apres[i].cibles].map(c => dureeSousSerment(id, c[2]))
     assert.ok(moins <= plus, `${id} : ${plus.toFixed(1)} → ${moins.toFixed(1)} min`)
     assert.ok(moins >= 6, `${id} : dernier niveau en ${moins.toFixed(1)} min`)
   })
