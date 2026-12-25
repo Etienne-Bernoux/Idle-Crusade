@@ -8,12 +8,22 @@
   export let troops
   export let order
   export let sceaux = []
+  export let liens = []
 
   const rankEls = {}
   let army
   let ghost = null
 
   $: ranks = armyRanks(counts, order)
+  $: cordes = liens
+    .map(lien => {
+      const places = lien.troupes.map(id => ranks.findIndex(r => r.id === id))
+      if (places.includes(-1)) return null
+      const [debut, fin] = [...places].sort((a, b) => a - b)
+      return { ...lien, debut, fin, hauteur: Math.max(...places.map(i => ranks[i].figures)) }
+    })
+    .filter(Boolean)
+    .sort((a, b) => (a.fin - a.debut) - (b.fin - b.debut))
 
   function still() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -78,7 +88,7 @@
     {/if}
     <div class="army" bind:this={army}>
       {#each ranks as rank (rank.id)}
-        <div class="army-rank" data-troop={rank.id} bind:this={rankEls[rank.id]}>
+        <div class="army-rank" class:lie={liens.some(l => l.troupes.includes(rank.id) && ranks.some(r => r.id === l.troupes.find(t => t !== rank.id)))} data-troop={rank.id} bind:this={rankEls[rank.id]}>
           {#if rank.banners}
             <div class="army-banners">
               {#each Array(rank.banners) as _}
@@ -89,6 +99,16 @@
           {#each Array(rank.figures) as _, i (i)}
             <img class="army-figure" src={troops[rank.id].spriteUrl} alt="" in:enter|global />
           {/each}
+        </div>
+      {/each}
+      {#each cordes as c, etage (c.id)}
+        <div class="fanion-corde" data-lien={c.id}
+          style:--pas="min(var(--rank), calc(100% / {ranks.length}))"
+          style:--couleur={c.couleur}
+          style:right="calc(var(--pas) * {c.debut + 0.5})"
+          style:width="calc(var(--pas) * {c.fin - c.debut})"
+          style:bottom="calc(var(--figure) * {1 + (c.hauteur - 1) * 0.45} + var(--banner) + {etage * 9}px)">
+          <span class="fanion-drap"></span>
         </div>
       {/each}
     </div>
@@ -119,6 +139,8 @@
   .standard { display: flex; flex-direction: column; flex: 0 1 30px; min-width: 0; }
   .standard-hampe { flex: 1; width: 11.1%; margin-left: 11.1%; background: linear-gradient(to right, #7a4f2a 50%, #4f3119 50%); }
   .army {
+    --rank: 26px;
+    --banner: 10px;
     position: relative;
     display: flex;
     flex-direction: row-reverse;
@@ -132,10 +154,17 @@
   }
   .army-rank {
     display: flex;
-    flex: 0 1 26px;
+    flex: 0 1 var(--rank);
     flex-direction: column;
     align-items: center;
     min-width: 0;
+  }
+  .army-rank.lie { animation: cadence 0.9s ease-in-out infinite; }
+  @keyframes cadence {
+    50% { transform: translateY(-3px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .army-rank.lie { animation: none; }
   }
   .army-figure {
     flex: none;
@@ -159,9 +188,36 @@
     border-top: 2px solid var(--blood-bright);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
   }
+  .fanion-corde {
+    position: absolute;
+    z-index: 2;
+    height: 7px;
+    border-top: 3px solid var(--couleur);
+    border-left: 2px solid var(--couleur);
+    border-right: 2px solid var(--couleur);
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
+  }
+  .fanion-drap {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 13px;
+    height: 9px;
+    margin-bottom: 1px;
+    background: var(--couleur);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    transform-origin: left center;
+    animation: flotte 1.1s ease-in-out infinite;
+  }
+  @keyframes flotte {
+    50% { transform: scaleX(0.65) skewY(-8deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fanion-drap { animation: none; }
+  }
   @media (min-width: 1100px) {
     .army-side { --figure: 48px; width: min(220px, calc(50vw - 392px)); }
-    .army-rank { flex-basis: 38px; }
+    .army { --rank: 38px; --banner: 15px; }
     .army-banner { width: 8px; height: 15px; }
     .army-banners { gap: 2px; }
   }

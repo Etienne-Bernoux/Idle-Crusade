@@ -20,7 +20,7 @@ Chaque lot ne crée que des fichiers dans ses propres dossiers.
 |---|---|
 | fait | `reliques/`, `sauvegarde/` |
 | A. Combat | `combat/`, `zones/` |
-| B. Armée | `recrutement/`, `ameliorations/`, `roles/`, `nombres/` |
+| B. Armée | `recrutement/`, `ameliorations/`, `roles/`, `nombres/`, `compagnonnages/` |
 | C. Pouvoirs et terrains | `competences/`, `biomes/`, `carrefour/`, `voeux/`, `serments/` |
 | D. Prestige | `croisade/`, `arbre/`, `legende/`, `depart/` |
 | E. Objectifs et réglages | `quetes/`, `succes/`, `reglages/` |
@@ -136,6 +136,18 @@ Modules : `roles.js`, `composition.js`. Sonde voisine : `armee.mjs`.
 
 Non couvert : règle dans App.svelte
 - Le conseil tient compte des bonus en cours (`compoAdvice`, 582).
+
+### compagnonnages
+Modules : `compagnonnages.js`. Sonde : `compagnons.mjs`.
+- `logique` Les six paires et leur prix (`compagnonnages.js`)
+- `logique` Ouvert à dix recrues de chaque troupe (`compagnonnages.js`)
+- `logique` Scellé une seule fois, jamais à crédit (`compagnonnages.js`)
+- `logique` La troupe ancienne gagne beaucoup, la récente un peu, le reste de l'armée rien (`compagnonnages.js`)
+- `logique` Le lien reste dans la sauvegarde (`save.js`)
+- `navigateur` Sceller la Milice depuis la Caserne fait flotter son fanion, encore là après relance
+
+Non couvert : règle dans App.svelte
+- Les liens partent avec la Croisade et la Légende (`doPrestige`, `doLegende`), vérifié par la sonde pour la Croisade seule.
 
 ### nombres
 Module : `format.js`.

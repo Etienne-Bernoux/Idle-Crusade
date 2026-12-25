@@ -213,3 +213,31 @@ test('le butin des Croisades suivantes rapproche les Serments sans les donner', 
     assert.ok(moins >= 6, `${id} : dernier niveau en ${moins.toFixed(1)} min`)
   })
 })
+
+const dureeEtFront = parties => ({
+  ticks: moyenne(parties.map(p => p.run.ticks)),
+  front: moyenne(parties.map(p => p.run.state.zonesCleared)),
+})
+
+test('les compagnonnages n allongent aucune Croisade au-delà de 5 % et n en font reculer aucun front', () => {
+  const [sans, avec] = [false, true].map(compagnonnages => campagne({ cycles: 7, seeds: 8, compagnonnages }).map(dureeEtFront))
+  avec.forEach((c, i) => {
+    assert.ok(c.ticks <= sans[i].ticks * 1.05, `Croisade ${i + 1} : ${Math.round(sans[i].ticks)} → ${Math.round(c.ticks)} ticks`)
+    assert.ok(c.front >= sans[i].front - 0.1, `Croisade ${i + 1} : front ${sans[i].front} → ${c.front}`)
+  })
+  assert.ok(avec[2].ticks < sans[2].ticks * 0.97, `la Croisade 3 ne raccourcit pas : ${Math.round(avec[2].ticks)} ticks`)
+})
+
+test('lier dès que possible se paie : l ordre des achats reste un choix au premier run', () => {
+  const [rendement, empresse] = [true, 'empresse'].map(compagnonnages =>
+    dureeEtFront(campagne({ cycles: 1, seeds: 8, target: 5, patienceSec: 3600, compagnonnages })[0]))
+  const ecart = (empresse.ticks - rendement.ticks) * TICK_MS / 1000
+  assert.ok(ecart >= 15, `seulement ${ecart.toFixed(0)} s entre les deux politiques`)
+})
+
+test('un run bien mené finit par sceller plusieurs compagnonnages', () => {
+  const croisade = campagne({ cycles: 4 })[3]
+  for (const { run } of croisade) {
+    assert.ok(run.state.compagnonnages.length >= 3, run.state.compagnonnages.join(', '))
+  }
+})

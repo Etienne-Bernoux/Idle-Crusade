@@ -95,6 +95,7 @@
             <li>🪙 Ton or ({formatNumber(gold)})</li>
             <li>⚔ Toutes tes troupes</li>
             <li>⚒ Les améliorations de troupes</li>
+            <li>🤝 Tes compagnonnages</li>
             <li>🗺️ Ta progression de zone</li>
           </ul>
         </div>
