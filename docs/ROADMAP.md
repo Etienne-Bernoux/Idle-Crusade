@@ -167,6 +167,8 @@ d'offrir un choix.
 - [x] **Conseil du retour** — l'absence produit des décisions, pas du butin (US 37)
 - [x] **La Frappe** — sans armée, on frappe à la main, et ça s'améliore (US 38)
 - [x] **La Patine** — une relique portée mûrit ; la jeter coûte sa maturation (US 40)
+- [x] **Serments de Croisade** : Arbre fini, on jure une contrainte et une zone ; trois Serments, trois
+  niveaux chacun, et un Sceau en bannière sur l'armée qui survit à la Légende
 
 **Definition of Done**
 - [ ] Aucun système du jeu dont la politique optimale soit un automatisme
