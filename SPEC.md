@@ -124,6 +124,14 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Gain de Gloire : selon les vagues vaincues et la profondeur, formule dans `docs/DESIGN.md` § Prestige.
 - La Gloire se dépense dans l'**Arbre de Gloire** (`src/lib/tree.js`) : dégâts, or, reliques, Gloire,
   départ, et les déblocages du Champion, du Paladin, du Châtiment et du recrutement automatique.
+- **Serments de Croisade** (`src/lib/serments.js`), une fois l'Arbre de Gloire complet : au moment de
+  partir, on peut jurer une contrainte et une zone à vaincre. Réussir donne un **Sceau**, une
+  bannière plantée derrière l'armée pour toujours ; échouer ne coûte que cette Croisade.
+  - Pèlerin : l'Arbre n'a plus d'effet (zones 13, 14, 15). Mains nues : les reliques n'ont plus
+    d'effet (15, 16, 17). Solde : recrues un million de fois plus chères (10, 15, 17).
+  - Le Sceau est en bois, en argent puis en or, et gagne jusqu'à trois étoiles au-delà.
+  - Un Serment ou un Vœu, jamais les deux. Un Serment part de la zone 1, dans les Terres de Croisade.
+  - Les Sceaux survivent à la Légende ; le Serment en cours, non.
 
 ### Save
 
@@ -131,6 +139,7 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Autosave toutes les **10 s** (le cadrage disait 5 s), + une sauvegarde sur `beforeunload`. ✅
 - Bouton manuel "Exporter / Importer" (code `IDLECRUSADE1:` en base64, écran de Réglages). ✅
 - Trois parties séparées par appareil, choisies dans les Réglages ; la partie 1 garde la clé `croisade.save`, les deux autres `croisade.save.2` et `.3`. Changer de partie recharge la page. ✅
+- Serment en cours (`serment`) et records par Serment (`sceaux`) sont enregistrés dans chaque partie ; une ancienne sauvegarde se charge sans Serment ni Sceau. ✅
 - Versionning du save (`SAVE_VERSION = 4`) avec défauts pour les champs absents (forward-compat). ✅
 
 ### Les Présages
@@ -148,6 +157,9 @@ compte à rebours s'affiche et les chiffres grossissent : le moment se voit sans
 - **Croisade** : nom du prestige.
 - **Gloire** : monnaie meta du prestige.
 - **Relique** : équipement permanent à effets passifs.
+- **Vœu** : règle changée contre un renoncement, pour une Croisade, payée en Gloire.
+- **Serment** : contrainte jurée pour une Croisade, avec une zone à vaincre.
+- **Sceau** : trophée d'un Serment tenu, bannière permanente au-dessus de l'armée.
 
 ## Hors-périmètre (V1-V4)
 
