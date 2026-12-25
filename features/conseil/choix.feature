@@ -1,7 +1,7 @@
 # language: fr
 Fonctionnalité: Trancher une carte du Conseil
   Trois cartes existent, chacune avec deux choix qui rapportent des choses
-  différentes. Les montants suivent la progression : l'or de l'ennemi en face, la
+  différentes. Les montants suivent la progression : l'or d'un ennemi ordinaire de la zone, la
   Gloire que rapporterait la Croisade, le nombre de paysans.
 
   Scénario: Les trois cartes et leurs deux choix
@@ -12,7 +12,7 @@ Fonctionnalité: Trancher une carte du Conseil
       | Un déserteur          | Faire un exemple | Gloire  | Le renvoyer au rang    | paysans    |
 
   Plan du Scénario: Ce que rapporte chaque choix
-    Étant donné le Conseil juge face à un ennemi qui vaut 40 or, avec 100 Gloire à gagner et 200 paysans
+    Étant donné le Conseil juge dans une zone où l'ennemi ordinaire vaut 40 or, avec 100 Gloire à gagner et 200 paysans
     Alors le choix "<choix>" de la carte "<carte>" rapporte "<gain>"
 
     Exemples:
@@ -25,7 +25,7 @@ Fonctionnalité: Trancher une carte du Conseil
       | Un déserteur          | Le renvoyer au rang    | 50 paysans  |
 
   Plan du Scénario: Même au tout début, aucun choix n'est vide
-    Étant donné le Conseil juge face à un ennemi qui vaut 5 or, avec 0 Gloire à gagner et 0 paysans
+    Étant donné le Conseil juge dans une zone où l'ennemi ordinaire vaut 5 or, avec 0 Gloire à gagner et 0 paysans
     Alors le choix "<choix>" de la carte "<carte>" rapporte "<gain>"
 
     Exemples:
@@ -35,7 +35,7 @@ Fonctionnalité: Trancher une carte du Conseil
       | Un déserteur  | Le renvoyer au rang | 10 paysans |
 
   @navigateur
-  Plan du Scénario: Le choix pris est versé aussitôt, au cours de l'ennemi en face
+  Plan du Scénario: Le choix pris est versé aussitôt, au cours ordinaire de la zone
     Étant donné le Conseil attend avec la carte "<carte>" et un camp sans armée à 100 or
     Et le jeu est ouvert
     Alors l'écran affiche "Sanglier Enragé"
@@ -46,9 +46,9 @@ Fonctionnalité: Trancher une carte du Conseil
 
     Exemples:
       | carte                 | choix                  | ressource | total |
-      | Un prisonnier         | Rançon                 | or        | 205   |
+      | Un prisonnier         | Rançon                 | or        | 190   |
       | Un prisonnier         | Exécution              | Gloire    | 1     |
-      | Une chapelle en ruine | Récupérer la ferraille | or        | 310   |
+      | Une chapelle en ruine | Récupérer la ferraille | or        | 280   |
       | Une chapelle en ruine | Fouiller               | reliques  | 1     |
       | Un déserteur          | Le renvoyer au rang    | paysans   | 10    |
       | Un déserteur          | Faire un exemple       | Gloire    | 1     |
@@ -69,3 +69,12 @@ Fonctionnalité: Trancher une carte du Conseil
     Quand j'ouvre l'écran "Conseil"
     Et je clique sur "Fouiller"
     Alors le Conseil a porté au compte des succès 0 or amassé et 1 relique légendaire
+
+  @navigateur
+  Scénario: Un boss en face ne gonfle pas ce que paie une carte
+    Étant donné le Conseil attend face au boss avec la carte "Un prisonnier" et un camp sans armée à 100 or
+    Et le jeu est ouvert
+    Alors l'écran affiche "BOSS · Roi Gobelin"
+    Quand j'ouvre l'écran "Conseil"
+    Et je clique sur "Rançon"
+    Alors le Conseil fait passer "or" à 190

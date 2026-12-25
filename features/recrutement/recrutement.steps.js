@@ -5,6 +5,7 @@ import { TROOPS, zoneAt, THEME_COUNT } from '../../src/lib/content.js'
 import { troopDmgMult } from '../../src/lib/upgrades.js'
 import { BIOMES } from '../../src/lib/biomes.js'
 import { formatNumber } from '../../src/lib/format.js'
+import { perSecond } from '../../src/lib/combat.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const espaces = (texte) => texte.replace(/\s+/g, ' ').trim()
@@ -26,7 +27,7 @@ function choixAutomatique(monde) {
 }
 
 Then('la troupe {troupe} se recrute {nombre} or et frappe à {nombre} dps', function (troupe, prix, dps) {
-  assert.deepEqual([TROOPS[troupe].baseCost, TROOPS[troupe].dps], [prix, dps])
+  assert.deepEqual([TROOPS[troupe].baseCost, perSecond(TROOPS[troupe].dps)], [prix, dps])
 })
 
 Given('une bourse de {nombre} or', function (or) {
@@ -111,4 +112,8 @@ Then('la troupe {troupe} se montre verrouillée avec {string}', async function (
 
 When('la troupe verrouillée {troupe} est cliquée', async function (troupe) {
   await carte(this, troupe).click({ force: true })
+})
+
+Given('la troupe Paysan forme seule l\'armée, avec {int} recrue(s)', function (nombre) {
+  this.partie = { counts: { paysan: nombre } }
 })

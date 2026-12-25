@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   ENEMY_TYPES, TROOP_AFFINITY, STRONG_MULT, WEAK_MULT, MAX_ARMOR,
   BASE_CRIT_CHANCE, BASE_CRIT_MULT,
-  affinityMult, affinityLabel, armorMult, rollCrit, critOverflow, computeHit, averageHit,
+  affinityMult, affinityLabel, perSecond, facedArmor, armorMult, rollCrit, critOverflow, computeHit, averageHit,
 } from './combat.js'
 
 // rng déterministe : renvoie successivement les valeurs fournies.
@@ -205,4 +205,16 @@ test('la saturation ne gèle plus la progression', () => {
   // Le cas qui a motivé l'US : 91 points sans relique, +110 avec.
   const coup = (pts) => averageHit({ heroDps: 1000, critChancePct: pts, critMult: 6 })
   assert.ok(coup(201) > coup(91) * 1.5, `${coup(91)} → ${coup(201)}`)
+})
+
+test('a per-tick damage is announced per second', () => {
+  assert.equal(perSecond(2), 2.5)
+  assert.equal(perSecond(100, 500), 200)
+})
+
+test('faced armor adds the boss bonus, then ignores the passive share', () => {
+  assert.equal(facedArmor(15), 15)
+  assert.equal(facedArmor(15, 35), 50)
+  assert.equal(facedArmor(15, 35, 0.2), 40)
+  assert.equal(facedArmor(80, 35), 95)
 })

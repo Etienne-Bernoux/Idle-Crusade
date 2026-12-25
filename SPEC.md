@@ -46,11 +46,11 @@ Cinq tiers, débloqués progressivement. Chaque achat fait monter le coût (×1.
 
 | Tier | Nom        | Coût base | DPS de base | Déblocage                          |
 |------|------------|-----------|-------------|------------------------------------|
-| 1    | Paysan     | 10        | 2           | Disponible dès le départ            |
-| 2    | Soldat     | 100       | 16          | Zone 2 atteinte                     |
-| 3    | Chevalier  | 1 000     | 200         | Zone 4 atteinte (boss du Château battu) |
-| 4    | Champion   | 10 000    | 2 000       | Nœud « Serment du Champion » de l'Arbre |
-| 5    | Paladin    | 100 000   | 25 000      | Nœud « Ordre des Paladins » de l'Arbre (US 48) |
+| 1    | Paysan     | 10        | 2,5         | Disponible dès le départ            |
+| 2    | Soldat     | 100       | 20          | Zone 2 atteinte                     |
+| 3    | Chevalier  | 1 000     | 250         | Zone 4 atteinte (boss du Château battu) |
+| 4    | Champion   | 10 000    | 2 500       | Nœud « Serment du Champion » de l'Arbre |
+| 5    | Paladin    | 100 000   | 31 250      | Nœud « Ordre des Paladins » de l'Arbre (US 48) |
 
 > Les nombres sont des bases pour le design ; l'équilibrage chiffré final vit dans `docs/DESIGN.md`.
 

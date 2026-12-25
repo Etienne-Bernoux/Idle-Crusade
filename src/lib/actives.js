@@ -123,6 +123,19 @@ export function activeEffects(state = {}) {
   return { dmgMult, goldMult, critBonus, ignoreArmor }
 }
 
+export function passiveEffects(share, metaActives = [], tickMs = 800) {
+  const owned = ACTIVES.filter(a => !a.requiresMeta || metaActives.includes(a.requiresMeta))
+  const full = activeEffects(Object.fromEntries(owned.map(a => [a.id, { active: true }])))
+  const burstHitsPerTick = owned.reduce((s, a) => s + (a.effect.burstHits ?? 0) * tickMs / a.cooldownMs, 0)
+  return {
+    dmgMult: (1 + (full.dmgMult - 1) * share) * (1 + burstHitsPerTick * share),
+    goldMult: 1 + (full.goldMult - 1) * share,
+    critBonus: full.critBonus * share,
+    ignoreArmor: false,
+    armorCut: full.ignoreArmor ? share : 0,
+  }
+}
+
 // Les actifs ne sont PAS persistés en cours d'effet : sinon un buff pourrait
 // être figé pour toujours par un rechargement au mauvais moment.
 export function freshActiveState() {

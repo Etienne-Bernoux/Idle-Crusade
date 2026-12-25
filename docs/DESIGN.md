@@ -142,6 +142,9 @@ mult_tier(n) = paliers(n) × 1.3^entraînement × 1.4^équipement
 dps_total    = (dps_héros + Σ dps_tier) × reliques × arbre × bannières × cri
 ```
 
+Dans ce document, le code et le simulateur, ces valeurs sont des dégâts **par battement** (800 ms). L'écran les
+convertit en dégâts par seconde (×1,25) partout où il écrit « dps » : un Paysan y annonce 2,5.
+
 **Paliers automatiques** (US 17) : franchir 25, 100 ou 400 unités d'un tier **double** son dps (×8 au
 total). C'est ce qui donne du sens au recrutement en masse.
 
@@ -959,8 +962,8 @@ dépend de la situation : on veut de l'or quand on pousse, de la Gloire quand on
 **On peut partir sans trancher.** Les cartes attendent. Forcer un choix ferait du retour une corvée,
 et une carte n'interrompt jamais le combat.
 
-**Les montants suivent la progression** — ils se calculent depuis l'or d'une cible de la zone
-courante. Une carte qui offrirait 50 or en zone 12 serait une insulte.
+**Les montants suivent la progression** — ils se calculent depuis l'or moyen d'un ennemi ordinaire de
+la zone courante, boss en face ou non. Une carte qui offrirait 50 or en zone 12 serait une insulte.
 
 > Calibrage corrigé après mesure : la première version donnait **60 vagues de revenu**, soit cinq
 > zones entières en profondeur — la fortune du joueur multipliée par plusieurs milliers. Ramené à 15
@@ -979,7 +982,7 @@ fois, choisi au départ d'une Croisade, débloqué en possédant l'apex de **sa*
 | Vœu | Branche | Renoncement | Contrepartie | Gagne sur |
 |---|---|---|---|---|
 | 🕊️ Pauvreté | 🪙 Fortune | or ÷5 | 2 reliques par boss, +2 crans de rareté | le butin |
-| 🤫 Silence | ⚔ Guerre | plus d'actifs, plus d'annonces de boss | leurs effets permanents à 20 % | le jeu passif |
+| 🤫 Silence | ⚔ Guerre | plus d'actifs, plus d'annonces de boss | leurs effets permanents à 20 % (Percée : 20 % d'armure ignorée ; Châtiment acquis : +3,2 % de dégâts) | le jeu passif |
 | ⛓️ Fer | 💎 Reliques | un seul emplacement | son effet ×2,5, trouvailles +1 cran | la concentration |
 
 Prime commune **×1,5 de Gloire** : sans elle, ne rien prendre serait toujours le choix sûr et le

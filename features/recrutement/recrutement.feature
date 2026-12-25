@@ -8,11 +8,11 @@ Fonctionnalité: Recruter son armée
 
     Exemples:
       | troupe    | prix    | dégâts |
-      | Paysan    | 10      | 2      |
-      | Soldat    | 100     | 16     |
-      | Chevalier | 1 000   | 200    |
-      | Champion  | 10 000  | 2 000  |
-      | Paladin   | 100 000 | 25 000 |
+      | Paysan    | 10      | 2,5    |
+      | Soldat    | 100     | 20     |
+      | Chevalier | 1 000   | 250    |
+      | Champion  | 10 000  | 2 500  |
+      | Paladin   | 100 000 | 31 250 |
 
   Plan du Scénario: Chaque recrue coûte 15 % de plus que la précédente
     Étant donné la troupe Paysan déjà recrutée <déjà> fois
@@ -114,3 +114,10 @@ Fonctionnalité: Recruter son armée
     Et la troupe Paladin se montre verrouillée avec "Ordre des Paladins (Arbre)"
     Quand la troupe verrouillée Soldat est cliquée
     Alors la bourse à l'écran contient 5 000 or
+
+  @navigateur
+  Scénario: La carte et le champ de bataille annoncent les dégâts par seconde
+    Étant donné la troupe Paysan forme seule l'armée, avec 1 recrue
+    Et le jeu est ouvert
+    Alors l'écran affiche "+2,5 dps"
+    Et l'écran affiche "Ton armée frappe à 4,4 dps"

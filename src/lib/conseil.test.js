@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   CARTES, CARTE_IDS, ABSENCE_MIN_MS, ABSENCE_PAR_CARTE_MS, CARTES_MAX, EXPIRATION_MS,
-  nombreDeCartes, tirerCartes, montants, estExpiree, sanitizeConseil, carteById,
+  nombreDeCartes, tirerCartes, montants, estExpiree, sanitizeConseil, carteById, orOrdinaire,
 } from './conseil.js'
 
 test('chaque carte propose deux options qui échangent des monnaies DIFFÉRENTES', () => {
@@ -106,4 +106,8 @@ test('une carte pèse quelques minutes de jeu, pas un palier', () => {
       assert.ok(or <= zoneGold * 40, `${id}.${côté} donne ${or / zoneGold} vagues de revenu`)
     }
   }
+})
+
+test('the payout base is the average ordinary enemy of the zone', () => {
+  assert.equal(orOrdinaire([{ gold: 5 }, { gold: 7 }, { gold: 4 }, { gold: 10 }, { gold: 3 }]), 6)
 })

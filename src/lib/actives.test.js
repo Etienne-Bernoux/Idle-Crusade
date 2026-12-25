@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ACTIVES, ACTIVE_IDS, activeById, emptyActiveState, isActiveUnlocked,
-  activeTimings, activeEffects, freshActiveState,
+  activeTimings, activeEffects, passiveEffects, freshActiveState,
 } from './actives.js'
 
 test('la Potion de Soin a disparu du catalogue', () => {
@@ -128,4 +128,12 @@ test('le Châtiment attend son nœud de l Arbre, quelle que soit la zone', () =>
 test('le Châtiment est un coup, pas un état : il ne pèse sur aucun multiplicateur', () => {
   const fx = activeEffects({ chatiment: { active: true, ready: false } })
   assert.deepEqual(fx, { dmgMult: 1, goldMult: 1, critBonus: 0, ignoreArmor: false })
+})
+
+test('passive effects keep a share of every ability, the burst only when owned', () => {
+  const without = passiveEffects(0.2)
+  const withBurst = passiveEffects(0.2, ['chatiment'])
+  assert.equal(without.armorCut, 0.2)
+  assert.equal(without.ignoreArmor, false)
+  assert.ok(Math.abs(withBurst.dmgMult / without.dmgMult - 1.032) < 1e-9)
 })

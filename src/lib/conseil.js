@@ -96,6 +96,10 @@ export function montants(carteId, ctx = {}) {
   }
 }
 
+export function orOrdinaire(mobs) {
+  return Math.round(mobs.reduce((s, m) => s + m.gold, 0) / mobs.length)
+}
+
 export function estExpiree(carte, now) {
   return !carte || !(carte.expiresAt > now)
 }
