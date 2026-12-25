@@ -59,7 +59,7 @@ for (const vp of VUES) {
         banniere: relique(3, 'oriflamme', 'commun', 5), amulette: relique(4, 'lanterne_veilleur', 'legendaire', 3),
       },
       inventory,
-    }), vp)
+    }), { ...vp, serviceWorkers: 'block' })
     const icones = (sel) => page.$$eval(sel, imgs => imgs.map(i => ({ ok: i.complete && i.naturalWidth > 0, src: i.src })))
     const attendues = [['équipées', '.relic-line-icon img', 4], ['inventaire', '.relic-item img', inventory.length]]
     for (const [nom, sel, n] of attendues) {

@@ -27,6 +27,8 @@ l'installation locale.
 
 ## Ce qu'une bonne sonde fait — appris à la dure
 
+- Pour **couper le réseau**, elle ouvre le contexte avec `serviceWorkers: 'block'` : sinon le cache hors
+  ligne répond à la place du réseau, et la coupure ne teste plus rien.
 - Elle **nomme ce qui échoue**, elle ne renvoie pas un booléen. Un audit mobile qui répondait
   `scrollWidth <= innerWidth` est resté vert pendant que le header débordait du double de l'écran.
 - Elle **attend une condition, jamais un délai**. Un `waitForTimeout` calibré sur une machine au
