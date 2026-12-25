@@ -205,6 +205,8 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 - **V5-07** · `[P2/M/content]` La Lune de sang : un risque choisi en plein run, payé à retardement
 - **V5-08** · `[P2/L/content]` La Bête de l'armée : un compagnon qui grandit (budget d'images)
 - **V5-09** · `[P2/M/content]` Le Monstre dessiné par le petit : attend le dessin scanné
+- **V5-10** · `[P1/S/deploy]` Icône d'onglet et application installable, jouable hors ligne → **livré**
+  - Reliquat : les images jamais affichées ne sont pas en cache, un biome inconnu reste sans décor hors ligne
 
 Écartés : La Chronique enluminée (casse l'invariant « rien de payé en or n'a d'effet global »),
 Les Lauriers (un par jour, trop lent pour un enfant).
