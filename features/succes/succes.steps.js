@@ -4,7 +4,7 @@ import {
   ACHIEVEMENTS, ACHIEVEMENT_RARITIES, newlyUnlocked, achievementEffects, progress,
 } from '../../src/lib/achievements.js'
 import { TREE } from '../../src/lib/tree.js'
-import { formatMult } from '../../src/lib/format.js'
+import { formatBonus } from '../../src/lib/format.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const FAMILLES = {
@@ -32,8 +32,8 @@ const FAMILLES = {
 
 const troupes = (...noms) => ({ counts: Object.fromEntries(noms.map(nom => [nom, 1])) })
 const SITUATIONS = {
-  'trois sortes de troupes': troupes('paysan', 'soldat', 'chevalier'),
   'quatre sortes de troupes': troupes('paysan', 'soldat', 'chevalier', 'champion'),
+  'cinq sortes de troupes': troupes('paysan', 'soldat', 'chevalier', 'champion', 'paladin'),
   'trois reliques équipées': { equippedCount: 3 },
   'quatre reliques équipées': { equippedCount: 4 },
   'aucune relique au plafond': { maxForged: 0 },
@@ -131,7 +131,7 @@ Then('les succès multiplient les dégâts par {nombre}, l\'or par {nombre}, les
 Then('le résumé des succès affiche {string}', function (attendu) {
   const effets = achievementEffects(this.acquis)
   const resume = [['dégâts', effets.dmgMult], ['or', effets.goldMult], ['reliques', effets.relicMult], ['Gloire', effets.gloireMult]]
-    .map(([nom, v]) => `×${formatMult(v)} ${nom}`)
+    .map(([nom, v]) => `×${formatBonus(v)} ${nom}`)
   assert.deepEqual(resume, liste(attendu))
 })
 
@@ -139,6 +139,10 @@ Then('{int} succès sont de rareté {string} et affichent {string}', function (n
   const [id, { mult }] = Object.entries(ACHIEVEMENT_RARITIES).find(([, r]) => r.label === rarete)
   assert.equal(ACHIEVEMENTS.filter(a => a.rarity === id).length, nombre)
   assert.equal(`×${mult.toFixed(3).replace('.', ',')}`, bonus)
+})
+
+Then('les succès à un s\'intitulent {string}', function (noms) {
+  assert.deepEqual(ACHIEVEMENTS.map(nomCourt).filter(nom => /^1 (?!\d)/.test(nom)), liste(noms))
 })
 
 Then('le succès {string} est de rareté {string}', function (nom, rarete) {

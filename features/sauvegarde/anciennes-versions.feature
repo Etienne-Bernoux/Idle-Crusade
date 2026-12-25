@@ -29,15 +29,17 @@ Fonctionnalité: Reprendre une partie d'une ancienne version du jeu
     Étant donné une sauvegarde de l'époque de la Couronne qui possède "Clé de voûte de Guerre"
     Alors la partie rouverte a 300 Gloire à dépenser
 
-  @ecart
   Scénario: L'apex d'une branche, payé 480 Gloire, est rendu à son prix
     Étant donné une sauvegarde de l'époque de la Couronne qui possède "Croisade Sanglante"
     Alors la partie rouverte a 480 Gloire à dépenser
 
-  @ecart
   Scénario: La Couronne de Croisade, payée 750 Gloire, est rendue à son prix
     Étant donné une sauvegarde de l'époque de la Couronne qui possède "Couronne de Croisade"
     Alors la partie rouverte a 750 Gloire à dépenser
+
+  Scénario: Les nœuds de la Voie du Cor, disparue, sont rendus à leur prix
+    Étant donné une sauvegarde de l'époque de la Couronne avec la Voie du Cor entière
+    Alors la partie rouverte a 430 Gloire à dépenser
 
   Scénario: Le remboursement n'est versé qu'une fois
     Étant donné une sauvegarde de l'époque de la Forge avec :

@@ -148,6 +148,10 @@ Given('une sauvegarde de l\'époque de la Couronne qui possède {string}', funct
   deposer({ version: 3, gloire: 0, treeNodes: [NOEUDS_DISPARUS[nom]] })
 })
 
+Given('une sauvegarde de l\'époque de la Couronne avec la Voie du Cor entière', function () {
+  deposer({ version: 3, gloire: 0, treeNodes: [1, 2, 3, 4].map(n => `guerre-cor${n}`) })
+})
+
 Then('la partie rouverte a {int} Gloire à dépenser', async function (gloire) {
   assert.equal((await rouvrir()).gloire, gloire)
 })

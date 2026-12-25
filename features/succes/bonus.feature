@@ -37,8 +37,8 @@ Fonctionnalité: Ce que rapportent les succès
       | succès      | dégâts | or    | reliques | Gloire |
       | Paysan ×10  | 1,002  | 1     | 1        | 1      |
       | 10 vagues   | 1      | 1,002 | 1        | 1      |
-      | 1 reliques  | 1      | 1     | 1,002    | 1      |
-      | 1 Croisades | 1      | 1     | 1        | 1,002  |
+      | 1 relique   | 1      | 1     | 1,002    | 1      |
+      | 1 Croisade  | 1      | 1     | 1        | 1,002  |
 
   Scénario: Les bonus de deux succès se multiplient
     Étant donné les succès obtenus "Paysan ×10 ; Soldat ×10"
@@ -47,7 +47,14 @@ Fonctionnalité: Ce que rapportent les succès
   Scénario: Le catalogue complet des succès reste un bonus modéré
     Étant donné tous les succès obtenus
     Alors le compteur des succès affiche "207 / 207"
-    Et le résumé des succès affiche "×1,8 dégâts ; ×1,3 or ; ×1,3 reliques ; ×1,4 Gloire"
+    Et le résumé des succès affiche "×1,829 dégâts ; ×1,287 or ; ×1,292 reliques ; ×1,356 Gloire"
+
+  Scénario: Un seul succès commun montre déjà son gain
+    Étant donné les succès obtenus "Paysan ×10"
+    Alors le résumé des succès affiche "×1,002 dégâts ; ×1 or ; ×1 reliques ; ×1 Gloire"
+
+  Scénario: Un palier à un s'écrit au singulier
+    Alors les succès à un s'intitulent "1 boss ; 1 relique ; 1 légendaire ; 1 forge ; 1 fusion ; 1 Croisade ; 1 Légende ; 1 nœud ; 1 point de Légende ; 1 amélioration"
 
   Scénario: Un succès acquis le reste et n'est pas annoncé deux fois
     Étant donné les succès obtenus "Paysan ×10"

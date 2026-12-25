@@ -16,6 +16,8 @@
 // borné par un test et mesuré au simulateur, pas laissé à l'intuition.
 
 import { formatNumber } from './format.js'
+import { TROOP_ORDER } from './content.js'
+import { TREE } from './tree.js'
 
 // Raretés : on prolonge l'échelle des reliques (commun / rare / légendaire)
 // d'un cran, parce que 200 succès demandent plus de granularité au sommet que
@@ -60,6 +62,7 @@ function family({ prefix, sprite, stat, read, label, desc, thresholds, keys = th
 }
 
 const fr = n => Math.floor(n).toLocaleString('fr-FR').replace(/ | /g, ' ')
+const accord = (n, mots) => `${fr(n)} ${n > 1 ? mots : mots.replace(/(s|(?<=eau)x)\b/g, '')}`
 const troop = (id, nom, sprite) => family({
   prefix: `troupe-${id}`, sprite, stat: 'dmgMult',
   read: s => s.counts[id] ?? 0,
@@ -123,23 +126,23 @@ const FAMILIES = [
   ...family({
     prefix: 'reliques', sprite: '💎', stat: 'relicMult', passive: true,
     read: s => s.relicsFound,
-    label: n => `${fr(n)} reliques`,
-    desc: n => `Trouver ${fr(n)} reliques`,
+    label: n => accord(n, 'reliques'),
+    desc: n => `Trouver ${accord(n, 'reliques')}`,
     keys: [1, 5, 20, 60, 150, 400, 1000, 2500, 6000, 15000, 40000, 100000],
     thresholds: [1, 5, 15, 30, 60, 120, 250, 500, 900, 1500, 2200, 3000],
   }),
   ...family({
     prefix: 'legendaires', sprite: '🌟', stat: 'relicMult', passive: true,
     read: s => s.legendaryFound,
-    label: n => `${fr(n)} légendaires`,
-    desc: n => `Trouver ${fr(n)} reliques légendaires`,
+    label: n => accord(n, 'légendaires'),
+    desc: n => `Trouver ${accord(n, 'reliques légendaires')}`,
     keys: [1, 5, 20, 60, 150, 400, 1000, 3000],
     thresholds: [1, 3, 8, 20, 45, 90, 180, 350],
   }),
   ...family({
     prefix: 'forge', sprite: '🔨', stat: 'relicMult',
     read: s => s.forgeCount,
-    label: n => `${fr(n)} forges`,
+    label: n => accord(n, 'forges'),
     desc: n => `Forger ${fr(n)} fois une relique`,
     keys: [1, 5, 20, 60, 150, 400, 1000, 3000],
     thresholds: [1, 3, 6, 10, 20, 35, 60, 100],
@@ -147,7 +150,7 @@ const FAMILIES = [
   ...family({
     prefix: 'fusion', sprite: '⚗️', stat: 'relicMult',
     read: s => s.fuseCount,
-    label: n => `${fr(n)} fusions`,
+    label: n => accord(n, 'fusions'),
     desc: n => `Fusionner ${fr(n)} fois des reliques`,
     keys: [1, 5, 20, 60, 150, 400, 1000, 3000],
     thresholds: [1, 3, 6, 10, 20, 35, 60, 100],
@@ -164,7 +167,7 @@ const FAMILIES = [
   ...family({
     prefix: 'croisade', sprite: '⚔', stat: 'gloireMult',
     read: s => s.prestigeCount,
-    label: n => `${fr(n)} Croisades`,
+    label: n => accord(n, 'Croisades'),
     desc: n => `Partir en Croisade ${fr(n)} fois`,
     keys: [1, 3, 10, 25, 60, 150, 350, 800, 2000, 5000, 12000, 30000],
     thresholds: [1, 2, 3, 5, 7, 9, 12, 16, 20, 25, 32, 40],
@@ -172,7 +175,7 @@ const FAMILIES = [
   ...family({
     prefix: 'legende', sprite: '✨', stat: 'gloireMult',
     read: s => s.legendeCount,
-    label: n => `${fr(n)} Légendes`,
+    label: n => accord(n, 'Légendes'),
     desc: n => `Entrer dans la Légende ${fr(n)} fois`,
     keys: [1, 3, 8, 20, 50, 120, 300, 750, 2000, 5000],
     thresholds: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12],
@@ -180,23 +183,23 @@ const FAMILIES = [
   ...family({
     prefix: 'arbre', sprite: '🏰', stat: 'gloireMult',
     read: s => s.treeNodes,
-    label: n => `${fr(n)} nœuds`,
-    desc: n => `Posséder ${fr(n)} nœuds de l'Arbre en même temps`,
+    label: n => accord(n, 'nœuds'),
+    desc: n => `Posséder ${accord(n, 'nœuds')} de l'Arbre en même temps`,
     thresholds: [1, 5, 12, 22, 32, 42, 48, 50],
   }),
   ...family({
     prefix: 'pantheon', sprite: '🗿', stat: 'gloireMult',
     read: s => s.pantheonSpent,
-    label: n => `${fr(n)} points de Légende`,
-    desc: n => `Placer ${fr(n)} points dans le Panthéon`,
+    label: n => accord(n, 'points de Légende'),
+    desc: n => `Placer ${accord(n, 'points')} dans le Panthéon`,
     keys: [1, 10, 40, 120, 350, 1000, 3000, 9000, 27000, 80000],
     thresholds: [1, 4, 10, 20, 35, 55, 80, 120, 180, 250],
   }),
   ...family({
     prefix: 'ameliorations', sprite: '⚒', stat: 'goldMult',
     read: s => s.upgradeLevels,
-    label: n => `${fr(n)} améliorations`,
-    desc: n => `Acheter ${fr(n)} niveaux d'amélioration de troupe`,
+    label: n => accord(n, 'améliorations'),
+    desc: n => `Acheter ${accord(n, 'niveaux')} d'amélioration de troupe`,
     keys: [1, 5, 15, 35, 70, 130, 220, 350],
     thresholds: [1, 5, 10, 18, 26, 36, 48, 60],
   }),
@@ -207,8 +210,8 @@ const FAMILIES = [
 // particulier, pas une quantité.
 const UNIQUES = [
   { id: 'armee-complete', sprite: '🎖️', name: 'Armée complète', rarity: 'rare', stat: 'dmgMult',
-    desc: 'Avoir les quatre tiers de troupe en même temps',
-    test: s => ['paysan', 'soldat', 'chevalier', 'champion'].every(t => (s.counts[t] ?? 0) > 0) },
+    desc: 'Avoir les cinq tiers de troupe en même temps',
+    test: s => TROOP_ORDER.every(t => (s.counts[t] ?? 0) > 0) },
   { id: 'quatre-slots', sprite: '🧿', name: 'Paré pour la guerre', rarity: 'commun', stat: 'relicMult',
     desc: 'Avoir les quatre slots de reliques équipés',
     test: s => s.equippedCount >= 4 },
@@ -217,7 +220,7 @@ const UNIQUES = [
     test: s => s.maxForged >= 1 },
   { id: 'arbre-complet', sprite: '👑', name: 'Grand Œuvre', rarity: 'mythique', stat: 'gloireMult',
     desc: 'Acheter l\'Arbre de Gloire en entier',
-    test: s => s.treeNodes >= 50 },
+    test: s => s.treeNodes >= TREE.length },
   { id: 'panthéon-equilibre', sprite: '⚖️', name: 'Équilibriste', rarity: 'legendaire', stat: 'gloireMult',
     desc: 'Avoir au moins 10 niveaux dans chacune des quatre voies du Panthéon',
     test: s => s.pantheonMin >= 10 },

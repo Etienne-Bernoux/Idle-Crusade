@@ -1,9 +1,8 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import { plannedPurchase, autoRecruitPick, unitCost, BUY_MODES, DEFAULT_BUY_MODE } from '../../src/lib/economy.js'
-import { TROOPS, zoneAt, THEME_COUNT } from '../../src/lib/content.js'
+import { TROOPS } from '../../src/lib/content.js'
 import { troopDmgMult } from '../../src/lib/upgrades.js'
-import { BIOMES } from '../../src/lib/biomes.js'
 import { formatNumber } from '../../src/lib/format.js'
 import { perSecond } from '../../src/lib/combat.js'
 import { attendre } from '../_commun/navigateur.js'
@@ -75,11 +74,9 @@ Then('aucune troupe n\'est recrutée automatiquement', function () {
   assert.equal(choixAutomatique(this), null)
 })
 
-Then('la troupe {troupe} ne renvoie pas à un lieu absent des {string}', function (troupe, terres) {
-  const biome = BIOMES.find(b => b.name === terres).id
-  const lieux = Array.from({ length: THEME_COUNT }, (_, i) => zoneAt(i + 1, biome).name)
-  const cite = TROOPS[troupe].hint.match(/boss (?:de la|du) (.+)$/)[1]
-  assert.ok(lieux.some(lieu => lieu.includes(cite)), `« ${TROOPS[troupe].hint} » alors que les lieux sont : ${lieux.join(', ')}`)
+Then('la troupe {troupe} demande de battre le boss de la zone {int}', function (troupe, zone) {
+  assert.equal(TROOPS[troupe].unlockZone, zone + 1)
+  assert.equal(TROOPS[troupe].hint, `Bats le boss de la zone ${zone}`)
 })
 
 Given('la troupe à l\'écran est vide, avec {nombre} or en bourse', function (or) {

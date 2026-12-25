@@ -36,7 +36,7 @@
   import { TREE, EDGES, BRANCHES, treeEffects, isUnlockable, buyNode, buyAllAffordable, nodeById, costToReach,
     isBranchComplete, echoCost, buyEcho, sanitizeEchoes, ECHO_PCT, branchNodes } from './lib/tree.js'
   import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT, armorMult, facedArmor, perSecond, TICK_MS } from './lib/combat.js'
-  import { ROLES, roleEffects, roleProgress } from './lib/roles.js'
+  import { ROLES, roleEffects, roleProgress, roleLabel } from './lib/roles.js'
   import { compositionValue, bestNextStep } from './lib/composition.js'
   import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, passiveEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
   import { BIOMES, DEFAULT_BIOME, biomeById, biomeEffects, isBiomeUnlocked, resolveBiome, nextBiome } from './lib/biomes.js'
@@ -1862,7 +1862,7 @@
                 <span class="unit-role-icon">{t.role.sprite}</span>
                 <span class="unit-role-name">{t.role.name}</span>
                 {#if t.roleProgress.current > 0}
-                  <span class="unit-role-value">+{formatMult(t.roleProgress.current)} {t.role.unit}</span>
+                  <span class="unit-role-value">{roleLabel(t.id, t.roleProgress.current)}</span>
                 {:else if t.roleProgress.next !== null}
                   <span class="unit-role-next">encore {t.roleProgress.missing}</span>
                 {/if}
@@ -1980,11 +1980,11 @@
       >
         {#if pop.kind === 'crit'}CRITIQUE ! -{formatNumber(pop.value)}
         {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! -{formatNumber(pop.value)}
-        {:else if pop.kind === 'gold'}+{pop.value} or
+        {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
         {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
-        {:else if pop.kind === 'melt'}⚗️ relique fondue +{pop.value} or
+        {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
         {:else if pop.kind === 'visiteur'}{pop.value}
-        {:else}-{pop.value}{/if}
+        {:else}-{formatNumber(pop.value)}{/if}
       </div>
     {/each}
 

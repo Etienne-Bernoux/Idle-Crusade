@@ -92,6 +92,19 @@ Given('au combat, un {string} à {int} points de vie face à {int} paysans', fun
   this.partie = { wave: 3, mobIdx: 2, enemyName: nom, enemyHp: reste, gold: 0, counts: { paysan: paysans } }
 })
 
+Given('au combat, la zone {int} avec {int} champions', function (zone, champions) {
+  this.partie = { currentZone: zone, zonesUnlocked: zone, gold: 0, counts: { champion: champions } }
+})
+
+Then('au combat, les dégâts et l\'or qui s\'envolent séparent les milliers', async function () {
+  const vus = new Set()
+  const envolees = [/-\d{1,3}\s\d{3}(?!\d)/, /\+\d{1,3}\s\d{3} or/]
+  await attendre(this, async () => {
+    for (const texte of await this.page.locator('.pop').allTextContents()) vus.add(texte.trim())
+    return envolees.every(forme => [...vus].some(texte => forme.test(texte)))
+  }, 'les dégâts ou l\'or ne séparent pas les milliers')
+})
+
 Given('au combat, le temps est suspendu', async function () {
   await this.page.clock.install()
   await this.page.clock.pauseAt(Date.now() + 60000)

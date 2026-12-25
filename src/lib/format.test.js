@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formatNumber, formatMult } from './format.js'
+import { formatNumber, formatMult, formatExact, formatBonus } from './format.js'
 import { unitCost } from './economy.js'
 
 test('formatNumber groupe les milliers sous un million et arrondit vers le bas', () => {
@@ -19,6 +19,20 @@ test('formatNumber abrège au-delà du million (zones sans fin)', () => {
   assert.equal(formatNumber(3.5e8), '350 M')
   assert.equal(formatNumber(2.28e11), '228 Md')
   assert.equal(formatNumber(4.11e15), '4,1 P')
+})
+
+test('formatNumber passe à l unité suivante plutôt que d arrondir à 1000', () => {
+  assert.equal(formatNumber(999.95e6), '1,0 Md')
+  assert.equal(formatNumber(999.4e6), '999 M')
+  assert.equal(formatNumber(999.6e24), '1,0×10^27')
+})
+
+test('formatExact et formatBonus gardent les décimales qui portent le gain', () => {
+  assert.equal(formatExact(0.25), '0,25')
+  assert.equal(formatExact(2), '2')
+  assert.equal(formatBonus(1.002), '1,002')
+  assert.equal(formatBonus(1), '1')
+  assert.equal(formatBonus(12.4), '12')
 })
 
 test('formatNumber passe en exponentielle quand les suffixes sont épuisés', () => {

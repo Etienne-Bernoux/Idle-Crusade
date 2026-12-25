@@ -208,7 +208,7 @@ multiplie le gain par 1,26 à chaque zone au-delà du minimum de Croisade.
 > sortir en zone 8 coûte 221 min contre 28 min en zone 5 pour 102 Gloire contre 83 — personne
 > n'aurait jamais quitté la zone 5 et les zones sans fin auraient été du contenu mort. Il est placé
 > **sous la racine** : en facteur direct, un joueur profond gagnerait 85 000 Gloire par run et
-> remplirait l'Arbre entier (8 008) d'un coup.
+> remplirait l'Arbre entier (6 683) d'un coup.
 
 > **Pourquoi 1,6.** Une base de 4 remplissait l'Arbre dès la 5ᵉ Croisade, une base de 2 aussi depuis
 > que les boss paient les déblocages. À 1,6, l'Arbre dure 6 Croisades et pousser reste rentable
@@ -1164,7 +1164,7 @@ Une branche **entièrement acquise** ouvre son Écho, achetable indéfiniment :
 coût(niveau) = 1000 × 1.5^niveau     effet = +25% (additif) sur la stat de la branche
 ```
 
-Nécessaire, pas décoratif : un joueur profond gagne plus que l'Arbre entier (8 008 Gloire) en un run.
+Nécessaire, pas décoratif : un joueur profond gagne plus que l'Arbre entier (6 683 Gloire) en un run.
 
 ### Affichage des grands nombres
 

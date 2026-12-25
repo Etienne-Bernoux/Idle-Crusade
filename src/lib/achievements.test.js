@@ -91,7 +91,9 @@ test('les succès uniques demandent un état, pas une quantité', () => {
   const troisTiers = { counts: { paysan: 10, soldat: 10, chevalier: 10 } }
   assert.equal(newlyUnlocked(troisTiers, []).includes('armee-complete'), false)
   const quatre = { counts: { paysan: 1, soldat: 1, chevalier: 1, champion: 1 } }
-  assert.ok(newlyUnlocked(quatre, []).includes('armee-complete'))
+  assert.equal(newlyUnlocked(quatre, []).includes('armee-complete'), false)
+  const cinq = { counts: { ...quatre.counts, paladin: 1 } }
+  assert.ok(newlyUnlocked(cinq, []).includes('armee-complete'))
 })
 
 test('les deux couches de prestige ont leurs propres familles', () => {

@@ -2,7 +2,7 @@
 <script>
   import { fade } from 'svelte/transition'
   import { ACHIEVEMENT_RARITIES } from '../lib/achievements.js'
-  import { formatMult } from '../lib/format.js'
+  import { formatBonus } from '../lib/format.js'
 
   export let rows = []
   export let count = { done: 0, total: 0 }
@@ -17,7 +17,7 @@
     <div class="achievement-bonus">
       {#if bonus.length}
         {#each bonus as b (b.label)}
-          <span class="achievement-bonus-item">×{formatMult(b.v)} {b.label}</span>
+          <span class="achievement-bonus-item">×{formatBonus(b.v)} {b.label}</span>
         {/each}
       {:else}
         <span class="achievement-bonus-item muted">

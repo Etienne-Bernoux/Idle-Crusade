@@ -243,7 +243,7 @@ export const MELT_GOLD = { commun: 15, rare: 50, legendaire: 200 }
 // Une relique forgée rend davantage : l'or investi n'est pas entièrement perdu
 // si le cap d'inventaire la sacrifie.
 export function meltValue(rarity, level = 0) {
-  return Math.floor((MELT_GOLD[rarity] ?? 0) * levelMult(level))
+  return Math.floor(Math.round((MELT_GOLD[rarity] ?? 0) * levelMult(level) * 1e6) / 1e6)
 }
 
 export function stackInventory(inventory = []) {

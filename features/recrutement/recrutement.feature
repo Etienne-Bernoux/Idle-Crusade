@@ -84,14 +84,13 @@ Fonctionnalité: Recruter son armée
     Et la troupe Paysan déjà recrutée 0 fois
     Alors aucune troupe n'est recrutée automatiquement
 
-  @ecart
-  Plan du Scénario: Une troupe verrouillée ne renvoie qu'à un lieu du monde traversé
-    Alors la troupe <troupe> ne renvoie pas à un lieu absent des "Terres Maudites"
+  Plan du Scénario: Une troupe verrouillée donne le numéro de la zone dont il faut battre le boss
+    Alors la troupe <troupe> demande de battre le boss de la zone <zone>
 
     Exemples:
-      | troupe    |
-      | Soldat    |
-      | Chevalier |
+      | troupe    | zone |
+      | Soldat    | 1    |
+      | Chevalier | 3    |
 
   @navigateur
   Scénario: Recruter un paysan dépense l'or et fait grandir l'armée
@@ -108,8 +107,8 @@ Fonctionnalité: Recruter son armée
   Scénario: Une troupe verrouillée dit comment l'obtenir et ne se recrute pas
     Étant donné la troupe à l'écran est vide, avec 5 000 or en bourse
     Et le jeu est ouvert
-    Alors la troupe Soldat se montre verrouillée avec "Bats le boss de la Forêt"
-    Et la troupe Chevalier se montre verrouillée avec "Bats le boss du Château"
+    Alors la troupe Soldat se montre verrouillée avec "Bats le boss de la zone 1"
+    Et la troupe Chevalier se montre verrouillée avec "Bats le boss de la zone 3"
     Et la troupe Champion se montre verrouillée avec "Serment du Champion (Arbre)"
     Et la troupe Paladin se montre verrouillée avec "Ordre des Paladins (Arbre)"
     Quand la troupe verrouillée Soldat est cliquée

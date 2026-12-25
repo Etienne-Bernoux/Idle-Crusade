@@ -19,3 +19,9 @@ Fonctionnalité: Frapper et laisser frapper
     Et le jeu est ouvert
     Alors l'ennemi a moins de 50 points de vie
     Et l'ennemi suivant, "Orc Brute", se présente
+
+  @navigateur
+  Scénario: Les dégâts et l'or qui s'envolent séparent les milliers
+    Étant donné au combat, la zone 5 avec 60 champions
+    Et le jeu est ouvert
+    Alors au combat, les dégâts et l'or qui s'envolent séparent les milliers

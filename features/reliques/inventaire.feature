@@ -78,5 +78,6 @@ Fonctionnalité: Ranger et équiper ses reliques
       | commune    | 0      | 15  |
       | rare       | 0      | 50  |
       | légendaire | 0      | 200 |
+      | légendaire | 1      | 230 |
       | légendaire | 2      | 260 |
       | légendaire | 5      | 350 |
