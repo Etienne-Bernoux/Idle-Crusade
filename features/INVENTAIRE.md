@@ -244,7 +244,8 @@ Non couvert : règle dans App.svelte
 - Cumul des bonus de Gloire (`pendingGloire`, 882).
 
 ### arbre
-Modules : `tree.js`, `wonders.js`, `tree-view.js` (révélation, vu au navigateur). Sonde : `arbre.mjs`.
+Modules : `tree.js`, `wonders.js`, `tree-view.js` (révélation, étoile et branches du téléphone, vues au
+navigateur). Sonde : `arbre.mjs`.
 - `logique` Un nœud s'achète si le précédent est acquis et la Gloire suffisante (`tree.js`)
 - `logique` Le prix des dix profondeurs (`tree.js`)
 - `logique` Quatre branches, chacune partagée en deux voies (`tree.js`)
@@ -265,6 +266,8 @@ Modules : `tree.js`, `wonders.js`, `tree-view.js` (révélation, vu au navigateu
 - `navigateur` Acquérir un nœud depuis l'Arbre dépense la Gloire
 - `navigateur` Tout acquérir en un geste
 - `navigateur` Un nœud lointain reste un mystère jusqu'à son voisin
+- `navigateur` Au téléphone, l'Arbre s'ouvre sur la branche du prochain nœud, l'achat allume sa ligne
+- `navigateur` Au téléphone, on passe d'une branche à l'autre
 
 Non couvert : règle dans App.svelte
 - Achat et son (`buyTreeNode`, 1163 ; `buyAllTreeNodes`, 1155 ; `buyBranchEcho`, 1147).

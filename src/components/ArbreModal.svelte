@@ -3,6 +3,7 @@
   import { fade } from 'svelte/transition'
   import { formatNumber } from '../lib/format.js'
   import { NODE_R } from '../lib/tree-view.js'
+  import ArbreTelephone from './ArbreTelephone.svelte'
 
   export let gloire = 0
   export let columns = []
@@ -17,7 +18,9 @@
   export let onClose = () => {}
 
   const MYSTERY = '?'
+  const desktop = window.matchMedia('(min-width: 901px)')
 
+  let phone = !desktop.matches
   let canvasEl
   let shownHalf = 0
 
@@ -33,10 +36,14 @@
     })
   }
 
-  onMount(async () => {
-    await tick()
-    shownHalf = view.half
-    centreOn(next ?? undefined)
+  onMount(() => {
+    const onResize = () => { phone = !desktop.matches }
+    desktop.addEventListener('change', onResize)
+    tick().then(() => {
+      shownHalf = view.half
+      centreOn(next ?? undefined)
+    })
+    return () => desktop.removeEventListener('change', onResize)
   })
 
   afterUpdate(() => {
@@ -61,117 +68,122 @@
   $: nextPart = next ? Math.min(1, gloire / next.cost) : 0
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }}>
-  <div class="modal tree-modal">
-    <div class="modal-title display">🌳 Arbre de Gloire</div>
-    <div class="scope-note">
-      Payé en <strong>Gloire</strong> · effets globaux · <strong>conservé d'une Croisade à l'autre, perdu en entrant dans la Légende</strong>
-    </div>
-    <div class="forge-gloire">🏆 {formatNumber(gloire)} à dépenser</div>
+<div class="modal-backdrop" class:phone transition:fade={{ duration: 200 }}>
+  {#if phone}
+    <ArbreTelephone {gloire} {columns} {view} {next} {selected} {onSelect} {onBuy} {onEcho} {buyable} {onBuyAll} {onClose} />
+  {:else}
+    <div class="modal tree-modal">
+      <div class="modal-title display">🌳 Arbre de Gloire</div>
+      <div class="scope-note">
+        Payé en <strong>Gloire</strong> · effets globaux · <strong>conservé d'une Croisade à l'autre, perdu en entrant dans la Légende</strong>
+      </div>
+      <div class="forge-gloire">🏆 {formatNumber(gloire)} à dépenser</div>
 
-    <div class="branch-legend">
-      {#each columns as col (col.id)}
-        <div class="branch-chip" style:--branch-color={col.color}>
-          <span class="branch-chip-icon">{col.sprite}</span>
-          <span class="branch-chip-name">{col.name}</span>
-          <span class="branch-chip-depth">{col.depth}/{col.total}{#if col.echoLevel}{' '}∞ {col.echoLevel}{/if}</span>
-        </div>
-      {/each}
-    </div>
-
-    <div class="tree-body">
-      {#if next}
-        <button class="next-node" class:ready={next.affordable} style:--node-color={next.color} on:click={showNext}>
-          <span class="next-node-sprite">{next.sprite}</span>
-          <span class="next-node-body">
-            <span class="next-node-name">{next.affordable ? 'À ta portée' : 'Prochain nœud'} : {next.name}</span>
-            <span class="next-node-gauge"><span style:width="{nextPart * 100}%"></span></span>
-            <span class="next-node-cost">🏆 {formatNumber(gloire)} / {formatNumber(next.cost)}</span>
-          </span>
-        </button>
-      {/if}
-
-      <div class="tree-canvas" bind:this={canvasEl}>
-        <svg viewBox="{-view.half} {-view.half} {view.half * 2} {view.half * 2}" width={view.half * 2} height={view.half * 2}
-          role="group" aria-label="Arbre de Gloire">
-          {#if view.echoRing}
-            <circle class="echo-ring" r={view.echoRing} />
-          {/if}
-          {#each view.edges as e (e.from + '>' + e.to)}
-            <line class="tree-edge" class:owned={e.owned} class:open={e.open} style:--edge-color={e.color}
-              x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} />
-          {/each}
-
-          {#each view.nodes as n (n.id)}
-            <g
-              class="tree-node-g {n.state}"
-              class:affordable={n.affordable}
-              class:selected={selected?.id === n.id}
-              class:keystone={n.keystone}
-              class:echo={n.echo}
-              data-node={n.id}
-              style:--node-color={n.color}
-              transform="translate({n.cx},{n.cy})"
-              role="button"
-              tabindex="0"
-              aria-label={n.state === 'mystery' ? 'Nœud mystère' : n.name}
-              on:click={() => onSelect(n.id)}
-              on:keydown={(ev) => onNodeKeydown(ev, n.id)}
-            >
-              <circle class="tree-node-halo" r={NODE_R + 5} />
-              <circle class="tree-node-circle" r={n.state === 'mystery' ? NODE_R - 6 : NODE_R} />
-              <text class="tree-node-glyph" text-anchor="middle" dominant-baseline="central">{n.state === 'mystery' ? MYSTERY : n.sprite}</text>
-              {#if n.echo && n.state === 'open'}
-                <text class="tree-node-price" text-anchor="middle" y={NODE_R + 14}>∞ {n.level}</text>
-              {:else if n.state === 'open'}
-                <text class="tree-node-price" text-anchor="middle" y={NODE_R + 14}>{formatNumber(n.cost)}</text>
-              {/if}
-            </g>
-          {/each}
-        </svg>
+      <div class="branch-legend">
+        {#each columns as col (col.id)}
+          <div class="branch-chip" style:--branch-color={col.color}>
+            <span class="branch-chip-icon">{col.sprite}</span>
+            <span class="branch-chip-name">{col.name}</span>
+            <span class="branch-chip-depth">{col.depth}/{col.total}{#if col.echoLevel}{' '}∞ {col.echoLevel}{/if}</span>
+          </div>
+        {/each}
       </div>
 
-      <div class="tree-detail">
-        {#if !selected}
-          <div class="tree-detail-hint">Touche un nœud pour voir ce qu'il apporte.</div>
-        {:else if selected.state === 'mystery'}
-          <div class="tree-detail-head"><span class="tree-detail-name">Nœud mystère</span></div>
-          <div class="tree-detail-desc">
-            {selected.echo ? 'Complète la branche pour le découvrir.' : 'Acquiers un nœud voisin pour le découvrir.'}
-          </div>
-          <div class="tree-detail-state">🔒 Verrouillé{#if !selected.echo}{' '}· 🏆 {formatNumber(selected.reach)} pour l'atteindre{/if}</div>
-        {:else}
-          <div class="tree-detail-head" style:--node-color={selected.color}>
-            <span class="tree-detail-sprite">{selected.sprite}</span>
-            <span class="tree-detail-name">{selected.name}</span>
-            {#if selected.echo && selected.level}<span class="tree-detail-limb">niveau {selected.level}</span>{/if}
-            {#if selected.limbName}<span class="tree-detail-limb">{selected.limbName}</span>{/if}
-          </div>
-          <div class="tree-detail-desc">{selected.desc}</div>
-          {#if selected.state === 'owned'}
-            <div class="tree-detail-state acquired">✓ Acquis</div>
-          {:else}
-            <button class="modal-btn primary" disabled={!selected.affordable}
-              on:click={() => selected.echo ? onEcho(selected.branch) : onBuy(selected.id)}>
-              Acquérir · 🏆 {formatNumber(selected.cost)}
-            </button>
-          {/if}
-        {/if}
-      </div>
-
-      <div class="modal-actions">
-        {#if buyable > 0}
-          <button class="modal-btn primary tree-buy-all" on:click={() => onBuyAll()}>
-            ⚒ Tout acquérir · {buyable} {buyable > 1 ? 'nœuds' : 'nœud'}
+      <div class="tree-body">
+        {#if next}
+          <button class="next-node" class:ready={next.affordable} style:--node-color={next.color} on:click={showNext}>
+            <span class="next-node-sprite">{next.sprite}</span>
+            <span class="next-node-body">
+              <span class="next-node-name">{next.affordable ? 'À ta portée' : 'Prochain nœud'} : {next.name}</span>
+              <span class="next-node-gauge"><span style:width="{nextPart * 100}%"></span></span>
+              <span class="next-node-cost">🏆 {formatNumber(gloire)} / {formatNumber(next.cost)}</span>
+            </span>
           </button>
         {/if}
-        <button class="modal-btn ghost" on:click={() => onClose()}>Fermer</button>
+
+        <div class="tree-canvas" bind:this={canvasEl}>
+          <svg viewBox="{-view.half} {-view.half} {view.half * 2} {view.half * 2}" width={view.half * 2} height={view.half * 2}
+            role="group" aria-label="Arbre de Gloire">
+            {#if view.echoRing}
+              <circle class="echo-ring" r={view.echoRing} />
+            {/if}
+            {#each view.edges as e (e.from + '>' + e.to)}
+              <line class="tree-edge" class:owned={e.owned} class:open={e.open} style:--edge-color={e.color}
+                x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} />
+            {/each}
+
+            {#each view.nodes as n (n.id)}
+              <g
+                class="tree-node-g {n.state}"
+                class:affordable={n.affordable}
+                class:selected={selected?.id === n.id}
+                class:keystone={n.keystone}
+                class:echo={n.echo}
+                data-node={n.id}
+                style:--node-color={n.color}
+                transform="translate({n.cx},{n.cy})"
+                role="button"
+                tabindex="0"
+                aria-label={n.state === 'mystery' ? 'Nœud mystère' : n.name}
+                on:click={() => onSelect(n.id)}
+                on:keydown={(ev) => onNodeKeydown(ev, n.id)}
+              >
+                <circle class="tree-node-halo" r={NODE_R + 5} />
+                <circle class="tree-node-circle" r={n.state === 'mystery' ? NODE_R - 6 : NODE_R} />
+                <text class="tree-node-glyph" text-anchor="middle" dominant-baseline="central">{n.state === 'mystery' ? MYSTERY : n.sprite}</text>
+                {#if n.echo && n.state === 'open'}
+                  <text class="tree-node-price" text-anchor="middle" y={NODE_R + 14}>∞ {n.level}</text>
+                {:else if n.state === 'open'}
+                  <text class="tree-node-price" text-anchor="middle" y={NODE_R + 14}>{formatNumber(n.cost)}</text>
+                {/if}
+              </g>
+            {/each}
+          </svg>
+        </div>
+
+        <div class="tree-detail">
+          {#if !selected}
+            <div class="tree-detail-hint">Touche un nœud pour voir ce qu'il apporte.</div>
+          {:else if selected.state === 'mystery'}
+            <div class="tree-detail-head"><span class="tree-detail-name">Nœud mystère</span></div>
+            <div class="tree-detail-desc">
+              {selected.echo ? 'Complète la branche pour le découvrir.' : 'Acquiers un nœud voisin pour le découvrir.'}
+            </div>
+            <div class="tree-detail-state">🔒 Verrouillé{#if !selected.echo}{' '}· 🏆 {formatNumber(selected.reach)} pour l'atteindre{/if}</div>
+          {:else}
+            <div class="tree-detail-head" style:--node-color={selected.color}>
+              <span class="tree-detail-sprite">{selected.sprite}</span>
+              <span class="tree-detail-name">{selected.name}</span>
+              {#if selected.echo && selected.level}<span class="tree-detail-limb">niveau {selected.level}</span>{/if}
+              {#if selected.limbName}<span class="tree-detail-limb">{selected.limbName}</span>{/if}
+            </div>
+            <div class="tree-detail-desc">{selected.desc}</div>
+            {#if selected.state === 'owned'}
+              <div class="tree-detail-state acquired">✓ Acquis</div>
+            {:else}
+              <button class="modal-btn primary" disabled={!selected.affordable}
+                on:click={() => selected.echo ? onEcho(selected.branch) : onBuy(selected.id)}>
+                Acquérir · 🏆 {formatNumber(selected.cost)}
+              </button>
+            {/if}
+          {/if}
+        </div>
+
+        <div class="modal-actions">
+          {#if buyable > 0}
+            <button class="modal-btn primary tree-buy-all" on:click={() => onBuyAll()}>
+              ⚒ Tout acquérir · {buyable} {buyable > 1 ? 'nœuds' : 'nœud'}
+            </button>
+          {/if}
+          <button class="modal-btn ghost" on:click={() => onClose()}>Fermer</button>
+        </div>
       </div>
     </div>
-  </div>
+  {/if}
 </div>
 
 <style>
+  .modal-backdrop.phone { align-items: stretch; padding: 0; }
   .tree-modal { max-width: 1000px; }
 
   .branch-legend { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
@@ -311,17 +323,6 @@
     .next-node { grid-area: 1 / 2; width: 100%; }
     .tree-detail { grid-area: 2 / 2; position: static; margin: 0; }
     .tree-body .modal-actions { grid-area: 3 / 2; flex-direction: column; }
-  }
-  @media (max-width: 900px) {
-    .tree-canvas {
-      display: block;
-      max-width: 100%;
-      max-height: 36vh;
-      -webkit-overflow-scrolling: touch;
-    }
-    .tree-canvas svg { max-width: none; max-height: none; margin: 0 auto; }
-    .branch-chip { font-size: 0.7rem; padding: 4px 8px; }
-    .branch-chip-name { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .tree-node-g, .tree-node-g.affordable .tree-node-halo { animation: none; }

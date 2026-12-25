@@ -79,21 +79,21 @@ for (const w of LARGEURS) {
     await page.waitForTimeout(200)
   }
 
-  // L'Arbre : sous 900 px on privilégie des nœuds TAPABLES à la vue d'ensemble.
   await page.click('.header-btn:has-text("Arbre")').catch(() => {})
   await page.waitForTimeout(350)
   const arbre = await page.evaluate(() => {
-    const c = document.querySelector('.tree-canvas'); if (!c) return null
-    const g = document.querySelector('g[role=button]'); if (!g) return null
-    const cr = c.getBoundingClientRect(), av = g.getBoundingClientRect()
-    c.scrollLeft += (av.left + av.width / 2) - (cr.left + cr.width / 2)
-    const r = g.getBoundingClientRect()
-    return { cadreDansEcran: cr.left >= -1 && cr.right <= innerWidth + 1,
-             racineAtteignable: r.left >= cr.left - 1 && r.right <= cr.right + 1,
-             tailleNoeud: Math.round(r.width) }
+    const c = document.querySelector('.tree-canvas')?.getBoundingClientRect()
+    const vus = [...document.querySelectorAll('.tree-canvas .phone-node')].map(e => e.getBoundingClientRect())
+    const achat = document.querySelector('.tree-detail .modal-btn')?.getBoundingClientRect()
+    return !!c && !!achat && {
+      cadre: c.left >= -1 && c.right <= innerWidth + 1, noeuds: vus.length,
+      horsCadre: vus.filter(r => r.left < c.left - 1 || r.right > c.right + 1).length,
+      plusPetit: Math.round(Math.min(...vus.flatMap(r => [r.width, r.height]))),
+      achatEnVue: achat.top >= 0 && achat.bottom <= innerHeight && achat.height >= 44,
+    }
   })
-  ck(`${w} · l Arbre se parcourt et ses nœuds restent tapables`,
-     !!arbre?.cadreDansEcran && !!arbre?.racineAtteignable && arbre.tailleNoeud >= 44, JSON.stringify(arbre))
+  ck(`${w} · l Arbre tient en largeur, ses nœuds et son bouton sont sous le doigt`,
+     arbre && arbre.cadre && arbre.noeuds > 0 && arbre.horsCadre === 0 && arbre.plusPetit >= 44 && arbre.achatEnVue, JSON.stringify(arbre))
   await page.click('.modal-btn.ghost').catch(() => {})
 
   ck(`${w} · aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))

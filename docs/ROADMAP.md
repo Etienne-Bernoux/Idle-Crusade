@@ -145,6 +145,8 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
 - [x] **Les Merveilles de l'Arbre** : seize nœuds qui changent une règle et se voient, un arbre qui se
       découvre de proche en proche, une carte « Prochain nœud », les Échos en dernier anneau
       (voir [DESIGN.md](DESIGN.md) § Les Merveilles de l'Arbre)
+- [x] **L'Arbre au téléphone** : une branche à la fois, qui pousse vers le haut avec ses noms et ses
+      prix ; l'étoile reste sur ordinateur
 - [x] **Compagnonnages** : six liens payés en or entre deux troupes, fanion commun sur le champ de
       bataille (voir [DESIGN.md](DESIGN.md) § Compagnonnages)
 

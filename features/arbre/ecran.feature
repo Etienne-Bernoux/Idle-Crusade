@@ -1,7 +1,8 @@
 # language: fr
 Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
   On touche un nœud pour le lire, puis on l'acquiert, ou bien on prend d'un seul
-  geste tout ce que la Gloire permet.
+  geste tout ce que la Gloire permet. Sur un ordinateur l'Arbre est une étoile ;
+  sur un téléphone il montre une branche à la fois, qui pousse vers le haut.
 
   @navigateur
   Scénario: Acquérir un nœud depuis l'Arbre dépense la Gloire
@@ -32,3 +33,29 @@ Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
     Quand je clique sur "À ta portée : Vœu de Croisade"
     Et je clique sur "Acquérir · 🏆 5"
     Alors l'écran affiche "Prochain nœud : Fureur I"
+
+  @navigateur
+  Scénario: Au téléphone, l'Arbre s'ouvre sur la branche du prochain nœud
+    Étant donné un Arbre où "Vœu de Croisade, Fureur I" sont déjà acquis, avec 12 Gloire
+    Et le jeu est ouvert
+    Et l'Arbre se consulte sur un téléphone
+    Quand j'ouvre l'écran "Arbre"
+    Alors l'Arbre montre la branche "Fortune" seule
+    Et le nœud "Ennemi d'or" de l'Arbre est nommé sous les yeux
+    Quand je clique sur "Acquérir · 🏆 12"
+    Alors l'écran affiche "✓ Acquis"
+    Et l'Arbre allume la ligne de "Vœu de Croisade" à "Ennemi d'or"
+    Et le nœud "Butin II" de l'Arbre est nommé sous les yeux
+
+  @navigateur
+  Scénario: Au téléphone, on passe d'une branche à l'autre
+    Étant donné un Arbre où "Vœu de Croisade, Fureur I" sont déjà acquis, avec 0 Gloire
+    Et le jeu est ouvert
+    Et l'Arbre se consulte sur un téléphone
+    Quand j'ouvre l'écran "Arbre"
+    Et la branche "Guerre" est choisie
+    Alors l'Arbre montre la branche "Guerre" seule
+    Et la branche "Guerre" annonce 1 nœud acquis sur 14
+    Et le nœud "Fauchage" de l'Arbre est nommé sous les yeux
+    Quand l'Arbre est ramené au prochain nœud
+    Alors l'Arbre montre la branche "Fortune" seule

@@ -75,3 +75,48 @@ export function nextNode(view) {
   const nodes = open.filter(n => !n.echo)
   return (nodes.length ? nodes : open).reduce((best, n) => (!best || n.cost < best.cost ? n : best), null)
 }
+
+export const TRUNK = 'tronc'
+export const DISC = 56
+export const DISC_TOP = 4
+const SOLO_ROW = 84
+const SHARED_ROW = 120
+
+const sum = list => list.reduce((s, n) => s + n, 0)
+const rankOf = id => {
+  const { requires } = TREE.find(n => n.id === id)
+  return requires.length ? 1 + Math.max(...requires.map(rankOf)) : 0
+}
+
+function branchLayout(tab) {
+  const slots = TREE.filter(n => (n.branch ?? TRUNK) === tab || !n.requires.length).map(n => ({
+    id: n.id, row: rankOf(n.id),
+    col: n.branch ? (n.limb ? Math.sign(n.x - axisOf(n.branch)) : 0) : Math.sign(n.x),
+  }))
+  if (tab !== TRUNK) slots.push({ id: echoId(tab), row: 1 + Math.max(...slots.map(s => s.row)), col: 0 })
+  const rows = [...new Set(slots.map(s => s.row))].sort((a, b) => a - b).map(row => slots.filter(s => s.row === row))
+  const heights = rows.map(r => (r.length === 1 && r[0].col === 0 ? SOLO_ROW : SHARED_ROW))
+  return Object.fromEntries(slots.map(s => [s.id, {
+    row: s.row, col: s.col, solo: heights[s.row] === SOLO_ROW, up: sum(heights.slice(0, s.row + 1)),
+  }]))
+}
+
+const LAYOUTS = Object.fromEntries([TRUNK, ...BRANCHES.map(b => b.id)].map(tab => [tab, branchLayout(tab)]))
+
+export const tabOf = node => node.branch ?? TRUNK
+
+export function branchView(view, tab) {
+  const layout = LAYOUTS[tab]
+  const shown = view.nodes.filter(n => layout[n.id])
+  const height = Math.max(...shown.map(n => layout[n.id].up))
+  const nodes = shown.map(n => ({ ...n, ...layout[n.id], top: height - layout[n.id].up }))
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]))
+  const edges = view.edges.filter(e => byId[e.from] && byId[e.to]).map(e => ({ ...e, a: byId[e.from], b: byId[e.to] }))
+  return { nodes, edges, height }
+}
+
+export function focusOf(nodes) {
+  const [open, mystery] = ['open', 'mystery'].map(state => nodes.filter(n => n.state === state))
+  const pick = (open.length ? open : mystery.length ? mystery : nodes)
+  return pick.reduce((best, n) => (!best || n.cost < best.cost ? n : best), null)
+}

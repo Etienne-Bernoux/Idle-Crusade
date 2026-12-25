@@ -136,7 +136,11 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
     voient dans la scène : ennemi d'or, charge de cavalerie, reliques en orbite, étendards plantés.
   - L'Arbre se découvre de proche en proche : les nœuds ouverts sont nommés, le voisin suivant est un
     « ? », le reste n'est pas dessiné. Une carte désigne le prochain nœud à acheter.
-  - Une branche complète ouvre son **Écho**, sans limite, sur le dernier anneau.
+  - Sur ordinateur, c'est une étoile : le tronc au centre, quatre branches autour. Jusqu'à 900 px de
+    large, l'Arbre montre une branche à la fois (cinq onglets, le tronc d'abord), qui pousse de bas en
+    haut avec le nom de chaque nœud découvert et le prix de ceux à acheter. Il s'ouvre sur le prochain nœud.
+  - Une branche complète ouvre son **Écho**, sans limite, sur le dernier anneau (à la cime de sa
+    branche sur téléphone).
 - **Serments de Croisade** (`src/lib/serments.js`), une fois l'Arbre de Gloire complet : au moment de
   partir, on peut jurer une contrainte et une zone à vaincre. Réussir donne un **Sceau**, une
   bannière plantée derrière l'armée pour toujours ; échouer ne coûte que cette Croisade.
