@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  TREE, EDGES, BRANCHES, TIER_COSTS, MAX_DEPTH, ROOT_ID, CHAMPION_ID,
+  TREE, EDGES, BRANCHES, TIER_COSTS, WONDER_COSTS, WONDER_NAME, MAX_DEPTH, ROOT_ID, CHAMPION_ID,
   nodeById, branchNodes, requirementsOf, isUnlockable, buyNode, buyAllAffordable,
   totalSpent, treeTotalCost, costToReach, treeEffects,
-  migrateFromMetaLevels, migrateFromLinearTree,
+  migrateFromMetaLevels, migrateFromLinearTree, migrateFromTwoLimbTree,
   isBranchComplete, echoCost, buyEcho, sanitizeEchoes, ECHO_BASE_COST, ECHO_COST_GROWTH,
 } from './tree.js'
 
@@ -22,11 +22,10 @@ test('une racine unique, sans prérequis, d où tout part', () => {
 
 test('il y a de vraies FOURCHES : des nœuds à plusieurs enfants', () => {
   const forks = TREE.filter(n => childrenOf(n.id).length > 1)
-  // La racine + le haut de chaque tronc, qui se divise en deux voies.
   assert.equal(forks.length, 1 + BRANCHES.length)
   for (const b of BRANCHES) {
     const trunkTop = `${b.id}-tronc2`
-    assert.equal(childrenOf(trunkTop).length, 2, `${trunkTop} doit se diviser en deux voies`)
+    assert.equal(childrenOf(trunkTop).length, 3, `${trunkTop} doit s'ouvrir sur deux voies et les Merveilles`)
   }
 })
 
@@ -43,16 +42,18 @@ test('il y a de vraies CONVERGENCES : des nœuds à plusieurs parents', () => {
   }
 })
 
-test('chaque branche a deux voies distinctes de quatre nœuds', () => {
+test('chaque branche s ouvre sur deux voies closes d une clé, et trois Merveilles', () => {
   for (const b of BRANCHES) {
     const limbs = {}
     for (const n of branchNodes(b.id)) if (n.limb) (limbs[n.limb] ??= []).push(n)
-    assert.equal(Object.keys(limbs).length, 2, `${b.id} doit avoir deux voies`)
-    for (const [limbId, nodes] of Object.entries(limbs)) {
-      // 4 nœuds + la clé de voûte propre à la voie (US 28).
-      assert.equal(nodes.length, 5, `${b.id}/${limbId}`)
+    const { merveille, ...paths } = limbs
+    assert.equal(Object.keys(paths).length, 2, `${b.id} doit avoir deux voies`)
+    for (const [limbId, nodes] of Object.entries(paths)) {
+      assert.ok(nodes.length === 5 || nodes.length === 4, `${b.id}/${limbId} : ${nodes.length} nœuds`)
+      assert.ok(nodes.at(-1).keystone, `${b.id}/${limbId} sans clé de voûte`)
       assert.ok(nodes[0].limbName, 'une voie doit être nommable dans l UI')
     }
+    assert.deepEqual(merveille.map(n => [n.limbName, n.cost]), WONDER_COSTS.map(c => [WONDER_NAME, c]))
   }
 })
 
@@ -77,9 +78,10 @@ test('un prérequis est toujours moins profond que son enfant', () => {
   }
 })
 
-test('l arbre fait 53 nœuds, et seul le contenu commun dépasse le palier 7', () => {
-  assert.equal(TREE.length, 53)
-  assert.equal(new Set(TREE.map(n => n.id)).size, 53, 'ids uniques')
+test('l arbre fait 61 nœuds, et seul le contenu commun dépasse le palier 7', () => {
+  assert.equal(TREE.length, 61)
+  assert.equal(new Set(TREE.map(n => n.id)).size, 61, 'ids uniques')
+  assert.equal(new Set(TREE.map(n => n.sprite)).size, 61, 'un pictogramme par nœud')
   // Depuis l'US 28 le sommet est la clé de voûte d'une VOIE (palier 7). Les
   // paliers 8 et 9 servaient l'apex de branche et la couronne, qui faisaient
   // reconverger l'arbre — ils n'ont plus d'objet.
@@ -93,7 +95,7 @@ test('chaque nœud est présentable, coûte son palier, et a une place à l écr
     assert.ok(n.name, `${n.id} sans nom`)
     assert.ok(n.desc, `${n.id} sans description`)
     assert.ok(Object.keys(n.effect).length > 0, `${n.id} sans effet`)
-    assert.equal(n.cost, TIER_COSTS[n.depth], `${n.id} hors barème`)
+    assert.equal(n.cost, n.limb === 'merveille' ? WONDER_COSTS[n.depth - 3] : TIER_COSTS[n.depth], `${n.id} hors barème`)
     assert.ok(Number.isFinite(n.x) && Number.isFinite(n.y), `${n.id} sans coordonnées de rendu`)
   }
 })
@@ -111,7 +113,7 @@ test('la racine est déblocable d emblée, ses enfants seulement après elle', (
 })
 
 test('une convergence exige TOUS ses parents, pas un seul', () => {
-  const lame = ['racine', 'guerre-tronc1', 'guerre-tronc2', 'guerre-lame1', 'guerre-lame2', 'guerre-lame3', 'guerre-lame4']
+  const lame = ['racine', 'guerre-tronc1', 'guerre-tronc2', 'guerre-lame1', 'guerre-lame2', 'guerre-lame3']
   assert.ok(isUnlockable('guerre-lame-apex', lame), 'une voie poussée à fond suffit à sa propre clé')
   const both = [...lame, 'guerre-precision1', 'guerre-precision2', 'guerre-precision3', 'guerre-precision4']
   assert.equal(isUnlockable('guerre-precision-apex', lame), false, "la voie d'à côté reste à payer")
@@ -154,9 +156,7 @@ test('costToReach additionne le chemin complet, et déduit l acquis', () => {
   // La racine (5) + deux nœuds de tronc (12 + 25).
   assert.equal(costToReach('guerre-tronc2'), 5 + 12 + 25)
   assert.equal(costToReach('guerre-tronc2', [ROOT_ID]), 12 + 25)
-  // Une clé de voûte passe par les DEUX voies : son chemin est plus coûteux
-  // que celui d un simple nœud de même profondeur.
-  assert.ok(costToReach('guerre-lame-apex') > costToReach('guerre-lame4'))
+  assert.ok(costToReach('guerre-lame-apex') > costToReach('guerre-lame3'))
 })
 
 test('aucun nœud ne coûte à lui seul l arbre entier', () => {
@@ -193,10 +193,8 @@ test('les paliers en pourcentage s additionnent', () => {
 })
 
 test('les keystones se multiplient par-dessus les paliers', () => {
-  // Guerre complète : tronc (15+20) + Voie de la Lame (25+30+40+50) = +180%,
-  // puis l apex applique son ×2 par-dessus.
   const full = treeEffects(allOf('guerre'))
-  assert.equal(full.dmgMult.toFixed(2), (2.8 * 2).toFixed(2))
+  assert.equal(full.dmgMult.toFixed(2), (1.95 * 2.3).toFixed(2))
   // Le Champion n'est plus dans la branche : c'est un nœud commun (US 28).
   assert.equal(full.championUnlocked, false)
 })
@@ -211,10 +209,8 @@ test('les réductions ont un plancher : recruter garde un prix', () => {
 
 test('la branche Croisade fait croître le gain de Gloire', () => {
   const e = treeEffects(allOf('croisade'))
-  // Tronc (10+15) + Voie de la Gloire (20+25+30+40) = +140%, puis Apothéose ×2.
-  assert.equal(e.gloireMult.toFixed(2), (2.4 * 2).toFixed(2))
-  // Voie de l Héritage : 10 + 40 + 25 + 150, plus Armée de Légende (200).
-  assert.equal(e.startTroops, 425)
+  assert.equal(e.gloireMult.toFixed(2), (2.25 * 2).toFixed(2))
+  assert.equal(e.startTroops, 400)
 })
 
 test('la branche Reliques cumule qualité, places, effets et un peu de chance', () => {
@@ -228,7 +224,7 @@ test('la branche Reliques cumule qualité, places, effets et un peu de chance', 
   assert.equal(e.invCapBonus, 30)
   // « Bénédiction III » a laissé la place à « Main Chanceuse » (US 25) : la
   // branche perd 30 points d'effet de relique et gagne 6 points de critique.
-  assert.equal(e.relicEffectMult.toFixed(2), (2.2 * 2).toFixed(2))
+  assert.equal(e.relicEffectMult.toFixed(2), (2.2 * nodeById('reliques-chance-apex').effect.relicMult).toFixed(2))
   assert.equal(e.critChanceBonus, 6)
 })
 
@@ -277,6 +273,27 @@ test('migration v2 → v3 : l ancien Serment (guerre-6) reste un Champion', () =
   assert.ok(treeEffects(owned).championUnlocked)
 })
 
+test('migration v4 → v5 : seuls les quatre nœuds disparus sont rendus, à leur prix', () => {
+  const gone = ['guerre-lame4', 'fortune-pillage4', 'reliques-reliquaire4', 'croisade-heritage4']
+  const kept = [ROOT_ID, 'guerre-tronc1', 'guerre-tronc2', 'guerre-lame1', 'guerre-lame2', 'guerre-lame3', 'guerre-lame-apex']
+  assert.deepEqual(migrateFromTwoLimbTree([...kept, ...gone], 7), { owned: kept, gloire: 7 + 4 * 190 })
+  assert.deepEqual(migrateFromTwoLimbTree(kept, 7), { owned: kept, gloire: 7 })
+  assert.deepEqual(migrateFromTwoLimbTree(undefined, 7), { owned: [], gloire: 7 })
+  for (const id of gone) assert.equal(nodeById(id), null)
+})
+
+test('les Merveilles sortent en données, neutres tant qu aucune n est acquise', () => {
+  const none = treeEffects([])
+  const all = treeEffects(fullTree())
+  for (const key of ['reapPct', 'ragePct', 'blazePct', 'chargeBonus', 'breachTicks', 'lurePct', 'goldenVein',
+    'haloPct', 'awakenPct', 'featPct', 'surgePct', 'bannerPct', 'fanfareTicks']) {
+    assert.equal(none[key], 0, key)
+    assert.ok(all[key] > 0, key)
+  }
+  assert.deepEqual([none.goldenMult, none.bossGoldMult, none.refreshActives], [1, 1, false])
+  assert.ok(all.goldenMult > 1 && all.bossGoldMult > 1 && all.refreshActives)
+})
+
 test('migration : sans ancienne Forge, rien à faire', () => {
   assert.deepEqual(migrateFromMetaLevels({}, 12), { owned: [], gloire: 12 })
   assert.deepEqual(migrateFromMetaLevels(undefined, 0), { owned: [], gloire: 0 })
@@ -320,8 +337,7 @@ test('les Échos versent leurs % dans le même pot que les paliers', () => {
   const owned = allOf('guerre')
   const sansEcho = treeEffects(owned).dmgMult
   const avecEcho = treeEffects(owned, { guerre: 2 }).dmgMult
-  // +180% de paliers, ×2 d apex → 5,6 ; deux Échos ajoutent 50% SOUS le ×2.
-  assert.equal(avecEcho.toFixed(2), ((2.8 + 0.5) * 2).toFixed(2))
+  assert.equal(avecEcho.toFixed(2), ((1.95 + 0.5) * 2.3).toFixed(2))
   assert.ok(avecEcho > sansEcho)
 })
 

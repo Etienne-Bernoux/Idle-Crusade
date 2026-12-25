@@ -37,3 +37,9 @@ test('a saved surge is restored but never extended or invented', () => {
     assert.equal(elanRepris(brut, 800), null)
   }
 })
+
+test('a resumed surge keeps the length the banner bearer gave it', () => {
+  assert.deepEqual(elanRepris({ id: 'ban', ticks: 9999 }, 800, 50), { id: 'ban', ticks: 30 })
+  assert.deepEqual(elanRepris({ id: 'ban', ticks: 25 }, 800, 50), { id: 'ban', ticks: 25 })
+  assert.deepEqual(elanRepris({ id: 'ban', ticks: 25 }, 800), { id: 'ban', ticks: 20 })
+})

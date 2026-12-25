@@ -3,15 +3,16 @@
 
   export let elan
   export let tickMs
+  export let surgePct = 0
 
   $: surge = ELANS[elan.id]
   $: mult = surge.goldMult * surge.dmgMult
-  $: part = elan.ticks / elanTicks(elan.id, tickMs)
+  $: part = Math.min(1, elan.ticks / (elanTicks(elan.id, tickMs) * (1 + surgePct / 100)))
 </script>
 
 <div class="lueur {elan.id}" aria-hidden="true"></div>
 <div class="elan {elan.id}" data-elan={elan.id} role="timer" aria-label="{surge.nom}, {surge.stat} ×{mult}">
-  <span class="sprite">{surge.sprite}</span>
+  <span class="sprite">{surge.sprite}{#if surgePct}<span class="stretched">🚩</span>{/if}</span>
   <span class="mult">×{mult}</span>
   <span class="reste">{Math.ceil(elan.ticks * tickMs / 1000)}</span>
   <span class="jauge"><span class="plein" style:width="{part * 100}%" style:transition-duration="{tickMs}ms"></span></span>
@@ -53,6 +54,9 @@
   }
   .sprite {
     font-size: 2.2rem;
+  }
+  .stretched {
+    font-size: 1.2rem;
   }
   .mult {
     font-size: 2rem;

@@ -77,20 +77,20 @@ test('round-trip serialize → JSON → parseSave', () => {
   assert.equal(back.version, SAVE_VERSION)
 })
 
-test('migration v1 → v2 : l ancienne Forge devient de la Gloire à re-dépenser', () => {
+test('migration v1 : l ancienne Forge devient de la Gloire à re-dépenser', () => {
   const v1 = JSON.stringify({
     version: 1, gold: 100, counts: { paysan: 2 }, currentZone: 2, wave: 3, zonesUnlocked: 2,
     gloire: 7, metaLevels: { fureur: 2, butin: 1 }, prestigeCount: 1,
   })
   const out = parseSave(v1)
-  assert.equal(out.version, 3)
+  assert.equal(out.version, SAVE_VERSION)
   assert.deepEqual(out.treeNodes, [])
   assert.equal(out.gloire, 37)          // 7 + (5+20) + 5 remboursés
   assert.equal(out.metaLevels, undefined)
   assert.equal(out.gold, 100)           // le reste du run est intact
 })
 
-test('migration v1 → v3 : un Champion débloqué survit à la migration', () => {
+test('migration v1 : un Champion débloqué survit à la migration', () => {
   const v1 = JSON.stringify({ version: 1, gloire: 0, metaLevels: { champion: 1 } })
   const out = parseSave(v1)
   assert.ok(out.treeNodes.includes('champion'), 'le Serment doit être accordé')
@@ -102,29 +102,48 @@ test('migration v1 → v3 : un Champion débloqué survit à la migration', () =
 test('une save v2 voit son arbre remboursé (la topologie a changé en v3)', () => {
   const v2 = JSON.stringify({ version: 2, gold: 5, treeNodes: ['guerre-1'], gloire: 3 })
   const out = parseSave(v2)
-  assert.equal(out.version, 3)
+  assert.equal(out.version, SAVE_VERSION)
   assert.deepEqual(out.treeNodes, [])
   assert.equal(out.gloire, 3 + 5, 'le nœud de palier 1 valait 5')
 })
 
-test('une save v3 est remboursée de ce que la refonte a supprimé (v4)', () => {
+test('une save v3 est remboursée de ce que la refonte a supprimé', () => {
   // L'Arbre ne reconverge plus : clés de branche, apex de branche et couronne
   // n'existent plus. Politique inchangée depuis v1 — on rembourse, le joueur
   // replace, plutôt que d'inventer une équivalence qui trahirait son intention.
   const v3 = JSON.stringify({ version: 3, gold: 5, treeNodes: ['racine', 'couronne'], gloire: 3 })
   const out = parseSave(v3)
-  assert.equal(out.version, 4)
+  assert.equal(out.version, SAVE_VERSION)
   assert.deepEqual(out.treeNodes, ['racine'], 'la couronne disparaît')
   assert.ok(out.gloire > 3, 'et elle est remboursée')
   assert.equal(out.migrated, true)
 })
 
-test('une save v4 passe sans rien changer', () => {
-  const v4 = JSON.stringify({ version: 4, gold: 5, treeNodes: ['racine'], gloire: 3 })
+test('une save v4 dont les nœuds existent toujours garde son arbre et sa Gloire', () => {
+  const v4 = JSON.stringify({ version: 4, gold: 5, treeNodes: ['racine', 'guerre-tronc1'], gloire: 3 })
   const out = parseSave(v4)
-  assert.deepEqual(out.treeNodes, ['racine'])
+  assert.equal(out.version, SAVE_VERSION)
+  assert.deepEqual(out.treeNodes, ['racine', 'guerre-tronc1'])
   assert.equal(out.gloire, 3)
-  assert.equal(out.migrated, undefined)
+})
+
+test('une save v4 est remboursée des quatre nœuds disparus, à leur ancien prix', () => {
+  const voie = ['racine', 'guerre-tronc1', 'guerre-tronc2', 'guerre-lame1', 'guerre-lame2', 'guerre-lame3']
+  const out = parseSave(JSON.stringify({ version: 4, treeNodes: [...voie, 'guerre-lame4', 'guerre-lame-apex'], gloire: 7 }))
+  assert.equal(out.version, SAVE_VERSION)
+  assert.deepEqual([...out.treeNodes].sort(), [...voie, 'guerre-lame-apex'].sort(), 'la clé de voûte reste acquise')
+  assert.equal(out.gloire, 7 + 190)
+  assert.equal(out.migrated, true)
+  const complet = ['guerre-lame4', 'fortune-pillage4', 'reliques-reliquaire4', 'croisade-heritage4']
+  assert.equal(parseSave(JSON.stringify({ version: 4, treeNodes: complet, gloire: 0 })).gloire, 4 * 190)
+})
+
+test('une save au format courant ne rejoue jamais le remboursement', () => {
+  const premier = parseSave(JSON.stringify({ version: 4, treeNodes: ['racine', 'fortune-pillage4'], gloire: 0 }))
+  const second = parseSave(JSON.stringify(serialize(premier)))
+  assert.equal(second.gloire, 190)
+  assert.deepEqual(second.treeNodes, ['racine'])
+  assert.equal(second.migrated, undefined)
 })
 
 test('une save v3 ne garde pas un nœud dont le prérequis a sauté', () => {

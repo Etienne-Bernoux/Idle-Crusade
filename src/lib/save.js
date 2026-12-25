@@ -2,7 +2,7 @@
 // On ne sérialise que des primitifs durables (jamais les dérivés ni les
 // états transients). Le format est pensé extensible : `version` + champs
 // additifs lus avec défaut, pour qu'une save plus ancienne ne casse pas.
-import { migrateFromMetaLevels, migrateFromLinearTree, migrateFromConvergentTree } from './tree.js'
+import { migrateFromMetaLevels, migrateFromLinearTree, migrateFromConvergentTree, migrateFromTwoLimbTree } from './tree.js'
 
 const SAVE_KEY = 'croisade.save'
 const SLOT_KEY = 'croisade.slot'
@@ -54,7 +54,7 @@ export function slotSummaries() {
     return { slot: i + 1, active: i + 1 === slot, resume: describeSave(parseSave(raw)) }
   })
 }
-export const SAVE_VERSION = 4
+export const SAVE_VERSION = 5
 
 const emptyEquipped = () => ({ arme: null, armure: null, banniere: null, amulette: null })
 
@@ -255,26 +255,14 @@ export function loadSave() {
 // d'inventer une équivalence nœud par nœud — le joueur re-dépense où il veut.
 // Détail et cas du Champion : migrateFromMetaLevels() dans tree.js.
 function migrate(data) {
-  // v3 → v4 : l'Arbre ne reconverge plus (US 28). Les ids de clé de voûte, d'apex
-  // de branche et de couronne n'existent plus — on rembourse, le joueur replace.
-  if ((data.version ?? 1) === 3) {
-    const { owned, gloire } = migrateFromConvergentTree(data.treeNodes ?? [], data.gloire ?? 0)
-    return { ...data, version: 4, treeNodes: owned, gloire, migrated: true }
-  }
-  // v2 → v3 : l'Arbre est passé de quatre colonnes à un vrai graphe, donc les ids
-  // ont changé. Même politique que v1 → v2 : on rembourse, le joueur replace.
-  if ((data.version ?? 1) === 2 && Array.isArray(data.treeNodes) && data.treeNodes.length) {
-    const { owned, gloire } = migrateFromLinearTree(data.treeNodes, data.gloire ?? 0)
-    return { ...data, version: 3, treeNodes: owned, gloire, migrated: true }
-  }
-  if ((data.version ?? 1) < 2 && data.metaLevels) {
+  const version = data.version ?? 1
+  if (version >= SAVE_VERSION) return data
+  if (version < 2 && data.metaLevels) {
     const { owned, gloire } = migrateFromMetaLevels(data.metaLevels, data.gloire ?? 0)
-    // `migrated` signale à l'appelant qu'il DOIT réécrire la save tout de suite.
-    // Sans ça la v1 reste en localStorage avec ses metaLevels, et le
-    // remboursement se rejoue à chaque rechargement → Gloire infinie.
-    return { ...data, version: 3, treeNodes: owned, gloire, metaLevels: undefined, migrated: true }
+    return { ...data, version: SAVE_VERSION, treeNodes: owned, gloire, metaLevels: undefined, migrated: true }
   }
-  // Une v2 sans nœuds n'a rien à convertir : on la marque simplement à jour.
-  if ((data.version ?? 1) < SAVE_VERSION) return { ...data, version: SAVE_VERSION }
-  return data
+  const convert = { 2: migrateFromLinearTree, 3: migrateFromConvergentTree, 4: migrateFromTwoLimbTree }[version]
+  if (!convert || !Array.isArray(data.treeNodes) || !data.treeNodes.length) return { ...data, version: SAVE_VERSION }
+  const { owned, gloire } = convert(data.treeNodes, data.gloire ?? 0)
+  return { ...data, version: SAVE_VERSION, treeNodes: owned, gloire, migrated: true }
 }

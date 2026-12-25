@@ -4,6 +4,7 @@
   export let id
   export let rang = 1
   export let onAttrape
+  export let lured = false
 
   $: visiteur = VISITEURS[id]
 </script>
@@ -12,6 +13,7 @@
   <button type="button" class="visiteur {id}" class:retour={rang % 2 === 0} data-visiteur={id} data-rang={rang} aria-label={visiteur.label} on:click={onAttrape}>
     <span class="corps">{visiteur.sprite}</span>
     {#if visiteur.charge}<span class="charge">{visiteur.charge}</span>{/if}
+    {#if lured}<span class="plume">🪶</span>{/if}
     {#if visiteur.chaine}<span class="rang">×{rang}</span>{/if}
   </button>
 </div>
@@ -53,6 +55,12 @@
     right: 6px;
     bottom: 8px;
     font-size: 2rem;
+  }
+  .plume {
+    position: absolute;
+    left: 4px;
+    top: 2px;
+    font-size: 1.6rem;
   }
   .visiteur.retour {
     animation-direction: reverse;

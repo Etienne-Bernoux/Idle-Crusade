@@ -54,12 +54,13 @@ import { ACHIEVEMENTS, achievementEffects } from '../src/lib/achievements.js'
 import { voeuEffects } from '../src/lib/voeux.js'
 import { SERMENTS, SERMENT_IDS, sermentEffects, metaSousSerment } from '../src/lib/serments.js'
 import { VOIES, voieEffects } from '../src/lib/route.js'
+import { wornReliques, haloMult, bannerMult, rageMult, blazeMult, chargeTicks, awakenedHp, reapedHp, drawGolden, featMult, stretchSurge, fanfareSurge } from '../src/lib/wonders.js'
 import { zoneDeDepart, butinSaute } from '../src/lib/avant-garde.js'
 import { patineMult } from '../src/lib/patine.js'
 import { elanNeuf, elanEffets, elanSuivant } from '../src/lib/elan.js'
 import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
 import { COMPAGNONNAGES, compagnonnageMult, compagnonnageReuni, buyCompagnonnage } from '../src/lib/compagnonnages.js'
-import { TELEGRAPHS, bossDebuffs } from '../src/lib/boss.js'
+import { TELEGRAPHS, TELEGRAPH_THRESHOLDS, BREACH_TICKS, BREACH_DMG_MULT, bossDebuffs } from '../src/lib/boss.js'
 
 export const TICK_MS = 800
 const MAX_TICKS = 20_000_000   // garde-fou anti-boucle infinie
@@ -529,8 +530,15 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   }
   const visiteurs = opts.visiteurs ?? null
   const vrng = mulberry32(seed * 31 + 7)
+  const mrng = mulberry32(seed * 53 + 11)
+  const portees = () => SANS_RELIQUES ? [] : wornReliques(state.equipped, LIMITED_SLOTS ?? RELIQUE_SLOTS)
+  const delaiVisite = tirage => Math.round(delaiTicks(tirage, TICK_MS) * (1 - eff.lurePct / 100))
+  let derniereCharge = 0
+  let surplus = 0
+  let filon = 0
+  let exploits = 0
   let premier = visiteurs === 'tous' && !opts.carry && !treeNodes.length
-  let attente = premier ? premierDelaiTicks(TICK_MS) : delaiTicks(vrng(), TICK_MS)
+  let attente = premier ? premierDelaiTicks(TICK_MS) : delaiVisite(vrng())
   const act = freshActives()
   state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, 0)
   const perZone = []
@@ -565,7 +573,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         relicCrit: state.relicFx.crit, act: { ...NO_BONUS.act, dmgMult: leg.dmgMult } }),
     })), TICK_MS)
     const reference = recompense(z.mobs[0].gold)
-    if (VISITEURS[id].elan) state.elan = elanNeuf(VISITEURS[id].elan, TICK_MS)
+    if (VISITEURS[id].elan) state.elan = stretchSurge(elanNeuf(VISITEURS[id].elan, TICK_MS), eff.surgePct)
     else if (id === 'oie') encaisser(butinOie(revenu, reference))
     else if (id === 'corbeau') for (const s of Object.values(act)) s.cd = 0
     else if (id === 'heron') {
@@ -582,6 +590,14 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       const isBoss = wave === z.waves
       const enemy = isBoss ? z.boss : z.mobs[(wave - 1) % z.mobs.length]
       let hp = Math.round(enemy.hpMax * bio.hpMult * route.hpMult)
+      let dore = false
+      if (!isBoss) ({ golden: dore, vein: filon } = drawGolden(eff, filon, mrng))
+      const seuils = opts.faille && isBoss && !muet ? TELEGRAPH_THRESHOLDS.map(p => p * hp) : []
+      if (isBoss) hp = awakenedHp(hp, eff.awakenPct, portees().length)
+      let faille = 0
+      let coups = 0
+      if (!isBoss) hp = reapedHp(hp, eff.reapPct, surplus)
+      surplus = 0
       // Trois seuils de télégraphe par boss (boss.js). Chacun raté applique son
       // malus jusqu'à la fin du combat.
       // Ne tirer QUE si des contres peuvent échouer : sinon on consommerait le
@@ -614,19 +630,28 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         state.elan = elanSuivant(state.elan)
         goldFx = a.goldMult * surge.goldMult
         elanOr = surge.goldMult
+        let elanArbre = haloMult(eff.haloPct, portees()) * bannerMult(eff.bannerPct, state.zonesCleared)
+          * rageMult(eff.ragePct, coups++) * blazeMult(eff.blazePct, muet ? 0 : ACTIVES.filter(x => act[x.id].left > 0).length)
+        if (faille > 0) { elanArbre *= BREACH_DMG_MULT; faille -= 1 }
+        if (eff.chargeBonus && ticks - derniereCharge >= chargeTicks(TICK_MS)) {
+          elanArbre *= 1 + eff.chargeBonus
+          derniereCharge = ticks
+        }
         const bonus = { relicDmg: (relicDamageMult(state.relicFx.effects, enemy.type, isBoss) - 1) * 100, relicCrit: state.relicFx.crit, critMultFactor: rates.critMult,
-                        act: { ...a, dmgMult: a.dmgMult * leg.dmgMult } }
+                        act: { ...a, dmgMult: a.dmgMult * leg.dmgMult * elanArbre } }
         const cible = { ...enemy, armor: armure * (1 - (a.armorCut ?? 0)) }
         const sobre = Math.round(dpsOf(state, eff, cible, bonus) * rates.dmgTakenMult)
         const dmg = surge.dmgMult === 1 ? sobre
           : Math.round(dpsOf(state, eff, cible, { ...bonus, surge: surge.dmgMult }) * rates.dmgTakenMult)
         state.degats += Math.min(dmg, hp)
         state.degatsElan += Math.max(0, Math.min(dmg, hp) - sobre)
+        if (seuils.some(p => hp > p && hp - dmg <= p)) faille = BREACH_TICKS + eff.breachTicks
         hp -= dmg
+        surplus = Math.max(0, -hp)
         ticks += 1
         if (ticks > maxTicks) throw new Error(`hors budget : zone ${zone} vague ${wave}`)
         if (visiteurs && --attente <= 0) {
-          attente = delaiTicks(vrng(), TICK_MS)
+          attente = delaiVisite(vrng())
           visiter(z, a)
         }
       }
@@ -634,7 +659,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       // compte que si elle est active À CE MOMENT, pas en moyenne sur la vague.
       const earned = Math.floor(enemy.gold * eff.goldMult * bio.rewardMult * bio.goldMult
                                 * (1 + state.relicFx.gold / 100) * goldFx * leg.goldMult
-                                * route.goldMult * rates.goldMult * (opts.orMult ?? 1))
+                                * route.goldMult * rates.goldMult * (opts.orMult ?? 1)
+                                * (dore ? eff.goldenMult : 1) * (isBoss ? eff.bossGoldMult : 1))
       state.gold += earned
       state.goldEarned += earned
       state.orElan += earned - earned / elanOr
@@ -644,12 +670,15 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         state.zonesCleared = Math.max(state.zonesCleared, zone)
         state.zonesUnlocked = Math.max(state.zonesUnlocked, zone + 1)
         state.record = Math.max(state.record, zone)
+        exploits += 1
+        state.elan = fanfareSurge(state.elan, eff, ticks - waveStartTick, TICK_MS)
         if (relics) {
           // Même règle que le jeu : le biome fixe le nombre de drops, l'Arbre
           // en ajoute, et un biome à zéro drop le reste.
           const n = bio.relicDrops > 0 ? bio.relicDrops + (eff.relicDrops ?? 0) + vow.relicDrops + route.relicDrops : 0
           const weights = rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)
           for (let d = 0; d < n; d++) maybeEquip(state, rollRelique(rng, weights), ticks)
+          if (eff.refreshActives && n > 0) for (const s of Object.values(act)) s.cd = 0
           sacrifier(state)
           state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, ticks)
         }
@@ -658,7 +687,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     perZone.push({ zone, name: z.name, ticks: ticks - zoneStartTick, cumulative: ticks, waves: z.waves })
     zoneStartTick = ticks
   }
-  const gloire = Math.floor(gloireGain(state.wavesCleared, state.zonesCleared) * eff.gloireMult * leg.gloireMult * route.gloireMult * bio.rewardMult * bio.gloireMult)
+  const gloire = Math.floor(gloireGain(state.wavesCleared, state.zonesCleared) * eff.gloireMult * leg.gloireMult * route.gloireMult * bio.rewardMult * bio.gloireMult * featMult(eff.featPct, exploits))
   return { ticks, perZone, state, gloire }
 }
 

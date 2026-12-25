@@ -6,7 +6,7 @@
 <script>
   import { gloireMarche } from '../lib/route.js'
   import { fade } from 'svelte/transition'
-  import { formatNumber } from '../lib/format.js'
+  import { formatNumber, formatExact } from '../lib/format.js'
   import SermentPicker from './SermentPicker.svelte'
   import { SERMENTS, sceauxGagnes, sermentTenu } from '../lib/serments.js'
 
@@ -36,6 +36,7 @@
   export let seuil = 0
   export let zoneSeuil = ''
   export let achats = []
+  export let featPct = 0
 
   const ACHATS_MAX = 6
   export let onPrestige = () => {}
@@ -54,6 +55,9 @@
       <div class="crusade-detail">
         Pour {formatNumber(wavesCleared)} vagues vaincues sur {zonesCleared} zone{zonesCleared > 1 ? 's' : ''}{#if biomeInfo.hpMult > 1}
         dans les {biomeInfo.name}{/if}.
+        {#if featPct > 0 && zonesBattues > 0}
+          <div class="crusade-marche">🏆 Exploit : {zonesBattues} boss vaincu{zonesBattues > 1 ? 's' : ''}, soit +{formatExact(featPct * zonesBattues)} % de Gloire.</div>
+        {/if}
         {#if zonesForcees > 0}
           <div class="crusade-marche">Marche forcée : {zonesForcees} zone{zonesForcees > 1 ? 's' : ''} franchie{zonesForcees > 1 ? 's' : ''} sur {zonesBattues}, soit +{Math.round((gloireMarche(zonesForcees, zonesBattues) - 1) * 100)} % de Gloire.</div>
         {/if}

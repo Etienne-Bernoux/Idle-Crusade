@@ -43,8 +43,8 @@ Fonctionnalité: Les Serments de Croisade
       | nœuds | état                  |
       | 0     | ouverts               |
       | 1     | annoncés mais fermés  |
-      | 26    | annoncés mais fermés  |
-      | 27    | cachés                |
+      | 30    | annoncés mais fermés  |
+      | 31    | cachés                |
 
   Scénario: Un Sceau déjà gagné reste visible quand l'Arbre est vide
     Alors les serments restent annoncés avec un Arbre vide et un Sceau gagné

@@ -23,8 +23,8 @@ export function elanSuivant(elan) {
   return elan && elan.ticks > 1 ? { ...elan, ticks: elan.ticks - 1 } : null
 }
 
-export function elanRepris(brut, tickMs) {
+export function elanRepris(brut, tickMs, surgePct = 0) {
   if (!brut || !Object.hasOwn(ELANS, brut.id)) return null
-  const ticks = Math.min(elanTicks(brut.id, tickMs), Math.floor(brut.ticks))
+  const ticks = Math.min(Math.round(elanTicks(brut.id, tickMs) * (1 + surgePct / 100)), Math.floor(brut.ticks))
   return ticks > 0 ? { id: brut.id, ticks } : null
 }

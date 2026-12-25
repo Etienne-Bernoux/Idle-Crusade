@@ -10,7 +10,7 @@
 // prend quelques centièmes de seconde : assez pour qu'ils vivent dans `npm test`.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { meilleurStuff, stuffDeReference, vitesseRelative, campagne, paliersAtteints, partVisiteurs, SORTIE_PROFONDE, TICK_MS, mesurerSerments } from './simulate.mjs'
+import { meilleurStuff, stuffDeReference, vitesseRelative, campagne, paliersAtteints, partVisiteurs, SORTIE_PROFONDE, TICK_MS, mesurerSerments, runUntilZoneCleared } from './simulate.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
@@ -212,6 +212,19 @@ test('le butin des Croisades suivantes rapproche les Serments sans les donner', 
     assert.ok(moins <= plus, `${id} : ${plus.toFixed(1)} → ${moins.toFixed(1)} min`)
     assert.ok(moins >= 6, `${id} : dernier niveau en ${moins.toFixed(1)} min`)
   })
+})
+
+test('la Riposte écourte les longs combats de boss, sans les emporter', () => {
+  const sansRiposte = TREE.map(n => n.id).filter(id => id !== 'guerre-merveille1')
+  const boss = (treeNodes, faille) => {
+    const trace = { events: [], waves: [] }
+    runUntilZoneCleared(treeNodes, 16, true, {}, 'croisade', { seed: 1, faille, trace, relics: false, actives: false })
+    return trace.waves.filter(w => w.boss).reduce((s, w) => s + w.ticks, 0)
+  }
+  const [fermee, ouverte, riposte] = [boss(sansRiposte, false), boss(sansRiposte, true), boss(TREE.map(n => n.id), true)]
+  assert.ok(ouverte < fermee, `faille ouverte : ${fermee} → ${ouverte} coups`)
+  assert.ok(riposte < ouverte, `Riposte : ${ouverte} → ${riposte} coups`)
+  assert.ok(riposte >= 0.9 * ouverte, `Riposte : ${ouverte} → ${riposte} coups`)
 })
 
 const dureeEtFront = parties => ({

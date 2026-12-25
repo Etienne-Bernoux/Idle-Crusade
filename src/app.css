@@ -275,6 +275,8 @@ header {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
 }
+.enemy-stage { position: relative; display: grid; place-items: center; }
+.enemy-sprite.golden { filter: sepia(1) saturate(5) brightness(1.2) drop-shadow(0 0 18px #ffd84a); }
 .enemy-sprite.hit { animation: shake 0.2s; }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
@@ -317,6 +319,9 @@ header {
   animation: popup 1s ease-out forwards;
   text-shadow: 1px 1px 0 #000, 0 0 8px rgba(0, 0, 0, 0.8);
 }
+.pop.reap-pop { color: #f2d77a; font-size: 1.6rem; top: 48%; }
+.pop.awaken-pop { color: #9fd0ff; font-size: 1.9rem; top: 30%; animation-duration: 1.5s; }
+.pop.charge-pop { color: #ffb347; font-size: 2.4rem; font-weight: 800; white-space: nowrap; animation-duration: 1.5s; z-index: 6; }
 .pop.gold-pop {
   color: var(--gold);
   font-size: 1.7rem;
@@ -460,6 +465,15 @@ header {
 }
 .zone-transition-sceau-nom { display: block; font-size: 1rem; color: var(--parchment); }
 .zone-transition-sceau-relique { display: none; }
+.zone-feats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; animation: zoneTransitionIn 0.6s ease-out 0.4s backwards; }
+.zone-feat { display: flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: 0.95rem; color: var(--parchment); background: rgba(212, 175, 55, 0.16); border: 1px solid var(--gold); border-radius: 999px; }
+.zone-feat-sprite { font-size: 1.6rem; line-height: 1; }
+@media (max-width: 600px) {
+  .pop.charge-pop { font-size: 1.6rem; }
+  .zone-feats { gap: 4px; margin-top: 4px; }
+  .zone-feat { gap: 3px; padding: 1px 7px; font-size: 0.72rem; letter-spacing: 0; }
+  .zone-feat-sprite { font-size: 1rem; }
+}
 .zone-transition-forge {
   margin-top: 14px;
   padding: 6px 16px;
@@ -999,6 +1013,8 @@ header {
   to   { transform: scale(1.12); filter: brightness(1.5); }
 }
 
+.breach-beats { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+.breach-beats i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); }
 .breach {
   margin-bottom: 0.35rem;
   font-weight: bold;

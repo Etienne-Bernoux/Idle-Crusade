@@ -1,5 +1,5 @@
 <script>
-  import { onMount, tick as nextRender } from 'svelte'   // alias : tick() est déjà le tick de combat
+  import { onMount } from 'svelte'
   import { fade } from 'svelte/transition'
   import SettingsModal from './components/SettingsModal.svelte'
   import AchievementToast from './components/AchievementToast.svelte'
@@ -21,6 +21,8 @@
   import Visiteur from './components/Visiteur.svelte'
   import Elan from './components/Elan.svelte'
   import Annonce from './components/Annonce.svelte'
+  import WonderFoe from './components/WonderFoe.svelte'
+  import WonderScene from './components/WonderScene.svelte'
   import { ELANS, elanNeuf, elanEffets, elanSuivant, elanRepris } from './lib/elan.js'
   import RelicIcon from './components/RelicIcon.svelte'
   import RelicPanel from './components/RelicPanel.svelte'
@@ -40,8 +42,10 @@
     applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique,
     stackInventory, fusableGroups, fuseRelique } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
-  import { TREE, EDGES, BRANCHES, treeEffects, isUnlockable, buyNode, buyAllAffordable, nodeById, costToReach,
-    isBranchComplete, echoCost, buyEcho, sanitizeEchoes, ECHO_PCT, branchNodes } from './lib/tree.js'
+  import { BRANCHES, treeEffects, buyNode, buyAllAffordable, nodeById, buyEcho, sanitizeEchoes, branchNodes } from './lib/tree.js'
+  import { treeView, nextNode } from './lib/tree-view.js'
+  import { wornReliques, haloMult, bannerMult, rageMult, blazeMult, chargeTicks, awakenedHp, reapedHp, drawGolden,
+    featMult, stretchSurge, fanfareSurge } from './lib/wonders.js'
   import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT, armorMult, facedArmor, perSecond, TICK_MS } from './lib/combat.js'
   import { ROLES, roleEffects, roleProgress, roleLabel } from './lib/roles.js'
   import { compositionValue, bestNextStep } from './lib/composition.js'
@@ -242,6 +246,14 @@
   let visiteurAttente = null
   let premierVisiteur = false
   let elan = null
+  let golden = false
+  let mined = false
+  let vein = 0
+  let strikes = 0
+  let surplus = 0
+  let chargeWait = 0
+  let sceneFx = []
+  let feats = []
   let showBarracks = false   // modale des améliorations de troupes
   let selectedNodeId = null   // nœud mis en avant dans le panneau de détail
 
@@ -275,7 +287,7 @@
   // Marge sur le cleanup vs animation CSS (animation: 1s damage, 1.2s gold).
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
-  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300 }
+  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600 }
 
   function pushPop(kind, value, x = Math.random() * 80 - 40) {
     const id = nextPopId++
@@ -471,6 +483,36 @@
   function currentBiomeFx() {
     return biomeEffects(biome)
   }
+
+  function currentMeta() {
+    return metaSousSerment(serment?.id, treeEffects(treeNodes, echoes))
+  }
+
+  function currentWorn() {
+    if (sermentEffects(serment?.id).sansReliques) return []
+    const { relicSlots } = voeuEffects(voeu)
+    return wornReliques(equipped, relicSlots ? RELIQUE_SLOTS.slice(0, relicSlots) : RELIQUE_SLOTS)
+  }
+
+  const runningActives = (states) => Object.values(states).filter(a => a.active).length
+  const lastingMult = (fx, worn, zones) => haloMult(fx.haloPct, worn) * bannerMult(fx.bannerPct, zones)
+
+  function visitorDelay() {
+    return Math.round(delaiTicks(Math.random(), tickMs) * (1 - meta.lurePct / 100))
+  }
+
+  let sceneFxId = 0
+  function playScene(kind, ms) {
+    const id = ++sceneFxId
+    sceneFx = [...sceneFx, { id, kind }]
+    later(() => sceneFx = sceneFx.filter(f => f.id !== id), ms)
+  }
+
+  $: worn = reliquesDorment ? [] : wornReliques(equipped, usableSlots)
+  $: lasting = lastingMult(meta, worn, zonesCleared)
+  $: rage = meta.ragePct ? (rageMult(meta.ragePct, strikes) - 1) * 100 / meta.ragePct : 0
+  $: blazing = blazeMult(meta.blazePct, runningActives(activeState)) > 1
+  $: orbit = meta.haloPct ? worn.map(relic => ({ def: RELIQUES[relic.defId], rarity: relic.rarity })) : []
   // Dérivé réservé à l'AFFICHAGE, qui n'a pas cette contrainte de timing.
   $: biomeInfo = biomeById(biome)
   // La qualité des drops est un palier (0-3) que l'arbre fait monter.
@@ -598,7 +640,7 @@
       + activeFx.critBonus,
     critMultBase: BASE_CRIT_MULT + meta.critMultBonus,
     ignoreArmor: activeFx.ignoreArmor,
-    globalMult: globalDmgMult,
+    globalMult: globalDmgMult * lasting,
   }
   $: compo = compositionValue(counts, doctrineMults, compoCtx)
   $: compoRows = troopRows
@@ -649,7 +691,8 @@
     critMultFactor: bossFx.critMult,
     ignoreArmor: activeFx.ignoreArmor,
     armorPen: roleFx.armorPen,
-    globalMult: globalDmgMult * bossFx.dmgTakenMult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1),
+    globalMult: globalDmgMult * lasting * rageMult(meta.ragePct, strikes) * blazeMult(meta.blazePct, runningActives(activeState))
+      * bossFx.dmgTakenMult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1),
   })
   $: armureAffichee = Math.round(100 * (1 - armorMult(
     facedArmor(enemy?.armor, bossFx.armorPts, activeFx.armorCut), activeFx.ignoreArmor, roleFx.armorPen)))
@@ -703,8 +746,9 @@
   }
 
   let respawnId = 0
-  function spawnNextEnemy() {
+  function spawnNextEnemy(withAnim = false) {
     respawnId++
+    const fx = currentMeta()
     const z = zoneOf(currentZone, biome, voie)
     if (wave === z.waves) {
       enemy = scaledEnemy(z.boss)
@@ -715,6 +759,25 @@
       isBoss = false
     }
     enemyHp = enemy.hpMax
+    golden = false
+    mined = false
+    if (isBoss) {
+      const relics = currentWorn().length
+      enemyHp = awakenedHp(enemy.hpMax, fx.awakenPct, relics)
+      if (withAnim && enemyHp < enemy.hpMax) pushPop('awaken', fx.awakenPct * relics, 0)
+    } else {
+      mined = fx.goldenMult > 1 && vein > 0
+      const draw = drawGolden(fx, vein)
+      golden = draw.golden
+      vein = draw.vein
+      enemyHp = reapedHp(enemy.hpMax, fx.reapPct, surplus)
+      if (withAnim && enemyHp < enemy.hpMax) {
+        pushPop('reap', enemy.hpMax - enemyHp, 0)
+        playScene('reap', 700)
+      }
+    }
+    surplus = 0
+    strikes = 0
     isRespawning = false
     bossPlan = isBoss ? telegraphsFor(currentZone, zonesUnlocked) : []
     bossFired = []
@@ -734,6 +797,9 @@
     spawnNextEnemy()
     if (hp === null) return
     enemyHp = hp
+    golden = !isBoss && saved.golden === true
+    mined = false
+    vein = saved.vein > 0 ? currentMeta().goldenVein : 0
     if (!isBoss) return
     const fight = restoreBoss(saved, hp / enemy.hpMax)
     bossFired = fight.fired
@@ -790,7 +856,7 @@
       if (myId !== transitionInvocationId) return
       isTransitioning = false
       carrefour = null
-      spawnNextEnemy()    // lève isRespawning
+      spawnNextEnemy(true)    // lève isRespawning
     }, 6000)
   }
 
@@ -909,7 +975,7 @@
   $: canPrestige = croisadeOuverte(zonesCleared, runDepart)
   $: zonesJouees = zonesCleared - (runDepart - 1)
   $: avantGardeZone = pendingBiome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
-  $: pendingGloire = Math.floor(gloireGain(wavesCleared, zonesCleared) * meta.gloireMult * legFx.gloireMult * achFx.gloireMult * vowFx.gloireMult * gloireMarche(zonesForcees, zonesBattues) * biomeEffects(biome).rewardMult * biomeEffects(biome).gloireMult)
+  $: pendingGloire = Math.floor(gloireGain(wavesCleared, zonesCleared) * meta.gloireMult * legFx.gloireMult * achFx.gloireMult * vowFx.gloireMult * gloireMarche(zonesForcees, zonesBattues) * featMult(meta.featPct, zonesBattues) * biomeEffects(biome).rewardMult * biomeEffects(biome).gloireMult)
   $: croisadeAchats = canPrestige ? croisadeBuys(gloire, pendingGloire, treeNodes, echoes) : []
 
   // --- Succès ---
@@ -1076,6 +1142,7 @@
     voie = 'directe'
     zonesBattues = 0
     zonesForcees = 0
+    resetWonders()
     spawnNextEnemy()
     lastTickAt = performance.now()
     victoryMessage = `✨ LÉGENDE #${legendeCount} ✨`
@@ -1124,12 +1191,20 @@
     voie = 'directe'
     zonesBattues = 0
     zonesForcees = 0
+    resetWonders()
     spawnNextEnemy()
     // L'horloge du catch-up repart d'ici : sinon les ticks accumulés pendant que
     // l'écran de prestige était ouvert s'appliqueraient au nouveau run.
     lastTickAt = performance.now()
     triggerCrusadeToast(manque)
     saveNow(state())
+  }
+
+  function resetWonders() {
+    vein = 0
+    surplus = 0
+    chargeWait = 0
+    feats = []
   }
 
   let crusadeToastId = 0
@@ -1169,41 +1244,13 @@
     saveNow(state())
   }
 
-  // Référence au canevas, pour l'amener sur la progression du joueur.
-  let treeCanvasEl = null
-
-  // L'arbre rayonne depuis son centre : le bon cadrage à l'ouverture est donc
-  // le centre, tout simplement. L'ancienne version visait la « frontière » du
-  // joueur parce que l'arbre poussait de bas en haut et que la racine se
-  // retrouvait sinon sous le pli — ce cas n'existe plus.
-  async function openArbre() {
-    showArbre = true
-    await nextRender()
-    if (!treeCanvasEl) return
-    treeCanvasEl.scrollTop = (treeCanvasEl.scrollHeight - treeCanvasEl.clientHeight) / 2
-    treeCanvasEl.scrollLeft = (treeCanvasEl.scrollWidth - treeCanvasEl.clientWidth) / 2
-  }
-
   // Choisir une voie ferme le carrefour tout de suite : le joueur a tranché,
   // rien ne justifie de lui faire attendre la fin du compte à rebours.
   function choisirVoie(id) {
     voie = resolveVoie(id)
     cancelTransition()
-    spawnNextEnemy()
+    spawnNextEnemy(true)
     saveNow(state())
-  }
-
-  function selectNode(id) {
-    selectedNodeId = id
-  }
-
-  // Espace et Entrée activent un nœud focalisé : le SVG n'a pas de <button>, on
-  // recrée le contrat clavier à la main.
-  function onNodeKeydown(event, id) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      selectNode(id)
-    }
   }
 
   $: treeAchetables = buyAllAffordable(treeNodes, gloire).bought.length
@@ -1262,90 +1309,14 @@
   }))
   $: upcomingBiome = nextBiome(deepestEver)
 
-  // --- Géométrie de l'Arbre pour le rendu SVG ---
-  //
-  // Disposition RADIALE : la racine occupe le centre exact et tout rayonne
-  // depuis elle. Le catalogue ne bouge pas — il continue de décrire une grille
-  // (x = position dans l'éventail, y = profondeur) et c'est la PROJECTION qui
-  // passe en polaire. La géométrie est du rendu, pas de la donnée de jeu.
-  //
-  //   angle  ← x, étalé sur un tour complet : les quatre branches (x = ±1, ±3)
-  //            tombent à 90° l'une de l'autre, et le nœud commun (x = 0) prend
-  //            le rayon libre.
-  //   rayon  ← y : chaque palier est un anneau. La racine, à y = 0, est donc au
-  //            centre par construction, sans cas particulier.
-  //
-  // Le premier anneau est écarté du centre : à faible rayon, 90° d'écart
-  // angulaire ne font que quelques pixels d'écart réel, et les quatre branches
-  // s'entassaient sur la racine.
-  const RING_MIN = 104     // rayon du premier palier
-  const RING = 58          // distance entre les paliers suivants
-  const NODE_R = 21
-  const TREE_PAD = 52
-  const treeMaxY = Math.max(...TREE.map(n => n.y))
-  // x va de -3,62 à +3,62 (BRANCH_X ±3, LIMB_SPREAD 0,62) : on l'étale sur un
-  // demi-tour de chaque côté, ce qui espace les branches régulièrement.
-  const X_SPAN = 4
-  const rayonOf = (y) => (y <= 0 ? 0 : RING_MIN + (y - 1) * RING)
-  const treeRadius = rayonOf(treeMaxY)
-  const treeWidth = (treeRadius + TREE_PAD + 20) * 2
-  const treeHeight = treeWidth
-  const centre = treeWidth / 2
-  // Quart de tour : le nœud commun (x = 0) coiffe l'arbre au nord, et les
-  // quatre branches se répartissent deux en haut, deux en bas. Sans cette
-  // rotation il pointait plein est, seul de son côté, et l'ensemble penchait.
-  const angleOf = (x) => (x / X_SPAN) * Math.PI - Math.PI / 2
-  const svgX = (x, y) => centre + Math.cos(angleOf(x)) * rayonOf(y)
-  const svgY = (x, y) => centre + Math.sin(angleOf(x)) * rayonOf(y)
-
-  const branchColor = (branchId) => BRANCHES.find(b => b.id === branchId)?.color ?? '#d4af37'
-
-  // Un nœud rendu = sa position, son état, et de quoi l'afficher.
-  $: treeNodes_view = TREE.map(n => {
-    const owned = treeNodes.includes(n.id)
-    const unlockable = isUnlockable(n.id, treeNodes)
-    return {
-      ...n,
-      cx: svgX(n.x, n.y),
-      cy: svgY(n.x, n.y),
-      color: branchColor(n.branch),
-      owned,
-      unlockable,
-      affordable: unlockable && gloire >= n.cost,
-      locked: !owned && !unlockable,
-      selected: selectedNodeId === n.id,
-    }
-  })
-  $: nodeStates = treeNodes_view.reduce((acc, n) => ({ ...acc, [n.id]: n }), {})
-
-  // Une arête est « acquise » quand ses deux extrémités le sont : c'est ce qui
-  // dessine visuellement le chemin parcouru dans l'arbre.
-  $: treeEdges_view = EDGES.map(e => {
-    const from = nodeStates[e.from]
-    const to = nodeStates[e.to]
-    return {
-      ...e,
-      x1: from.cx, y1: from.cy, x2: to.cx, y2: to.cy,
-      owned: from.owned && to.owned,
-      open: from.owned && !to.owned,
-      color: branchColor(to.branch ?? from.branch),
-    }
-  })
-
-  // Détail du nœud sélectionné, avec ce qu'il manque pour l'atteindre.
-  $: selected = selectedNodeId ? nodeStates[selectedNodeId] : null
-  $: selectedReach = selected && !selected.owned ? costToReach(selected.id, treeNodes) : 0
-
-  // Progression par branche, pour l'en-tête et l'accès aux Échos.
+  $: treeRender = treeView(treeNodes, echoes, gloire)
+  $: treeNext = nextNode(treeRender)
+  $: treeSelected = treeRender.nodes.find(n => n.id === selectedNodeId) ?? null
   $: treeColumns = BRANCHES.map(b => ({
     ...b,
     total: branchNodes(b.id).length,
     depth: branchNodes(b.id).filter(n => treeNodes.includes(n.id)).length,
-    // Écho : ouvert seulement quand la branche est complète, puis sans limite.
-    complete: isBranchComplete(b.id, treeNodes),
     echoLevel: echoes[b.id] ?? 0,
-    echoCost: echoCost(echoes[b.id] ?? 0),
-    echoAffordable: isBranchComplete(b.id, treeNodes) && gloire >= echoCost(echoes[b.id] ?? 0),
   }))
 
   function armyArgs(mult) {
@@ -1359,12 +1330,21 @@
       critMultFactor: bossFx.critMult,
       ignoreArmor: activeFx.ignoreArmor,
       armorPen: roleFx.armorPen,
-      globalMult: mult * baseDmgMult * relicDamageMult(relicEffects, enemy.type, isBoss) * bossFx.dmgTakenMult,
+      globalMult: mult * baseDmgMult * lastingMult(meta, currentWorn(), zonesCleared)
+        * relicDamageMult(relicEffects, enemy.type, isBoss) * bossFx.dmgTakenMult,
     }
   }
 
   function armyHit(mult) {
     return computeHit(armyArgs(mult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1)))
+  }
+
+  function chargeNow() {
+    if (!meta.chargeBonus) return false
+    chargeWait += 1
+    if (chargeWait < chargeTicks(tickMs)) return false
+    chargeWait = 0
+    return true
   }
 
   function updateHerald() {
@@ -1398,7 +1378,7 @@
     if (document.hidden) return
     if (visiteurAttente === null) {
       premierVisiteur = wavesTotal === 0 && prestigeCount === 0 && legendeCount === 0
-      visiteurAttente = premierVisiteur ? premierDelaiTicks(tickMs) : delaiTicks(Math.random(), tickMs)
+      visiteurAttente = premierVisiteur ? premierDelaiTicks(tickMs) : visitorDelay()
     }
     visiteurAttente -= 1
     const force = visiteurForce(window.__visiteur, import.meta.env.PROD, location.search)
@@ -1406,7 +1386,7 @@
     if (isTransitioning || showBarracks || showArbre || (showConseil && conseil.length) || showSettings
       || showAchievements || showLegendeScreen || showPrestigeScreen) return
     delete window.__visiteur
-    visiteurAttente = delaiTicks(Math.random(), tickMs)
+    visiteurAttente = visitorDelay()
     const exclus = [muet && 'corbeau', butinsParBoss() <= 0 && 'heron', armeeDps <= 0 && 'aigle']
     const premier = premierVisiteur && armeeDps > 0 ? PREMIER_VISITEUR : null
     premierVisiteur = false
@@ -1429,7 +1409,7 @@
         enemyType: m.type,
         armorPct: facedArmor(m.armor, 0, activeFx.armorCut),
         critMultFactor: 1,
-        globalMult: baseDmgMult * relicDamageMult(relicEffects, m.type) / (muet ? 1 : activeFx.dmgMult),
+        globalMult: baseDmgMult * lasting * relicDamageMult(relicEffects, m.type) / (muet ? 1 : activeFx.dmgMult),
       }) : 0,
     }))
     return revenuParSeconde(cibles, tickMs)
@@ -1441,7 +1421,7 @@
     visiteur = null
     lecteur.reveiller()
     if (VISITEURS[id].elan) {
-      elan = elanNeuf(VISITEURS[id].elan, tickMs)
+      elan = stretchSurge(elanNeuf(VISITEURS[id].elan, tickMs), meta.surgePct)
       const { sprite, nom, stat, goldMult, dmgMult } = ELANS[elan.id]
       pushPop('visiteur', `${sprite} ${nom} ! ${stat} ×${goldMult * dmgMult}`, 0)
       sonner('faille')
@@ -1516,7 +1496,7 @@
         bossTicksLeft -= 1
         if (bossTicksLeft <= 0) {
           if (isCountered(bossTelegraph, activeState)) {
-            breachTicksLeft = BREACH_TICKS
+            breachTicksLeft = BREACH_TICKS + meta.breachTicks
             if (withAnim) sonner('faille')
             if (withAnim) triggerCritFlash()
           } else {
@@ -1548,13 +1528,18 @@
     // il grignotait l'ennemi tout seul et rendait le clic facultatif.
     if (armeeDps > 0) {
       // le hasard du jeu, c'est le critique, et il est visible.
-      const hit = armyHit(surge.dmgMult)
+      const charge = chargeNow()
+      const hit = armyHit(surge.dmgMult * rageMult(meta.ragePct, strikes)
+        * blazeMult(meta.blazePct, runningActives(activeState)) * (charge ? 1 + meta.chargeBonus : 1))
       const dmg = hit.damage
       if (hit.crit) critCount += 1
+      surplus = Math.max(0, dmg - Math.max(0, enemyHp))
       enemyHp -= dmg
+      strikes += 1
 
       if (withAnim) {
-        pushPop(hit.crit ? 'crit' : 'damage', dmg)
+        if (charge) playScene('charge', 1300)
+        pushPop(charge ? 'charge' : hit.crit ? 'crit' : 'damage', dmg)
         if (hit.crit) triggerCritFlash()
         if (hit.crit) sonner('critique')
         isHit = true
@@ -1565,7 +1550,8 @@
     if (enemyHp <= 0) {
       herald = null
       const bio = currentBiomeFx()
-      const earned = recompense(enemy.gold, activeFx.goldMult * surge.goldMult)
+      const earned = recompense(enemy.gold, activeFx.goldMult * surge.goldMult
+        * (golden ? meta.goldenMult : 1) * (isBoss ? meta.bossGoldMult : 1))
       gold += earned
       goldTotal += earned
       wavesCleared += 1
@@ -1575,6 +1561,7 @@
       // s'afficher seul une fraction de seconde, puis "tap → reward" se lit.
       // enemy ne mute qu'au respawn, donc enemy.gold reste valide à T+150.
       if (withAnim) later(() => pushPop('gold', earned), 150)
+      if (withAnim && golden) playScene('coins', 1300)
 
       if (isBoss) {
         // Drop garanti, AVANT toute logique de zone / return : sinon le boss
@@ -1602,6 +1589,18 @@
         // dernière zone boucle sur son boss, on ne farme pas de Gloire dessus.
         zonesCleared = Math.max(zonesCleared, currentZone)
         zonesBattues += 1
+        const elanBefore = elan
+        elan = fanfareSurge(elan, meta, strikes, tickMs)
+        const recharged = meta.refreshActives && drops.length > 0 && Object.values(activeState).some(a => !a.ready)
+        if (recharged) activeState = actifsPrets(activeState)
+        if (withAnim) {
+          feats = [
+            meta.bossGoldMult > 1 && { sprite: '🎁', text: `+${formatNumber(earned)} or` },
+            elan !== elanBefore && { sprite: '🎺', text: 'Ban de guerre !' },
+            recharged && { sprite: '🌠', text: 'Tes pouvoirs sont prêts !' },
+            meta.featPct > 0 && { sprite: '🏆', text: `+${formatExact(meta.featPct * zonesBattues)} % de Gloire` },
+          ].filter(Boolean)
+        }
         if (voie === 'sanglante') zonesForcees += 1
         bossKills += 1
         sonner('bossMort')
@@ -1636,7 +1635,7 @@
       if (withAnim) {
         isRespawning = true
         const my = respawnId
-        later(() => { if (my === respawnId) spawnNextEnemy() }, 250)
+        later(() => { if (my === respawnId) spawnNextEnemy(true) }, 250)
       } else {
         // Catch-up : spawn instantané, pas de popup, pas de flash/toast.
         spawnNextEnemy()
@@ -1688,7 +1687,7 @@
       biome, voeu, serment, sceaux, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau, soundOn, volume,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
-      forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan,
+      forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, golden, vein,
     }
   }
 
@@ -1724,7 +1723,6 @@
     achievements = sanitizeAchievements(raw.achievements)
     conseil = sanitizeConseil(raw.conseil, Date.now())
     frappeNiveau = clampFrappe(raw.frappeNiveau)
-    elan = elanRepris(raw.elan, tickMs)
     soundOn = raw.soundOn !== false
     volume = clampVolume(raw.volume)
     bossKills = Math.max(0, Math.floor(raw.bossKills ?? 0))
@@ -1737,6 +1735,7 @@
     biome = resolveBiome(raw.biome, deepestEver)
     sceaux = sanitizeSceaux(raw.sceaux)
     serment = resolveSerment(raw.serment, sceaux)
+    elan = elanRepris(raw.elan, tickMs, currentMeta().surgePct)
     pendingSerment = null
     voeu = serment ? null : resolveVoeu(raw.voeu, Array.isArray(raw.treeNodes) ? raw.treeNodes : [])
     pendingVoeu = voeu
@@ -1865,7 +1864,7 @@
         <span class="label">Succès</span>
         <span class="badge">{achievementCount.done}/{achievementCount.total}</span>
       </button>
-      <button class="header-btn" on:click={openArbre}>
+      <button class="header-btn" on:click={() => showArbre = true}>
         <span class="icon">🌳</span>
         <span class="label">Arbre</span>
       </button>
@@ -1976,7 +1975,7 @@
 
   <!-- CENTER — COMBAT -->
   <section class="combat" class:shake={isShaking} class:surging={elan} style:--zone-bg={zone.bg}>
-    {#if elan}<Elan {elan} {tickMs} />{/if}
+    {#if elan}<Elan {elan} {tickMs} surgePct={meta.surgePct} />{/if}
     <div class="zone-header" class:annoncee={annonce}>
       {#if annonce}{#key annonce.id}<Annonce texte={annonce.value} />{/key}{/if}
       <div class="zone-name display">{zone.name}</div>
@@ -1998,9 +1997,11 @@
     <QuestStrip {quests} onOpen={() => showAchievements = true} />
 
     <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length}>
+      <div class="enemy-stage">
       <button
         class="enemy-sprite"
         class:hit={isHit}
+        class:golden
         class:boss={isBoss}
         style="opacity: {isRespawning ? 0 : 1}"
         on:click={frapper}
@@ -2014,6 +2015,8 @@
           {/if}
         </span>
       </button>
+      <WonderFoe {rage} {golden} {mined} goldenMult={meta.goldenMult} {orbit} fx={sceneFx} away={isRespawning} />
+      </div>
       <ArmyRanks bind:this={army} {counts} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
@@ -2022,7 +2025,9 @@
         </div>
       {/if}
       {#if breachTicksLeft > 0}
-        <div class="breach" transition:fade={{ duration: 150 }}>💥 FAILLE OUVERTE</div>
+        <div class="breach" transition:fade={{ duration: 150 }}>💥 FAILLE OUVERTE
+          <span class="breach-beats" aria-hidden="true">{#each Array(breachTicksLeft) as _}<i></i>{/each}</span>
+        </div>
       {/if}
       <div class="enemy-name display">{enemy.name}</div>
       <div class="enemy-traits">
@@ -2065,12 +2070,7 @@
 
     {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
       <div
-        class="pop"
-        class:gold-pop={pop.kind === 'gold'}
-        class:relic-pop={pop.kind === 'relic'}
-        class:melt-pop={pop.kind === 'melt'}
-        class:crit-pop={pop.kind === 'crit'}
-        class:smite-pop={pop.kind === 'smite'}
+        class="pop {pop.kind}-pop"
         style:left="calc(50% + {pop.x}px)"
         style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
       >
@@ -2078,13 +2078,18 @@
         {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! -{formatNumber(pop.value)}
         {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
         {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
+        {:else if pop.kind === 'reap'}🌾 -{formatNumber(pop.value)}
+        {:else if pop.kind === 'awaken'}🧿 -{formatExact(pop.value)} %
+        {:else if pop.kind === 'charge'}🐎 CHARGE ! -{formatNumber(pop.value)}
         {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
         {:else}-{formatNumber(pop.value)}{/if}
       </div>
     {/each}
 
+    <WonderScene {blazing} flags={meta.bannerPct ? zonesCleared : 0} fx={sceneFx} />
+
     {#if visiteur}
-      {#key visiteur.cle}<Visiteur id={visiteur.id} rang={visiteur.rang} onAttrape={attraperVisiteur} />{/key}
+      {#key visiteur.cle}<Visiteur lured={meta.lurePct > 0} id={visiteur.id} rang={visiteur.rang} onAttrape={attraperVisiteur} />{/key}
     {/if}
 
     {#if isSmite}
@@ -2140,6 +2145,13 @@
         {#if transitionTier}
           <div class="zone-transition-forge">🔨 Palier {transitionTier} de la forge ouvert !</div>
         {/if}
+        {#if feats.length}
+          <div class="zone-feats">
+            {#each feats as f (f.sprite)}
+              <span class="zone-feat"><span class="zone-feat-sprite">{f.sprite}</span>{f.text}</span>
+            {/each}
+          </div>
+        {/if}
         {#if carrefourRows.length}
           <div class="carrefour">
             <div class="carrefour-titre">Quel chemin prends-tu ?</div>
@@ -2192,11 +2204,9 @@
   {/if}
 
   {#if showArbre}
-    <ArbreModal {gloire} colonnes={treeColumns} edges={treeEdges_view} noeuds={treeNodes_view}
-      largeur={treeWidth} hauteur={treeHeight} rayon={NODE_R} {selected} {selectedReach}
-      bind:canvasEl={treeCanvasEl}
-      onEcho={buyBranchEcho} onSelect={selectNode} onKeydown={onNodeKeydown}
-      onBuy={buyTreeNode} achetables={treeAchetables} onBuyAll={buyAllTreeNodes}
+    <ArbreModal {gloire} columns={treeColumns} view={treeRender} next={treeNext} selected={treeSelected}
+      onSelect={id => selectedNodeId = id} onBuy={buyTreeNode} onEcho={buyBranchEcho}
+      buyable={treeAchetables} onBuyAll={buyAllTreeNodes}
       onClose={() => showArbre = false} />
   {/if}
 
@@ -2247,7 +2257,7 @@
       {zonesBattues} {zonesForcees}
       {biomeInfo} {gold} {deepestEver} {biome} biomes={biomeChoices} {voeuRows} {upcomingBiome}
       bind:pendingBiome bind:pendingVoeu bind:pendingAvantGarde bind:pendingSerment
-      {serment} {sceaux} {treeNodes} zonesVaincues={zonesCleared}
+      {serment} {sceaux} {treeNodes} zonesVaincues={zonesCleared} featPct={meta.featPct}
       {avantGardeZone} avantGardeNom={zoneOf(avantGardeZone, DEFAULT_BIOME).name}
       seuil={PRESTIGE_MIN_ZONES} zoneSeuil={zoneOf(runDepart - 1 + PRESTIGE_MIN_ZONES, biome).name}
       achats={croisadeAchats}
