@@ -1,7 +1,7 @@
 # Inventaire des fonctionnalités
 
 Ce que fait le jeu, relevé dans le code (`src/lib/`, `src/App.svelte`, `src/components/`) au commit
-`5692d7e`, et le scénario qui le décrit ou reste à écrire. Les règles d'écriture sont dans
+`5692d7e`, et le scénario prévu pour le décrire. Tous les lots sont écrits : les titres ci-dessous sont ceux du relevé, les fichiers `.feature` font foi. Les règles d'écriture sont dans
 [README.md](README.md).
 
 - `logique` : la règle vit dans un module de `src/lib/`, nommé entre parenthèses. Exécutée par `npm test`.
@@ -12,7 +12,7 @@ Ce que fait le jeu, relevé dans le code (`src/lib/`, `src/App.svelte`, `src/com
 Un titre peut devenir un `Plan du Scénario`. Un domaine se compose toujours de
 `features/<domaine>/*.feature` et de `features/<domaine>/<domaine>.steps.js`.
 
-## Lots de la phase 2
+## Lots
 
 Chaque lot ne crée que des fichiers dans ses propres dossiers.
 
@@ -332,15 +332,47 @@ Non couvert : règle dans App.svelte
 
 ## Écarts entre le jeu et ce qu'il annonce
 
-Prouvés par un scénario `@ecart` (`npm run features:ecarts`) :
+Aucun n'est corrigé ici : chacun attend une décision, corriger le jeu ou corriger son texte.
+
+Prouvés par un scénario `@ecart` (`npm run features:ecarts`, 7 scénarios rouges) :
 - **Remboursement de l'ancien Arbre** (`migrateFromConvergentTree`, `tree.js`). DESIGN.md promet une
   migration par remboursement, mais tout nœud disparu rend 300 Gloire. Un apex de branche en avait
   coûté 480, la Couronne 750.
+- **Grand Œuvre** (`arbre-complet`, `achievements.js`) : « Acheter l'Arbre de Gloire en entier »
+  s'obtient à 50 nœuds, l'Arbre en compte 53.
+- **Armée complète** (`armee-complete`, `achievements.js`) : « les quatre tiers de troupe », le jeu en
+  a cinq et le succès tombe sans Paladin.
+- **Indices de déblocage des troupes** (`TROOPS`, `content.js`) : « Bats le boss de la Forêt / du
+  Château », lieux absents des Terres Maudites, où la zone 1 s'appelle « Marais Putride ».
+- **Carte du Champion** (`formatMult`) : la carte affiche « +0,3 × sur les critiques », la description
+  promet « +0,25 ».
 
-Relevés à la lecture, à prouver par le lot indiqué :
-- **Grand Œuvre** (lot E) : « Acheter l'Arbre de Gloire en entier » s'obtient à 50 nœuds, l'Arbre en compte 53.
-- **Armée complète** (lot E) : « les quatre tiers de troupe », le jeu en a cinq avec le Paladin.
-- **Reliques légendaires du Conseil** (lot F) : elles ne comptent pas dans « Trouver n reliques
-  légendaires » (`choisirConseil`, 532). Règle dans `App.svelte`, donc navigateur ou rien.
-- **Relique légendaire à +1 fondue** (`meltValue`, `reliques.js`) : 229 or au lieu de 230, par arrondi
-  informatique. Le scénario des prix évite ce niveau ; aucun texte du jeu ne promet 230.
+Vus dans le navigateur, règle dans `App.svelte`, sans scénario :
+- **Succès et Conseil** (`choisirConseil`, 532) : une relique légendaire trouvée par « Fouiller »
+  laisse « Trouver n reliques légendaires » à 0 ; les 105 or d'une « Rançon » laissent « Amasser n or
+  au total » à 0.
+- **Marche forcée** (882, remise à zéro 750) : « la Gloire s'en souvient », mais le bonus ne compte
+  que tant qu'on est sur cette voie (+124 contre +83).
+- **« Atteins la zone N »** (`deepestEver`, 1519) : il faut avoir battu le boss de la zone N, y
+  entrer ne suffit pas (zone 5 atteinte, record à 4).
+- **« Conservé à jamais »** (`ArbreModal.svelte`) : l'Arbre l'affiche, la Légende le vide
+  (`doLegende`, 1014). Le « Tu perds » de la Légende omet aussi l'or et le Vœu.
+
+Lus dans le code, non exécutés :
+- **« dps »** (1833, 1942 ; SPEC.md « par seconde ») : les dégâts tombent toutes les 800 ms (92), le
+  réel vaut 1,25 fois l'affiché.
+- **Carapace manquée** (500, 1292) : elle ajoute 35 d'armure, l'armure affichée (1921) ne bouge pas.
+  La puissance annoncée (620) ignore aussi les malus de boss.
+- **Faille** (1430, 1451) : posée pour 6 coups d'armée, décrémentée au même battement, elle n'en
+  majore que 5.
+- **Silence** (459-464) : « leurs effets à 20 % », sauf Percée et Châtiment.
+- **Caserne** : « remis à zéro par la Croisade », mais la Frappe qu'elle héberge n'est remise à zéro
+  ni par `doPrestige` (1053) ni par `doLegende` (1014).
+- **Cartes du Conseil** : elles paient selon l'ennemi en face au clic, un boss les gonfle (1 000 or
+  contre 7 en zone 1). Une carte expirée reste dans un onglet laissé ouvert.
+- **Fusion** (890) : elle compte comme relique trouvée, jamais comme légendaire.
+- **DESIGN.md** annonce un Arbre à 8 008 Gloire, il en coûte 6 683.
+- **Affichage** : 999 950 000 s'écrit « 1000 M » ; « 1 reliques » ; un seul succès commun affiche
+  « ×1,0 dégâts » ; les popups de dégâts et d'or n'ont pas de séparateur de milliers.
+- **Relique légendaire à +1 fondue** (`meltValue`, `reliques.js`) : 229 or au lieu de 230, par
+  arrondi. Aucun texte du jeu ne promet 230.

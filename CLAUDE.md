@@ -104,7 +104,7 @@ sont dans [docs/ROADMAP.md](docs/ROADMAP.md). [SPEC.md](SPEC.md) porte le quoi/p
   un dossier par domaine. Ils s'ajoutent aux tests unitaires et aux sondes. Une règle visible du joueur
   qui change = son scénario qui change dans le même commit. `@cucumber/cucumber` est l'exception
   assumée au zéro dépendance ; Playwright reste passé en argument. Règles d'écriture et vocabulaire
-  réservé par domaine : `features/README.md` ; ce qui reste à écrire : `features/INVENTAIRE.md`.
+  réservé par domaine : `features/README.md` ; relevé, non couvert et écarts connus : `features/INVENTAIRE.md`.
 
 ## Documents de référence
 

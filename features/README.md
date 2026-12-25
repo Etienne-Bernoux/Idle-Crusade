@@ -2,7 +2,7 @@
 
 Ces fichiers `.feature` disent ce que fait Idle Crusade, dans les mots du jeu, et la machine vérifie
 qu'ils disent vrai. Ils s'ajoutent aux tests unitaires et aux sondes, ils ne les remplacent pas.
-Ce qui reste à écrire est dans [INVENTAIRE.md](INVENTAIRE.md).
+Le relevé des fonctionnalités, ce qui reste non couvert et les écarts connus sont dans [INVENTAIRE.md](INVENTAIRE.md).
 
 ## Lancer
 
