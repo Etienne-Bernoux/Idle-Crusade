@@ -15,6 +15,9 @@ Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pushe
 - `npm run dev` — dev local (HMR)
 - `npm run build` — build prod (`dist/`)
 - `npm run preview` — preview du build local
+- `npm test` — tests unitaires (`npm run test:unit`) puis scénarios Gherkin de logique (`npm run features`)
+- `npm run features:navigateur -- <port> <chemin playwright>` — scénarios `@navigateur`, contre un preview déjà lancé
+- `npm run features:ecarts` — écarts connus entre le jeu et ce qu'il annonce, rouges par nature
 - `npm test` : tests unitaires `node:test`
 - `npm run sprites` : PNG détourés vers WebP
 - `npm run sounds` : régénère les `.m4a` depuis `src/assets/sounds/raw/*.wav` (non versionnés). **macOS requis** (`afconvert`)
@@ -96,7 +99,12 @@ sont dans [docs/ROADMAP.md](docs/ROADMAP.md). [SPEC.md](SPEC.md) porte le quoi/p
   (`scripts/simulate.mjs --banc`, verrouillé par `scripts/simulate.test.js`), pas en pourcentage
   par slot. Trois bornes « démontrées » analytiquement se sont révélées fausses en run — un test
   analytique ne voit pas qu'un bonus d'or achète de l'armée.
-- **Stratégie de test (depuis V2)** : la **logique pure** (`src/lib/*.js` — save, reliques, formules) est couverte par des **tests unitaires `node:test`** (`*.test.js` à côté du module, lancés via `npm test`, zéro dépendance). Le **comportement UI** (combat, drop, équip, transition) se vérifie **dans le navigateur** (vibe code, on regarde si ça tourne). On teste **au fur et à mesure**, checkpoint par checkpoint — pas à la fin. Pour rendre une logique testable, l'extraire en fonction pure (ex. `parseSave(raw)` séparé de `loadSave()` qui lit `localStorage`).
+- **Stratégie de test (depuis V2)** : la **logique pure** (`src/lib/*.js` — save, reliques, formules) est couverte par des **tests unitaires `node:test`** (`*.test.js` à côté du module, lancés via `npm test`). Le **comportement UI** (combat, drop, équip, transition) se vérifie **dans le navigateur** (vibe code, on regarde si ça tourne). On teste **au fur et à mesure**, checkpoint par checkpoint — pas à la fin. Pour rendre une logique testable, l'extraire en fonction pure (ex. `parseSave(raw)` séparé de `loadSave()` qui lit `localStorage`).
+- **Scénarios Gherkin (`features/`)** : le catalogue exécutable de ce que fait le jeu, en français,
+  un dossier par domaine. Ils s'ajoutent aux tests unitaires et aux sondes. Une règle visible du joueur
+  qui change = son scénario qui change dans le même commit. `@cucumber/cucumber` est l'exception
+  assumée au zéro dépendance ; Playwright reste passé en argument. Règles d'écriture et vocabulaire
+  réservé par domaine : `features/README.md` ; relevé, non couvert et écarts connus : `features/INVENTAIRE.md`.
 
 ## Documents de référence
 

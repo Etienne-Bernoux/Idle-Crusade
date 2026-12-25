@@ -1,0 +1,73 @@
+# language: fr
+Fonctionnalité: Affronter un boss
+  Le boss est la dernière vague de la zone. Le battre ouvre la zone suivante et
+  rapporte une relique.
+
+  @navigateur
+  Scénario: Après la dernière vague ordinaire vient le boss
+    Étant donné le boss de la zone 1 attend derrière la vague 9
+    Et le jeu est ouvert
+    Alors l'écran affiche "Vague 9 / 10"
+    Quand au boss, je porte un coup
+    Alors l'écran affiche "BOSS · Roi Gobelin"
+
+  @navigateur
+  Scénario: Battre le boss ouvre la zone suivante et donne une relique
+    Étant donné le boss de la zone 1 n'a plus que 1 point de vie
+    Et le jeu est ouvert
+    Quand au boss, je porte un coup
+    Alors l'écran affiche "⚔ RUINES ⚔"
+    Et l'écran affiche "Tu as trouvé :"
+    Et le boss a rapporté 1 000 or
+    Et la zone derrière le boss est "Ruines"
+
+  @navigateur
+  Scénario: Battre le cinquième boss fait entrer en profondeur
+    Étant donné le boss de la zone 5 n'a plus que 1 point de vie
+    Et le jeu est ouvert
+    Quand au boss, je porte un coup
+    Alors l'écran affiche "⚔ PROFONDEUR II ⚔"
+    Et la zone derrière le boss est "Forêt Sombre II"
+
+  @navigateur
+  Plan du Scénario: Le boss annonce aux trois quarts, à la moitié et au quart de sa vie
+    Étant donné le boss de la zone 1 a <vie> points de vie, annonces déjà passées : <passées>
+    Et le jeu est ouvert
+    Et le boss attend que le temps reprenne
+    Quand devant le boss, 2 battements passent
+    Alors le boss affiche "<message>"
+
+    Exemples:
+      | vie | passées | message                      |
+      | 526 | 0       |                              |
+      | 525 | 0       | Le boss entre en fureur !    |
+      | 351 | 1       |                              |
+      | 350 | 1       | Un voile brouille ta visée ! |
+      | 176 | 2       |                              |
+      | 175 | 2       | Le boss cache son butin !    |
+
+  @navigateur
+  Scénario: Une annonce laisse six battements pour réagir
+    Étant donné le boss de la zone 1 a 528 points de vie, annonces déjà passées : 0
+    Et le jeu est ouvert
+    Et le boss attend que le temps reprenne
+    Quand au boss, je porte un coup
+    Et devant le boss, 1 battement passe
+    Alors le boss affiche "Le boss entre en fureur !"
+    Quand devant le boss, 5 battements passent
+    Alors le boss affiche "Le boss entre en fureur !"
+    Quand devant le boss, 1 battement passe
+    Alors le boss affiche ""
+
+  @navigateur
+  Scénario: Parer une annonce ouvre une faille qui se referme
+    Étant donné le boss de la zone 1 a 528 points de vie, annonces déjà passées : 0
+    Et le jeu est ouvert
+    Et le boss attend que le temps reprenne
+    Quand au boss, je porte un coup
+    Et devant le boss, 1 battement passe
+    Et devant le boss, je lance "Cri de Guerre"
+    Et devant le boss, 6 battements passent
+    Alors la faille du boss est ouverte
+    Quand devant le boss, 6 battements passent
+    Alors la faille du boss est refermée

@@ -1,0 +1,127 @@
+# language: fr
+Fonctionnalité: L'Arbre de Gloire
+  La Gloire gagnée en Croisade s'échange contre des nœuds aux effets permanents.
+  Chaque nœud s'atteint depuis le précédent, à partir du Vœu de Croisade.
+
+  Plan du Scénario: Un nœud s'achète si le précédent est acquis et la Gloire suffisante
+    Étant donné un Arbre où sont acquis "<acquis>", avec <gloire> Gloire
+    Quand le nœud "Fureur I" est demandé
+    Alors le nœud est "<réponse>" et l'Arbre laisse <reste> Gloire
+
+    Exemples:
+      | acquis                    | gloire | réponse | reste |
+      |                           | 100    | refusé  | 100   |
+      | Vœu de Croisade           | 11     | refusé  | 11    |
+      | Vœu de Croisade           | 12     | acquis  | 0     |
+      | Vœu de Croisade, Fureur I | 100    | refusé  | 100   |
+
+  Plan du Scénario: Le prix monte avec la profondeur dans l'Arbre
+    Alors le nœud "<nœud>" de l'Arbre coûte <prix> Gloire
+
+    Exemples:
+      | nœud               | prix |
+      | Vœu de Croisade    | 5    |
+      | Fureur I           | 12   |
+      | Fureur II          | 25   |
+      | Lame Affûtée       | 45   |
+      | Rage du Berserk    | 75   |
+      | Frappe Brutale     | 120  |
+      | Fureur Ultime      | 190  |
+      | Croisade Sanglante | 300  |
+      | Ordre des Paladins | 480  |
+
+  Scénario: L'Arbre entier compte 53 nœuds
+    Alors l'Arbre entier compte 53 nœuds pour 6 683 Gloire
+
+  Plan du Scénario: Quatre branches, chacune partagée en deux voies
+    Alors la branche "<branche>" offre "<première>" et "<seconde>", en 12 nœuds pour 1 497 Gloire
+
+    Exemples:
+      | branche  | première          | seconde              |
+      | Guerre   | Voie de la Lame   | Voie de la Précision |
+      | Fortune  | Voie du Pillage   | Voie de l'Intendance |
+      | Reliques | Voie de la Chance | Voie du Reliquaire   |
+      | Croisade | Voie de la Gloire | Voie de l'Héritage   |
+
+  Scénario: Les deux voies d'une branche sont indépendantes
+    Étant donné un Arbre où sont acquis "Vœu de Croisade, Fureur I, Fureur II", avec 45 Gloire
+    Quand le nœud "Précision" est demandé
+    Alors le nœud est "acquis" et l'Arbre laisse 0 Gloire
+
+  Plan du Scénario: Un nœud verrouillé annonce le prix de tout le trajet
+    Étant donné un Arbre où sont acquis "<acquis>", avec 0 Gloire
+    Alors atteindre le nœud "<nœud>" de l'Arbre demande <total> Gloire
+
+    Exemples:
+      | acquis                    | nœud               | total |
+      |                           | Croisade Sanglante | 772   |
+      | Vœu de Croisade, Fureur I | Croisade Sanglante | 755   |
+      |                           | Ordre des Paladins | 650   |
+
+  Plan du Scénario: Les nœuds communs débloquent du contenu nouveau
+    Alors le nœud "<nœud>" de l'Arbre débloque "<contenu>"
+
+    Exemples:
+      | nœud                | contenu                    |
+      | Serment du Champion | la troupe Champion         |
+      | Ordre des Paladins  | la troupe Paladin          |
+      | Foudre du Ciel      | la compétence Châtiment    |
+      | Intendant de l'Ost  | le recrutement automatique |
+
+  Plan du Scénario: Tout acquérir prend les moins chers d'abord sans dépasser la Gloire
+    Étant donné un Arbre où sont acquis "", avec <gloire> Gloire
+    Quand tout ce que l'Arbre permet est acquis d'un geste
+    Alors l'Arbre compte <nœuds> nœuds acquis et laisse <reste> Gloire
+
+    Exemples: Les nœuds rendus accessibles en chemin sont pris dans le même geste
+      | gloire | nœuds | reste |
+      | 4      | 0     | 4     |
+      | 30     | 3     | 1     |
+      | 90     | 6     | 12    |
+      | 6683   | 53    | 0     |
+
+  Scénario: L'Arbre complet transforme l'armée
+    Alors l'Arbre complet donne :
+      | dégâts multipliés par              | 5,8  |
+      | or multiplié par                   | 5,6  |
+      | Gloire multipliée par              | 4,8  |
+      | effets des reliques multipliés par | 4,4  |
+      | or de la fonte multiplié par       | 2,75 |
+      | prix du recrutement multiplié par  | 0,75 |
+      | recharge des actifs multipliée par | 0,85 |
+      | points de critique en plus         | 18   |
+      | places de reliques en plus         | 30   |
+      | reliques en plus par boss          | 1    |
+      | paysans au départ                  | 425  |
+      | or au départ                       | 5000 |
+
+  Scénario: Un Écho demande une branche complète
+    Étant donné un Arbre où la branche "Guerre" est complète sauf "Coup de Grâce", avec 5 000 Gloire
+    Quand l'Écho "Guerre" est demandé
+    Alors l'Écho est "refusé" et l'Arbre laisse 5 000 Gloire
+
+  Scénario: Une branche complète ouvre son Écho
+    Étant donné un Arbre où la branche "Guerre" est complète, avec 5 000 Gloire
+    Quand l'Écho "Guerre" est demandé
+    Alors l'Écho est "acquis" et l'Arbre laisse 4 000 Gloire
+
+  Plan du Scénario: Le prix d'un Écho monte de moitié à chaque fois
+    Alors l'Écho suivant le niveau <niveau> coûte <prix> Gloire
+
+    Exemples:
+      | niveau | prix |
+      | 0      | 1000 |
+      | 1      | 1500 |
+      | 2      | 2250 |
+      | 3      | 3375 |
+      | 4      | 5062 |
+
+  Plan du Scénario: Chaque niveau d'Écho ajoute 25 % à sa branche
+    Alors l'Écho "<branche>" au niveau 2 multiplie "<effet>" par 1,5
+
+    Exemples:
+      | branche  | effet               |
+      | Guerre   | dégâts              |
+      | Fortune  | or                  |
+      | Reliques | effets des reliques |
+      | Croisade | Gloire              |

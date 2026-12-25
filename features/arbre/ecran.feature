@@ -1,0 +1,22 @@
+# language: fr
+Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
+  On touche un nœud pour le lire, puis on l'acquiert, ou bien on prend d'un seul
+  geste tout ce que la Gloire permet.
+
+  @navigateur
+  Scénario: Acquérir un nœud depuis l'Arbre dépense la Gloire
+    Étant donné un Arbre encore vierge avec 100 Gloire
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Arbre"
+    Et je clique sur "Vœu de Croisade"
+    Et je clique sur "Acquérir · 🏆 5"
+    Alors l'écran affiche "✓ Acquis"
+    Et l'Arbre affiche 95 Gloire à dépenser
+
+  @navigateur
+  Scénario: Tout acquérir en un geste
+    Étant donné un Arbre encore vierge avec 90 Gloire
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Arbre"
+    Et je clique sur "Tout acquérir · 6 nœuds"
+    Alors l'Arbre affiche 12 Gloire à dépenser
