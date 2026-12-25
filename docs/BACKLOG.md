@@ -175,6 +175,30 @@ Conventions :
 
 ---
 
+## V5 — Boucles de satisfaction 🟡 en cours
+
+Chantiers nés de l'idéation du 24/12/2026 et de l'étude d'un idle de référence. Chacun doit produire
+un cercle : simple, puis dur, puis un déblocage qui relance.
+
+- **V5-01** · `[P0/M/content]` Les Présages : élans courts du Visiteur, cumulables avec les compétences → **livré**
+- **V5-02** · `[P0/L/prestige]` Les Serments de Croisade : un défi choisi au départ, un Sceau visible au-dessus de l'armée
+- **V5-03** · `[P0/M/economy]` Les Compagnonnages : des améliorations en or qui lient deux troupes
+- **V5-04** · `[P1/L/content]` Troupes spéciales nées d'un Compagnonnage, avec figurine et rôle propres
+  - Dépend de V5-03
+- **V5-05** · `[P1/L/ui]` Mini-jeux de troupe dans un écran à part, le combat continuant derrière
+  - Bande de combat réduite en haut de l'écran, retour en un geste pour parer une annonce de boss
+  - Le bonus ne touche que la troupe concernée ; recharge par troupe
+  - Dépend de V5-03
+- **V5-06** · `[P1/M/anim]` Effet visible sur les figurines pour chaque bonus actif (halo, fanion, traînée)
+- **V5-07** · `[P2/M/content]` La Lune de sang : un risque choisi en plein run, payé à retardement
+- **V5-08** · `[P2/L/content]` La Bête de l'armée : un compagnon qui grandit (budget d'images)
+- **V5-09** · `[P2/M/content]` Le Monstre dessiné par le petit : attend le dessin scanné
+
+Écartés : La Chronique enluminée (casse l'invariant « rien de payé en or n'a d'effet global »),
+Les Lauriers (un par jour, trop lent pour un enfant).
+
+---
+
 ## Backlog parking (V5+ ou jamais)
 
 - ~~Nouvelle couche de prestige (Légende)~~ → **livrée** (US 28)
