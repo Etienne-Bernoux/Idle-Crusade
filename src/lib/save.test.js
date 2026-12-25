@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { serialize, parseSave, savedMobIdx, savedEnemyHp, SAVE_VERSION } from './save.js'
+import { serialize, parseSave, parseImport, exportSave, savedMobIdx, savedEnemyHp, SAVE_VERSION } from './save.js'
 
 test('serialize ne garde que les primitifs durables + version', () => {
   const out = serialize({
@@ -13,7 +13,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
     'bossPending', 'bossTicksLeft', 'buyMode', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid',
-    'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'soundOn', 'treeNodes', 'troopUpgrades',
+    'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'sceaux', 'serment', 'soundOn', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'volume', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
   ])
   assert.equal(out.version, SAVE_VERSION)
@@ -258,4 +258,21 @@ test('les emplacements : la partie 1 garde la clé historique, les autres ont la
   for (const brut of [null, undefined, '', 'abc', 0, 4, -1, NaN]) assert.equal(sanitizeSlot(brut), 1)
   assert.equal(sanitizeSlot('2'), 2)
   assert.equal(sanitizeSlot(3.9), 3)
+})
+
+test('les Sceaux et le Serment en cours survivent à un aller-retour, code exporté compris', () => {
+  const etat = { gold: 1, serment: { id: 'pelerin', cible: 14 }, sceaux: { pelerin: 13 } }
+  for (const relue of [parseSave(JSON.stringify(serialize(etat))), parseImport(exportSave(etat)).data]) {
+    assert.deepEqual(relue.serment, etat.serment)
+    assert.deepEqual(relue.sceaux, etat.sceaux)
+  }
+})
+
+test('une sauvegarde d avant les Serments se charge sans Sceau, à la même version', () => {
+  const { serment, sceaux, ...ancienne } = serialize({ gold: 9 })
+  const relue = parseSave(JSON.stringify(ancienne))
+  assert.equal(relue.version, SAVE_VERSION)
+  assert.equal(relue.sceaux, undefined)
+  assert.deepEqual(serialize(relue).sceaux, {})
+  assert.equal(serialize(relue).serment, null)
 })

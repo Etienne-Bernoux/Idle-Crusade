@@ -12,6 +12,8 @@
   export let legendeDeepest = 0
   export let legendePoints = 0
   export let seuil = 0
+  export let serment = null
+  export let aDesSceaux = false
   export let rows = []
   export let onVoie = () => {}
   export let onLegende = () => {}
@@ -49,6 +51,7 @@
             <li>🪙 Ton or</li>
             <li>🏆 Ta Gloire, l'Arbre et les Échos</li>
             <li>✋ Ton Vœu en cours</li>
+            {#if serment}<li>🚩 Ton Serment en cours</li>{/if}
             <li>⚔ Tes troupes et leurs améliorations</li>
             <li>🗺️ Ta progression de zone</li>
             <li>🌿 Ton biome : retour aux Terres de Croisade</li>
@@ -58,6 +61,7 @@
           <div class="crusade-col-title">Tu gardes</div>
           <ul>
             <li>💎 Toutes tes reliques</li>
+            {#if aDesSceaux}<li>🚩 Tes Sceaux de Serment</li>{/if}
             <li>✨ Ton Panthéon et tes points</li>
             <li>🗺️ Ton record de profondeur</li>
           </ul>

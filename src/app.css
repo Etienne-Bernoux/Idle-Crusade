@@ -253,6 +253,8 @@ header {
   flex: 1;
   justify-content: center;
 }
+.enemy.etendards { gap: 10px; padding-top: 40px; }
+@media (max-width: 600px) { .enemy.etendards { gap: 16px; padding-top: 28px; } }
 .enemy-sprite {
   font-size: 7rem;
   filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.6));
@@ -383,6 +385,25 @@ header {
   z-index: 11;
 }
 
+.serment-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--actives-h, 132px) + 16px);
+  z-index: 60;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 8px 16px;
+  transform: translateX(-50%);
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  background: rgba(20, 14, 8, 0.96);
+}
+.serment-toast span { display: block; font-size: 0.9rem; }
+.serment-toast strong { display: block; font-family: 'Cinzel', serif; color: var(--gold); }
+
 /* Écran de transition entre zones (~2s, live only). Couvre le combat. */
 .zone-transition {
   position: absolute;
@@ -425,6 +446,20 @@ header {
   animation: zoneTransitionIn 0.6s ease-out 0.2s backwards;
 }
 .zone-transition-relic .relic-rarity { font-size: 1rem; opacity: 0.85; }
+.zone-transition-sceau {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+  font-family: 'Cinzel', serif;
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--gold);
+  text-shadow: 0 0 18px rgba(212, 175, 55, 0.8), 1px 1px 0 #000;
+  animation: zoneTransitionIn 0.7s ease-out 0.1s backwards;
+}
+.zone-transition-sceau-nom { display: block; font-size: 1rem; color: var(--parchment); }
+.zone-transition-sceau-relique { display: none; }
 .zone-transition-forge {
   margin-top: 14px;
   padding: 6px 16px;
@@ -482,6 +517,12 @@ header {
   .zone-transition { justify-content: flex-start; padding-top: 0.5rem; }
   .zone-transition-label { font-size: 1.5rem; line-height: 1.2; white-space: normal; }
   .zone-transition-relic { --relic-size: 40px; gap: 10px; margin-top: 6px; font-size: 0.95rem; line-height: 1.2; }
+  .zone-transition-sceau { gap: 10px; margin-top: 4px; font-size: 1.1rem; line-height: 1.2; }
+  .zone-transition-sceau-nom { font-size: 0.85rem; }
+  .zone-transition-sceau .sceau { height: 46px; width: auto; }
+  .zone-transition-sceau-relique { --relic-size: 36px; display: block; }
+  .zone-transition-relic.avec-sceau { display: none; }
+  .zone-transition-label.avec-sceau { font-size: 1.05rem; }
   .zone-transition-forge { margin-top: 6px; padding: 3px 14px; font-size: 0.9rem; line-height: 1.2; }
   .carrefour { margin-top: 0.4rem; }
   .carrefour-titre { font-size: 0.8rem; line-height: 1.2; margin-bottom: 0.25rem; }
@@ -664,6 +705,7 @@ header {
 }
 .modal-actions { display: flex; gap: 12px; justify-content: center; margin-top: 22px; }
 .modal-btn {
+  min-height: 44px;
   padding: 10px 20px;
   font-family: 'Cinzel', serif;
   font-size: 0.9rem;
@@ -995,7 +1037,7 @@ header {
      un écran de 320. */
   .modal, .modal.wide { padding: 16px 14px; max-width: calc(100vw - 16px); }
   .modal-actions { flex-wrap: wrap; gap: 6px; }
-  .modal-btn { min-height: 40px; flex: 1 1 auto; }
+  .modal-btn { flex: 1 1 auto; }
   .biome-option { padding: 8px; min-height: 44px; }
   .active-btn { min-height: 48px; }
 
