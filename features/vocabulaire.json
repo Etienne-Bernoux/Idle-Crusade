@@ -17,6 +17,7 @@
   "reliques": ["relique", "forg*", "fusion*", "sacrifi*", "inventaire", "fond*", "patine", "butin"],
   "roles": ["rôle", "composition", "rang"],
   "sauvegarde": ["partie", "sauvegard*", "code"],
+  "serments": ["serment", "sceau"],
   "succes": ["succès"],
   "visiteur": ["visiteur", "oie", "corbeau", "héron", "coq", "aigle", "colombe", "élan"],
   "voeux": ["vœu"],

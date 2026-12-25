@@ -7,7 +7,7 @@ Conventions :
 - Les tickets P0 d'une version doivent être faits avant de passer à la suivante
 - Les dépendances sont notées explicitement
 
-> **État au 24/12/2026.** Ce backlog a été écrit avant le début du dev et n'a jamais servi de plan
+> **État au 25/12/2026.** Ce backlog a été écrit avant le début du dev et n'a jamais servi de plan
 > d'exécution : le découpage réellement livré est celui des **US 0 → 53** puis des PR sans numéro d'US, tracé dans
 > [plans/](plans/) et dans l'historique git. Les sections **V1, V2 et V3 ci-dessous sont livrées**
 > et ne sont conservées que pour mémoire — y compris V3, dont les tickets V3-01 → V3-07 décrivent
@@ -29,6 +29,18 @@ Conventions :
 - ~~**V2-16** Export / Import save~~ → **livré** par l'US 33 (écran de Réglages, code
   `IDLECRUSADE1:` en base64, aperçu de la partie avant écrasement).
 - **V2-18** · `[P2/S/ui]` Réglages du tick — jamais fait, faible valeur.
+
+### Serments de Croisade
+
+**Livrés** : trois Serments, trois niveaux de Sceau, bannières sur l'armée (DESIGN.md § Serments de
+Croisade). Restent ouverts :
+
+- **SER-01** · `[P1/S/balance]` Jouer un Serment d'or à la main : les cibles ne sont prouvées qu'au simulateur.
+- **SER-02** · `[P2/S/ui]` Entre 1100 et 1279 px, la ligne de conseil de composition peut toucher la
+  barre de compétences. À 1280 × 720, ce chevauchement existait déjà sans Serment.
+- **SER-03** · `[P2/M/content]` D'autres Serments, chacun mesuré au banc avec ses trois cibles.
+- **SER-04** · `[P2/S/core]` Une automatisation en récompense, écartée au premier lot faute de candidate
+  qui ne retire pas une décision.
 
 ---
 
@@ -181,7 +193,7 @@ Chantiers nés de l'idéation du 24/12/2026 et de l'étude d'un idle de référe
 un cercle : simple, puis dur, puis un déblocage qui relance.
 
 - **V5-01** · `[P0/M/content]` Les Présages : élans courts du Visiteur, cumulables avec les compétences → **livré**
-- **V5-02** · `[P0/L/prestige]` Les Serments de Croisade : un défi choisi au départ, un Sceau visible au-dessus de l'armée
+- **V5-02** · `[P0/L/prestige]` Les Serments de Croisade : un défi choisi au départ, un Sceau visible au-dessus de l'armée  → **livré** (reliquats SER-01 à SER-03 plus haut)
 - **V5-03** · `[P0/M/economy]` Les Compagnonnages : des améliorations en or qui lient deux troupes
 - **V5-04** · `[P1/L/content]` Troupes spéciales nées d'un Compagnonnage, avec figurine et rôle propres
   - Dépend de V5-03
@@ -209,6 +221,7 @@ Les Lauriers (un par jour, trop lent pour un enfant).
 - Localisation EN
 - Steam release via Tauri
 - Familiers passifs
+- ~~Défis de Croisade à trophée~~ → **livrés** (Serments de Croisade)
 
 ---
 

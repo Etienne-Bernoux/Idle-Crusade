@@ -52,6 +52,7 @@ import { UPGRADE_KINDS, MILESTONES, milestoneMult, upgradePrice, levelOf, buyTro
 import { pantheonEffects, legendeGain, LEGENDE_MIN_ZONE } from '../src/lib/legende.js'
 import { ACHIEVEMENTS, achievementEffects } from '../src/lib/achievements.js'
 import { voeuEffects } from '../src/lib/voeux.js'
+import { SERMENTS, SERMENT_IDS, sermentEffects, metaSousSerment } from '../src/lib/serments.js'
 import { VOIES, voieEffects } from '../src/lib/route.js'
 import { zoneDeDepart, butinSaute } from '../src/lib/avant-garde.js'
 import { patineMult } from '../src/lib/patine.js'
@@ -125,7 +126,9 @@ let LIMITED_SLOTS = null
 // Elle n'existe qu'entre les sessions — la modéliser tick par tick est juste,
 // mais ne dira jamais rien. Pour connaître son plafond, il faut l'imposer.
 let PATINE_FORCEE = null
+let SANS_RELIQUES = false
 function relicTotals(equipped, eff, legRelicMult = 1, nowTick = 0) {
+  if (SANS_RELIQUES) return { effects: [], gold: 0, crit: 0, warCry: 1 }
   // treeEffects() expose relicEffectMult, PAS relicPct/relicMult (qui sont les clés
   // d'effet des NŒUDS, pas de l'agrégat). Lire les mauvaises laissait le boost à 1 :
   // la branche Reliques était mesurée avec son effet principal éteint, et paraissait
@@ -441,7 +444,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   // Fraction de télégraphes contrés. Le jeu punit un contre raté ; ne pas le
   // modéliser rendait le simulateur optimiste sur les boss.
   const contre = opts.contre ?? 1
-  const eff = treeEffects(treeNodes, ECHOES)
+  const eff = metaSousSerment(opts.serment, treeEffects(treeNodes, ECHOES))
+  SANS_RELIQUES = sermentEffects(opts.serment).sansReliques
   const timingOpts = {
     cooldownMult: eff.cooldownMult ?? 1,
     biomeWarCryDurMult: bio.warCryDurMult ?? 1,
@@ -1038,6 +1042,50 @@ export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300
   return croisades
 }
 
+export function mesurerSerments({ seeds = 4, cycles = 10, patienceSec = 1200, depuis = 'arbre' } = {}) {
+  const noeuds = TREE.map(n => n.id)
+  const croisades = campagne({ cycles, seeds })
+  const veille = s => {
+    if (depuis === 'dernier') return cycles - 1
+    const fini = croisades.findIndex(parties => parties[s].noeuds >= TREE.length)
+    return (fini < 0 ? cycles : fini) - 1
+  }
+  const bagages = Array.from({ length: seeds }, (_, s) => transmettre(croisades[veille(s)][s].run))
+  const profondeur = Math.max(...SERMENT_IDS.map(id => SERMENTS[id].cibles.at(-1)))
+  const jouer = serment => bagages.map((carry, s) => {
+    const trace = { events: [], waves: [] }
+    const run = runUntilZoneCleared(noeuds, profondeur, true, {}, 'croisade',
+      { serment, carry, trace, seed: 3 + s * 977, patience: patienceSec * 1000 / TICK_MS })
+    return { run, trace }
+  })
+  const minutes = (parties, zone) => parties.map(({ run }) => {
+    const z = run.perZone.find(p => p.zone === zone && !p.abandoned)
+    return z ? z.cumulative * TICK_MS / 60000 : Infinity
+  })
+  const libre = jouer(null)
+  return SERMENT_IDS.map(id => {
+    const parties = jouer(id)
+    return {
+      id,
+      troupes: parties.map(({ run }) => TROOP_ORDER.filter(t => run.state.counts[t] > 0).length),
+      cibles: SERMENTS[id].cibles.map(zone => ({ zone, minutes: minutes(parties, zone), libre: minutes(libre, zone) })),
+    }
+  })
+}
+
+function tableSerments(seeds) {
+  const etendue = xs => `${Math.min(...xs).toFixed(1)} à ${Math.max(...xs).toFixed(1)}`
+  for (const [depuis, titre] of [['arbre', 'Arbre tout juste fini'], ['dernier', 'butin de la dixième Croisade']]) {
+    console.log(`\n=== Serments, ${titre}, ${seeds} graines, sans Échos (minutes jusqu'à la zone vaincue) ===`)
+    console.log('| Serment | niveau | zone | sous Serment | moyenne | sans Serment | rapport |')
+    console.log('|---|---|---|---|---|---|---|')
+    for (const { id, cibles } of mesurerSerments({ seeds, depuis })) {
+      cibles.forEach(({ zone, minutes, libre }, i) => console.log(`| ${SERMENTS[id].name} | ${i + 1} | ${zone} | ` +
+        `${etendue(minutes)} | ${mean(minutes).toFixed(1)} | ${mean(libre).toFixed(1)} | ×${(mean(minutes) / mean(libre)).toFixed(1)} |`))
+    }
+  }
+}
+
 function courbe(opts) {
   const croisades = campagne(opts)
   let record = 0
@@ -1090,6 +1138,7 @@ function main() {
     return
   }
   if (flags.has('--banc')) { banc(target, seeds); return }
+  if (flags.has('--serments')) { tableSerments(seeds); return }
   if (flags.has('--or')) { goldPressure(seeds, target, opts); return }
   if (flags.has('--voies')) { compareVoies(seeds, target, opts); return }
   if (flags.has('--contres')) { compareContres(seeds, target, opts); return }

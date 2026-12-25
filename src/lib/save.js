@@ -90,6 +90,8 @@ export function serialize(state) {
     biome: state.biome ?? 'croisade',
     // Pierre de Vœu en cours (US 34). null = aucune.
     voeu: state.voeu ?? null,
+    serment: state.serment ?? null,
+    sceaux: state.sceaux ?? {},
     // Voie empruntée pour la zone courante (US 41).
     voie: state.voie ?? 'directe',
     zonesBattues: state.zonesBattues ?? 0,
