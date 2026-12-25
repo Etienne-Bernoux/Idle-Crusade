@@ -21,6 +21,7 @@ Fonctionnalité: L'écran de Croisade
       | Ton or (12 345)              |
       | Toutes tes troupes           |
       | Les améliorations de troupes |
+      | Tes compagnonnages           |
       | Ta progression de zone       |
     Et la Croisade annonce qu'on garde :
       | Ta Gloire et ton Arbre           |

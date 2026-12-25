@@ -41,6 +41,10 @@ Croisade). Restent ouverts :
 - **SER-03** · `[P2/M/content]` D'autres Serments, chacun mesuré au banc avec ses trois cibles.
 - **SER-04** · `[P2/S/core]` Une automatisation en récompense, écartée au premier lot faute de candidate
   qui ne retire pas une décision.
+- **COMP-01** · `[P1/S/ui]` Valider les noms, les prix, les taux et le seuil des six Compagnonnages, choisis sans le joueur.
+- **COMP-02** · `[P2/S/balance]` Le premier run ne raccourcit que de 6 s : les liens relancent surtout les Croisades 3 à 7.
+- **COMP-03** · `[P2/S/tests]` La rupture des liens à la Légende n'est pas vérifiée au navigateur (la Croisade l'est).
+- **COMP-04** · `[P2/S/ui]` Vérifier avec l'enfant que les fanions se voient : ils restent petits sur téléphone.
 
 ---
 
@@ -194,7 +198,7 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 
 - **V5-01** · `[P0/M/content]` Les Présages : élans courts du Visiteur, cumulables avec les compétences → **livré**
 - **V5-02** · `[P0/L/prestige]` Les Serments de Croisade : un défi choisi au départ, un Sceau visible au-dessus de l'armée  → **livré** (reliquats SER-01 à SER-03 plus haut)
-- **V5-03** · `[P0/M/economy]` Les Compagnonnages : des améliorations en or qui lient deux troupes
+- **V5-03** · `[P0/M/economy]` Les Compagnonnages : des améliorations en or qui lient deux troupes → **livré** (reliquats COMP-01 à COMP-04 plus haut)
 - **V5-04** · `[P1/L/content]` Troupes spéciales nées d'un Compagnonnage, avec figurine et rôle propres
   - Dépend de V5-03
 - **V5-05** · `[P1/L/ui]` Mini-jeux de troupe dans un écran à part, le combat continuant derrière

@@ -16,6 +16,8 @@
   import ArmyRanks from './components/ArmyRanks.svelte'
   import Sceau from './components/Sceau.svelte'
   import SermentStrip from './components/SermentStrip.svelte'
+  import Compagnonnages from './components/Compagnonnages.svelte'
+  import { COMPAGNONNAGES, compagnonnageById, compagnonnageMult, buyCompagnonnage, sanitizeCompagnonnages } from './lib/compagnonnages.js'
   import Visiteur from './components/Visiteur.svelte'
   import Elan from './components/Elan.svelte'
   import Annonce from './components/Annonce.svelte'
@@ -30,7 +32,7 @@
   import { creerLecteur, clampVolume, urlsDesSons } from './lib/audio.js'
   import { patineMult, patinePalier, prochainPalier, horodater } from './lib/patine.js'
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
-  import { formatNumber, formatMult } from './lib/format.js'
+  import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
@@ -158,6 +160,7 @@
   // Améliorations de troupes, payées en or : { paysan: { entrainement: 2 }, … }.
   // Remises à zéro par la Croisade, comme les troupes qu'elles améliorent.
   let troopUpgrades = {}
+  let compagnonnages = []
   let prestigeCount = 0
   // Légende : deuxième couche de prestige. Elle remet l'Arbre à zéro et paie en
   // multiplicateurs sans plafond — la seule source de puissance exponentielle du
@@ -494,7 +497,7 @@
   // ne permettrait pas de dire « tes paysans sont faibles ici ».
   $: troopDpsByTier = TROOP_ORDER.reduce((acc, id) => ({
     ...acc,
-    [id]: counts[id] * TROOPS[id].dps * troopDmgMult(troopUpgrades, id, counts[id]),
+    [id]: counts[id] * TROOPS[id].dps * troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts),
   }), {})
 
   // Multiplicateur global : tout ce qui ne dépend pas du tier ni de la cible.
@@ -674,7 +677,7 @@
       buyCount: plan.count,
       buyQty: plan.displayQty,
       unlocked: isTroopUnlocked(id, meta.troopsUnlocked),
-      mult: troopDmgMult(troopUpgrades, id, counts[id]),
+      mult: troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts),
       affinity: affinityLabel(id, enemy?.type ?? null),
       role: ROLES[id],
       roleProgress: roleProgress(id, counts[id], doctrineMults[id]),
@@ -1059,6 +1062,7 @@
     gold = 0
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}
+    compagnonnages = []
     resetActives()
     elan = null
     currentZone = 1
@@ -1103,6 +1107,7 @@
     gold = depart.startGold + Math.floor(butinSaute(runDepart, biome) * orPorte * depart.goldMult * legFx.goldMult * achFx.goldMult)
     counts = { paysan: depart.startTroops, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}   // payées en or : elles partent avec le run
+    compagnonnages = []
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
     elan = null
@@ -1153,6 +1158,15 @@
     gold = res.gold
     troopUpgrades = res.troopUpgrades
     saveNow(state())   // action utilisateur : persister tout de suite
+  }
+
+  function lierTroupes(id) {
+    const res = buyCompagnonnage(compagnonnages, id, gold, counts)
+    if (!res) return
+    gold = res.gold
+    compagnonnages = res.compagnonnages
+    for (const troupe of compagnonnageById(id).troupes) army?.hop(troupe)
+    saveNow(state())
   }
 
   // Référence au canevas, pour l'amener sur la progression du joueur.
@@ -1224,7 +1238,7 @@
     name: TROOPS[id].name,
     spriteUrl: TROOPS[id].spriteUrl,
     count: counts[id],
-    mult: troopDmgMult(troopUpgrades, id, counts[id]),
+    mult: troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts),
     nextAt: nextMilestone(counts[id]),
     kinds: UPGRADE_KINDS.map(k => {
       const level = levelOf(troopUpgrades, id, k.id)
@@ -1468,7 +1482,7 @@
       const options = TROOP_ORDER.filter(id => isTroopUnlocked(id)).map(id => ({
         id,
         cost: purchaseOf(id, 'x1', meta.costMult).displayCost,
-        dps: TROOPS[id].dps * troopDmgMult(troopUpgrades, id, counts[id]),
+        dps: TROOPS[id].dps * troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts),
       }))
       const id = autoRecruitPick(options, gold)
       if (!id) break
@@ -1670,7 +1684,7 @@
       ...bossSnapshot({ isBoss, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
-      zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades,
+      zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, compagnonnages,
       biome, voeu, serment, sceaux, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau, soundOn, volume,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
@@ -1728,6 +1742,7 @@
     pendingVoeu = voeu
     pendingBiome = biome
     troopUpgrades = sanitizeTroopUpgrades(raw.troopUpgrades, TROOP_ORDER)
+    compagnonnages = sanitizeCompagnonnages(raw.compagnonnages)
     prestigeCount = raw.prestigeCount ?? 0
     buyMode = isBuyMode(raw.buyMode) ? raw.buyMode : DEFAULT_BUY_MODE
     autoRecruitOn = raw.autoRecruitOn !== false
@@ -1921,7 +1936,7 @@
           {#if t.unlocked}
             <div class="unit-stats">
               +{formatMult(perSecond(t.dps * t.mult, tickMs))} dps
-              {#if t.mult > 1}<span class="unit-mult">×{formatMult(t.mult)}</span>{/if}
+              {#if t.mult > 1}<span class="unit-mult">×{formatExact(t.mult)}</span>{/if}
               {#if t.affinity === 'strong'}
                 <span class="unit-affinity strong" title="Fort contre cet ennemi">⚔️ +50%</span>
               {:else if t.affinity === 'faible'}
@@ -1954,6 +1969,9 @@
         <div class="unit-count">{t.unlocked ? t.count : '—'}</div>
       </div>
     {/each}
+
+    <Compagnonnages liste={COMPAGNONNAGES.filter(c => c.troupes.every(id => troopRows.find(t => t.id === id)?.unlocked))}
+      acquis={compagnonnages} {counts} {gold} troops={TROOPS} onBuy={lierTroupes} />
   </aside>
 
   <!-- CENTER — COMBAT -->
@@ -1996,7 +2014,7 @@
           {/if}
         </span>
       </button>
-      <ArmyRanks bind:this={army} {counts} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} />
+      <ArmyRanks bind:this={army} {counts} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>

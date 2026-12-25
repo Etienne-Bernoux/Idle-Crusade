@@ -5,6 +5,7 @@
   "biomes": ["biome"],
   "carrefour": ["carrefour", "voie", "chemin"],
   "combat": ["ennemi", "coup", "critique", "combat"],
+  "compagnonnages": ["compagnon*", "fanion"],
   "competences": ["compétence", "recharge"],
   "conseil": ["conseil", "carte"],
   "croisade": ["croisade", "gloire"],

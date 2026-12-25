@@ -5,7 +5,7 @@
 -->
 <script>
   import { fade } from 'svelte/transition'
-  import { formatNumber, formatMult } from '../lib/format.js'
+  import { formatNumber, formatExact } from '../lib/format.js'
 
   export let rows = []
   export let gold = 0
@@ -51,7 +51,7 @@
           <div class="barracks-head">
             <img src={t.spriteUrl} alt={t.name} class="barracks-sprite" />
             <span class="barracks-name">{t.name}</span>
-            <span class="barracks-mult">×{formatMult(t.mult)}</span>
+            <span class="barracks-mult">×{formatExact(t.mult)}</span>
             <span class="barracks-count">{t.count} recrutés{#if t.nextAt}&nbsp;· ×2 à {t.nextAt}{/if}</span>
           </div>
           <div class="barracks-kinds">

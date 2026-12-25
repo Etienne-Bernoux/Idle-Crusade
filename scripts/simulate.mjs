@@ -58,6 +58,7 @@ import { zoneDeDepart, butinSaute } from '../src/lib/avant-garde.js'
 import { patineMult } from '../src/lib/patine.js'
 import { elanNeuf, elanEffets, elanSuivant } from '../src/lib/elan.js'
 import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
+import { COMPAGNONNAGES, compagnonnageMult, compagnonnageReuni, buyCompagnonnage } from '../src/lib/compagnonnages.js'
 import { TELEGRAPHS, bossDebuffs } from '../src/lib/boss.js'
 
 export const TICK_MS = 800
@@ -252,8 +253,9 @@ function dpsGainOfRecruit(state, eff, bio, id) {
   const before = state.counts[id]
   const cost = unitCost(t.baseCost, before, eff.costMult * bio.troopCostMult * VOW_COST)
   if (cost > state.gold) return null
-  const gain = t.dps * ((before + 1) * tierMult(state, id, before + 1)
-                        - before * tierMult(state, id, before))
+  const gain = state.compagnonnages.length
+    ? troupeBrute({ ...state, counts: { ...state.counts, [id]: before + 1 } }) - troupeBrute(state)
+    : t.dps * ((before + 1) * tierMult(state, id, before + 1) - before * tierMult(state, id, before))
   return { kind: 'recruit', id, cost, ratio: gain / cost }
 }
 
@@ -269,11 +271,36 @@ function dpsGainOfUpgrade(state, eff, bio, id, kind) {
   return { kind: 'upgrade', id, kindId: kind.id, cost: price, ratio: gain / price }
 }
 
+function troupeBrute(state) {
+  return TROOP_ORDER.reduce((s, id) => s + state.counts[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id])
+    * compagnonnageMult(state.compagnonnages, id, state.counts), 0)
+}
+
+function compagnonnagesOuverts(state) {
+  if (!state.liens) return []
+  return COMPAGNONNAGES.filter(c => !state.compagnonnages.includes(c.id) && compagnonnageReuni(c.id, state.counts)
+    && c.troupes.every(t => !BANNED.includes(t)))
+}
+
+function lier(state, id) {
+  const res = buyCompagnonnage(state.compagnonnages, id, state.gold, state.counts)
+  if (!res) return
+  state.gold = res.gold
+  state.compagnonnages = res.compagnonnages
+  state.liensAchetes.push({ id, zone: state.zonesUnlocked, ticks: state.tick })
+}
+
 let BANNED = []
 let VOW_COST = 1
 function invest(state, eff, bio) {
   for (;;) {
+    if (state.liens === 'empresse') for (const c of compagnonnagesOuverts(state)) lier(state, c.id)
     const options = []
+    for (const c of compagnonnagesOuverts(state)) {
+      if (c.price > state.gold) continue
+      const gain = dpsOf({ ...state, compagnonnages: [...state.compagnonnages, c.id] }, eff) - dpsOf(state, eff)
+      if (gain > 0) options.push({ kind: 'lien', id: c.id, cost: c.price, ratio: gain / c.price })
+    }
     for (const id of TROOP_ORDER) {
       const t = TROOPS[id]
       if (state.zonesUnlocked < t.unlockZone) continue
@@ -293,7 +320,9 @@ function invest(state, eff, bio) {
     if (!options.length) return
     options.sort((a, b) => b.ratio - a.ratio)
     const best = options[0]
-    if (best.kind === 'forge') {
+    if (best.kind === 'lien') {
+      lier(state, best.id)
+    } else if (best.kind === 'forge') {
       state.gold -= best.cost
       appliquerForge(state, best)
     } else if (best.kind === 'upgrade') {
@@ -340,6 +369,13 @@ function investPatiently(state, eff, bio, ticks) {
         consider(price, { upgrades }, () => { state.upgrades = upgrades })
       }
     }
+    for (const c of compagnonnagesOuverts(state)) {
+      const compagnonnages = [...state.compagnonnages, c.id]
+      consider(c.price, { compagnonnages }, () => {
+        state.compagnonnages = compagnonnages
+        state.liensAchetes.push({ id: c.id, zone: state.zonesUnlocked, ticks: state.tick })
+      })
+    }
     for (const slot of (LIMITED_SLOTS ?? RELIQUE_SLOTS)) {
       const f = forgeOption(state, eff, slot)
       if (f) consider(f.cost, null, () => appliquerForge(state, f), f.gain)
@@ -372,7 +408,8 @@ const NO_BONUS = { relicDmg: 0, relicCrit: 0, critMultFactor: 1, act: { dmgMult:
 function dpsOf(state, eff, enemy = null, bonus = NO_BONUS) {
   const troopDps = TROOP_ORDER.reduce((acc, id) => ({
     ...acc,
-    [id]: state.counts[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id]),
+    [id]: state.counts[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id])
+          * compagnonnageMult(state.compagnonnages, id, state.counts),
   }), {})
   for (const id of TROOP_ORDER) troopDps[id] *= bonus.surge ?? 1
   // Les rôles de composition comptent : ils modifient chance et puissance des
@@ -469,6 +506,9 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     wavesCleared: 0,
     goldEarned: 0,
     upgrades: {},
+    compagnonnages: [],
+    liens: opts.compagnonnages ?? true,
+    liensAchetes: [],
     // Les reliques sont conservées à la Croisade : le cycle suivant les reçoit
     // via opts.carry, sinon on repart nu.
     inventory: opts.carry?.inventory ?? [],
@@ -1021,6 +1061,31 @@ function banc(target, seeds) {
 
 const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length
 
+export const POLITIQUES_LIENS = [['sans', false], ['au meilleur rendement', true], ['dès que payable', 'empresse']]
+
+function compareCompagnonnages(seeds) {
+  const colonnes = [1, 2, 3, 4, 5, 6, 7]
+  console.log(`\n=== Les Compagnonnages, ${seeds} graines ===`)
+  console.log(`| politique | premier run | ${colonnes.slice(1).map(c => `Cr. ${c}`).join(' | ')} |`)
+  console.log(`|---${'|---'.repeat(colonnes.length)}|`)
+  const campagnes = POLITIQUES_LIENS.map(([nom, compagnonnages]) => {
+    const premier = campagne({ cycles: 1, seeds, target: 5, patienceSec: 3600, compagnonnages })[0]
+    const suite = campagne({ cycles: colonnes.length, seeds, compagnonnages })
+    console.log(`| ${nom} | ${fmtDuration(mean(premier.map(p => p.run.ticks)))} | ${suite.slice(1)
+      .map(ps => `${fmtDuration(mean(ps.map(p => p.run.ticks)))} (z${mean(ps.map(p => p.run.state.zonesCleared)).toFixed(1)})`).join(' | ')} |`)
+    return { nom, premier, suite }
+  })
+  console.log('\nTicks par vague, premier run :')
+  for (const { nom, premier } of campagnes) {
+    console.log(`  ${nom.padEnd(22)} ${[1, 2, 3, 4, 5].map(z => `z${z} ${mean(premier.map(p => p.run.perZone[z - 1].ticks / p.run.perZone[z - 1].waves)).toFixed(1)}`).join('  ')}`)
+  }
+  console.log('\nAchats au meilleur rendement, première graine (zone ouverte à l achat) :')
+  const { premier, suite } = campagnes[1]
+  ;[premier[0], ...suite.slice(1).map(ps => ps[0])].forEach((p, i) => {
+    console.log(`  run ${i + 1} : ${p.run.state.liensAchetes.map(a => `${a.id} z${a.zone}`).join(', ') || 'aucun'}`)
+  })
+}
+
 export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, avantGarde = false, ...opts } = {}) {
   const patience = patienceSec * 1000 / TICK_MS
   const croisades = Array.from({ length: cycles }, () => [])
@@ -1139,6 +1204,7 @@ function main() {
   }
   if (flags.has('--banc')) { banc(target, seeds); return }
   if (flags.has('--serments')) { tableSerments(seeds); return }
+  if (flags.has('--compagnonnages')) { compareCompagnonnages(seeds); return }
   if (flags.has('--or')) { goldPressure(seeds, target, opts); return }
   if (flags.has('--voies')) { compareVoies(seeds, target, opts); return }
   if (flags.has('--contres')) { compareContres(seeds, target, opts); return }

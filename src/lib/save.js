@@ -98,6 +98,7 @@ export function serialize(state) {
     zonesForcees: state.zonesForcees ?? 0,
     deepestEver: state.deepestEver ?? 0,
     troopUpgrades: state.troopUpgrades ?? {},
+    compagnonnages: state.compagnonnages ?? [],
     prestigeCount: state.prestigeCount ?? 0,
     // Préférence d'UI, pas de la progression — mais persistée quand même : la
     // redemander à chaque session annulerait le confort qu'elle apporte.
