@@ -150,7 +150,7 @@ total). C'est ce qui donne du sens au recrutement en masse.
 
 Le palier du Paysan ne rend pas le jeu trop simple quand on **achète** ses paysans : le supprimer
 change la sortie zone 5 de 1 % et la zone 8 de 4 % au plus. Le coût en ×1,15ⁿ s'en charge, 75 unités
-de plus coûtent ×35 700. Il pèse vraiment avec les 425 paysans **offerts** par le rameau Héritage : ×1,6 sur la
+de plus coûtent ×35 700. Il pèse vraiment avec les 400 paysans **offerts** par le rameau Héritage : ×1,6 sur la
 sortie zone 5 quand la branche Croisade est complète. Resserrer les seuils (25/50/100/200/400,
 25/75/150/250, 30/60/90/120/150) ne crée pas de cycle de plus.
 
@@ -208,7 +208,7 @@ multiplie le gain par 1,26 à chaque zone au-delà du minimum de Croisade.
 > sortir en zone 8 coûte 221 min contre 28 min en zone 5 pour 102 Gloire contre 83 — personne
 > n'aurait jamais quitté la zone 5 et les zones sans fin auraient été du contenu mort. Il est placé
 > **sous la racine** : en facteur direct, un joueur profond gagnerait 85 000 Gloire par run et
-> remplirait l'Arbre entier (6 683) d'un coup.
+> remplirait l'Arbre entier (6 703) d'un coup.
 
 > **Pourquoi 1,6.** Une base de 4 remplissait l'Arbre dès la 5ᵉ Croisade, une base de 2 aussi depuis
 > que les boss paient les déblocages. À 1,6, l'Arbre dure 6 Croisades et pousser reste rentable
@@ -461,6 +461,9 @@ invariants est inchangé.
 
 ### Disposition radiale (US 36)
 
+> La projection reste valable ; le cadre, la révélation et la fiche ont changé, voir
+> § Les Merveilles de l'Arbre.
+
 L'arbre partait du bas et montait en éventail. Il **rayonne désormais depuis son centre** : la
 racine occupe le point central, les quatre branches se répartissent à 90° l'une de l'autre, et le
 Serment du Champion — le seul nœud commun — coiffe l'ensemble au nord.
@@ -494,6 +497,107 @@ Cible de DESIGN (×0,6 par cycle) tenue. Valeur des branches, 83 Gloire, 40 grai
 | 🪙 Fortune | 7:50 | ×0,77 | 129 |
 | 💎 Reliques | 8:05 | ×0,80 | 125 |
 | 🏆 Croisade | 9:18 | ×0,92 | 135 |
+
+## Les Merveilles de l'Arbre
+
+L'Arbre comptait une trentaine de nœuds « +x % » : en acheter un ne changeait rien à l'écran. Douze
+nœuds nouveaux et quatre retravaillés changent une règle du combat et se voient dans la scène. Règles
+dans `src/lib/wonders.js`, catalogue dans `src/lib/tree.js`, révélation dans `src/lib/tree-view.js`.
+
+61 nœuds, 6 703 Gloire (6 683 avant). Chaque branche a un tronc de deux nœuds, ses deux voies, et une
+troisième voie courte, les **Merveilles** (45, 75 et 75 Gloire, sans clé de voûte) : 14 nœuds et
+1 502 Gloire par branche, comme avant.
+
+| Nœud | Effet | Ce qu'on voit |
+|---|---|---|
+| Fauchage (remplace Fureur II) | l'excédent d'un coup mortel entame l'ennemi suivant, jusqu'à 25 % de ses PV ; +25 % dégâts | une faux passe, l'ennemi arrive entamé |
+| Acharnement (remplace Fureur IV) | +3 % par coup sur le même ennemi, plafond +4 % | une aura rouge monte autour de l'ennemi |
+| Ennemi d'or (remplace Butin I) | un ennemi sur vingt vaut ×3 ; +10 % d'or | l'ennemi est doré, pluie de pièces |
+| Exploit (remplace Gloire II) | +0,9 % de Gloire par boss vaincu | jeton à la victoire de zone, ligne dans l'écran de Croisade |
+| Riposte | la faille d'un boss dure 4 battements de plus | les battements restants sous « FAILLE OUVERTE » |
+| Embrasement | deux compétences actives ensemble : +10 % dégâts | le champ de bataille s'embrase |
+| Grande Charge | un coup d'armée ×4 toutes les 45 s | des chevaux traversent la scène |
+| Appeau | visiteurs 30 % plus fréquents | une plume sur le visiteur |
+| Coffre du boss | or des boss ×1,25 | les pièces jaillissent |
+| Filon | un second ennemi d'or suit le premier | l'insigne du filon |
+| Halo | +1 % dégâts par relique portée, double pour une légendaire | les reliques tournent autour de l'ennemi |
+| Éclat | une relique lâchée par un boss recharge les compétences | la barre se rallume, jeton de victoire |
+| Éveil | −1 % des PV des boss par relique portée | le boss apparaît entamé |
+| Porte-bannière | élans 50 % plus longs | la durée de l'élan |
+| Étendards plantés | +0,5 % dégâts par zone vaincue dans la Croisade | un drapeau de plus au fond du décor |
+| Fanfare | un boss vaincu après 12 s ou plus lance un Ban de deux battements | l'élan démarre, jeton de victoire |
+
+La **Croisade Sanglante** passe à ×2,3 et l'**Élu du Ciel** de ×2 à ×1,2 : les Merveilles prennent la
+place que ces deux nœuds laissent. L'Arbre complet multiplie l'effet des reliques par 2,64 au lieu de 4,4. Quatre nœuds
+disparaissent : `guerre-lame4`, `fortune-pillage4`, `reliques-reliquaire4`, `croisade-heritage4`
+(190 Gloire chacun). Le dernier donnait 25 paysans de départ : des troupes offertes trop tôt
+aplatissent le premier cercle. L'Héritage complet offre désormais 400 paysans au lieu de 425.
+
+### Bonus ou déblocage
+
+Les seize effets sont des **bonus** : le Pèlerin les éteint tous et garde les déblocages (troupes,
+Châtiment, recrutement automatique, places d'inventaire). Mains nues éteint en plus le Halo et l'Éveil,
+qui comptent les reliques portées ; l'Éclat y reste, puisque les boss lâchent toujours. Aucun de ces
+nœuds ne touche à la Frappe, aucun ne se paie en or, aucun ne décide à la place du joueur : Fanfare et
+Éclat récompensent un combat gagné.
+
+Étendards plantés compte `zonesCleared` : un départ en Avant-garde plante donc les zones sautées.
+
+### Un arbre qui se découvre
+
+- Acquis ou ouvert (tous ses parents acquis) : le nœud montre son pictogramme, son nom et son prix.
+- Un pas derrière un nœud ouvert : un « ? » sans nom. On sait qu'il y a quelque chose, pas quoi.
+- Plus loin : rien n'est dessiné. Le cadre s'agrandit avec ce que le joueur a découvert.
+- La carte **Prochain nœud** désigne le nœud ouvert le moins cher et ce qui manque pour l'avoir. Un
+  nœud payable est toujours ouvert, donc jamais caché : `tree-view.test.js` le vérifie.
+- Les **Échos** forment un dernier anneau en pointillés, un par branche.
+
+Sur bureau l'arbre tient entier à gauche, la carte, la fiche et les boutons à droite. Sous 900 px il
+garde sa taille réelle et défile, nœuds de 44 px au moins, fiche collée en bas.
+
+### Migration v4 → v5
+
+Les quatre identifiants retirés sont remboursés à leur ancien prix, et avec eux un nœud devenu
+inaccessible. Un joueur qui possédait le Grand Œuvre le garde : un succès acquis ne se reperd pas. Le
+remboursement est silencieux, aucun message ne l'annonce.
+
+### Mesures
+
+Bornes de `scripts/simulate.test.js`, jouées sur 200 graines (`scripts/sample.mjs`) au lieu de 4 à 8.
+Aucune valeur de borne n'a changé. À 4 ou 8 graines, l'Arbre précédent échouait sur 24 jeux de graines
+neufs sur 24, trois bornes par jeu en moyenne : on mesurait le tirage. `SEED_SET=1` joue les 200
+graines suivantes, `SEEDS=n` change la taille de l'échantillon.
+
+| Bornes tenues | graines 1 à 200 | 201 à 400 | 401 à 600 | 601 à 800 |
+|---|---|---|---|---|
+| Arbre précédent (24 bornes) | 23 | 23 | 23 | 23 |
+| Arbre des Merveilles (25 bornes) | 23 | 24 | 24 | 24 |
+
+Durée moyenne d'une Croisade en secondes, mêmes 200 premières graines :
+
+| Arbre | C1 | C2 | C3 | C4 | C5 | C6 | C7 | C8 | C9 | C10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| précédent | 921 | 861 | 730 | 632 | 617 | 610 | 603 | 668 | 658 | 673 |
+| Merveilles | 921 | 842 | 721 | 652 | 615 | 615 | 622 | 640 | 639 | 639 |
+
+**Deux bornes ne tiennent pas**, et `npm test` les laisse en rouge :
+
+- **Serment de la Solde, zone 17 en 20 min en moyenne** : rouge avec les deux Arbres, sur les quatre
+  jeux. Une partie qui n'arrive pas compte pour l'infini, et 15 à 38 parties sur 200 n'arrivent pas.
+  L'Arbre des Merveilles rend aussi ce niveau plus dur : 20 min de médiane contre 15. Le Serment se
+  joue sans recrues, donc sur les reliques, et l'Élu du Ciel affaibli pèse : à ×1,4 la médiane revient
+  à 17 ou 18 min.
+- **La forge déplace le front d'une zone au plus, Croisade 6** : 1,075 zone sur le premier jeu, puis
+  0,885, 0,955 et 0,815. L'Arbre précédent donne 0,93, 0,85, 0,885 et 0,755 : il passait déjà près.
+
+### Écarté
+
+- **Quatrième chemin** (une quatrième voie au carrefour) : le simulateur ne mesure les voies que par
+  politique fixe, un choix de plus n'y aurait aucune valeur mesurable. Remplacé par Étendards plantés.
+- **Riposte** est gardée : le simulateur modélise la faille (`faille`), et un test verrouille qu'elle
+  raccourcit les combats de boss sans dépasser 10 %.
+- **Halo à 3 % et Acharnement à 10 %** : la forge déplaçait le front de plus d'une zone.
+- **Gloire à la profondeur plus généreuse** : la Croisade 3 durait plus longtemps que la 2.
 
 ## Succès (US 28, étendus en US 29)
 
@@ -1087,15 +1191,17 @@ record se compare alors toujours au même parcours.
 
 | Serment | Zone | Arbre fini | Moyenne | Sans Serment | Rapport | Moyenne, 10ᵉ |
 |---|---|---|---|---|---|---|
-| Pèlerin | 13 | 3,1 à 4,8 | 3,7 | 2,3 | ×1,6 | 3,1 |
-| Pèlerin | 14 | 4,8 à 6,4 | 5,5 | 2,6 | ×2,1 | 4,2 |
-| Pèlerin | 15 | 9,4 à 17,6 | 15,1 | 2,9 | ×5,2 | 9,9 |
-| Mains nues | 15 | 4,8 | 4,8 | 2,9 | ×1,6 | 4,8 |
-| Mains nues | 16 | 7,2 | 7,2 | 3,2 | ×2,2 | 7,2 |
-| Mains nues | 17 | 18,8 | 18,8 | 4,7 | ×4,0 | 18,8 |
-| Solde | 10 | 2,2 à 3,8 | 3,1 | 1,9 | ×1,7 | 2,2 |
-| Solde | 15 | 4,8 à 8,9 | 6,7 | 2,9 | ×2,3 | 4,0 |
-| Solde | 17 | 9,3 à 26,4 | 15,7 | 4,7 | ×3,4 | 10,0 |
+| Pèlerin | 13 | 3,3 à 4,0 | 3,6 | 2,3 | ×1,5 | 3,0 |
+| Pèlerin | 14 | 4,6 à 6,3 | 5,2 | 2,6 | ×2,0 | 4,0 |
+| Pèlerin | 15 | 8,5 à 16,7 | 13,9 | 2,9 | ×4,8 | 9,4 |
+| Mains nues | 15 | 4,4 à 4,5 | 4,5 | 2,9 | ×1,5 | 4,5 |
+| Mains nues | 16 | 6,5 à 6,6 | 6,6 | 3,3 | ×2,0 | 6,6 |
+| Mains nues | 17 | 17,5 à 17,9 | 17,7 | 4,8 | ×3,6 | 17,7 |
+| Solde | 10 | 2,1 à 3,0 | 2,7 | 1,9 | ×1,5 | 2,1 |
+| Solde | 15 | 6,2 à 8,3 | 7,1 | 2,9 | ×2,4 | 4,1 |
+| Solde | 17 | 13,4 à 25,9 | 18,6 | 4,8 | ×3,8 | 11,4 |
+
+Sur 200 graines, la Solde zone 17 dépasse sa borne : voir § Les Merveilles de l'Arbre.
 
 Une Croisade ordinaire à ce stade dure 9 à 13,6 min et bute en zone 17 ou 18. Le bois et l'argent
 tiennent dans une partie plus courte, l'or demande une partie de même ordre ou un peu plus longue.
@@ -1270,7 +1376,7 @@ Une branche **entièrement acquise** ouvre son Écho, achetable indéfiniment :
 coût(niveau) = 1000 × 1.5^niveau     effet = +25% (additif) sur la stat de la branche
 ```
 
-Nécessaire, pas décoratif : un joueur profond gagne plus que l'Arbre entier (6 683 Gloire) en un run.
+Nécessaire, pas décoratif : un joueur profond gagne plus que l'Arbre entier (6 703 Gloire) en un run.
 
 ### Affichage des grands nombres
 
@@ -1585,6 +1691,8 @@ donc à la troupe ancienne, qui en avait besoin.
 plus de 5 %, aucun front qui recule, la Croisade 3 raccourcie, et au premier run un écart d'au moins
 15 s entre acheter au meilleur rendement et acheter dès que possible (bornes dans
 `scripts/simulate.test.js`).
+
+Ces durées datent de l'Arbre d'avant les Merveilles. Les bornes tiennent toujours avec le nouveau.
 
 Deux limites. Le réglage est à la marge : les réglages voisins un peu plus généreux font échouer une
 borne de forge d'environ un huitième de zone. Et le premier run ne bouge presque pas (-6 s) : le lien

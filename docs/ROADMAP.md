@@ -142,6 +142,9 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
 - [x] **Succès atteignables** (PR #64) : seuils ramenés à des valeurs jouables
 - [x] **« Tout acquérir »** (PR #65) : achète d'un geste tous les nœuds abordables de l'Arbre
 - [x] **Trois parties** (PR #66) : trois sauvegardes séparées, choisies dans les Réglages
+- [x] **Les Merveilles de l'Arbre** : seize nœuds qui changent une règle et se voient, un arbre qui se
+      découvre de proche en proche, une carte « Prochain nœud », les Échos en dernier anneau
+      (voir [DESIGN.md](DESIGN.md) § Les Merveilles de l'Arbre)
 - [x] **Compagnonnages** : six liens payés en or entre deux troupes, fanion commun sur le champ de
       bataille (voir [DESIGN.md](DESIGN.md) § Compagnonnages)
 

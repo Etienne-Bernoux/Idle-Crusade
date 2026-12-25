@@ -30,6 +30,18 @@ Conventions :
   `IDLECRUSADE1:` en base64, aperçu de la partie avant écrasement).
 - **V2-18** · `[P2/S/ui]` Réglages du tick — jamais fait, faible valeur.
 
+### Arbre de Gloire
+
+**Livrées** : les Merveilles de l'Arbre (DESIGN.md § Les Merveilles de l'Arbre). Restent ouverts :
+
+- **ARB-01** · `[P1/S/ui]` Valider à l'usage les noms, le rythme de la Grande Charge (45 s), la taille des reliques en
+  orbite et des étendards, choisis sans le joueur.
+- **ARB-02** · `[P1/S/balance]` Deux bornes rouges à 200 graines, valeurs intactes (DESIGN.md § Les Merveilles de
+  l'Arbre) : le Serment de la Solde zone 17, dont la moyenne compte l'infini dès qu'une partie échoue, et la
+  forge qui déplace le front de 1,075 zone à la Croisade 6 pour une permise.
+- **ARB-03** · `[P2/S/ui]` Annoncer le remboursement des quatre nœuds retirés, aujourd'hui silencieux.
+- **ARB-04** · `[P2/M/content]` Le Quatrième chemin (une voie de plus au carrefour), écarté faute de modèle au simulateur.
+
 ### Serments de Croisade
 
 **Livrés** : trois Serments, trois niveaux de Sceau, bannières sur l'armée (DESIGN.md § Serments de
@@ -211,6 +223,7 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 - **V5-09** · `[P2/M/content]` Le Monstre dessiné par le petit : attend le dessin scanné
 - **V5-10** · `[P1/S/deploy]` Icône d'onglet et application installable, jouable hors ligne → **livré**
   - Toutes les images et tous les sons du build sont mis en cache dès la première visite, et les fichiers d'un ancien build sont purgés
+- **V5-11** · `[P0/L/prestige]` Les Merveilles de l'Arbre : seize nœuds qui changent une règle et se voient, un arbre qui se découvre → **livré** (reliquats ARB-01 à ARB-04 plus haut)
 
 Écartés : La Chronique enluminée (casse l'invariant « rien de payé en or n'a d'effet global »),
 Les Lauriers (un par jour, trop lent pour un enfant).
@@ -220,7 +233,7 @@ Les Lauriers (un par jour, trop lent pour un enfant).
 ## Backlog parking (V5+ ou jamais)
 
 - ~~Nouvelle couche de prestige (Légende)~~ → **livrée** (US 28)
-- Skill tree alternatif
+- ~~Skill tree alternatif~~ → **livré** (les Merveilles de l'Arbre)
 - Events temporels (Halloween, Yule)
 - Boss optionnels rares
 - ~~Responsive / mobile~~ → **livré** (US 8)
