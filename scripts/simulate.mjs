@@ -191,7 +191,7 @@ function puissance(state, eff, fx) {
     * (1 + fx.gold / 100) * (1 + pese('warcry') / 100)
 }
 
-function forgeOption(state, eff, slot, plafondPrix = Infinity) {
+function forgeOption(state, eff, slot, plafondPrix = Infinity, puissanceActuelle = () => puissance(state, eff, state.relicFx)) {
   const relic = state.equipped[slot]
   if (!state.forge || !relic) return null
   const level = relic.level ?? 0
@@ -199,7 +199,7 @@ function forgeOption(state, eff, slot, plafondPrix = Infinity) {
   if (cost === null || cost > plafondPrix) return null
   const equipped = { ...state.equipped, [slot]: { ...relic, level: level + 1 } }
   const relicFx = relicTotals(equipped, eff, state.relicMult, state.tick)
-  const gain = puissance(state, eff, relicFx) / puissance(state, eff, state.relicFx) - 1
+  const gain = puissance(state, eff, relicFx) / puissanceActuelle() - 1
   return gain > 0 ? { kind: 'forge', cost, gain, equipped, relicFx } : null
 }
 
@@ -249,25 +249,25 @@ function tierMult(state, id, count) {
   return SANS_PALIERS.includes(id) ? mult / milestoneMult(count) : mult
 }
 
-function dpsGainOfRecruit(state, eff, bio, id) {
+function dpsGainOfRecruit(state, eff, bio, id, bruteActuelle = () => troupeBrute(state)) {
   const t = TROOPS[id]
   const before = state.counts[id]
   const cost = unitCost(t.baseCost, before, eff.costMult * bio.troopCostMult * VOW_COST)
   if (cost > state.gold) return null
   const gain = state.compagnonnages.length
-    ? troupeBrute({ ...state, counts: { ...state.counts, [id]: before + 1 } }) - troupeBrute(state)
+    ? troupeBrute({ ...state, counts: { ...state.counts, [id]: before + 1 } }) - bruteActuelle()
     : t.dps * ((before + 1) * tierMult(state, id, before + 1) - before * tierMult(state, id, before))
   return { kind: 'recruit', id, cost, ratio: gain / cost }
 }
 
-function dpsGainOfUpgrade(state, eff, bio, id, kind) {
+function dpsGainOfUpgrade(state, eff, bio, id, kind, dpsActuel = () => dpsOf(state, eff)) {
+  if (!state.counts[id]) return null
   const level = levelOf(state.upgrades, id, kind.id)
   const price = upgradePrice(kind.id, level, TROOPS[id].baseCost)
   if (price === null || price > state.gold) return null
   const next = { ...state.upgrades, [id]: { ...(state.upgrades[id] ?? {}), [kind.id]: level + 1 } }
-  const dpsNow = dpsOf(state, eff)
   const dpsNext = dpsOf({ ...state, upgrades: next }, eff)
-  const gain = dpsNext - dpsNow
+  const gain = dpsNext - dpsActuel()
   if (gain <= 0) return null
   return { kind: 'upgrade', id, kindId: kind.id, cost: price, ratio: gain / price }
 }
@@ -291,15 +291,23 @@ function lier(state, id) {
   state.liensAchetes.push({ id, zone: state.zonesUnlocked, ticks: state.tick })
 }
 
+const unique = calcul => {
+  let valeur
+  return () => valeur ??= calcul()
+}
+
 let BANNED = []
 let VOW_COST = 1
 function invest(state, eff, bio) {
   for (;;) {
     if (state.liens === 'empresse') for (const c of compagnonnagesOuverts(state)) lier(state, c.id)
     const options = []
+    const dpsActuel = unique(() => dpsOf(state, eff))
+    const bruteActuelle = unique(() => troupeBrute(state))
+    const puissanceActuelle = unique(() => puissance(state, eff, state.relicFx))
     for (const c of compagnonnagesOuverts(state)) {
       if (c.price > state.gold) continue
-      const gain = dpsOf({ ...state, compagnonnages: [...state.compagnonnages, c.id] }, eff) - dpsOf(state, eff)
+      const gain = dpsOf({ ...state, compagnonnages: [...state.compagnonnages, c.id] }, eff) - dpsActuel()
       if (gain > 0) options.push({ kind: 'lien', id: c.id, cost: c.price, ratio: gain / c.price })
     }
     for (const id of TROOP_ORDER) {
@@ -307,16 +315,16 @@ function invest(state, eff, bio) {
       if (state.zonesUnlocked < t.unlockZone) continue
       if (BANNED.includes(id)) continue
       if (t.requiresMeta && !eff.troopsUnlocked.includes(t.requiresMeta)) continue
-      const r = dpsGainOfRecruit(state, eff, bio, id)
+      const r = dpsGainOfRecruit(state, eff, bio, id, bruteActuelle)
       if (r) options.push(r)
       for (const kind of UPGRADE_KINDS) {
-        const u = dpsGainOfUpgrade(state, eff, bio, id, kind)
+        const u = dpsGainOfUpgrade(state, eff, bio, id, kind, dpsActuel)
         if (u) options.push(u)
       }
     }
     for (const slot of (LIMITED_SLOTS ?? RELIQUE_SLOTS)) {
-      const f = forgeOption(state, eff, slot, state.gold)
-      if (f) options.push({ ...f, ratio: f.gain * dpsOf(state, eff) / f.cost })
+      const f = forgeOption(state, eff, slot, state.gold, puissanceActuelle)
+      if (f) options.push({ ...f, ratio: f.gain * dpsActuel() / f.cost })
     }
     if (!options.length) return
     options.sort((a, b) => b.ratio - a.ratio)
@@ -407,16 +415,16 @@ const TELEGRAPH_IDS_SIM = Object.keys(TELEGRAPHS)
 const NO_DEBUFF = { armorPts: 0, dmgTakenMult: 1, goldMult: 1, critMult: 1 }
 const NO_BONUS = { relicDmg: 0, relicCrit: 0, critMultFactor: 1, act: { dmgMult: 1, goldMult: 1, critBonus: 0, ignoreArmor: false } }
 function dpsOf(state, eff, enemy = null, bonus = NO_BONUS) {
-  const troopDps = TROOP_ORDER.reduce((acc, id) => ({
-    ...acc,
-    [id]: state.counts[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id])
-          * compagnonnageMult(state.compagnonnages, id, state.counts),
-  }), {})
-  for (const id of TROOP_ORDER) troopDps[id] *= bonus.surge ?? 1
+  const troopDps = {}
+  for (const id of TROOP_ORDER) {
+    troopDps[id] = state.counts[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id])
+      * compagnonnageMult(state.compagnonnages, id, state.counts) * (bonus.surge ?? 1)
+  }
   // Les rôles de composition comptent : ils modifient chance et puissance des
   // critiques, la pénétration, et les dégâts d'armée.
   // Doctrine (or) amplifie les rôles ; l'Arbre (Gloire) pilote les critiques.
-  const doctrine = ORDER.reduce((acc, id) => ({ ...acc, [id]: roleUpgradeMult(state.upgrades, id) }), {})
+  const doctrine = {}
+  for (const id of ORDER) doctrine[id] = roleUpgradeMult(state.upgrades, id)
   const roles = roleEffects(state.counts, doctrine)
   return averageHit({
     heroDps: BASE_DPS,
@@ -997,24 +1005,25 @@ export function meilleurStuff(nature = 'tout', rarity = 'legendaire', level = 5,
 // Vitesse de run relative à un joueur nu. C'est LA quantité qui compte : un
 // pourcentage par slot ne dit rien, un ×5 sur la durée dit tout.
 const NUS = {}
-export function vitesseRelative({ equipped = null, patine = null, achievements = null,
-                                  target = 5, seeds = 4 } = {}) {
-  const graines = Array.from({ length: seeds }, (_, i) => 1 + i * 977)
-  const jouer = (o) => graines
-    .map(seed => runUntilZoneCleared([], target, true, {}, 'croisade', { seed, relics: false, ...o }).ticks)
-    .reduce((a, b) => a + b, 0) / seeds
-  const nu = NUS[`${target}:${seeds}`] ??= jouer({})
-  const stuffe = jouer({
+export function dureesDeRun({ equipped = null, patine = null, achievements = null,
+                              target = 5, seeds = 4, premiere = 0 } = {}) {
+  return Array.from({ length: seeds }, (_, i) => runUntilZoneCleared([], target, true, {}, 'croisade', {
+    seed: 1 + (premiere + i) * 977,
+    relics: false,
     patine,
     achievements: achievements ?? undefined,
     carry: equipped ? { equipped, nextUid: 9 } : undefined,
-  })
-  return nu / stuffe
+  }).ticks)
 }
 
-export function paliersAtteints({ cycles = 10, seeds = 8 } = {}) {
+export function vitesseRelative({ target = 5, seeds = 4, ...joueur } = {}) {
+  const nu = NUS[`${target}:${seeds}`] ??= mean(dureesDeRun({ target, seeds }))
+  return nu / mean(dureesDeRun({ ...joueur, target, seeds }))
+}
+
+export function paliersAtteints({ cycles = 10, seeds = 8, croisades = campagne({ cycles, seeds }) } = {}) {
   const paliers = new Map()
-  for (const parties of campagne({ cycles, seeds })) {
+  for (const parties of croisades) {
     const profondeur = mean(parties.map(p => p.run.state.record))
     const plafond = maxForgeLevel(profondeur)
     const forge = mean(parties.flatMap(p => RELIQUE_SLOTS.map(s => p.run.state.equipped[s]?.level ?? 0)))
@@ -1115,10 +1124,10 @@ function compareCompagnonnages(seeds) {
   })
 }
 
-export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, avantGarde = false, ...opts } = {}) {
+export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, avantGarde = false, premiere = 0, ...opts } = {}) {
   const patience = patienceSec * 1000 / TICK_MS
   const croisades = Array.from({ length: cycles }, () => [])
-  for (let s = 0; s < seeds; s++) {
+  for (let s = premiere; s < premiere + seeds; s++) {
     let nodes = [], echoes = {}, purse = 0, carry = null, record = 0
     for (let c = 0; c < cycles; c++) {
       const trace = { events: [], waves: [] }
@@ -1136,9 +1145,9 @@ export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300
   return croisades
 }
 
-export function mesurerSerments({ seeds = 4, cycles = 10, patienceSec = 1200, depuis = 'arbre' } = {}) {
+export function mesurerSerments({ seeds = 4, cycles = 10, patienceSec = 1200, depuis = 'arbre', premiere = 0,
+                                   croisades = campagne({ cycles, seeds, premiere }) } = {}) {
   const noeuds = TREE.map(n => n.id)
-  const croisades = campagne({ cycles, seeds })
   const veille = s => {
     if (depuis === 'dernier') return cycles - 1
     const fini = croisades.findIndex(parties => parties[s].noeuds >= TREE.length)
@@ -1149,7 +1158,7 @@ export function mesurerSerments({ seeds = 4, cycles = 10, patienceSec = 1200, de
   const jouer = serment => bagages.map((carry, s) => {
     const trace = { events: [], waves: [] }
     const run = runUntilZoneCleared(noeuds, profondeur, true, {}, 'croisade',
-      { serment, carry, trace, seed: 3 + s * 977, patience: patienceSec * 1000 / TICK_MS })
+      { serment, carry, trace, seed: 3 + (premiere + s) * 977, patience: patienceSec * 1000 / TICK_MS })
     return { run, trace }
   })
   const minutes = (parties, zone) => parties.map(({ run }) => {
