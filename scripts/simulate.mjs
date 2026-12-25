@@ -27,6 +27,9 @@
 //     lieu de « joueur présent qui frappe de temps en temps ». C'est un
 //     PLANCHER — un joueur qui clique vraiment démarre plus vite que ce que le
 //     simulateur annonce, surtout dans les premières secondes d'un run ;
+//   - les visiteurs ne sont joués qu'à la demande (option `visiteurs`), et le
+//     joueur simulé les attrape tous, chaîne complète comprise : c'est un
+//     PLAFOND de ce qu'ils apportent ;
 //   - la forge suit le meilleur gain par pièce, une relique d'or comptant pour
 //     le revenu qu'elle ajoute ; le sacrifice est joué dès qu'il est possible,
 //     la fusion ne l'est pas ;
@@ -52,6 +55,8 @@ import { voeuEffects } from '../src/lib/voeux.js'
 import { VOIES, voieEffects } from '../src/lib/route.js'
 import { zoneDeDepart, butinSaute } from '../src/lib/avant-garde.js'
 import { patineMult } from '../src/lib/patine.js'
+import { elanNeuf, elanEffets, elanSuivant } from '../src/lib/elan.js'
+import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
 import { TELEGRAPHS, bossDebuffs } from '../src/lib/boss.js'
 
 export const TICK_MS = 800
@@ -366,6 +371,7 @@ function dpsOf(state, eff, enemy = null, bonus = NO_BONUS) {
     ...acc,
     [id]: state.counts[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id]),
   }), {})
+  for (const id of TROOP_ORDER) troopDps[id] *= bonus.surge ?? 1
   // Les rôles de composition comptent : ils modifient chance et puissance des
   // critiques, la pénétration, et les dégâts d'armée.
   // Doctrine (or) amplifie les rôles ; l'Arbre (Gloire) pilote les critiques.
@@ -384,6 +390,11 @@ function dpsOf(state, eff, enemy = null, bonus = NO_BONUS) {
     globalMult: eff.dmgMult * (1 + roles.armyDmgPct / 100)
                 * (1 + bonus.relicDmg / 100) * bonus.act.dmgMult,
   })
+}
+
+function tirerVisiteur(alea, visiteurs, exclus) {
+  if (visiteurs === 'anciens') return alea < 0.6 ? 'oie' : alea < 0.9 || exclus.includes('heron') ? 'corbeau' : 'heron'
+  return choisirVisiteur(alea, exclus)
 }
 
 // Joue un run jusqu'à avoir clear `targetZone`. Renvoie les ticks écoulés et
@@ -466,7 +477,16 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     spentOnForge: 0,
     sacrifices: 0,
     tick: 0,
+    elan: null,
+    degats: 0,
+    degatsElan: 0,
+    orElan: 0,
+    orVisiteur: 0,
   }
+  const visiteurs = opts.visiteurs ?? null
+  const vrng = mulberry32(seed * 31 + 7)
+  let premier = visiteurs === 'tous' && !opts.carry && !treeNodes.length
+  let attente = premier ? premierDelaiTicks(TICK_MS) : delaiTicks(vrng(), TICK_MS)
   const act = freshActives()
   state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, 0)
   const perZone = []
@@ -479,6 +499,37 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     state.zonesCleared = depart - 1
     state.gold += Math.floor(butinSaute(depart, biomeId) * eff.goldMult * bio.rewardMult * bio.goldMult
                              * (1 + state.relicFx.gold / 100) * leg.goldMult)
+  }
+
+  const recompense = base => Math.floor(base * eff.goldMult * bio.rewardMult * bio.goldMult
+    * (1 + state.relicFx.gold / 100) * leg.goldMult * route.goldMult * (opts.orMult ?? 1))
+
+  function encaisser(or) {
+    state.gold += or
+    state.goldEarned += or
+    state.orVisiteur += or
+  }
+
+  function visiter(z, a) {
+    const exclus = [muet && 'corbeau', (!relics || bio.relicDrops <= 0) && 'heron']
+    const id = premier ? PREMIER_VISITEUR : tirerVisiteur(vrng(), visiteurs, exclus.filter(Boolean))
+    premier = false
+    const revenu = revenuParSeconde(z.mobs.map(m => ({
+      or: recompense(m.gold),
+      pv: Math.round(m.hpMax * bio.hpMult * route.hpMult),
+      coup: dpsOf(state, eff, m, { ...NO_BONUS, relicDmg: (relicDamageMult(state.relicFx.effects, m.type, false) - 1) * 100,
+        relicCrit: state.relicFx.crit, act: { ...NO_BONUS.act, dmgMult: leg.dmgMult } }),
+    })), TICK_MS)
+    const reference = recompense(z.mobs[0].gold)
+    if (VISITEURS[id].elan) state.elan = elanNeuf(VISITEURS[id].elan, TICK_MS)
+    else if (id === 'oie') encaisser(butinOie(revenu, reference))
+    else if (id === 'corbeau') for (const s of Object.values(act)) s.cd = 0
+    else if (id === 'heron') {
+      maybeEquip(state, rollRelique(vrng, rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)), state.tick)
+      state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, state.tick)
+    } else {
+      for (let rang = 1; rang <= COLOMBE_MAX; rang++) encaisser(butinColombe(revenu, reference, rang))
+    }
   }
 
   run: for (let zone = depart; zone <= targetZone; zone++) {
@@ -499,6 +550,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       // plus fort que la réalité.
       const armure = Math.min(95, (enemy.armor ?? 0) + rates.armorPts + (isBoss ? route.bossArmorPts : 0))
       let goldFx = 1
+      let elanOr = 1
       const waveStartTick = ticks
       while (hp > 0) {
         if (opts.patience && zone > PRESTIGE_MIN_ZONES && ticks - zoneStartTick > opts.patience) {
@@ -514,13 +566,25 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           // Effets permanents, à `passif` de leur intensité.
           a = passiveEffects(passif, eff.activesUnlocked, TICK_MS)
         }
-        goldFx = a.goldMult
+        const surge = elanEffets(state.elan)
+        state.elan = elanSuivant(state.elan)
+        goldFx = a.goldMult * surge.goldMult
+        elanOr = surge.goldMult
         const bonus = { relicDmg: (relicDamageMult(state.relicFx.effects, enemy.type, isBoss) - 1) * 100, relicCrit: state.relicFx.crit, critMultFactor: rates.critMult,
                         act: { ...a, dmgMult: a.dmgMult * leg.dmgMult } }
-        const dmg = Math.round(dpsOf(state, eff, { ...enemy, armor: armure * (1 - (a.armorCut ?? 0)) }, bonus) * rates.dmgTakenMult)
+        const cible = { ...enemy, armor: armure * (1 - (a.armorCut ?? 0)) }
+        const sobre = Math.round(dpsOf(state, eff, cible, bonus) * rates.dmgTakenMult)
+        const dmg = surge.dmgMult === 1 ? sobre
+          : Math.round(dpsOf(state, eff, cible, { ...bonus, surge: surge.dmgMult }) * rates.dmgTakenMult)
+        state.degats += Math.min(dmg, hp)
+        state.degatsElan += Math.max(0, Math.min(dmg, hp) - sobre)
         hp -= dmg
         ticks += 1
         if (ticks > maxTicks) throw new Error(`hors budget : zone ${zone} vague ${wave}`)
+        if (visiteurs && --attente <= 0) {
+          attente = delaiTicks(vrng(), TICK_MS)
+          visiter(z, a)
+        }
       }
       // L'or de la cible est encaissé au tick où elle meurt : la Ferveur ne
       // compte que si elle est active À CE MOMENT, pas en moyenne sur la vague.
@@ -529,6 +593,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
                                 * route.goldMult * rates.goldMult * (opts.orMult ?? 1))
       state.gold += earned
       state.goldEarned += earned
+      state.orElan += earned - earned / elanOr
       state.wavesCleared += 1
       if (trace) trace.waves.push({ zone, wave, boss: isBoss, ticks: ticks - waveStartTick, counts: { ...state.counts } })
       if (isBoss) {
@@ -887,6 +952,40 @@ export function paliersAtteints({ cycles = 10, seeds = 8 } = {}) {
 
 export const SORTIE_PROFONDE = 12
 
+function mesurerVisiteurs(visiteurs, seeds) {
+  const [premier] = campagne({ cycles: 1, seeds, target: 6, patienceSec: 3600, visiteurs })
+  const croisades = campagne({ cycles: 6, seeds, visiteurs })
+  const runs = croisades.flat().map(p => p.run.state)
+  const part = (cle, sur) => 100 * mean(runs.map(r => r[cle] / r[sur]))
+  const secondes = zone => mean(premier.map(p => p.run.perZone[zone - 1].cumulative)) * TICK_MS / 1000
+  const parVague = zone => mean(premier.map(p => p.run.perZone[zone - 1].ticks / p.run.perZone[zone - 1].waves))
+  return {
+    zones: [2, 3, 5, 6].map(z => Math.round(secondes(z))),
+    pas: [2, 3, 4, 5, 6].map(z => (parVague(z) / parVague(z - 1)).toFixed(2)),
+    croisades: croisades.map(parties => `${Math.round(mean(parties.map(p => p.run.ticks)) * TICK_MS / 1000)} s z${mean(parties.map(p => p.run.state.zonesCleared)).toFixed(1)}`),
+    degatsElan: part('degatsElan', 'degats'),
+    degatsElanMax: 100 * Math.max(...runs.map(r => r.degatsElan / r.degats)),
+    orElan: part('orElan', 'goldEarned'),
+    orElanMax: 100 * Math.max(...runs.map(r => r.orElan / r.goldEarned)),
+    orVisiteur: part('orVisiteur', 'goldEarned'),
+  }
+}
+
+export function partVisiteurs(seeds = 8, visiteurs = 'tous') {
+  return mesurerVisiteurs(visiteurs, seeds)
+}
+
+function bancVisiteurs(seeds) {
+  console.log('\nVisiteurs, tous attrapés (plafond). Premier run : cumul en sortie de zone ;')
+  console.log('Croisades : durée et front, patience 300 s.\n')
+  console.log('| visiteurs | zones 2 / 3 / 5 / 6 | pas de zone 2→6 | Croisades 1 à 6 | dégâts élan | or élan | or oie+colombes |')
+  console.log('|---|---|---|---|---|---|---|')
+  for (const [nom, v] of [['aucun', null], ['anciens', 'anciens'], ['avec élans', 'tous']]) {
+    const m = mesurerVisiteurs(v, seeds)
+    console.log(`| ${nom} | ${m.zones.join(' / ')} s | ${m.pas.join(' · ')} | ${m.croisades.join(' · ')} | ${m.degatsElan.toFixed(1)} % (max ${m.degatsElanMax.toFixed(0)}) | ${m.orElan.toFixed(1)} % (max ${m.orElanMax.toFixed(0)}) | ${m.orVisiteur.toFixed(1)} % |`)
+  }
+}
+
 function banc(target, seeds) {
   console.log(`\n=== Banc des invariants — sortie zone ${target}, ${seeds} graines ===`)
   console.log('Ce que les bornes analytiques valent en DURÉE DE RUN.\n')
@@ -913,6 +1012,7 @@ function banc(target, seeds) {
   }
   console.log('\n⚠ La Patine ne se mesure PAS dans un run : +1,25 %/heure contre des runs de')
   console.log('  quelques minutes. Elle n existe qu entre les sessions — d où le forçage.')
+  bancVisiteurs(seeds)
 }
 
 const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length

@@ -1,16 +1,18 @@
 <script>
-  import { VISITEURS, VISITEUR_DUREE_MS } from '../lib/visiteur.js'
+  import { VISITEURS, dureeVisiteurMs } from '../lib/visiteur.js'
 
   export let id
+  export let rang = 1
   export let onAttrape
 
   $: visiteur = VISITEURS[id]
 </script>
 
-<div class="ciel" style:--duree="{VISITEUR_DUREE_MS}ms">
-  <button type="button" class="visiteur {id}" data-visiteur={id} aria-label={visiteur.label} on:click={onAttrape}>
+<div class="ciel" style:--duree="{dureeVisiteurMs(id, rang)}ms">
+  <button type="button" class="visiteur {id}" class:retour={rang % 2 === 0} data-visiteur={id} data-rang={rang} aria-label={visiteur.label} on:click={onAttrape}>
     <span class="corps">{visiteur.sprite}</span>
     {#if visiteur.charge}<span class="charge">{visiteur.charge}</span>{/if}
+    {#if visiteur.chaine}<span class="rang">×{rang}</span>{/if}
   </button>
 </div>
 
@@ -51,6 +53,25 @@
     right: 6px;
     bottom: 8px;
     font-size: 2rem;
+  }
+  .visiteur.retour {
+    animation-direction: reverse;
+  }
+  .rang {
+    position: absolute;
+    right: 0;
+    bottom: 4px;
+    font-family: 'Cinzel', serif;
+    font-weight: 800;
+    font-size: 1.8rem;
+    color: var(--gold);
+    text-shadow: 0 0 4px #000, 2px 2px 0 #000;
+  }
+  .coq, .aigle {
+    background: radial-gradient(circle, rgba(255, 150, 60, 0.6) 0%, transparent 70%);
+  }
+  .colombe {
+    background: radial-gradient(circle, rgba(190, 225, 255, 0.55) 0%, transparent 70%);
   }
   .heron {
     background: radial-gradient(circle, rgba(255, 215, 80, 0.65) 0%, transparent 70%);

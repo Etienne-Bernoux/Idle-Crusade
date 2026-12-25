@@ -1,12 +1,13 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { delaiTicks, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets } from '../../src/lib/visiteur.js'
-import { ACTIVE_IDS, activeById } from '../../src/lib/actives.js'
+import { delaiTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, VISITEURS, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets } from '../../src/lib/visiteur.js'
+import { ELANS, elanNeuf, elanEffets, elanTicks } from '../../src/lib/elan.js'
+import { ACTIVE_IDS, activeById, activeEffects } from '../../src/lib/actives.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const BATTEMENT_MS = 800
 const RECOMPENSE = 8
-const IDS = { oie: 'oie', corbeau: 'corbeau', 'héron': 'heron' }
+const IDS = { oie: 'oie', corbeau: 'corbeau', 'héron': 'heron', coq: 'coq', aigle: 'aigle', colombe: 'colombe' }
 const SANS_ARMEE = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
 
 const competence = (nom) => ACTIVE_IDS.find(id => activeById(id).name === nom)
@@ -134,4 +135,50 @@ Then('le visiteur a rendu {string} disponible', async function (nom) {
 Then('le visiteur a laissé {int} relique à l\'inventaire', async function (nombre) {
   const reliques = this.page.locator('.relic-item')
   await attendre(this, async () => (await reliques.count()) === nombre, `l'inventaire n'a pas ${nombre} relique`)
+})
+
+When('le visiteur {string} lance son élan', function (nom) {
+  this.elan = elanNeuf(VISITEURS[IDS[nom]].elan, BATTEMENT_MS)
+})
+
+Then('l\'élan {string} multiplie l\'or par {nombre} et l\'armée par {nombre} pendant {int} secondes',
+  function (nom, or, armee, secondes) {
+    assert.equal(ELANS[this.elan.id].nom, nom)
+    assert.deepEqual(elanEffets(this.elan), { goldMult: or, dmgMult: armee })
+    assert.equal(elanTicks(this.elan.id, BATTEMENT_MS) * BATTEMENT_MS, secondes * 1000)
+  })
+
+const enCours = (nom) => activeEffects({ [competence(nom)]: { active: true } })
+
+Then('l\'élan avec {string} en cours multiplie l\'armée par {nombre}', function (nom, fois) {
+  assert.equal(elanEffets(this.elan).dmgMult * enCours(nom).dmgMult, fois)
+})
+
+Then('l\'élan avec {string} en cours multiplie l\'or par {nombre}', function (nom, fois) {
+  assert.equal(elanEffets(this.elan).goldMult * enCours(nom).goldMult, fois)
+})
+
+Then('le visiteur d\'une partie neuve arrive après {int} secondes environ', function (secondes) {
+  assert.equal(Math.floor(premierDelaiTicks(BATTEMENT_MS) * BATTEMENT_MS / 1000), secondes)
+})
+
+Then('la colombe de rang {int} paie {nombre} or pour {nombre} or par seconde et reste {nombre} secondes',
+  function (rang, butin, revenu, secondes) {
+    assert.equal(butinColombe(revenu, RECOMPENSE, rang), butin)
+    assert.equal(dureeVisiteurMs('colombe', rang), secondes * 1000)
+  })
+
+Then('l\'élan {string} est affiché avec {string}', async function (nom, fois) {
+  const elan = this.page.getByRole('timer', { name: nom })
+  await attendre(this, async () => (await elan.count()) === 1 && (await elan.textContent()).includes(fois),
+    `l'élan « ${nom} » n'est pas affiché`)
+})
+
+Then('l\'élan finit par s\'éteindre', async function () {
+  await this.page.waitForFunction(() => !document.querySelector('[data-elan]'), null, { timeout: 28000 })
+})
+
+Then('la colombe de rang {int} suit', async function (rang) {
+  const colombe = this.page.locator(`[data-visiteur="colombe"][data-rang="${rang}"]`)
+  await attendre(this, async () => (await colombe.count()) === 1, `aucune colombe de rang ${rang}`)
 })

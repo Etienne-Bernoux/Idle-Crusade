@@ -1,8 +1,8 @@
 # language: fr
 Fonctionnalité: Un visiteur traverse l'écran de temps en temps
   Toutes les quatre à huit minutes de jeu, un animal traverse le haut de l'écran.
-  Il faut le toucher avant qu'il reparte. L'oie passe le plus souvent, le corbeau
-  moins, le héron d'or rarement.
+  Il faut le toucher avant qu'il reparte. L'oie passe le plus souvent, puis le
+  corbeau, le coq du marché, l'aigle de guerre, le héron d'or et la colombe.
 
   Plan du Scénario: Un visiteur passe toutes les quatre à huit minutes
     Quand le visiteur suivant est attendu avec un sort de <sort>
@@ -14,13 +14,16 @@ Fonctionnalité: Un visiteur traverse l'écran de temps en temps
       | 0,5  | 6       |
       | 1    | 8       |
 
-  Scénario: Sur cent passages, soixante oies, trente corbeaux et dix hérons
+  Scénario: Sur cent passages, trente-cinq oies, vingt corbeaux et le reste en présages
     Quand le visiteur passe cent fois, à tous les sorts possibles
     Alors les visiteurs venus se répartissent ainsi :
       | visiteur | passages |
-      | oie      | 60       |
-      | corbeau  | 30       |
+      | oie      | 35       |
+      | corbeau  | 20       |
       | héron    | 10       |
+      | coq      | 15       |
+      | aigle    | 12       |
+      | colombe  | 8        |
 
   @navigateur
   Scénario: Un visiteur qu'on ignore repart sans rien donner

@@ -1017,6 +1017,36 @@ infaisable. Sans cette modélisation il paraissait gratuit : on aurait mesuré s
 Un renoncement ne doit pas pouvoir rendre une partie injouable. La question reste ouverte, et un
 test verrouille l'état actuel pour que la combler soit une décision et non une dérive.
 
+## Les Présages — élans et envolée
+
+Le Visiteur ne paie plus seulement : il peut lancer un moment. Six passants, tirage en poids
+oie 35, corbeau 20, coq 15, aigle 12, héron 10, colombe 8.
+
+| Passant | Ce qu'il donne |
+|---|---|
+| 🐓 coq | Jour de marché : or des victimes ×5 pendant 24 s |
+| 🦅 aigle | Ban de guerre : armée ×4 pendant 16 s |
+| 🕊️ colombe | jusqu'à cinq captures de suite, `15 s de revenu × rang`, 7 s puis 0,6 s de moins à chaque rang |
+
+L'élan se compte en battements et se sauvegarde. Il se multiplie avec les compétences (Cri ×8,
+Ferveur ×15), ne touche ni la Frappe (invariant « elle amorce un run, elle ne peut pas le porter »)
+ni les paiements de l'oie et des colombes. Une partie neuve reçoit son premier passant, l'aigle,
+à 90 s.
+
+Mesuré au banc (`--banc --seeds=8`, joueur qui attrape tout : un plafond) :
+
+| | sans visiteur | anciens | avec Présages |
+|---|---|---|---|
+| premier run, sortie zone 3 | 185 s | 185 s | 152 s |
+| premier run, sortie zone 5 | 399 s | 381 s | 357 s |
+| Croisade 1 | 961 s | 941 s | 872 s |
+| Croisade 6 | 604 s | 603 s | 583 s |
+| marche zone 2 → 3 | ×3,01 | ×3,01 | ×2,16 |
+
+Les élans pèsent 1,5 % des dégâts d'un run en moyenne (13 % au pire) et 2,4 % de l'or (38 % au
+pire, un run court). `scripts/simulate.test.js` borne les moyennes à 20 %, le raccourcissement d'une
+Croisade à 15 %, et exige que le premier run garde ses dents de scie.
+
 ## Boss télégraphiés (US 30)
 
 Deux constats mesurés, une seule mécanique. Les boss ne différaient d'un mob que par PV, armure et

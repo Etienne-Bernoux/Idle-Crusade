@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { VISITEUR_DELAI_MIN_MS, VISITEUR_DELAI_MAX_MS, OIE_SECONDES, OIE_PLANCHER_VICTIMES,
-  delaiTicks, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './visiteur.js'
+  delaiTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './visiteur.js'
 
 test('le délai reste entre les deux bornes', () => {
   assert.equal(delaiTicks(0, 800), VISITEUR_DELAI_MIN_MS / 800)
@@ -9,20 +9,28 @@ test('le délai reste entre les deux bornes', () => {
   assert.equal(delaiTicks(0.5, 800), 450)
 })
 
-test('le tirage suit les poids 60 / 30 / 10', () => {
-  assert.equal(choisirVisiteur(0), 'oie')
-  assert.equal(choisirVisiteur(0.599), 'oie')
-  assert.equal(choisirVisiteur(0.6), 'corbeau')
-  assert.equal(choisirVisiteur(0.899), 'corbeau')
-  assert.equal(choisirVisiteur(0.9), 'heron')
-  assert.equal(choisirVisiteur(0.999), 'heron')
+test('le tirage suit les poids 35 / 20 / 10 / 15 / 12 / 8', () => {
+  const tirages = Array.from({ length: 100 }, (_, i) => choisirVisiteur((i + 0.5) / 100))
+  const nombre = id => tirages.filter(t => t === id).length
+  assert.deepEqual(['oie', 'corbeau', 'heron', 'coq', 'aigle', 'colombe'].map(nombre), [35, 20, 10, 15, 12, 8])
 })
 
 test('un visiteur exclu ne sort jamais', () => {
-  for (const alea of [0, 0.5, 0.95, 0.999]) {
-    assert.notEqual(choisirVisiteur(alea, ['heron']), 'heron')
-    assert.equal(choisirVisiteur(alea, ['corbeau', 'heron']), 'oie')
+  for (const alea of [0, 0.4, 0.6, 0.9, 0.999]) {
+    assert.notEqual(choisirVisiteur(alea, ['aigle']), 'aigle')
+    assert.equal(choisirVisiteur(alea, ['corbeau', 'heron', 'coq', 'aigle', 'colombe']), 'oie')
   }
+})
+
+test('the first visitor of a new game comes after 90 seconds', () => {
+  assert.equal(premierDelaiTicks(800) * 800, 90400)
+})
+
+test('each dove flies faster and pays more than the one before', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(r => dureeVisiteurMs('colombe', r)), [7000, 6400, 5800, 5200, 4600])
+  assert.equal(dureeVisiteurMs('oie'), 12000)
+  assert.deepEqual([1, 2, 3, 4, 5].map(r => butinColombe(10, 7, r)), [150, 300, 450, 600, 750])
+  assert.deepEqual([1, 5].map(r => butinColombe(0, 8, r)), [8, 40])
 })
 
 test('le revenu compte des coups entiers par cible', () => {
