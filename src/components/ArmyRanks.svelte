@@ -2,10 +2,12 @@
   import { onDestroy } from 'svelte'
   import { fly } from 'svelte/transition'
   import { armyRanks } from '../lib/army.js'
+  import Sceau from './Sceau.svelte'
 
   export let counts
   export let troops
   export let order
+  export let sceaux = []
 
   const rankEls = {}
   let army
@@ -19,6 +21,10 @@
 
   function enter(node) {
     return fly(node, { x: -24, duration: still() ? 0 : 350 })
+  }
+
+  function plant(node) {
+    return fly(node, { y: -60, duration: still() ? 0 : 700 })
   }
 
   export function hop(id) {
@@ -59,7 +65,17 @@
 </script>
 
 <div class="army-ground" aria-hidden="true">
-  <div class="army-side">
+  <div class="army-side" class:etendards={sceaux.length}>
+    {#if sceaux.length}
+      <div class="standards">
+        {#each sceaux as s (`${s.id}:${s.niveau}`)}
+          <div class="standard" data-serment={s.id} data-niveau={s.niveau} data-etoiles={s.etoiles} in:plant|global>
+            <Sceau id={s.id} niveau={s.niveau} etoiles={s.etoiles} />
+            <span class="standard-hampe"></span>
+          </div>
+        {/each}
+      </div>
+    {/if}
     <div class="army" bind:this={army}>
       {#each ranks as rank (rank.id)}
         <div class="army-rank" data-troop={rank.id} bind:this={rankEls[rank.id]}>
@@ -94,7 +110,16 @@
     right: calc(50% + 88px);
     width: min(140px, calc(50vw - 392px));
   }
+  .standards {
+    position: absolute;
+    inset: -30px 0 2px;
+    display: flex;
+    justify-content: space-evenly;
+  }
+  .standard { display: flex; flex-direction: column; flex: 0 1 30px; min-width: 0; }
+  .standard-hampe { flex: 1; width: 11.1%; margin-left: 11.1%; background: linear-gradient(to right, #7a4f2a 50%, #4f3119 50%); }
   .army {
+    position: relative;
     display: flex;
     flex-direction: row-reverse;
     align-items: flex-end;
@@ -140,6 +165,14 @@
     .army-banner { width: 8px; height: 15px; }
     .army-banners { gap: 2px; }
   }
+  @media (min-width: 1100px) and (max-width: 1279px) {
+    .army-side.etendards { --figure: 36px; }
+    .etendards .army-banner { width: 5px; height: 10px; }
+  }
+  @media (min-width: 1280px) {
+    .standards { top: -40px; left: auto; right: 156px; width: 112px; }
+    .standard { flex-basis: 36px; }
+  }
   @media (max-width: 900px) {
     .army-side { width: min(140px, calc(50vw - 112px)); }
   }
@@ -150,5 +183,6 @@
       left: calc(50% + 88px);
       transform: scaleX(-1);
     }
+    .standards { top: -36px; }
   }
 </style>

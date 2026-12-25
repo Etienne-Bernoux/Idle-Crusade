@@ -76,14 +76,21 @@ test('les points d entrée du prestige et des biomes restent câblés au templat
   }
 })
 
-test('chaque composant extrait est réellement monté par App.svelte', () => {
-  // Un composant importé mais jamais posé dans le markup est du code mort ;
-  // un composant posé sans import ne compile pas. On vérifie les deux sens.
-  for (const { nom } of components) {
-    const balise = nom.replace('.svelte', '')
-    assert.ok(source.includes(`from './components/${nom}'`), `${nom} n'est pas importé`)
-    assert.ok(new RegExp(`<${balise}[\\s/>]`).test(source), `${nom} est importé mais jamais monté`)
+test('chaque composant extrait est réellement monté, par App.svelte ou par un composant monté', () => {
+  const montes = new Set()
+  const suivre = (contenu) => {
+    for (const { nom, src } of components) {
+      const balise = nom.replace('.svelte', '')
+      const importe = new RegExp(`from '\\./(components/)?${nom}'`).test(contenu)
+      const pose = new RegExp(`<${balise}[\\s/>]`).test(contenu)
+      assert.equal(pose, importe, `${nom} est importé sans être monté, ou monté sans être importé`)
+      if (!importe || montes.has(nom)) continue
+      montes.add(nom)
+      suivre(src)
+    }
   }
+  suivre(source)
+  assert.deepEqual(components.map(c => c.nom).filter(nom => !montes.has(nom)), [], 'composant jamais monté')
 })
 
 test('aucun composant ne déclare de prop qu il n utilise pas', () => {
