@@ -2016,6 +2016,23 @@
         </span>
       </button>
       <WonderFoe {rage} {golden} {mined} goldenMult={meta.goldenMult} {orbit} fx={sceneFx} away={isRespawning} />
+      {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
+        <div
+          class="pop {pop.kind}-pop"
+          style:left="calc(50% + {pop.x}px)"
+          style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
+        >
+          {#if pop.kind === 'crit'}CRITIQUE ! -{formatNumber(pop.value)}
+          {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! -{formatNumber(pop.value)}
+          {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
+          {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
+          {:else if pop.kind === 'reap'}🌾 -{formatNumber(pop.value)}
+          {:else if pop.kind === 'awaken'}🧿 -{formatExact(pop.value)} %
+          {:else if pop.kind === 'charge'}🐎 CHARGE ! -{formatNumber(pop.value)}
+          {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
+          {:else}-{formatNumber(pop.value)}{/if}
+        </div>
+      {/each}
       </div>
       <ArmyRanks bind:this={army} {counts} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
       {#if bossTelegraph}
@@ -2067,24 +2084,6 @@
            rapportent RÉELLEMENT contre cet ennemi, et quoi recruter ensuite. -->
       <CompositionReadout ratio={compo.ratio} rows={compoRows} advice={compoAdvice} up={isCompoUp} />
     </div>
-
-    {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
-      <div
-        class="pop {pop.kind}-pop"
-        style:left="calc(50% + {pop.x}px)"
-        style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
-      >
-        {#if pop.kind === 'crit'}CRITIQUE ! -{formatNumber(pop.value)}
-        {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! -{formatNumber(pop.value)}
-        {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
-        {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
-        {:else if pop.kind === 'reap'}🌾 -{formatNumber(pop.value)}
-        {:else if pop.kind === 'awaken'}🧿 -{formatExact(pop.value)} %
-        {:else if pop.kind === 'charge'}🐎 CHARGE ! -{formatNumber(pop.value)}
-        {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
-        {:else}-{formatNumber(pop.value)}{/if}
-      </div>
-    {/each}
 
     <WonderScene {blazing} flags={meta.bannerPct ? zonesCleared : 0} fx={sceneFx} />
 

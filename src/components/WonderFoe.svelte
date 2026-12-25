@@ -18,12 +18,14 @@
     <span class="price">{mined ? '⛏️' : '✨'} ×{goldenMult}</span>
   {/if}
   {#if orbit.length}
-    <span class="orbit">
-      {#each orbit as relic, i (i)}
-        <span class="relic" class:legendary={relic.rarity === 'legendaire'} style:--turn="{i / orbit.length}turn">
-          <span class="upright"><RelicIcon def={relic.def} rarity={relic.rarity} size={relic.rarity === 'legendaire' ? 34 : 26} /></span>
-        </span>
-      {/each}
+    <span class="ring">
+      <span class="orbit">
+        {#each orbit as relic, i (i)}
+          <span class="relic" class:legendary={relic.rarity === 'legendaire'} style:--turn="{i / orbit.length}turn">
+            <span class="upright"><span class="level"><RelicIcon def={relic.def} rarity={relic.rarity} size={relic.rarity === 'legendaire' ? 34 : 26} /></span></span>
+          </span>
+        {/each}
+      </span>
     </span>
   {/if}
   {#each fx.filter(f => f.kind === 'reap') as f (f.id)}
@@ -65,7 +67,10 @@
     border-radius: 999px;
     box-shadow: 0 0 16px rgba(255, 216, 74, 0.9);
   }
+  .ring { transform: translateY(-10px) scaleY(var(--tilt)); --tilt: 0.55; }
+  .level { display: block; transform: scaleY(calc(1 / var(--tilt))); }
   .orbit {
+    display: block;
     position: relative;
     width: 0;
     height: 0;

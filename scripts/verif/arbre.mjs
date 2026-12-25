@@ -31,6 +31,39 @@ const etats = (page) => page.evaluate(() => {
   const n = (s) => document.querySelectorAll(`.tree-node-g${s}`).length
   return { tous: n(''), acquis: n('.owned'), ouverts: n('.open'), mysteres: n('.mystery') }
 })
+const surveilleLeNom = (page) => page.evaluate(() => {
+  const vus = window.__vus = { pops: 0, reliques: 0, pas: 0, touches: [], sortis: [] }
+  const touche = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  const pas = () => {
+    const nom = document.querySelector('.enemy-name')
+    if (nom) {
+      const texte = document.createRange()
+      texte.selectNodeContents(nom)
+      const cadre = texte.getBoundingClientRect()
+      const pops = [...document.querySelectorAll('.pop:not(.visiteur-pop)')]
+      const reliques = [...document.querySelectorAll('.orbit .level > *')]
+      vus.pas++
+      vus.pops = Math.max(vus.pops, pops.length)
+      vus.reliques = Math.max(vus.reliques, reliques.length)
+      for (const e of pops) {
+        const { left, right } = e.getBoundingClientRect()
+        if ((left < 0 || right > innerWidth) && !vus.sortis.includes(e.classList[1])) vus.sortis.push(e.classList[1])
+      }
+      for (const e of [...pops, ...reliques]) {
+        if (!touche(e.getBoundingClientRect(), cadre)) continue
+        const qui = pops.includes(e) ? e.classList[1] : 'relique'
+        if (!vus.touches.includes(qui)) vus.touches.push(qui)
+      }
+    }
+    requestAnimationFrame(pas)
+  }
+  requestAnimationFrame(pas)
+})
+const nomLibre = async (page, qui) => {
+  const vus = await page.evaluate(() => window.__vus)
+  ck(`${qui} : ni chiffre ni relique sur le nom de l ennemi`, vus.pas > 100 && vus.pops > 0 && vus.reliques === 2 && vus.touches.length === 0, JSON.stringify(vus))
+  ck(`${qui} : aucun chiffre ne sort de l ecran`, vus.sortis.length === 0, vus.sortis.join(', '))
+}
 const doigts = (page) => page.evaluate(() => {
   const boites = [...document.querySelectorAll('.tree-node-halo')].map(e => e.getBoundingClientRect())
   const milieu = (b) => [b.left + b.width / 2, b.top + b.height / 2]
@@ -112,6 +145,7 @@ for (const [vp, taille] of [[BUREAU, 1280], [TELEPHONE, 375]]) {
   const { ctx, page, erreurs } = await ouvrir(nav, fronte({
     counts: { paysan: 40, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }, mobIdx: 1, enemyName: mob.name, enemyHp: mob.hpMax, golden: true, vein: 1,
   }), vp)
+  await surveilleLeNom(page)
   ck(`${taille} Halo : les deux reliques portees tournent`, (await page.locator('.orbit .relic').count()) === 2)
   ck(`${taille} Halo : la legendaire brille`, (await page.locator('.orbit .legendary').count()) === 1)
   ck(`${taille} Etendards : le compte des zones`, (await page.textContent('.flags strong')) === '8')
@@ -127,6 +161,7 @@ for (const [vp, taille] of [[BUREAU, 1280], [TELEPHONE, 375]]) {
   ck(`${taille} Grande Charge : les chevaux passent avant une minute`, charge)
   ck(`${taille} Grande Charge : le coup s annonce`, await jusqua(page, () => page.isVisible('.charge-pop'), { pas: 50 }))
   await photo(page, `charge-${taille}`)
+  await nomLibre(page, `${taille} face a l ennemi`)
   ck(`${taille} : pas de debordement pendant la charge`, !(await deborde(page)))
   ck(`${taille} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
   await ctx.close()
@@ -150,9 +185,11 @@ for (const [vp, taille] of [[BUREAU, 1280], [TELEPHONE, 375]]) {
     currentZone: 6, wave: z.waves - 1, enemyName: 'x', enemyHp: null, counts: { paysan: 200, soldat: 60, chevalier: 0, champion: 0, paladin: 0 },
     cooldowns: { cri: 40000 },
   }), vp)
+  await surveilleLeNom(page)
   ck(`${taille} Eveil : deux reliques, 2 % de moins`, await jusqua(page, async () => ((await page.locator('.awaken-pop').allTextContents())[0] ?? '').includes('2 %'), { pas: 60, max: 400 }))
   await photo(page, `boss-${taille}`)
   const victoire = await jusqua(page, () => page.isVisible('.zone-feats'), { pas: 200, max: 400 })
+  await nomLibre(page, `${taille} face au boss`)
   const textes = (await page.locator('.zone-feat').allTextContents()).join(' ')
   ck(`${taille} Coffre et Exploit : annonces a la victoire`, victoire && textes.includes('🎁') && textes.includes('🏆'), textes)
   await page.waitForTimeout(700)

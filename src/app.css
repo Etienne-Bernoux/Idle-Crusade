@@ -310,7 +310,9 @@ header {
 /* Popups (dégâts + or). Variante .gold-pop pour les drops d'or. */
 .pop {
   position: absolute;
-  top: 40%;
+  top: 50%;
+  z-index: 1;
+  white-space: nowrap;
   font-family: 'Cinzel', serif;
   font-weight: 700;
   font-size: 1.4rem;
@@ -319,8 +321,8 @@ header {
   animation: popup 1s ease-out forwards;
   text-shadow: 1px 1px 0 #000, 0 0 8px rgba(0, 0, 0, 0.8);
 }
-.pop.reap-pop { color: #f2d77a; font-size: 1.6rem; top: 48%; }
-.pop.awaken-pop { color: #9fd0ff; font-size: 1.9rem; top: 30%; animation-duration: 1.5s; }
+.pop.reap-pop { color: #f2d77a; font-size: 1.6rem; }
+.pop.awaken-pop { color: #9fd0ff; font-size: 1.9rem; top: 45%; animation-duration: 1.5s; }
 .pop.charge-pop { color: #ffb347; font-size: 2.4rem; font-weight: 800; white-space: nowrap; animation-duration: 1.5s; z-index: 6; }
 .pop.gold-pop {
   color: var(--gold);
@@ -330,7 +332,7 @@ header {
 }
 @keyframes popup {
   0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -60px) scale(1.4); }
+  100% { opacity: 0; transform: translate(-50%, -50px) scale(var(--pop-end, 1.4)); }
 }
 
 /* Victoire boss : flash radial + toast central. Vit ~3s, déclenché live only. */
@@ -558,6 +560,7 @@ header {
 
 /* Pop de drop de relique : plus gros, couleur de rareté (inline), vit ~1.6s. */
 .pop.relic-pop {
+  top: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -916,7 +919,7 @@ header {
 @keyframes critRise {
   0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; }
   22% { transform: translate(-50%, -18px) scale(1.25); opacity: 1; }
-  100% { transform: translate(-50%, -95px) scale(1); opacity: 0; }
+  100% { transform: translate(-50%, -50px) scale(1); opacity: 0; }
 }
 
 .pop.smite-pop {
@@ -926,6 +929,12 @@ header {
   animation-duration: 1.6s;
   text-shadow: 0 0 12px rgba(255, 220, 90, 0.95), 1px 1px 0 #000;
   white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .pop.crit-pop, .pop.smite-pop, .pop.charge-pop, .pop.melt-pop, .pop.relic-pop { --pop-end: 1; left: 50% !important; }
+  .crit-pop { font-size: 1.5rem !important; }
+  .pop.smite-pop { font-size: 1.5rem; }
+  .pop.relic-pop { font-size: 1.2rem; }
 }
 .smite-flash {
   position: absolute;
