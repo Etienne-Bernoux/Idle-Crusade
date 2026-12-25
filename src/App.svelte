@@ -16,6 +16,7 @@
   import ArmyRanks from './components/ArmyRanks.svelte'
   import Visiteur from './components/Visiteur.svelte'
   import Elan from './components/Elan.svelte'
+  import Annonce from './components/Annonce.svelte'
   import { ELANS, elanNeuf, elanEffets, elanSuivant, elanRepris } from './lib/elan.js'
   import RelicIcon from './components/RelicIcon.svelte'
   import RelicPanel from './components/RelicPanel.svelte'
@@ -924,6 +925,7 @@
     { label: 'Gloire', v: achFx.gloireMult },
   ].filter(x => x.v > 1)
   $: achievementCount = achievementProgress(achievements)
+  $: annonce = pops.findLast(p => p.kind === 'visiteur')
   $: quests = pickQuests(achievementSnapshot, achievements)
 
   let achievementToastId = 0
@@ -1917,7 +1919,8 @@
   <!-- CENTER — COMBAT -->
   <section class="combat" class:shake={isShaking} class:surging={elan} style:--zone-bg={zone.bg}>
     {#if elan}<Elan {elan} {tickMs} />{/if}
-    <div class="zone-header">
+    <div class="zone-header" class:annoncee={annonce}>
+      {#if annonce}{#key annonce.id}<Annonce texte={annonce.value} />{/key}{/if}
       <div class="zone-name display">{zone.name}</div>
       <div class="zone-progress">
         {#if isBoss}
@@ -1999,7 +2002,7 @@
       <CompositionReadout ratio={compo.ratio} rows={compoRows} advice={compoAdvice} up={isCompoUp} />
     </div>
 
-    {#each pops as pop (pop.id)}
+    {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
       <div
         class="pop"
         class:gold-pop={pop.kind === 'gold'}
@@ -2007,7 +2010,6 @@
         class:melt-pop={pop.kind === 'melt'}
         class:crit-pop={pop.kind === 'crit'}
         class:smite-pop={pop.kind === 'smite'}
-        class:visiteur-pop={pop.kind === 'visiteur'}
         style:left="calc(50% + {pop.x}px)"
         style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
       >
@@ -2016,7 +2018,6 @@
         {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
         {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
         {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
-        {:else if pop.kind === 'visiteur'}{pop.value}
         {:else}-{formatNumber(pop.value)}{/if}
       </div>
     {/each}

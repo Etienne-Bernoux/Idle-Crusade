@@ -94,12 +94,4 @@
       animation: none;
     }
   }
-  :global(.pop.visiteur-pop) {
-    width: max-content;
-    max-width: 92%;
-    text-align: center;
-    color: var(--gold);
-    font-size: 1.6rem;
-    animation-duration: 2.2s;
-  }
 </style>

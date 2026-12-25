@@ -40,14 +40,39 @@ const mise = (page) => page.evaluate(() => {
   }
 })
 
+const genes = (page) => page.evaluate(async () => {
+  const vus = new Set()
+  let mesures = 0
+  for (let i = 0; i < 40; i++) {
+    const annonce = document.querySelector('.visiteur-pop')
+    if (!annonce) break
+    const r = annonce.getBoundingClientRect()
+    mesures++
+    if (r.left < 0 || r.right > window.innerWidth) vus.add('hors écran')
+    for (const sel of ['.enemy-sprite', '.enemy-name', '.hp-bar', '[data-elan]', '.quest', '.pop:not(.visiteur-pop)']) {
+      for (const e of document.querySelectorAll(sel)) {
+        const o = e.getBoundingClientRect()
+        if (o.width && o.left < r.right && o.right > r.left && o.top < r.bottom && o.bottom > r.top) vus.add(sel)
+      }
+    }
+    await new Promise(f => setTimeout(f, 100))
+  }
+  return { mesures, vus: [...vus] }
+})
+const annonceLibre = async (page) => {
+  const { mesures, vus } = await genes(page)
+  ck('l\'annonce ne couvre rien tant qu\'elle est là', mesures >= 5 && vus.length === 0, vus.join(', ') || `${mesures} mesures`)
+}
+
 for (const vp of VUES) {
   titre(`1. Ban de guerre — ${vp.width}px`)
   {
     const { ctx, page, erreurs } = await ouvrir(nav, CAMP(), vp, '?verif=1')
     const avant = await dps(page)
     await forcer(page, 'aigle')
-    await capture(page, `aigle-${vp.width}`)
     await attraper(page)
+    await page.waitForTimeout(500)
+    await capture(page, `aigle-${vp.width}`)
     ck('l\'élan est affiché', await jusqua(page, async () => await page.locator('[data-elan="ban"]').count() === 1, { max: 10 }))
     const pendant = await dps(page)
     ck('l\'armée frappe quatre fois plus fort', Math.abs(pendant / avant - 4) < 0.15, `${avant} → ${pendant}`)
@@ -55,10 +80,10 @@ for (const vp of VUES) {
     ck('le compteur tient dans l\'écran', m.dedans && m.debord <= 0, `débord ${m.debord}`)
     ck('le compteur ne couvre ni PV, ni ennemi, ni boutons', m.gene.length === 0, m.gene.join(', '))
     await page.locator('.active-btn').first().click()
+    await page.waitForTimeout(300)
+    await capture(page, `ban-${vp.width}`)
     const combo = await dps(page)
     ck('le Cri de Guerre se multiplie avec l\'élan', Math.abs(combo / avant - 8) < 0.3, `${avant} → ${combo}`)
-    await page.waitForTimeout(1200)
-    await capture(page, `ban-${vp.width}`)
     const reste = Number(await page.locator('[data-elan] .reste').textContent())
     await page.waitForTimeout(2500)
     ck('le compte à rebours descend', Number(await page.locator('[data-elan] .reste').textContent()) < reste)
@@ -69,17 +94,28 @@ for (const vp of VUES) {
     await ctx.close()
   }
 
+  titre(`1b. L'annonce de l'aigle — ${vp.width}px`)
+  {
+    const { ctx, page } = await ouvrir(nav, CAMP(), vp, '?verif=1')
+    await forcer(page, 'aigle')
+    await attraper(page)
+    await annonceLibre(page)
+    await ctx.close()
+  }
+
   titre(`2. Jour de marché — ${vp.width}px`)
   {
     const { ctx, page, erreurs } = await ouvrir(nav, CAMP(), vp, '?verif=1')
     await forcer(page, 'coq')
     await attraper(page)
+    await page.waitForTimeout(500)
+    await capture(page, `marche-${vp.width}`)
+    await annonceLibre(page)
     ck('l\'élan est affiché', await jusqua(page, async () => await page.locator('[data-elan="marche"]').count() === 1, { max: 10 }))
     ck('les gains grossissent à l\'écran', await jusqua(page, async () => page.evaluate(() => {
       const pop = document.querySelector('.pop.gold-pop')
       return !!pop && parseFloat(getComputedStyle(pop).fontSize) > 30
     }), { pas: 100, max: 100 }))
-    await capture(page, `marche-${vp.width}`)
     ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
     await ctx.close()
   }
@@ -91,7 +127,7 @@ for (const vp of VUES) {
     const butins = []
     for (let rang = 1; rang <= 5; rang++) {
       await page.waitForSelector(`[data-visiteur="colombe"][data-rang="${rang}"]`, { timeout: 4000 })
-      await page.waitForTimeout(1200)
+      await page.waitForTimeout(1000)
       if (rang === 3) await capture(page, `colombe-${vp.width}`)
       const avant = Number((await page.textContent('.resource.gold .value')).replace(/\D/g, ''))
       await attraper(page)

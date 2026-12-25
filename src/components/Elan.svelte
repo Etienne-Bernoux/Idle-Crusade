@@ -35,7 +35,7 @@
   }
   :global(.combat) > .elan {
     position: absolute;
-    top: 14%;
+    top: 17%;
     right: 6px;
     z-index: 8;
     display: flex;
@@ -88,9 +88,6 @@
   :global(.combat.surging .pop) {
     font-size: 2.3rem;
     color: var(--gold);
-  }
-  :global(.combat.surging .pop.visiteur-pop) {
-    font-size: 1.9rem;
   }
   :global(.dps-value.dps-elan) {
     font-size: 1.5rem;
