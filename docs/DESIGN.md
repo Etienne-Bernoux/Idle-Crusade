@@ -513,7 +513,7 @@ troisième voie courte, les **Merveilles** (45, 75 et 75 Gloire, sans clé de vo
 | Fauchage (remplace Fureur II) | l'excédent d'un coup mortel entame l'ennemi suivant, jusqu'à 25 % de ses PV ; +25 % dégâts | une faux passe, l'ennemi arrive entamé |
 | Acharnement (remplace Fureur IV) | +3 % par coup sur le même ennemi, plafond +4 % | une aura rouge monte autour de l'ennemi |
 | Ennemi d'or (remplace Butin I) | un ennemi sur vingt vaut ×3 ; +10 % d'or | l'ennemi est doré, pluie de pièces |
-| Exploit (remplace Gloire II) | +0,9 % de Gloire par boss vaincu | jeton à la victoire de zone, ligne dans l'écran de Croisade |
+| Exploit (remplace Gloire II) | +10 % de Gloire, puis +0,5 % par boss vaincu | jeton à la victoire de zone, ligne dans l'écran de Croisade |
 | Riposte | la faille d'un boss dure 4 battements de plus | les battements restants sous « FAILLE OUVERTE » |
 | Embrasement | deux compétences actives ensemble : +10 % dégâts | le champ de bataille s'embrase |
 | Grande Charge | un coup d'armée ×4 toutes les 45 s | des chevaux traversent la scène |
@@ -527,9 +527,9 @@ troisième voie courte, les **Merveilles** (45, 75 et 75 Gloire, sans clé de vo
 | Étendards plantés | +0,5 % dégâts par zone vaincue dans la Croisade | un drapeau de plus au fond du décor |
 | Fanfare | un boss vaincu après 12 s ou plus lance un Ban de deux battements | l'élan démarre, jeton de victoire |
 
-La **Croisade Sanglante** passe à ×2,3 et l'**Élu du Ciel** de ×2 à ×1,2 : les Merveilles prennent la
-place que ces deux nœuds laissent. L'Arbre complet multiplie l'effet des reliques par 2,64 au lieu de 4,4. Quatre nœuds
-disparaissent : `guerre-lame4`, `fortune-pillage4`, `reliques-reliquaire4`, `croisade-heritage4`
+La **Croisade Sanglante** passe à ×2,2 et l'**Élu du Ciel** de ×2 à ×1,6 : les Merveilles prennent la
+place que ces deux nœuds laissent. L'Arbre complet multiplie l'effet des reliques par 3,52 au lieu de 4,4.
+Quatre nœuds disparaissent : `guerre-lame4`, `fortune-pillage4`, `reliques-reliquaire4`, `croisade-heritage4`
 (190 Gloire chacun). Le dernier donnait 25 paysans de départ : des troupes offertes trop tôt
 aplatissent le premier cercle. L'Héritage complet offre désormais 400 paysans au lieu de 425.
 
@@ -564,31 +564,43 @@ remboursement est silencieux, aucun message ne l'annonce.
 ### Mesures
 
 Bornes de `scripts/simulate.test.js`, jouées sur 200 graines (`scripts/sample.mjs`) au lieu de 4 à 8.
-Aucune valeur de borne n'a changé. À 4 ou 8 graines, l'Arbre précédent échouait sur 24 jeux de graines
-neufs sur 24, trois bornes par jeu en moyenne : on mesurait le tirage. `SEED_SET=1` joue les 200
+Aucune valeur de borne n'a changé, une mesure oui (la Solde, plus bas). À 4 ou 8 graines, l'Arbre
+précédent échouait sur 24 jeux de graines neufs sur 24, trois bornes par jeu en moyenne : on mesurait le tirage. `SEED_SET=1` joue les 200
 graines suivantes, `SEEDS=n` change la taille de l'échantillon.
 
 | Bornes tenues | graines 1 à 200 | 201 à 400 | 401 à 600 | 601 à 800 |
 |---|---|---|---|---|
-| Arbre précédent (24 bornes) | 23 | 23 | 23 | 23 |
-| Arbre des Merveilles (25 bornes) | 23 | 24 | 24 | 24 |
+| Arbre précédent (24 bornes) | 24 | 24 | 24 | 24 |
+| Arbre des Merveilles (25 bornes) | 25 | 25 | 25 | 25 |
 
 Durée moyenne d'une Croisade en secondes, mêmes 200 premières graines :
 
 | Arbre | C1 | C2 | C3 | C4 | C5 | C6 | C7 | C8 | C9 | C10 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | précédent | 921 | 861 | 730 | 632 | 617 | 610 | 603 | 668 | 658 | 673 |
-| Merveilles | 921 | 842 | 721 | 652 | 615 | 615 | 622 | 640 | 639 | 639 |
+| Merveilles | 921 | 842 | 721 | 647 | 630 | 612 | 621 | 654 | 648 | 665 |
 
-**Deux bornes ne tiennent pas**, et `npm test` les laisse en rouge :
+Les deux bornes qui ont décidé du réglage, sur les quatre jeux :
 
-- **Serment de la Solde, zone 17 en 20 min en moyenne** : rouge avec les deux Arbres, sur les quatre
-  jeux. Une partie qui n'arrive pas compte pour l'infini, et 15 à 38 parties sur 200 n'arrivent pas.
-  L'Arbre des Merveilles rend aussi ce niveau plus dur : 20 min de médiane contre 15. Le Serment se
-  joue sans recrues, donc sur les reliques, et l'Élu du Ciel affaibli pèse : à ×1,4 la médiane revient
-  à 17 ou 18 min.
-- **La forge déplace le front d'une zone au plus, Croisade 6** : 1,075 zone sur le premier jeu, puis
-  0,885, 0,955 et 0,815. L'Arbre précédent donne 0,93, 0,85, 0,885 et 0,755 : il passait déjà près.
+| Borne | Arbre | 1 à 200 | 201 à 400 | 401 à 600 | 601 à 800 |
+|---|---|---|---|---|---|
+| Solde zone 17, médiane, 20 min au plus | précédent | 14,9 | 15,1 | 15,1 | 14,6 |
+| | Merveilles | 15,7 | 15,8 | 15,9 | 15,5 |
+| Solde zone 17, arrivées, 80 % au moins | précédent | 82 % | 86,5 % | 92,5 % | 90,5 % |
+| | Merveilles | 83 % | 87 % | 90 % | 90 % |
+| Forge, front de la Croisade 6, une zone au plus | précédent | 0,93 | 0,85 | 0,885 | 0,755 |
+| | Merveilles | 0,965 | 0,91 | 0,945 | 0,845 |
+
+**La Solde se juge en zone 17 par la médiane et la part d'arrivées**, pas par la moyenne. Une partie qui
+n'arrive pas vaut l'infini : une seule sur 200 suffisait à rendre la moyenne infinie, avec les deux Arbres.
+La limite reste 20 min. Les autres cibles gardent la moyenne, et chaque Serment doit être tenu par 80 % des
+parties au moins.
+
+**Pourquoi l'Exploit paie +10 % d'emblée.** Avec +0,9 % par boss et rien d'autre, 49 parties sur 200 calaient
+sans la forge en zone 13 à la Croisade 6, faute de Gloire pour la clé de voûte de la Guerre, contre 17 avec l'Arbre précédent : la forge
+paraissait déplacer le front, c'était l'Arbre qui se remplissait trop tard. Une part fixe de Gloire aide
+aussi celui qui avance mal, une part par boss n'aide que celui qui avance bien. À +12 %, les
+Compagnonnages allongent la Croisade 5 de plus de 5 %.
 
 ### Écarté
 
@@ -1191,17 +1203,18 @@ record se compare alors toujours au même parcours.
 
 | Serment | Zone | Arbre fini | Moyenne | Sans Serment | Rapport | Moyenne, 10ᵉ |
 |---|---|---|---|---|---|---|
-| Pèlerin | 13 | 3,3 à 4,0 | 3,6 | 2,3 | ×1,5 | 3,0 |
-| Pèlerin | 14 | 4,6 à 6,3 | 5,2 | 2,6 | ×2,0 | 4,0 |
-| Pèlerin | 15 | 8,5 à 16,7 | 13,9 | 2,9 | ×4,8 | 9,4 |
-| Mains nues | 15 | 4,4 à 4,5 | 4,5 | 2,9 | ×1,5 | 4,5 |
-| Mains nues | 16 | 6,5 à 6,6 | 6,6 | 3,3 | ×2,0 | 6,6 |
-| Mains nues | 17 | 17,5 à 17,9 | 17,7 | 4,8 | ×3,6 | 17,7 |
-| Solde | 10 | 2,1 à 3,0 | 2,7 | 1,9 | ×1,5 | 2,1 |
-| Solde | 15 | 6,2 à 8,3 | 7,1 | 2,9 | ×2,4 | 4,1 |
-| Solde | 17 | 13,4 à 25,9 | 18,6 | 4,8 | ×3,8 | 11,4 |
+| Pèlerin | 13 | 3,0 à 4,0 | 3,5 | 2,3 | ×1,5 | 3,1 |
+| Pèlerin | 14 | 4,6 à 7,4 | 5,4 | 2,6 | ×2,1 | 4,0 |
+| Pèlerin | 15 | 8,5 à 19,6 | 14,0 | 2,9 | ×4,8 | 9,4 |
+| Mains nues | 15 | 4,5 à 4,6 | 4,5 | 2,9 | ×1,6 | 4,5 |
+| Mains nues | 16 | 6,6 à 6,7 | 6,7 | 3,2 | ×2,1 | 6,7 |
+| Mains nues | 17 | 17,7 à 18,0 | 18,0 | 4,4 | ×4,1 | 18,0 |
+| Solde | 10 | 2,0 à 3,0 | 2,5 | 1,9 | ×1,4 | 2,0 |
+| Solde | 15 | 4,2 à 7,0 | 5,7 | 2,9 | ×2,0 | 3,6 |
+| Solde | 17 | 9,0 à 22,1 | 14,6 | 4,4 | ×3,4 | 9,5 |
 
-Sur 200 graines, la Solde zone 17 dépasse sa borne : voir § Les Merveilles de l'Arbre.
+Sur 200 graines, la Solde zone 17 a une médiane de 15,5 à 15,9 min selon le jeu, et 83 à 90 % des parties
+y arrivent : voir § Les Merveilles de l'Arbre.
 
 Une Croisade ordinaire à ce stade dure 9 à 13,6 min et bute en zone 17 ou 18. Le bois et l'argent
 tiennent dans une partie plus courte, l'or demande une partie de même ordre ou un peu plus longue.
@@ -1683,20 +1696,19 @@ donc à la troupe ancienne, qui en avait besoin.
 
 | politique | premier run | Cr. 2 | Cr. 3 | Cr. 4 | Cr. 5 | Cr. 6 | Cr. 7 |
 |---|---|---|---|---|---|---|---|
-| sans | 6:39 | 13:59 (z9,0) | 12:28 (z12,0) | 11:42 (z12,9) | 10:15 (z13,3) | 10:04 (z14,4) | 10:39 (z17,3) |
-| au meilleur rendement | 6:33 | 13:51 (z9,3) | 11:40 (z12,3) | 11:36 (z13,1) | 9:41 (z13,4) | 9:42 (z14,9) | 10:12 (z17,3) |
-| dès que payable | 7:10 | 13:19 (z9,6) | 12:45 (z12,5) | 11:22 (z13,1) | 10:05 (z13,6) | 9:40 (z15,3) | 10:42 (z17,4) |
+| sans | 6:44 | 14:20 (z8,8) | 12:59 (z12,1) | 11:02 (z12,7) | 10:06 (z13,2) | 10:22 (z14,2) | 10:10 (z17,1) |
+| au meilleur rendement | 6:42 | 14:02 (z9,4) | 12:01 (z12,3) | 10:47 (z12,9) | 10:30 (z13,5) | 10:12 (z14,9) | 10:21 (z17,2) |
+| dès que payable | 7:19 | 14:01 (z9,5) | 12:18 (z12,3) | 10:46 (z12,9) | 10:32 (z13,5) | 10:22 (z15,1) | 10:23 (z17,2) |
 
-`node scripts/simulate.mjs --compagnonnages --seeds=8`. Critère retenu : aucune Croisade allongée de
+`node scripts/simulate.mjs --compagnonnages --seeds=200`, Arbre des Merveilles. Critère retenu : aucune Croisade allongée de
 plus de 5 %, aucun front qui recule, la Croisade 3 raccourcie, et au premier run un écart d'au moins
 15 s entre acheter au meilleur rendement et acheter dès que possible (bornes dans
 `scripts/simulate.test.js`).
 
-Ces durées datent de l'Arbre d'avant les Merveilles. Les bornes tiennent toujours avec le nouveau.
-
 Deux limites. Le réglage est à la marge : les réglages voisins un peu plus généreux font échouer une
-borne de forge d'environ un huitième de zone. Et le premier run ne bouge presque pas (-6 s) : le lien
-relance surtout les Croisades 3 à 7. Banc complet après coup : la forge table gagne un peu au premier
+borne de forge d'environ un huitième de zone. Et le premier run ne bouge presque pas (-2 s) : le lien
+raccourcit surtout la Croisade 3 (-58 s). La 5 et la 7 durent 24 et 11 s de plus, pour un front un peu plus
+loin. Banc complet après coup : la forge table gagne un peu au premier
 palier (×4,20 devient ×4,81 à la zone 9), le plafond de butin ne bouge pas.
 
 ### Avec les Serments et les Présages
@@ -1710,13 +1722,12 @@ minutes jusqu'à la cible du premier puis du deuxième niveau :
 | Serment | sans liens | avec liens |
 |---|---|---|
 | Pèlerin | 10,1 · 16,1 | 10,0 · 16,1 |
-| Mains nues | 4,8 · 7,2 | 4,7 · 7,1 |
-| Solde | 6,4 · 21,2 | 4,8 · 18,0 |
+| Mains nues | 4,6 · 6,8 | 4,5 · 6,7 |
+| Solde | 7,2 · 19,7 | 5,1 · 18,4 |
 
 Les bornes des Serments du banc tiennent. Avec tous les visiteurs attrapés, les Croisades 1 à 6
-passent de 872, 836, 758, 645, 600, 583 s à 956, 820, 736, 667, 607, 575 s : le front va plus loin à
-chacune (de z7,1, 8,8, 12,3, 12,9, 13,1, 14,5 à z7,5, 10,1, 12,6, 13,1, 13,8, 15,6). La première
-Croisade y prend 84 s de plus pour 0,4 zone de mieux.
+passent de 921, 842, 721, 647, 630, 612 s à 911, 845, 720, 640, 644, 618 s (200 graines) : le front va un peu
+plus loin à chacune (de z7,2, 9,4, 12,3, 12,9, 13,5, 14,9 à z7,3, 9,9, 12,4, 13,0, 13,6, 15,3).
 
 Sous 1280 px, dès qu'un Sceau flotte au-dessus de l'armée, les liens passent sous les pieds des
 troupes : les étendards occupent la place des fanions.

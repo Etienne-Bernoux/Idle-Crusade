@@ -36,9 +36,8 @@ Conventions :
 
 - **ARB-01** · `[P1/S/ui]` Valider à l'usage les noms, le rythme de la Grande Charge (45 s), la taille des reliques en
   orbite et des étendards, choisis sans le joueur.
-- **ARB-02** · `[P1/S/balance]` Deux bornes rouges à 200 graines, valeurs intactes (DESIGN.md § Les Merveilles de
-  l'Arbre) : le Serment de la Solde zone 17, dont la moyenne compte l'infini dès qu'une partie échoue, et la
-  forge qui déplace le front de 1,075 zone à la Croisade 6 pour une permise.
+- **ARB-02** · `[P2/S/balance]` La forge à la Croisade 6 reste la borne la plus serrée du banc : 0,965 zone au
+  pire des quatre jeux de graines, pour une permise (DESIGN.md § Les Merveilles de l'Arbre).
 - **ARB-03** · `[P2/S/ui]` Annoncer le remboursement des quatre nœuds retirés, aujourd'hui silencieux.
 - **ARB-04** · `[P2/M/content]` Le Quatrième chemin (une voie de plus au carrefour), écarté faute de modèle au simulateur.
 
@@ -54,7 +53,8 @@ Croisade). Restent ouverts :
 - **SER-04** · `[P2/S/core]` Une automatisation en récompense, écartée au premier lot faute de candidate
   qui ne retire pas une décision.
 - **COMP-01** · `[P1/S/ui]` Valider les noms, les prix, les taux et le seuil des six Compagnonnages, choisis sans le joueur.
-- **COMP-02** · `[P2/S/balance]` Le premier run ne raccourcit que de 6 s : les liens relancent surtout les Croisades 3 à 7.
+- **COMP-02** · `[P2/S/balance]` Le premier run ne raccourcit que de 2 s, et la Croisade 5 dure 24 s de plus
+  avec les liens : ils relancent surtout la Croisade 3.
 - **COMP-03** · `[P2/S/tests]` La rupture des liens à la Légende n'est pas vérifiée au navigateur (la Croisade l'est).
 - **COMP-04** · `[P2/S/ui]` Vérifier avec l'enfant que les fanions se voient : ils restent petits sur téléphone.
 
