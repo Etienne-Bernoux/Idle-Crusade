@@ -91,5 +91,5 @@ Fonctionnalité: Les Merveilles de l'Arbre
 
     Exemples:
       | boss | facteur |
-      | 0    | 1       |
-      | 10   | 1,09    |
+      | 0    | 1,1     |
+      | 10   | 1,155   |

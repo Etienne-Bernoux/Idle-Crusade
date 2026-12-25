@@ -194,7 +194,7 @@ test('les paliers en pourcentage s additionnent', () => {
 
 test('les keystones se multiplient par-dessus les paliers', () => {
   const full = treeEffects(allOf('guerre'))
-  assert.equal(full.dmgMult.toFixed(2), (1.95 * 2.3).toFixed(2))
+  assert.equal(full.dmgMult.toFixed(2), (1.95 * 2.2).toFixed(2))
   // Le Champion n'est plus dans la branche : c'est un nœud commun (US 28).
   assert.equal(full.championUnlocked, false)
 })
@@ -209,7 +209,7 @@ test('les réductions ont un plancher : recruter garde un prix', () => {
 
 test('la branche Croisade fait croître le gain de Gloire', () => {
   const e = treeEffects(allOf('croisade'))
-  assert.equal(e.gloireMult.toFixed(2), (2.25 * 2).toFixed(2))
+  assert.equal(e.gloireMult.toFixed(2), (2.35 * 2).toFixed(2))
   assert.equal(e.startTroops, 400)
 })
 
@@ -337,7 +337,7 @@ test('les Échos versent leurs % dans le même pot que les paliers', () => {
   const owned = allOf('guerre')
   const sansEcho = treeEffects(owned).dmgMult
   const avecEcho = treeEffects(owned, { guerre: 2 }).dmgMult
-  assert.equal(avecEcho.toFixed(2), ((1.95 + 0.5) * 2.3).toFixed(2))
+  assert.equal(avecEcho.toFixed(2), ((1.95 + 0.5) * 2.2).toFixed(2))
   assert.ok(avecEcho > sansEcho)
 })
 

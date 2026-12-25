@@ -158,7 +158,8 @@ Then('l\'Arbre multiplie les dégâts par {nombre} après {int} zones vaincues',
 })
 
 Then('l\'Arbre multiplie la Gloire gagnée par {nombre} après {int} boss vaincus', function (facteur, boss) {
-  assert.equal(fin(featMult(this.arbre.meta.featPct, boss)), facteur)
+  const { gloireMult, featPct } = this.arbre.meta
+  assert.equal(fin(gloireMult * featMult(featPct, boss)), facteur)
 })
 
 Then('l\'Arbre laisse {int} PV à l\'ennemi suivant de {nombre} PV quand l\'excédent est de {int}', function (reste, pv, excedent) {

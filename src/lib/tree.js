@@ -97,7 +97,7 @@ const BRANCH_SPECS = {
       { name: 'Grande Charge', desc: "Toutes les 45 secondes, un coup de l'armée frappe 4 fois plus fort", sprite: '🐎', effect: { chargeBonus: 3 } },
     ],
     caps: {
-      lame: { name: 'Croisade Sanglante', desc: 'Dégâts ×2,3', sprite: '🩸', effect: { dmgMult: 2.3 } },
+      lame: { name: 'Croisade Sanglante', desc: 'Dégâts ×2,2', sprite: '🩸', effect: { dmgMult: 2.2 } },
       precision: { name: 'Coup de Grâce', desc: '+1 au multiplicateur de critique', sprite: '☠️', effect: { critMultBonus: 1 } },
     },
   },
@@ -171,7 +171,7 @@ const BRANCH_SPECS = {
       { name: 'Éveil', desc: 'Chaque relique portée retire 1% des PV des boss', sprite: '🧿', effect: { awakenPct: 1 } },
     ],
     caps: {
-      chance: { name: 'Élu du Ciel', desc: 'Effets des reliques ×1,2', sprite: '😇', effect: { relicMult: 1.2 } },
+      chance: { name: 'Élu du Ciel', desc: 'Effets des reliques ×1,6', sprite: '😇', effect: { relicMult: 1.6 } },
       reliquaire: { name: 'Grand Reliquaire', desc: '+50% aux effets des reliques', sprite: '⛪', effect: { relicPct: 50 } },
     },
   },
@@ -179,7 +179,7 @@ const BRANCH_SPECS = {
   croisade: {
     trunk: [
       { name: 'Gloire I', desc: '+10% de Gloire gagnée', sprite: '🏅', effect: { gloirePct: 10 } },
-      { name: 'Exploit', desc: 'Chaque boss vaincu dans la Croisade : +0,9% de Gloire gagnée', sprite: '🏆', effect: { featPct: 0.9 } },
+      { name: 'Exploit', desc: '+10% de Gloire gagnée. Chaque boss vaincu dans la Croisade : +0,5% de plus', sprite: '🏆', effect: { gloirePct: 10, featPct: 0.5 } },
     ],
     limbs: [
       {

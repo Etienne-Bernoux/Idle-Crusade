@@ -85,10 +85,10 @@ Fonctionnalité: L'Arbre de Gloire
 
   Scénario: L'Arbre complet transforme l'armée
     Alors l'Arbre complet donne :
-      | dégâts multipliés par              | 4,71 |
+      | dégâts multipliés par              | 4,51 |
       | or multiplié par                   | 4,5  |
-      | Gloire multipliée par              | 4,5  |
-      | effets des reliques multipliés par | 2,64 |
+      | Gloire multipliée par              | 4,7  |
+      | effets des reliques multipliés par | 3,52 |
       | or de la fonte multiplié par       | 2    |
       | prix du recrutement multiplié par  | 0,75 |
       | recharge des actifs multipliée par | 0,85 |
