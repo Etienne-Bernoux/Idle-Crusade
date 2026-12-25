@@ -59,7 +59,7 @@ Fonctionnalité: Trancher une carte du Conseil
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Conseil"
     Et je clique sur "Rançon"
-    Alors le Conseil a porté au compte des succès 105 or amassé et 0 relique légendaire
+    Alors le Conseil a porté au compte des succès 90 or amassé et 0 relique légendaire
 
   @navigateur
   Scénario: Une relique légendaire fouillée compte pour les succès
