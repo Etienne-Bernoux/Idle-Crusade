@@ -83,7 +83,7 @@ const FAMILIES = [
     prefix: 'profondeur', sprite: '🗺️', stat: 'dmgMult',
     read: s => s.deepestEver,
     label: n => `Zone ${n}`,
-    desc: n => `Atteindre la zone ${n}`,
+    desc: n => `Vaincre le boss de la zone ${n}`,
     keys: [2, 3, 5, 7, 10, 13, 16, 20, 25, 30, 40, 50, 65, 80, 100, 125, 150, 200, 250, 300],
     thresholds: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 20, 23, 27, 32, 40, 50],
   }),
@@ -231,7 +231,7 @@ const UNIQUES = [
     desc: 'Partir en Croisade depuis le Néant',
     test: s => s.neantCrusades >= 1 },
   { id: 'sans-arbre', sprite: '🌱', name: 'À la loyale', rarity: 'legendaire', stat: 'dmgMult',
-    desc: 'Atteindre la zone 10 sans aucun nœud d\'Arbre',
+    desc: 'Vaincre le boss de la zone 10 sans aucun nœud d\'Arbre',
     test: s => s.deepestNoTree >= 10 },
 ]
 

@@ -169,3 +169,7 @@ test('le dernier palier de chaque tier s achète avec l or de la zone 35', () =>
     assert.ok(unitCost(TROOPS[id].baseCost, dernier - 1) < bourse, `${id} ×${dernier} hors de portée`)
   }
 })
+
+test('les succès de profondeur demandent le boss de la zone, pas seulement d y entrer', () => {
+  assert.equal(achievementById('profondeur-2').desc, 'Vaincre le boss de la zone 2')
+})

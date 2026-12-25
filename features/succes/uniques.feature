@@ -20,7 +20,7 @@ Fonctionnalité: Les succès uniques
       | Monomaniaque        | Avoir 100 niveaux dans une seule voie du Panthéon                   | une voie du Panthéon à 99       | une voie du Panthéon à 100   |
       | Grand Voyageur      | Avoir joué les cinq biomes                                          | quatre biomes joués             | cinq biomes joués            |
       | Les mains vides     | Partir en Croisade depuis le Néant                                  | aucune Croisade depuis le Néant | une Croisade depuis le Néant |
-      | À la loyale         | Atteindre la zone 10 sans aucun nœud d'Arbre                        | la zone 9 sans nœud             | la zone 10 sans nœud         |
+      | À la loyale         | Vaincre le boss de la zone 10 sans aucun nœud d'Arbre                 | la zone 9 sans nœud             | la zone 10 sans nœud         |
 
   Scénario: Posséder l'Arbre entier vaut le Grand Œuvre
     Étant donné le succès "Grand Œuvre" pas encore obtenu

@@ -113,3 +113,12 @@ Then('le Conseil fait passer {string} à {nombre}', async function (ressource, t
   const lu = async () => (await LECTURES[ressource](this.page)) === total
   await attendre(this, lu, `« ${ressource} » ne vaut pas ${total}`)
 })
+
+Given('le Conseil tient un sort favorable', async function () {
+  await this.page.evaluate(() => { Math.random = () => 0.999 })
+})
+
+Then('le Conseil a porté au compte des succès {nombre} or amassé et {int} relique légendaire', async function (or, legendaires) {
+  const sauvee = await this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+  assert.deepEqual([sauvee.goldTotal, sauvee.legendaryFound], [or, legendaires])
+})

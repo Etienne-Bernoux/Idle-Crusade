@@ -32,7 +32,7 @@
   <div class="modal tree-modal">
     <div class="modal-title display">🌳 Arbre de Gloire</div>
     <div class="scope-note">
-      Payé en <strong>Gloire</strong> · effets globaux · <strong>conservé à jamais</strong>
+      Payé en <strong>Gloire</strong> · effets globaux · <strong>conservé d'une Croisade à l'autre, perdu en entrant dans la Légende</strong>
     </div>
     <div class="forge-gloire">🏆 {formatNumber(gloire)} à dépenser</div>
 

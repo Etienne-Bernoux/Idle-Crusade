@@ -52,3 +52,20 @@ Fonctionnalité: Trancher une carte du Conseil
       | Une chapelle en ruine | Fouiller               | reliques  | 1     |
       | Un déserteur          | Le renvoyer au rang    | paysans   | 10    |
       | Un déserteur          | Faire un exemple       | Gloire    | 1     |
+
+  @navigateur
+  Scénario: L'or d'une carte compte dans l'or amassé
+    Étant donné le Conseil attend avec la carte "Un prisonnier" et un camp sans armée à 100 or
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Conseil"
+    Et je clique sur "Rançon"
+    Alors le Conseil a porté au compte des succès 105 or amassé et 0 relique légendaire
+
+  @navigateur
+  Scénario: Une relique légendaire fouillée compte pour les succès
+    Étant donné le Conseil attend avec la carte "Une chapelle en ruine" et un camp sans armée à 100 or
+    Et le jeu est ouvert
+    Et le Conseil tient un sort favorable
+    Quand j'ouvre l'écran "Conseil"
+    Et je clique sur "Fouiller"
+    Alors le Conseil a porté au compte des succès 0 or amassé et 1 relique légendaire

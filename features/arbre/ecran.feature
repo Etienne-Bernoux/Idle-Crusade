@@ -11,6 +11,7 @@ Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
     Et je clique sur "Vœu de Croisade"
     Et je clique sur "Acquérir · 🏆 5"
     Alors l'écran affiche "✓ Acquis"
+    Et l'écran affiche "conservé d'une Croisade à l'autre, perdu en entrant dans la Légende"
     Et l'Arbre affiche 95 Gloire à dépenser
 
   @navigateur

@@ -24,7 +24,7 @@
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
   import { creerLecteur, clampVolume, urlsDesSons } from './lib/audio.js'
   import { patineMult, patinePalier, prochainPalier, horodater } from './lib/patine.js'
-  import { VOIES, voiesPour, voieEffects, resolveVoie } from './lib/route.js'
+  import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
@@ -185,6 +185,8 @@
   // Route : la voie empruntée pour la zone courante. « directe » = aucun pari.
   let voie = 'directe'
   let carrefour = null          // les voies proposées pendant la transition
+  let zonesBattues = 0
+  let zonesForcees = 0
   // Son. Le lecteur est créé une fois ; le contexte n'est réveillé qu'au premier
   // geste du joueur — les navigateurs interdisent le son avant.
   let soundOn = true
@@ -349,6 +351,7 @@
     if (!res) return
     nextReliqueUid += 1
     fuseCount += 1
+    if (res.relic.rarity === 'legendaire') legendaryFound += 1
     inventory = res.inventory
     addToInventory([res.relic], true)
     const { level } = res.relic
@@ -533,7 +536,10 @@
     const carte = conseil.find(c => c.id === carteId)
     if (!carte) return
     const effet = montants(carteId, conseilCtx)[cote] ?? {}
-    if (effet.gold) gold += effet.gold
+    if (effet.gold) {
+      gold += effet.gold
+      goldTotal += effet.gold
+    }
     if (effet.gloire) gloire += effet.gloire
     if (effet.paysans) counts = { ...counts, paysan: (counts.paysan ?? 0) + effet.paysans }
     if (effet.relique) {
@@ -542,6 +548,7 @@
         const roll = rollRelique(Math.random, dropWeights)
         drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
       }
+      legendaryFound += drops.filter(r => r.rarity === 'legendaire').length
       addToInventory(drops, true)
     }
     conseil = conseil.filter(c => c.id !== carteId)
@@ -879,7 +886,7 @@
   $: canPrestige = croisadeOuverte(zonesCleared, runDepart)
   $: zonesJouees = zonesCleared - (runDepart - 1)
   $: avantGardeZone = pendingBiome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
-  $: pendingGloire = Math.floor(gloireGain(wavesCleared, zonesCleared) * meta.gloireMult * legFx.gloireMult * achFx.gloireMult * vowFx.gloireMult * routeFx.gloireMult * biomeEffects(biome).rewardMult * biomeEffects(biome).gloireMult)
+  $: pendingGloire = Math.floor(gloireGain(wavesCleared, zonesCleared) * meta.gloireMult * legFx.gloireMult * achFx.gloireMult * vowFx.gloireMult * gloireMarche(zonesForcees, zonesBattues) * biomeEffects(biome).rewardMult * biomeEffects(biome).gloireMult)
   $: croisadeAchats = canPrestige ? croisadeBuys(gloire, pendingGloire, treeNodes, echoes) : []
 
   // --- Succès ---
@@ -1039,6 +1046,8 @@
     showLegendeScreen = false
     cancelTransition()
     voie = 'directe'
+    zonesBattues = 0
+    zonesForcees = 0
     spawnNextEnemy()
     lastTickAt = performance.now()
     victoryMessage = `✨ LÉGENDE #${legendeCount} ✨`
@@ -1078,6 +1087,8 @@
     // isTransitioning/isRespawning sur le nouveau run (overlay fantôme).
     cancelTransition()
     voie = 'directe'
+    zonesBattues = 0
+    zonesForcees = 0
     spawnNextEnemy()
     // L'horloge du catch-up repart d'ici : sinon les ticks accumulés pendant que
     // l'écran de prestige était ouvert s'appliqueraient au nouveau run.
@@ -1513,6 +1524,8 @@
         // Zones clear du run (base du gain de Gloire). `max`, pas `+1` : la
         // dernière zone boucle sur son boss, on ne farme pas de Gloire dessus.
         zonesCleared = Math.max(zonesCleared, currentZone)
+        zonesBattues += 1
+        if (voie === 'sanglante') zonesForcees += 1
         bossKills += 1
         sonner('bossMort')
         const capBefore = maxForgeLevel(deepestEver)
@@ -1587,7 +1600,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades,
-      biome, voeu, voie, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
+      biome, voeu, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau, soundOn, volume,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree,
@@ -1603,6 +1616,8 @@
     // Clamp défensif : wave dans [1, waves de la zone]. spawnNextEnemy (appelé
     // ensuite dans onMount) reconstruit l'ennemi cohérent (mob ou boss).
     voie = resolveVoie(raw.voie)
+    zonesBattues = Math.max(0, Math.floor(raw.zonesBattues ?? 0))
+    zonesForcees = Math.max(0, Math.floor(raw.zonesForcees ?? 0))
     wave = savedWave(raw, currentZone)
     zonesUnlocked = raw.zonesUnlocked ?? 1
     nextReliqueUid = raw.nextReliqueUid ?? 0
@@ -2109,6 +2124,7 @@
 
   {#if showPrestigeScreen}
     <CroisadeModal {canPrestige} pending={pendingGloire} {wavesCleared} zonesCleared={zonesJouees}
+      {zonesBattues} {zonesForcees}
       {biomeInfo} {gold} {deepestEver} {biome} biomes={biomeChoices} {voeuRows} {upcomingBiome}
       bind:pendingBiome bind:pendingVoeu bind:pendingAvantGarde
       {avantGardeZone} avantGardeNom={zoneOf(avantGardeZone, DEFAULT_BIOME).name}

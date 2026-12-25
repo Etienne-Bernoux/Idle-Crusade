@@ -41,3 +41,10 @@ Fonctionnalité: Fusionner trois reliques identiques
       | relique   | rareté | niveau | nombre |
       | Oriflamme | Rare   | 2      | 1      |
       | Oriflamme | Commun | 4      | 1      |
+
+  @navigateur
+  Scénario: Une fusion qui donne une légendaire compte pour les succès
+    Étant donné la fusion attend trois "Oriflamme" rares à l'inventaire
+    Et le jeu est ouvert
+    Quand la fusion proposée est lancée à l'écran
+    Alors la fusion a porté au compte des succès 4 reliques trouvées et 1 relique légendaire

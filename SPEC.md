@@ -119,7 +119,8 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 
 - Disponible après 5 zones jouées dans le run (le boss de la zone 5 pour un départ en zone 1).
 - Reset : Or, troupes et leurs améliorations, progression de zone.
-- Conservé : reliques (équipées et en inventaire), Points de Gloire, Arbre de Gloire, Échos.
+- Conservé : reliques (équipées et en inventaire), Points de Gloire, Arbre de Gloire, Échos, niveau de la Frappe.
+- La marche forcée majore la Gloire de la Croisade au prorata des zones franchies sur cette voie (×1,5 si toutes le sont).
 - Gain de Gloire : selon les vagues vaincues et la profondeur, formule dans `docs/DESIGN.md` § Prestige.
 - La Gloire se dépense dans l'**Arbre de Gloire** (`src/lib/tree.js`) : dégâts, or, reliques, Gloire,
   départ, et les déblocages du Champion, du Paladin, du Châtiment et du recrutement automatique.

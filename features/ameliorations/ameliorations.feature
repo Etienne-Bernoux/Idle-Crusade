@@ -157,6 +157,7 @@ Fonctionnalité: Améliorer les troupes
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Améliorer"
     Alors l'écran affiche "remis à zéro par la Croisade"
+    Et l'écran affiche "Gardée à la Croisade et à la Légende"
     Quand l'amélioration "Entraînement" du Paysan est cliquée
     Alors l'amélioration "Entraînement" du Paysan affiche "1/5"
     Et l'amélioration du Paysan porte sa force à "×1,3"

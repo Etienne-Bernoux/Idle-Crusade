@@ -804,6 +804,11 @@ Recalibré, et re-mesuré sur 8 graines à deux profondeurs :
 | Les terres hantées | +14 % / +35 % | -13 % / -21 % | **+1 relique par boss**, contre tout le reste |
 | La marche forcée | +53 % | -3 % | **×1,5 Gloire**, contre du temps |
 
+La Gloire d'une Croisade est majorée de `0,5 × zones franchies en marche forcée / zones franchies`,
+une zone comptant quand son boss tombe sur cette voie. La marche forcée n'est proposée qu'à une zone
+sur deux et jamais en zone 1 : en jeu, le bonus reste sous ×1,25 environ. Les durées du tableau sont
+mesurées voie tenue sur tout le run.
+
 **`bossArmorPts` est un levier quasi mort**, et c'est structurel : l'armure plafonne à 80
 (`combat.js`) et un critique l'ignore — or le jeu sature la chance de critique. Les terres hantées
 paient donc en **or**, pas en armure. Le +25 reste pour les boss peu blindés.

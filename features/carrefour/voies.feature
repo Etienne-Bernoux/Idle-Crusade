@@ -26,7 +26,7 @@ Fonctionnalité: Les voies d'un carrefour
       | La route marchande     | Bien plus d'or, mais des ennemis bien nourris                      |
       | Le sentier de traverse | Deux fois moins de vagues — donc deux fois moins de butin en chemin |
       | Les terres hantées     | Des poches vides et un boss blindé, mais une relique de plus       |
-      | La marche forcée       | Ennemis coriaces, mais la Gloire s'en souvient                     |
+      | La marche forcée       | Ennemis coriaces, mais la Gloire paie chaque zone franchie en marche forcée |
 
   Plan du Scénario: Ce que chaque voie change
     Alors la voie "<voie>" multiplie l'or par <or>, les points de vie par <vie> et la Gloire par <gloire>
@@ -52,3 +52,30 @@ Fonctionnalité: Les voies d'un carrefour
 
   Scénario: Une voie que le jeu ne connaît plus ramène à la voie directe
     Alors la voie retrouvée pour un choix disparu est "La voie directe"
+
+  @navigateur
+  Scénario: Une zone franchie en marche forcée reste payée jusqu'à la Croisade
+    Étant donné le carrefour arrive après le boss de la zone 1, cinq zones déjà vaincues et une armée écrasante
+    Et le jeu est ouvert
+    Alors le carrefour demande "Quel chemin prends-tu ?"
+    Quand la voie "La marche forcée" est prise au carrefour
+    Et la voie est laissée derrière pendant que l'onglet dort 1 minute
+    Alors la voie forcée paie 1 zone au prorata à la Croisade
+    Quand je relance le jeu
+    Alors la voie forcée paie 1 zone au prorata à la Croisade
+    Quand je clique sur "Partir en Croisade"
+    Alors la voie forcée est oubliée avec la Croisade
+
+  @navigateur
+  Plan du Scénario: La Gloire annoncée suit la part des zones franchies en marche forcée
+    Étant donné la voie forcée a franchi <forcees> des 8 zones de cette Croisade
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Croisade"
+    Alors la voie forcée laisse la Croisade promettre <gloire> Gloire, annoncée par "<annonce>"
+
+    Exemples:
+      | forcees | gloire | annonce                                                |
+      | 0       | 202    |                                                        |
+      | 1       | 214    | 1 zone franchie sur 8, soit +6 % de Gloire             |
+      | 4       | 252    | 4 zones franchies sur 8, soit +25 % de Gloire          |
+      | 8       | 303    | 8 zones franchies sur 8, soit +50 % de Gloire          |

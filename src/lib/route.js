@@ -50,7 +50,7 @@ export const VOIES = {
   },
   sanglante: {
     id: 'sanglante', sprite: '🩸', nom: 'La marche forcée',
-    desc: 'Ennemis coriaces, mais la Gloire s\'en souvient',
+    desc: 'Ennemis coriaces, mais la Gloire paie chaque zone franchie en marche forcée',
     fx: { hpMult: 1.6, gloireMult: 1.5 },
   },
 }
@@ -87,4 +87,10 @@ export function voieEffects(id) {
 // la voie directe : jamais d'exception dans la boucle de jeu.
 export function resolveVoie(id) {
   return VOIES[id] ? id : 'directe'
+}
+
+export function gloireMarche(zonesForcees, zonesBattues) {
+  if (!(zonesBattues > 0)) return 1
+  const part = Math.min(Math.max(zonesForcees, 0), zonesBattues) / zonesBattues
+  return 1 + (VOIES.sanglante.fx.gloireMult - 1) * part
 }

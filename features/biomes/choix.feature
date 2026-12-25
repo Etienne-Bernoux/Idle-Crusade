@@ -8,7 +8,7 @@ Fonctionnalité: Choisir son biome avant de repartir
     Étant donné le biome se choisit après cinq zones vaincues
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Croisade"
-    Alors le biome "Royaume des Ombres" reste verrouillé avec "Atteins la zone 7 pour l'ouvrir"
+    Alors le biome "Royaume des Ombres" reste verrouillé avec "Bats le boss de la zone 7 pour l'ouvrir"
     Quand le biome "Terres Maudites" est choisi
     Et je clique sur "Partir en Croisade"
     Alors le biome mène à "Marais Putride", vague 1 sur 15

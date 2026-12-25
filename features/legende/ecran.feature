@@ -8,7 +8,7 @@ Fonctionnalité: L'écran de la Légende
     Étant donné une Légende encore fermée, la zone 8 étant la plus profonde atteinte
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
-    Alors l'écran affiche "Atteins la zone 10 pour entrer dans la Légende."
+    Alors l'écran affiche "Bats le boss de la zone 10 pour entrer dans la Légende."
     Et l'écran affiche "Plus profond atteint : 8 / 10"
 
   @navigateur
@@ -18,7 +18,9 @@ Fonctionnalité: L'écran de la Légende
     Quand j'ouvre l'écran "Légende"
     Alors la Légende promet "+10" points
     Et la Légende annonce qu'on perd :
+      | Ton or                                    |
       | Ta Gloire, l'Arbre et les Échos           |
+      | Ton Vœu en cours                          |
       | Tes troupes et leurs améliorations        |
       | Ta progression de zone                    |
       | Ton biome : retour aux Terres de Croisade |

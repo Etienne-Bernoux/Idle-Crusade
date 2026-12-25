@@ -46,7 +46,9 @@
         <div class="crusade-col lost">
           <div class="crusade-col-title">Tu perds</div>
           <ul>
+            <li>🪙 Ton or</li>
             <li>🏆 Ta Gloire, l'Arbre et les Échos</li>
+            <li>✋ Ton Vœu en cours</li>
             <li>⚔ Tes troupes et leurs améliorations</li>
             <li>🗺️ Ta progression de zone</li>
             <li>🌿 Ton biome : retour aux Terres de Croisade</li>
@@ -64,7 +66,7 @@
     {:else}
       <div class="crusade-locked">
         <div class="crusade-locked-icon">🔒</div>
-        <p>Atteins la <strong>zone {seuil}</strong> pour entrer dans la Légende.</p>
+        <p>Bats le boss de la <strong>zone {seuil}</strong> pour entrer dans la Légende.</p>
         <div class="crusade-progress">
           Plus profond atteint : <strong>{legendeDeepest} / {seuil}</strong>
         </div>
