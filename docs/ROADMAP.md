@@ -142,6 +142,8 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
 - [x] **Succès atteignables** (PR #64) : seuils ramenés à des valeurs jouables
 - [x] **« Tout acquérir »** (PR #65) : achète d'un geste tous les nœuds abordables de l'Arbre
 - [x] **Trois parties** (PR #66) : trois sauvegardes séparées, choisies dans les Réglages
+- [x] **Compagnonnages** : six liens payés en or entre deux troupes, fanion commun sur le champ de
+      bataille (voir [DESIGN.md](DESIGN.md) § Compagnonnages)
 
 **Definition of Done**
 - [ ] Au moins une session de tests joueurs externe

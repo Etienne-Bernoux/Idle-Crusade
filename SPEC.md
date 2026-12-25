@@ -64,6 +64,14 @@ Cinq tiers, débloqués progressivement. Chaque achat fait monter le coût (×1.
 - Boss mort → zone débloquée + drop de Relique aléatoire.
 - L'armée n'a pas de PV (on simplifie). Mort possible uniquement dans les modes futurs.
 
+### Compagnonnages
+
+En or, pendant un run : un Compagnonnage lie deux troupes. Il s'ouvre quand les deux sont débloquées
+et comptent au moins **10** recrues chacune, se scelle une fois et part avec la Croisade ou la Légende.
+La plus ancienne des deux troupes y gagne beaucoup, la plus récente un peu, et personne d'autre : le
+Paysan reprend de la valeur à chaque nouvelle troupe. La Caserne liste les paires (portraits, seuil,
+prix, gain) et les deux rangs liés marchent sous un fanion commun sur le champ de bataille.
+
 ### Actifs
 
 Cliquables, à effet immédiat ou court, avec cooldown.

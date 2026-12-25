@@ -1542,3 +1542,70 @@ doublons d'une même définition en commençant par les plus faibles (rareté ×
 pourcentage d'or à des points de critique) et ne touche jamais au meilleur exemplaire de chaque
 définition. La fonte rend davantage sur une relique forgée.
 
+## Compagnonnages
+
+Des liens entre deux troupes, payés en or, perdus à la Croisade et à la Légende
+(`src/lib/compagnonnages.js`). Ouverts à 10 recrues de chacune des deux troupes.
+
+| Compagnonnage | Ancienne | Récente | Prix |
+|---|---|---|---|
+| La Milice | Paysan | Soldat | 10 000 |
+| Les Écuyers | Paysan | Chevalier | 150 000 |
+| La Lance fournie | Soldat | Chevalier | 500 000 |
+| Les Porte-étendards | Soldat | Champion | 15 000 000 |
+| Les Frères d'armes | Chevalier | Champion | 100 000 000 |
+| Les Pèlerins | Paysan | Paladin | 1 000 000 000 |
+
+```
+mult_lien(ancienne) = 1 + Σ min(4 % × recrues de la récente, 200 %)
+mult_lien(récente)  = 1 + Σ min(0,1 % × recrues de l'ancienne, 2 %)
+```
+
+Le multiplicateur entre dans le dps de ces deux troupes seulement : l'invariant « rien de payé en or
+n'a d'effet transverse » tient, un lien ne touche jamais le reste de l'armée. Il déroge en revanche à
+la règle « une ligne d'or ne sert qu'un tier » d'US 25, puisqu'il en sert deux.
+
+### Pourquoi le lien est déséquilibré
+
+Mesuré au banc (8 graines). Un lien symétrique (+2 % par compagnon sur les deux troupes) casse cinq
+bornes existantes, même très affaibli : l'Arbre se remplit dès la sixième Croisade, les zones
+triviales reviennent aux Croisades 5 et 6, la forge pèse sur le premier run et déplace le front de
+plus d'une zone. Le multiplicateur posé sur la troupe la plus chère se compose en fin de run. Il va
+donc à la troupe ancienne, qui en avait besoin.
+
+### Mesures
+
+| politique | premier run | Cr. 2 | Cr. 3 | Cr. 4 | Cr. 5 | Cr. 6 | Cr. 7 |
+|---|---|---|---|---|---|---|---|
+| sans | 6:39 | 13:59 (z9,0) | 12:28 (z12,0) | 11:42 (z12,9) | 10:15 (z13,3) | 10:04 (z14,4) | 10:39 (z17,3) |
+| au meilleur rendement | 6:33 | 13:51 (z9,3) | 11:40 (z12,3) | 11:36 (z13,1) | 9:41 (z13,4) | 9:42 (z14,9) | 10:12 (z17,3) |
+| dès que payable | 7:10 | 13:19 (z9,6) | 12:45 (z12,5) | 11:22 (z13,1) | 10:05 (z13,6) | 9:40 (z15,3) | 10:42 (z17,4) |
+
+`node scripts/simulate.mjs --compagnonnages --seeds=8`. Critère retenu : aucune Croisade allongée de
+plus de 5 %, aucun front qui recule, la Croisade 3 raccourcie, et au premier run un écart d'au moins
+15 s entre acheter au meilleur rendement et acheter dès que possible (bornes dans
+`scripts/simulate.test.js`).
+
+Deux limites. Le réglage est à la marge : les réglages voisins un peu plus généreux font échouer une
+borne de forge d'environ un huitième de zone. Et le premier run ne bouge presque pas (-6 s) : le lien
+relance surtout les Croisades 3 à 7. Banc complet après coup : la forge table gagne un peu au premier
+palier (×4,20 devient ×4,81 à la zone 9), le plafond de butin ne bouge pas.
+
+### Avec les Serments et les Présages
+
+Les liens sont payés en or : ils restent sous les trois Serments, Pèlerin compris, qui n'éteint que
+l'Arbre. Le seuil de 10 recrues et les prix ne changent pas sous la Solde : les recrues offertes par
+l'Arbre l'atteignent, et un lien y coûte presque rien face à une recrue un million de fois plus chère.
+C'est donc là qu'ils comptent le plus. Mesuré avec l'Arbre complet, sans reliques, 4 graines,
+minutes jusqu'à la cible du premier puis du deuxième niveau :
+
+| Serment | sans liens | avec liens |
+|---|---|---|
+| Pèlerin | 10,1 · 16,1 | 10,0 · 16,1 |
+| Mains nues | 4,8 · 7,2 | 4,7 · 7,1 |
+| Solde | 6,4 · 21,2 | 4,8 · 18,0 |
+
+Les bornes des Serments du banc tiennent. Avec tous les visiteurs attrapés, les Croisades 1 à 6
+passent de 872, 836, 758, 645, 600, 583 s à 956, 820, 736, 667, 607, 575 s : le front va plus loin à
+chacune (de z7,1, 8,8, 12,3, 12,9, 13,1, 14,5 à z7,5, 10,1, 12,6, 13,1, 13,8, 15,6). La première
+Croisade y prend 84 s de plus pour 0,4 zone de mieux.
