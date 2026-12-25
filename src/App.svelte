@@ -14,6 +14,8 @@
   import CroisadeModal from './components/CroisadeModal.svelte'
   import Herald from './components/Herald.svelte'
   import ArmyRanks from './components/ArmyRanks.svelte'
+  import Sceau from './components/Sceau.svelte'
+  import SermentStrip from './components/SermentStrip.svelte'
   import Visiteur from './components/Visiteur.svelte'
   import Elan from './components/Elan.svelte'
   import Annonce from './components/Annonce.svelte'
@@ -46,6 +48,8 @@
   import { PANTHEON, LEGENDE_MIN_ZONE, legendeGain, canEnterLegende, emptyPantheon,
     levelOf as pantheonLevel, buyPantheon, pantheonEffects, totalSpent as legendeSpent } from './lib/legende.js'
   import { VOEUX, VOEU_IDS, voeuEffects, unlockedVoeux, resolveVoeu } from './lib/voeux.js'
+  import { SERMENTS, MATIERES, sermentEffects, metaSousSerment, sermentsOuverts, sanitizeSceaux, jurer, resolveSerment,
+    sermentTenu, noterZone, sceauxGagnes, sceauAmeliore } from './lib/serments.js'
   import { TELEGRAPHS, TELEGRAPH_THRESHOLDS, TELEGRAPH_TICKS, BREACH_DMG_MULT, BREACH_TICKS,
     telegraphsFor, isCountered, bossDebuffs } from './lib/boss.js'
   import { ACHIEVEMENTS, ACHIEVEMENT_RARITIES, newlyUnlocked, achievementEffects,
@@ -110,6 +114,9 @@
   let pendingVoeu = null
   let pendingAvantGarde = false
   let runDepart = 1
+  let serment = null
+  let pendingSerment = null
+  let sceaux = {}
 
   let gold = 0
   let counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
@@ -130,6 +137,7 @@
   let transitionZoneName = ''
   let transitionRelic = null
   let transitionTier = 0
+  let transitionSceau = null
   let forgeFx = null
   let forgeFxId = 0
   let tierOpened = 0
@@ -433,20 +441,25 @@
   // jamais pendant une session — c'est le piège de dépendance invisible du
   // projet, appliqué au temps.
   $: relicBoost = meta.relicEffectMult * legFx.relicMult * achFx.relicMult * vowFx.relicMult
-  $: relicEffects = usableSlots
-    .map(s => equipped[s])
-    .filter(Boolean)
-    .map(r => {
-      const e = reliqueEffect(r.defId, r.rarity, r.level)
-      if (!e) return null
-      return applyRelicMult(e, patineMult(r.equippedAt, maintenant) * relicBoost)
-    })
-    .filter(Boolean)
+  function effetsPortes(slots, porte, boost, quand) {
+    return slots
+      .map(s => porte[s])
+      .filter(Boolean)
+      .map(r => {
+        const e = reliqueEffect(r.defId, r.rarity, r.level)
+        if (!e) return null
+        return applyRelicMult(e, patineMult(r.equippedAt, quand) * boost)
+      })
+      .filter(Boolean)
+  }
+  const orDesReliques = (effets) => 1 + effets.filter(e => e.type === 'gold').reduce((s, e) => s + e.pct / 100, 0)
+  $: reliquesDorment = sermentEffects(serment?.id).sansReliques
+  $: relicEffects = reliquesDorment ? [] : effetsPortes(usableSlots, equipped, relicBoost, maintenant)
   $: relicDmgMult = relicDamageMult(relicEffects, enemy?.type, isBoss)
-  $: relicGoldMult = 1 + relicEffects.filter(e => e.type === 'gold').reduce((s, e) => s + e.pct / 100, 0)
+  $: relicGoldMult = orDesReliques(relicEffects)
 
   // Effets de l'Arbre de Gloire, dérivés des nœuds possédés (primitif durable).
-  $: meta = treeEffects(treeNodes, echoes)
+  $: meta = metaSousSerment(serment?.id, treeEffects(treeNodes, echoes))
   // Le biome durcit les ennemis et bonifie tout ce qu'ils rapportent. On le lit
   // TOUJOURS depuis le primitif `biome` et jamais depuis un dérivé : `doPrestige`
   // et `hydrate` changent `biome` puis appellent `spawnNextEnemy()` dans le même
@@ -749,7 +762,7 @@
     isFlashing = false
     carrefour = null
   }
-  function startZoneTransition(next, relic, tier = 0) {
+  function startZoneTransition(next, relic, tier = 0, sceau = null) {
     const myId = ++transitionInvocationId
     isFlashing = true
     later(() => { if (myId === transitionInvocationId) isFlashing = false }, 500)
@@ -757,6 +770,7 @@
     transitionZoneName = zoneOf(next, biome, 'directe').name
     transitionRelic = relic
     transitionTier = tier
+    transitionSceau = sceau
     if (tier) triggerTierOpened(tier)
     // Carrefour : on choisit sa voie pendant la transition, qui est déjà une
     // pause. Ne pas choisir n'immobilise rien — la voie directe s'applique.
@@ -842,7 +856,7 @@
     cooldownEnds = {}
   }
   function resumeActives(saved) {
-    const { cooldownMult } = treeEffects(treeNodes, echoes)
+    const { cooldownMult } = metaSousSerment(serment?.id, treeEffects(treeNodes, echoes))
     const durations = Object.fromEntries(ACTIVE_IDS.map(id => [id, timingOf(id, cooldownMult, biome).cooldownMs]))
     resetActives()
     for (const [id, { remainingMs, elapsedMs }] of Object.entries(restoreCooldowns(saved?.cooldowns, durations))) {
@@ -1035,6 +1049,8 @@
     echoes = {}
     voeu = null
     pendingVoeu = null
+    serment = null
+    pendingSerment = null
     legendeDeepest = 0
     biome = DEFAULT_BIOME
     pendingBiome = DEFAULT_BIOME
@@ -1074,13 +1090,18 @@
     prestigeCount += 1
     // Le biome retenu dans l'écran de Croisade prend effet maintenant.
     if (biome === 'neant') neantCrusades += 1
-    biome = resolveBiome(pendingBiome, deepestEver)
-    voeu = resolveVoeu(pendingVoeu, treeNodes)
+    const manque = serment && !sermentTenu(serment, zonesCleared) ? serment.id : null
+    serment = sermentsOuverts(treeNodes) ? jurer(pendingSerment, sceaux) : null
+    pendingSerment = null
+    biome = serment ? DEFAULT_BIOME : resolveBiome(pendingBiome, deepestEver)
+    voeu = serment ? null : resolveVoeu(pendingVoeu, treeNodes)
     // Le départ du nouveau run est celui que l'Arbre a payé : or, paysans et
     // zones déjà conquises. Sans arbre, c'est un reset sec (0 / 0 / zone 1).
-    runDepart = pendingAvantGarde && biome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
-    gold = meta.startGold + Math.floor(butinSaute(runDepart, biome) * relicGoldMult * meta.goldMult * legFx.goldMult * achFx.goldMult)
-    counts = { paysan: meta.startTroops, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
+    runDepart = !serment && pendingAvantGarde && biome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
+    const depart = metaSousSerment(serment?.id, treeEffects(treeNodes, echoes))
+    const orPorte = orDesReliques(effetsPortes(usableSlots, equipped, depart.relicEffectMult * legFx.relicMult * achFx.relicMult * vowFx.relicMult, maintenant))
+    gold = depart.startGold + Math.floor(butinSaute(runDepart, biome) * orPorte * depart.goldMult * legFx.goldMult * achFx.goldMult)
+    counts = { paysan: depart.startTroops, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}   // payées en or : elles partent avec le run
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
@@ -1102,12 +1123,12 @@
     // L'horloge du catch-up repart d'ici : sinon les ticks accumulés pendant que
     // l'écran de prestige était ouvert s'appliqueraient au nouveau run.
     lastTickAt = performance.now()
-    triggerCrusadeToast()
+    triggerCrusadeToast(manque)
     saveNow(state())
   }
 
   let crusadeToastId = 0
-  function triggerCrusadeToast() {
+  function triggerCrusadeToast(manque = null) {
     const my = ++crusadeToastId
     sonner('prestige')
     victoryMessage = `⚔ CROISADE #${prestigeCount} ⚔`
@@ -1115,6 +1136,15 @@
     isFlashing = true
     later(() => { if (my === crusadeToastId) isFlashing = false }, 500)
     later(() => { if (my === crusadeToastId) showVictoryToast = false }, 3000)
+    if (manque) annoncerSerment({ id: manque, manque: true })
+  }
+
+  let sermentToast = null
+  let sermentToastId = 0
+  function annoncerSerment(annonce) {
+    const my = ++sermentToastId
+    sermentToast = annonce
+    later(() => { if (my === sermentToastId) sermentToast = null }, 4500)
   }
 
   function buyUnitUpgrade(troopId, kindId) {
@@ -1567,6 +1597,10 @@
         legendeDeepest = Math.max(legendeDeepest, currentZone)
         if (treeNodes.length === 0) deepestNoTree = Math.max(deepestNoTree, currentZone)
         if (!biomesSeen.includes(biome)) biomesSeen = [...biomesSeen, biome]
+        const sceauxAvant = sceaux
+        sceaux = noterZone(sceaux, serment, zonesCleared)
+        const sceau = serment && sceauAmeliore(sceauxAvant, sceaux, serment.id)
+        if (sceau && withAnim) sonner('succes')
 
         // Il y a toujours une zone suivante (zones sans fin) : plus de branche
         // « dernière zone », donc plus d'écran de victoire finale.
@@ -1574,7 +1608,7 @@
         zonesUnlocked = Math.max(zonesUnlocked, next)
         if (withAnim) {
           // Live : écran de transition (révèle la relique, gère wave/zone/spawn).
-          startZoneTransition(next, relic, capAfter > capBefore ? capAfter / RELIC_TIER_LEVELS : 0)
+          startZoneTransition(next, relic, capAfter > capBefore ? capAfter / RELIC_TIER_LEVELS : 0, sceau)
           saveNow(state())   // save sur kill boss : ne pas risquer de perdre la relique
           return
         }
@@ -1619,9 +1653,12 @@
       // résume le gain. Sinon le compteur d'or saute "magiquement" et le joueur
       // (5 ans) prend ça pour un bug.
       const goldBefore = gold
+      const sceauxAvant = sceaux
       for (let i = 0; i < n; i++) applyOneTick(false)
       const gained = gold - goldBefore
       if (gained > 0) pushPop('gold', gained, 0)
+      const sceau = serment && sceauAmeliore(sceauxAvant, sceaux, serment.id)
+      if (sceau) annoncerSerment(sceau)
     }
   }
 
@@ -1634,7 +1671,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades,
-      biome, voeu, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
+      biome, voeu, serment, sceaux, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau, soundOn, volume,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan,
@@ -1684,7 +1721,10 @@
     neantCrusades = nb(raw.neantCrusades); deepestNoTree = nb(raw.deepestNoTree)
     biomesSeen = Array.isArray(raw.biomesSeen) ? raw.biomesSeen.filter(b => typeof b === 'string') : []
     biome = resolveBiome(raw.biome, deepestEver)
-    voeu = resolveVoeu(raw.voeu, Array.isArray(raw.treeNodes) ? raw.treeNodes : [])
+    sceaux = sanitizeSceaux(raw.sceaux)
+    serment = resolveSerment(raw.serment, sceaux)
+    pendingSerment = null
+    voeu = serment ? null : resolveVoeu(raw.voeu, Array.isArray(raw.treeNodes) ? raw.treeNodes : [])
     pendingVoeu = voeu
     pendingBiome = biome
     troopUpgrades = sanitizeTroopUpgrades(raw.troopUpgrades, TROOP_ORDER)
@@ -1934,9 +1974,12 @@
       </div>
     </div>
 
+    {#if serment}
+      <SermentStrip {serment} {sceaux} {zonesCleared} />
+    {/if}
     <QuestStrip {quests} onOpen={() => showAchievements = true} />
 
-    <div class="enemy">
+    <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length}>
       <button
         class="enemy-sprite"
         class:hit={isHit}
@@ -1953,7 +1996,7 @@
           {/if}
         </span>
       </button>
-      <ArmyRanks bind:this={army} {counts} troops={TROOPS} order={TROOP_ORDER} />
+      <ArmyRanks bind:this={army} {counts} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
@@ -2052,9 +2095,23 @@
     {/if}
     {#if isTransitioning}
       <div class="zone-transition" transition:fade={{ duration: 350 }}>
-        <div class="zone-transition-label">⚔ {transitionZoneName.toUpperCase()} ⚔</div>
+        <div class="zone-transition-label" class:avec-sceau={transitionSceau}>⚔ {transitionZoneName.toUpperCase()} ⚔</div>
+        {#if transitionSceau}
+          <div class="zone-transition-sceau" data-serment={transitionSceau.id}>
+            <Sceau id={transitionSceau.id} niveau={transitionSceau.niveau} etoiles={transitionSceau.etoiles} taille={76} />
+            <span>
+              {transitionSceau.etoiles ? 'Ton record est battu !' : transitionSceau.niveau > 1 ? 'Ton Sceau grandit !' : 'Sceau gagné !'}
+              <span class="zone-transition-sceau-nom">{SERMENTS[transitionSceau.id].sceau}, {MATIERES[transitionSceau.niveau - 1]}</span>
+            </span>
+            {#if transitionRelic}
+              <span class="zone-transition-sceau-relique">
+                <RelicIcon def={RELIQUES[transitionRelic.defId]} rarity={transitionRelic.rarity} size={40} />
+              </span>
+            {/if}
+          </div>
+        {/if}
         {#if transitionRelic}
-          <div class="zone-transition-relic" style="color: {RARITIES[transitionRelic.rarity].color}">
+          <div class="zone-transition-relic" class:avec-sceau={transitionSceau} style="color: {RARITIES[transitionRelic.rarity].color}">
             <RelicIcon def={RELIQUES[transitionRelic.defId]} rarity={transitionRelic.rarity} size={72} />
             <span>
               Tu as trouvé : {RELIQUES[transitionRelic.defId].name}
@@ -2083,7 +2140,7 @@
     {/if}
   </section>
 
-  <RelicPanel rows={equippedRows} totals={relicTotals} fusions={fusionRows} items={inventoryRows}
+  <RelicPanel dorment={reliquesDorment} rows={equippedRows} totals={relicTotals} fusions={fusionRows} items={inventoryRows}
     capNext={forgeCapNext} capNextName={forgeCapNext ? zoneOf(forgeCapNext.zone, biome).name : ''}
     fx={forgeFx} {tierOpened}
     onForge={forgeSlot} onSacrifice={sacrifice} onFuse={fuse} onEquip={equip} />
@@ -2140,6 +2197,16 @@
     />
   {/if}
 
+  {#if sermentToast}
+    <div class="serment-toast" transition:fade={{ duration: 250 }}>
+      <Sceau id={sermentToast.id} niveau={sermentToast.niveau ?? 0} etoiles={sermentToast.etoiles ?? 0} taille={48} />
+      <span>
+        <strong>{sermentToast.manque ? 'Serment manqué' : `${SERMENTS[sermentToast.id].sceau}, ${MATIERES[sermentToast.niveau - 1]} !`}</strong>
+        <span>{sermentToast.manque ? 'Tu ne perds rien. Tu peux le jurer à nouveau.' : 'Gagné pendant ton absence.'}</span>
+      </span>
+    </div>
+  {/if}
+
   {#if achievementToast}
     <AchievementToast achievement={achievementToast} />
   {/if}
@@ -2153,7 +2220,7 @@
 
   {#if showLegendeScreen}
     <LegendeModal {canLegende} pending={pendingLegende} {legendeDeepest} {legendePoints}
-      seuil={LEGENDE_MIN_ZONE} rows={pantheonRows}
+      seuil={LEGENDE_MIN_ZONE} rows={pantheonRows} {serment} aDesSceaux={sceauxGagnes(sceaux).length > 0}
       onVoie={buyPantheonPath} onLegende={doLegende} onClose={() => showLegendeScreen = false} />
   {/if}
 
@@ -2161,7 +2228,8 @@
     <CroisadeModal {canPrestige} pending={pendingGloire} {wavesCleared} zonesCleared={zonesJouees}
       {zonesBattues} {zonesForcees}
       {biomeInfo} {gold} {deepestEver} {biome} biomes={biomeChoices} {voeuRows} {upcomingBiome}
-      bind:pendingBiome bind:pendingVoeu bind:pendingAvantGarde
+      bind:pendingBiome bind:pendingVoeu bind:pendingAvantGarde bind:pendingSerment
+      {serment} {sceaux} {treeNodes} zonesVaincues={zonesCleared}
       {avantGardeZone} avantGardeNom={zoneOf(avantGardeZone, DEFAULT_BIOME).name}
       seuil={PRESTIGE_MIN_ZONES} zoneSeuil={zoneOf(runDepart - 1 + PRESTIGE_MIN_ZONES, biome).name}
       achats={croisadeAchats}

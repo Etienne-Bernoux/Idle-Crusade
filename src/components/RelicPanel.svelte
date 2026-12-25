@@ -4,6 +4,7 @@
   import { formatMult, formatNumber } from '../lib/format.js'
   import { RARITIES, RELIC_TIER_LEVELS, FUSE_COUNT, effectLabel } from '../lib/reliques.js'
 
+  export let dorment = false
   export let rows = []
   export let totals = []
   export let capNext = null
@@ -39,8 +40,11 @@
     <div class="tier-banner" transition:fade={{ duration: 250 }}><span>🔨 Palier {tierOpened} ouvert !</span></div>
   {/if}
   <div class="panel-title">💎 Reliques</div>
+  {#if dorment}
+    <div class="relic-dorment">💤 Ton Serment les endort : aucun effet pendant cette Croisade.</div>
+  {/if}
 
-  <div class="relic-slots-detailed">
+  <div class="relic-slots-detailed" class:dorment>
     {#each rows as row (row.slot)}
       {@const hit = fx?.slot === row.slot ? fx : null}
       <div class="relic-line" class:empty={!row.relic} data-slot={row.slot} style:--relic-color={row.color ?? 'var(--leather)'}>
@@ -223,6 +227,9 @@
   }
 
   .relic-slots-detailed { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+  .relic-dorment { padding: 8px 12px; font-size: 0.88rem; text-align: center; color: var(--parchment); background: rgba(47, 111, 196, 0.25); }
+  .relic-slots-detailed.dorment .relic-line-icon,
+  .relic-slots-detailed.dorment .relic-line-effect { filter: grayscale(1); opacity: 0.45; }
   .relic-line {
     position: relative;
     display: flex;

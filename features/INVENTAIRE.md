@@ -21,7 +21,7 @@ Chaque lot ne crée que des fichiers dans ses propres dossiers.
 | fait | `reliques/`, `sauvegarde/` |
 | A. Combat | `combat/`, `zones/` |
 | B. Armée | `recrutement/`, `ameliorations/`, `roles/`, `nombres/` |
-| C. Pouvoirs et terrains | `competences/`, `biomes/`, `carrefour/`, `voeux/` |
+| C. Pouvoirs et terrains | `competences/`, `biomes/`, `carrefour/`, `voeux/`, `serments/` |
 | D. Prestige | `croisade/`, `arbre/`, `legende/`, `depart/` |
 | E. Objectifs et réglages | `quetes/`, `succes/`, `reglages/` |
 | F. Retour et surprises | `conseil/`, `visiteur/`, `absence/` |
@@ -195,6 +195,26 @@ Module : `voeux.js`.
 Non couvert : règle dans App.svelte
 - Sous Silence, les boss n'annoncent rien (`muet`, 555).
 - Sous Fer, seul le premier emplacement de relique compte (`usableSlots`, 363).
+
+### serments
+Fichiers : `regles`, `sceaux`, `parcours`.
+Modules : `serments.js`, `tree.js`, `save.js`. Sonde voisine : `scripts/verif/serments.mjs`.
+- `logique` Chaque Serment dit sa règle (`serments.js`)
+- `logique` Sous le Pèlerin, l'Arbre ne donne plus de bonus mais garde ses déblocages (`serments.js`)
+- `logique` Un seul Serment endort les reliques, un seul change le prix des recrues (`serments.js`)
+- `logique` Il faut l'Arbre complet pour jurer (`serments.js`)
+- `logique` Le Sceau, ses niveaux et ses étoiles selon la zone vaincue (`serments.js`)
+- `logique` La zone jurée améliore toujours le Sceau (`serments.js`)
+- `logique` Un Serment manqué garde le record, un Serment tenu le porte plus loin (`serments.js`)
+- `logique` Une ancienne partie se charge sans Serment ni Sceau (`save.js`)
+- `navigateur` Jurer un Serment et voir sa cible pendant la partie
+- `navigateur` Vaincre la zone visée plante une bannière sur l'armée
+- `navigateur` Entrer dans la Légende garde les Sceaux et met fin au Serment
+
+Non couvert : règle dans App.svelte
+- Un Serment part de la zone 1, dans les Terres de Croisade (`doPrestige`).
+- « Serment manqué » au départ suivant (`annoncerSerment`), vu par la sonde.
+- Un Sceau gagné pendant le rattrapage est annoncé sans la scène du boss (`tick`).
 
 ## Lot D. Prestige
 

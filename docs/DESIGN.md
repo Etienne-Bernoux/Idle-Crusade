@@ -1047,6 +1047,82 @@ Les élans pèsent 1,5 % des dégâts d'un run en moyenne (13 % au pire) et 2,4 
 pire, un run court). `scripts/simulate.test.js` borne les moyennes à 20 %, le raccourcissement d'une
 Croisade à 15 %, et exige que le premier run garde ses dents de scie.
 
+## Serments de Croisade
+
+Réponse au mur de fin de partie, sans le déplacer : une contrainte ramène le joueur là où le jeu va
+vite, avec une cible et un trophée durable. Règles dans `src/lib/serments.js`.
+
+| Serment | Règle | Bois | Argent | Or |
+|---|---|---|---|---|
+| Pèlerin | l'Arbre ne donne plus aucun bonus, ses déblocages restent | 13 | 14 | 15 |
+| Mains nues | les reliques n'ont plus d'effet, les boss en lâchent toujours | 15 | 16 | 17 |
+| Solde | recrues × 1 000 000, améliorations au prix normal | 10 | 15 | 17 |
+
+- **Niveau** = nombre de cibles inférieures ou égales au record sous ce Serment.
+- **Étoiles** = `min(3, record − cible d'or)`, une par zone au-delà.
+- **Cible jurée** = première cible au-dessus du record, puis `record + 1`. Elle est figée au départ.
+- **Ouverture** : Arbre complet. L'annonce apparaît dès la moitié de l'Arbre, ou avec un Sceau.
+- Le Pèlerin éteint aussi le bonus de Gloire de l'Arbre. Il garde troupes, Châtiment, recrutement
+  automatique et places d'inventaire : retirer un tier de troupe rend la zone 13 inatteignable
+  (voir § Pierres de Vœu).
+
+### Un Serment n'est pas un Vœu
+
+| | Vœu | Serment |
+|---|---|---|
+| Ouvert par | la clé d'une branche | l'Arbre complet |
+| Pendant la partie | renoncement et contrepartie | contrainte seule |
+| Cible, record | non | oui |
+| Récompense | Gloire × 1,5 | un Sceau visible, sans aucun bonus chiffré |
+
+**L'un ou l'autre, jamais les deux.** Cumulés, le Vœu de Fer allégerait ou aggraverait un Serment
+sans que le banc l'ait mesuré, et le joueur aurait deux règles à retenir. Pour la même raison, un
+Serment part toujours de la zone 1 dans les Terres de Croisade : c'est ce que mesure le banc, et un
+record se compare alors toujours au même parcours.
+
+### Mesuré
+
+`node scripts/simulate.mjs --serments --seeds=8`, minutes jusqu'à la zone vaincue, sans Échos.
+« Arbre fini » : la première Croisade après le dernier nœud. « 10ᵉ » : avec le butin de la dixième.
+
+| Serment | Zone | Arbre fini | Moyenne | Sans Serment | Rapport | Moyenne, 10ᵉ |
+|---|---|---|---|---|---|---|
+| Pèlerin | 13 | 3,1 à 4,8 | 3,7 | 2,3 | ×1,6 | 3,1 |
+| Pèlerin | 14 | 4,8 à 6,4 | 5,5 | 2,6 | ×2,1 | 4,2 |
+| Pèlerin | 15 | 9,4 à 17,6 | 15,1 | 2,9 | ×5,2 | 9,9 |
+| Mains nues | 15 | 4,8 | 4,8 | 2,9 | ×1,6 | 4,8 |
+| Mains nues | 16 | 7,2 | 7,2 | 3,2 | ×2,2 | 7,2 |
+| Mains nues | 17 | 18,8 | 18,8 | 4,7 | ×4,0 | 18,8 |
+| Solde | 10 | 2,2 à 3,8 | 3,1 | 1,9 | ×1,7 | 2,2 |
+| Solde | 15 | 4,8 à 8,9 | 6,7 | 2,9 | ×2,3 | 4,0 |
+| Solde | 17 | 9,3 à 26,4 | 15,7 | 4,7 | ×3,4 | 10,0 |
+
+Une Croisade ordinaire à ce stade dure 9 à 13,6 min et bute en zone 17 ou 18. Le bois et l'argent
+tiennent dans une partie plus courte, l'or demande une partie de même ordre ou un peu plus longue.
+Les cinq types de troupes sont recrutés sous chaque Serment. Bornes verrouillées dans
+`scripts/simulate.test.js`. Le banc ne compte ni les transitions de zone ni les réapparitions :
+la durée jouée est plus longue, avec ou sans Serment.
+
+- **Prix des recrues** : de ×10 à ×10 000, presque aucun effet, car l'or croît plus vite que le prix.
+  À partir de ×10 000 000, la durée varie trop d'une graine à l'autre. D'où ×1 000 000.
+- **Mains nues** ne dépend pas du butin : son or se rapproche par les Échos, le Panthéon et les succès.
+
+### Le cercle
+
+Facile : retour en zone 1, tout tombe vite. De plus en plus dur : la contrainte pèse jusqu'à la
+cible. Déblocage : le Sceau se plante sur l'armée. Puis la Croisade suivante rend tout ce qui
+dormait, et l'armée avance de nouveau sans effort. Le Sceau lui-même n'accélère rien : l'élan
+vient de la contrainte levée. La cible suivante est plus loin, et le cercle recommence.
+
+### Écarté
+
+- **Récompense en dégâts ou en or** : elle déplacerait le mur au lieu d'y répondre.
+- **Automatisation** : lancer seul les compétences supprimerait la décision face aux annonces de
+  boss (US 30), et le recrutement automatique existe déjà dans l'Arbre.
+- **Troupe interdite** : plafond dur, déjà mesuré deux fois.
+- **Sceaux effacés par la Légende** : ils sont la couche qui reste. L'Arbre, lui, est vidé : il faut
+  le refaire avant de jurer à nouveau.
+
 ## Boss télégraphiés (US 30)
 
 Deux constats mesurés, une seule mécanique. Les boss ne différaient d'un mob que par PV, armure et
