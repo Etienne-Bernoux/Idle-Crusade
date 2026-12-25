@@ -67,7 +67,7 @@ Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pushe
 ### UI / format
 - **Nombres affichés** : séparateur de milliers = espace fine (`1 247`, pas `1,247`). Tout nombre affiché passe par `formatNumber` de `src/lib/format.js`, qui abrège au-delà du million.
 - **Pas de gros nombres flottants** (`1247.83`) — arrondir avant affichage.
-- **Pas d'assets dans `public/`** sauf nécessaire absolu. Emojis et SVG inline en V1.
+- **Pas d'assets dans `public/`** sauf nécessaire absolu. Emojis et SVG inline en V1. Exception assumée : ce qui rend le jeu installable (`manifest.webmanifest`, `sw.js`, trois icônes PNG), qu'un navigateur ne lit qu'à une adresse fixe.
 
 ### Git
 - **Commits** : conventional commits, **sujet 100% anglais** (`feat: setup vite svelte and gh pages deployment`, pas de mélange FR/EN dans le sujet).
@@ -92,7 +92,7 @@ sont dans [docs/ROADMAP.md](docs/ROADMAP.md). [SPEC.md](SPEC.md) porte le quoi/p
   - Privilégier les feedbacks visuels (emojis, animations CSS simples, chiffres qui poppent)
   - Pas de gros nombres flottants (1247.83) — arrondir avant affichage
   - Si une feature n'a pas de manifestation visible à l'écran, elle attend
-- **Sondes navigateur versionnées** : `scripts/verif/` (`jeu.mjs`, `mobile.mjs`, `son.mjs`, `patine.mjs`, `route.mjs`, `critique.mjs`, `decors.mjs`, `fin.mjs`, `depart.mjs`, `vague.mjs`, `quetes.mjs`, `armee.mjs`, `visiteur.mjs`, `avantgarde.mjs`, `parties.mjs`, `forge.mjs`, `presages.mjs`, `serments.mjs`). Elles
+- **Sondes navigateur versionnées** : `scripts/verif/` (`jeu.mjs`, `mobile.mjs`, `son.mjs`, `patine.mjs`, `route.mjs`, `critique.mjs`, `decors.mjs`, `fin.mjs`, `depart.mjs`, `vague.mjs`, `quetes.mjs`, `armee.mjs`, `visiteur.mjs`, `avantgarde.mjs`, `parties.mjs`, `forge.mjs`, `presages.mjs`, `serments.mjs`, `installable.mjs`). Elles
   pilotent le vrai jeu et vérifient ce qu'aucun test unitaire ne voit. Playwright n'est PAS une
   dépendance : son chemin se passe en argument. Voir `scripts/verif/README.md`.
 - **Banc des invariants** : toute borne d'équilibrage se vérifie en **durée de run**

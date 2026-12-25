@@ -169,6 +169,7 @@ d'offrir un choix.
 - [x] **La Patine** — une relique portée mûrit ; la jeter coûte sa maturation (US 40)
 - [x] **Serments de Croisade** : Arbre fini, on jure une contrainte et une zone ; trois Serments, trois
   niveaux chacun, et un Sceau en bannière sur l'armée qui survit à la Légende
+- [x] **Application installable** : icône d'onglet, manifeste et service worker ; le jeu s'installe sur l'écran d'accueil et se relance sans réseau
 
 **Definition of Done**
 - [ ] Aucun système du jeu dont la politique optimale soit un automatisme
