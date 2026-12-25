@@ -10,7 +10,7 @@
 // prend quelques centièmes de seconde : assez pour qu'ils vivent dans `npm test`.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { meilleurStuff, stuffDeReference, vitesseRelative, campagne, paliersAtteints, partVisiteurs, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
+import { meilleurStuff, stuffDeReference, vitesseRelative, campagne, paliersAtteints, partVisiteurs, SORTIE_PROFONDE, TICK_MS, mesurerSerments } from './simulate.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
@@ -189,5 +189,27 @@ test('les visiteurs, élans compris, raccourcissent une Croisade de 15 % au plus
   avec.forEach((parties, c) => {
     const ratio = dureeMoyenne(parties) / dureeMoyenne(sans[c])
     assert.ok(ratio >= 0.85, `Croisade ${c + 1} : ×${ratio.toFixed(2)}`)
+  })
+})
+
+test('chaque Serment se tient avec un Arbre tout juste fini, sans être acquis d avance', () => {
+  for (const { id, troupes, cibles } of mesurerSerments()) {
+    const minutes = cibles.map(c => moyenne(c.minutes))
+    assert.ok(minutes[0] >= 1.3 * moyenne(cibles[0].libre), `${id} : zone ${cibles[0].zone} trop facile, ${minutes[0].toFixed(1)} min`)
+    for (const i of [1, 2]) {
+      assert.ok(minutes[i] >= 1.3 * minutes[i - 1], `${id} : zone ${cibles[i].zone} à ${minutes[i].toFixed(1)} min après ${minutes[i - 1].toFixed(1)}`)
+    }
+    assert.ok(minutes[1] <= 12, `${id} : zone ${cibles[1].zone} en ${minutes[1].toFixed(1)} min`)
+    assert.ok(minutes[2] <= 20, `${id} : zone ${cibles[2].zone} en ${minutes[2].toFixed(1)} min`)
+    assert.ok(troupes.every(n => n === 5), `${id} : ${troupes} types de troupes recrutés`)
+  }
+})
+
+test('le butin des Croisades suivantes rapproche les Serments sans les donner', () => {
+  const [avant, apres] = ['arbre', 'dernier'].map(depuis => mesurerSerments({ depuis }))
+  avant.forEach(({ id, cibles }, i) => {
+    const [plus, moins] = [cibles, apres[i].cibles].map(c => moyenne(c[2].minutes))
+    assert.ok(moins <= plus, `${id} : ${plus.toFixed(1)} → ${moins.toFixed(1)} min`)
+    assert.ok(moins >= 6, `${id} : dernier niveau en ${moins.toFixed(1)} min`)
   })
 })
