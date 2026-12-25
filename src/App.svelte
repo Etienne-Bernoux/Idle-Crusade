@@ -20,11 +20,11 @@
   import { zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './lib/avant-garde.js'
   import { VISITEUR_DUREE_MS, delaiTicks, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
   import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
-  import { tirerCartes, montants, sanitizeConseil } from './lib/conseil.js'
+  import { tirerCartes, montants, sanitizeConseil, estExpiree, orOrdinaire } from './lib/conseil.js'
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
   import { creerLecteur, clampVolume, urlsDesSons } from './lib/audio.js'
   import { patineMult, patinePalier, prochainPalier, horodater } from './lib/patine.js'
-  import { VOIES, voiesPour, voieEffects, resolveVoie } from './lib/route.js'
+  import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
@@ -35,10 +35,10 @@
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
   import { TREE, EDGES, BRANCHES, treeEffects, isUnlockable, buyNode, buyAllAffordable, nodeById, costToReach,
     isBranchComplete, echoCost, buyEcho, sanitizeEchoes, ECHO_PCT, branchNodes } from './lib/tree.js'
-  import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT } from './lib/combat.js'
-  import { ROLES, roleEffects, roleProgress } from './lib/roles.js'
+  import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT, armorMult, facedArmor, perSecond, TICK_MS } from './lib/combat.js'
+  import { ROLES, roleEffects, roleProgress, roleLabel } from './lib/roles.js'
   import { compositionValue, bestNextStep } from './lib/composition.js'
-  import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
+  import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, passiveEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
   import { BIOMES, DEFAULT_BIOME, biomeById, biomeEffects, isBiomeUnlocked, resolveBiome, nextBiome } from './lib/biomes.js'
   import { PANTHEON, LEGENDE_MIN_ZONE, legendeGain, canEnterLegende, emptyPantheon,
     levelOf as pantheonLevel, buyPantheon, pantheonEffects, totalSpent as legendeSpent } from './lib/legende.js'
@@ -89,7 +89,7 @@
 
   // tickMs DOIT rester entier constant. lastTickAt += n * tickMs reste exact
   // tant que c'est entier ; un buff qui modifierait tickMs corromprait l'horloge.
-  const tickMs = 800
+  const tickMs = TICK_MS
   const autosaveMs = 10000
   const BASE_INVENTORY_CAP = 30
 
@@ -185,6 +185,8 @@
   // Route : la voie empruntée pour la zone courante. « directe » = aucun pari.
   let voie = 'directe'
   let carrefour = null          // les voies proposées pendant la transition
+  let zonesBattues = 0
+  let zonesForcees = 0
   // Son. Le lecteur est créé une fois ; le contexte n'est réveillé qu'au premier
   // geste du joueur — les navigateurs interdisent le son avant.
   let soundOn = true
@@ -349,6 +351,7 @@
     if (!res) return
     nextReliqueUid += 1
     fuseCount += 1
+    if (res.relic.rarity === 'legendaire') legendaryFound += 1
     inventory = res.inventory
     addToInventory([res.relic], true)
     const { level } = res.relic
@@ -457,10 +460,7 @@
   // Sous Silence, les actifs ne se lancent plus mais une fraction de leurs
   // effets est acquise en permanence.
   $: activeFx = muet
-    ? { dmgMult: 1 + (2 - 1) * vowFx.passiveActivePct / 100,
-        goldMult: 1 + (3 - 1) * vowFx.passiveActivePct / 100,
-        critBonus: 40 * vowFx.passiveActivePct / 100,
-        ignoreArmor: false }
+    ? passiveEffects(vowFx.passiveActivePct / 100, meta.activesUnlocked, tickMs)
     : activeEffects(activeState)
   // Ce que la COMPOSITION apporte, en plus du dps : chance de critique
   // (paysans), dégâts d'armée (soldats), pénétration (chevaliers),
@@ -497,7 +497,7 @@
       heroDps: frappeDegats,
       troopDps: {},
       enemyType: enemy.type,
-      armorPct: Math.min(95, enemy.armor + bossFx.armorPts),
+      armorPct: facedArmor(enemy.armor, bossFx.armorPts, activeFx.armorCut),
       critChancePct: critChance,
       critMult,
       critMultFactor: bossFx.critMult,
@@ -522,7 +522,7 @@
   }
 
   $: conseilCtx = {
-    zoneGold: enemy?.gold ?? 1,
+    zoneGold: orOrdinaire(zoneOf(currentZone, biome, voie).mobs),
     pendingGloire,
     paysans: counts.paysan ?? 0,
   }
@@ -533,7 +533,10 @@
     const carte = conseil.find(c => c.id === carteId)
     if (!carte) return
     const effet = montants(carteId, conseilCtx)[cote] ?? {}
-    if (effet.gold) gold += effet.gold
+    if (effet.gold) {
+      gold += effet.gold
+      goldTotal += effet.gold
+    }
     if (effet.gloire) gloire += effet.gloire
     if (effet.paysans) counts = { ...counts, paysan: (counts.paysan ?? 0) + effet.paysans }
     if (effet.relique) {
@@ -542,6 +545,7 @@
         const roll = rollRelique(Math.random, dropWeights)
         drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
       }
+      legendaryFound += drops.filter(r => r.rarity === 'legendaire').length
       addToInventory(drops, true)
     }
     conseil = conseil.filter(c => c.id !== carteId)
@@ -567,7 +571,7 @@
     heroDps: baseDps,
     troopDps: troopDpsByTier,
     enemyType: enemy?.type ?? null,
-    armorPct: Math.min(95, (enemy?.armor ?? 0) + bossFx.armorPts),
+    armorPct: facedArmor(enemy?.armor, bossFx.armorPts, activeFx.armorCut),
     critChanceBase: BASE_CRIT_CHANCE + meta.critChanceBonus
       + relicEffects.filter(e => e.type === 'crit').reduce((s, e) => s + e.pct, 0)
       + activeFx.critBonus,
@@ -617,13 +621,16 @@
     heroDps: baseDps,
     troopDps: troopDpsByTier,
     enemyType: enemy?.type ?? null,
-    armorPct: enemy?.armor ?? 0,
+    armorPct: facedArmor(enemy?.armor, bossFx.armorPts, activeFx.armorCut),
     critChancePct: critChance,
     critMult,
+    critMultFactor: bossFx.critMult,
     ignoreArmor: activeFx.ignoreArmor,
     armorPen: roleFx.armorPen,
-    globalMult: globalDmgMult,
+    globalMult: globalDmgMult * bossFx.dmgTakenMult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1),
   })
+  $: armureAffichee = Math.round(100 * (1 - armorMult(
+    facedArmor(enemy?.armor, bossFx.armorPts, activeFx.armorCut), activeFx.ignoreArmor, roleFx.armorPen)))
   $: zone = zoneOf(currentZone, biome, voie)
   $: hpPercent = Math.max(0, enemyHp / enemy.hpMax * 100)
   $: wear = wearStage(enemyHp / enemy.hpMax)
@@ -879,7 +886,7 @@
   $: canPrestige = croisadeOuverte(zonesCleared, runDepart)
   $: zonesJouees = zonesCleared - (runDepart - 1)
   $: avantGardeZone = pendingBiome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
-  $: pendingGloire = Math.floor(gloireGain(wavesCleared, zonesCleared) * meta.gloireMult * legFx.gloireMult * achFx.gloireMult * vowFx.gloireMult * routeFx.gloireMult * biomeEffects(biome).rewardMult * biomeEffects(biome).gloireMult)
+  $: pendingGloire = Math.floor(gloireGain(wavesCleared, zonesCleared) * meta.gloireMult * legFx.gloireMult * achFx.gloireMult * vowFx.gloireMult * gloireMarche(zonesForcees, zonesBattues) * biomeEffects(biome).rewardMult * biomeEffects(biome).gloireMult)
   $: croisadeAchats = canPrestige ? croisadeBuys(gloire, pendingGloire, treeNodes, echoes) : []
 
   // --- Succès ---
@@ -1039,6 +1046,8 @@
     showLegendeScreen = false
     cancelTransition()
     voie = 'directe'
+    zonesBattues = 0
+    zonesForcees = 0
     spawnNextEnemy()
     lastTickAt = performance.now()
     victoryMessage = `✨ LÉGENDE #${legendeCount} ✨`
@@ -1078,6 +1087,8 @@
     // isTransitioning/isRespawning sur le nouveau run (overlay fantôme).
     cancelTransition()
     voie = 'directe'
+    zonesBattues = 0
+    zonesForcees = 0
     spawnNextEnemy()
     // L'horloge du catch-up repart d'ici : sinon les ticks accumulés pendant que
     // l'écran de prestige était ouvert s'appliqueraient au nouveau run.
@@ -1289,7 +1300,7 @@
       heroDps: baseDps,
       troopDps: troopDpsByTier,
       enemyType: enemy.type,
-      armorPct: Math.min(95, enemy.armor + bossFx.armorPts),
+      armorPct: facedArmor(enemy.armor, bossFx.armorPts, activeFx.armorCut),
       critChancePct: critChance,
       critMult,
       critMultFactor: bossFx.critMult,
@@ -1353,7 +1364,7 @@
       coup: armeeDps > 0 ? averageHit({
         ...sansActifs(armyArgs(1), muet ? null : activeFx),
         enemyType: m.type,
-        armorPct: m.armor,
+        armorPct: facedArmor(m.armor, 0, activeFx.armorCut),
         critMultFactor: 1,
         globalMult: baseDmgMult * relicDamageMult(relicEffects, m.type) / (muet ? 1 : activeFx.dmgMult),
       }) : 0,
@@ -1414,6 +1425,7 @@
     if (meta.autoRecruit && autoRecruitOn) autoRecruit(withAnim)
     // Guard du path live uniquement : le catch-up ne lève jamais isRespawning.
     if (isRespawning) return
+    if (breachTicksLeft > 0) breachTicksLeft -= 1
 
     // dps peut être flottant (multiplicateur reliques) → arrondir le coup pour
     // ne jamais afficher de décimales (pop dégâts).
@@ -1448,7 +1460,6 @@
         }
       }
     }
-    if (breachTicksLeft > 0) breachTicksLeft -= 1
 
     // Sans armée, il n'y a pas de coup — mais la suite du tick DOIT continuer :
     // c'est elle qui encaisse la mort de la cible, y compris quand c'est le clic
@@ -1513,6 +1524,8 @@
         // Zones clear du run (base du gain de Gloire). `max`, pas `+1` : la
         // dernière zone boucle sur son boss, on ne farme pas de Gloire dessus.
         zonesCleared = Math.max(zonesCleared, currentZone)
+        zonesBattues += 1
+        if (voie === 'sanglante') zonesForcees += 1
         bossKills += 1
         sonner('bossMort')
         const capBefore = maxForgeLevel(deepestEver)
@@ -1557,6 +1570,7 @@
     // L'horloge murale sert à la Patine. On la rafraîchit ici plutôt que sur un
     // second intervalle : un seul battement pour tout le jeu.
     maintenant = Date.now()
+    if (conseil.some(c => estExpiree(c, maintenant))) conseil = conseil.filter(c => !estExpiree(c, maintenant))
     const now = performance.now()
     const elapsed = now - lastTickAt
     const n = Math.floor(elapsed / tickMs)
@@ -1587,7 +1601,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades,
-      biome, voeu, voie, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
+      biome, voeu, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau, soundOn, volume,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree,
@@ -1603,6 +1617,8 @@
     // Clamp défensif : wave dans [1, waves de la zone]. spawnNextEnemy (appelé
     // ensuite dans onMount) reconstruit l'ennemi cohérent (mob ou boss).
     voie = resolveVoie(raw.voie)
+    zonesBattues = Math.max(0, Math.floor(raw.zonesBattues ?? 0))
+    zonesForcees = Math.max(0, Math.floor(raw.zonesForcees ?? 0))
     wave = savedWave(raw, currentZone)
     zonesUnlocked = raw.zonesUnlocked ?? 1
     nextReliqueUid = raw.nextReliqueUid ?? 0
@@ -1830,7 +1846,7 @@
           <div class="unit-name">{t.name}</div>
           {#if t.unlocked}
             <div class="unit-stats">
-              +{formatNumber(t.dps * t.mult)} dps
+              +{formatMult(perSecond(t.dps * t.mult, tickMs))} dps
               {#if t.mult > 1}<span class="unit-mult">×{formatMult(t.mult)}</span>{/if}
               {#if t.affinity === 'strong'}
                 <span class="unit-affinity strong" title="Fort contre cet ennemi">⚔️ +50%</span>
@@ -1846,7 +1862,7 @@
                 <span class="unit-role-icon">{t.role.sprite}</span>
                 <span class="unit-role-name">{t.role.name}</span>
                 {#if t.roleProgress.current > 0}
-                  <span class="unit-role-value">+{formatMult(t.roleProgress.current)} {t.role.unit}</span>
+                  <span class="unit-role-value">{roleLabel(t.id, t.roleProgress.current)}</span>
                 {:else if t.roleProgress.next !== null}
                   <span class="unit-role-next">encore {t.roleProgress.missing}</span>
                 {/if}
@@ -1918,7 +1934,7 @@
         {/if}
         {#if enemy.armor > 0}
           <span class="enemy-armor" title="Réduit les dégâts non critiques">
-            🛡️ {Math.max(0, enemy.armor - roleFx.armorPen)}%
+            🛡️ {armureAffichee}%
             {#if roleFx.armorPen > 0}
               <span class="enemy-armor-pen">(−{roleFx.armorPen} percés)</span>
             {/if}
@@ -1939,7 +1955,7 @@
              afficherait « 1 dps ». Le signal honnête est armeeDps, celui-là
              même qui garde l'application des dégâts. -->
         {#if armeeDps > 0}
-          Ton armée frappe à <span class="dps-value">{formatNumber(dps)} dps</span>
+          Ton armée frappe à <span class="dps-value">{formatMult(perSecond(dps, tickMs))} dps</span>
         {:else}
           <span class="dps-frappe">👆 Clique sur l'ennemi pour frapper</span>
         {/if}
@@ -1964,11 +1980,11 @@
       >
         {#if pop.kind === 'crit'}CRITIQUE ! -{formatNumber(pop.value)}
         {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! -{formatNumber(pop.value)}
-        {:else if pop.kind === 'gold'}+{pop.value} or
+        {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
         {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
-        {:else if pop.kind === 'melt'}⚗️ relique fondue +{pop.value} or
+        {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
         {:else if pop.kind === 'visiteur'}{pop.value}
-        {:else}-{pop.value}{/if}
+        {:else}-{formatNumber(pop.value)}{/if}
       </div>
     {/each}
 
@@ -2109,6 +2125,7 @@
 
   {#if showPrestigeScreen}
     <CroisadeModal {canPrestige} pending={pendingGloire} {wavesCleared} zonesCleared={zonesJouees}
+      {zonesBattues} {zonesForcees}
       {biomeInfo} {gold} {deepestEver} {biome} biomes={biomeChoices} {voeuRows} {upcomingBiome}
       bind:pendingBiome bind:pendingVoeu bind:pendingAvantGarde
       {avantGardeZone} avantGardeNom={zoneOf(avantGardeZone, DEFAULT_BIOME).name}

@@ -46,11 +46,11 @@ Cinq tiers, débloqués progressivement. Chaque achat fait monter le coût (×1.
 
 | Tier | Nom        | Coût base | DPS de base | Déblocage                          |
 |------|------------|-----------|-------------|------------------------------------|
-| 1    | Paysan     | 10        | 2           | Disponible dès le départ            |
-| 2    | Soldat     | 100       | 16          | Zone 2 atteinte                     |
-| 3    | Chevalier  | 1 000     | 200         | Zone 4 atteinte (boss du Château battu) |
-| 4    | Champion   | 10 000    | 2 000       | Nœud « Serment du Champion » de l'Arbre |
-| 5    | Paladin    | 100 000   | 25 000      | Nœud « Ordre des Paladins » de l'Arbre (US 48) |
+| 1    | Paysan     | 10        | 2,5         | Disponible dès le départ            |
+| 2    | Soldat     | 100       | 20          | Zone 2 atteinte                     |
+| 3    | Chevalier  | 1 000     | 250         | Zone 4 atteinte (boss du Château battu) |
+| 4    | Champion   | 10 000    | 2 500       | Nœud « Serment du Champion » de l'Arbre |
+| 5    | Paladin    | 100 000   | 31 250      | Nœud « Ordre des Paladins » de l'Arbre (US 48) |
 
 > Les nombres sont des bases pour le design ; l'équilibrage chiffré final vit dans `docs/DESIGN.md`.
 
@@ -119,7 +119,8 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 
 - Disponible après 5 zones jouées dans le run (le boss de la zone 5 pour un départ en zone 1).
 - Reset : Or, troupes et leurs améliorations, progression de zone.
-- Conservé : reliques (équipées et en inventaire), Points de Gloire, Arbre de Gloire, Échos.
+- Conservé : reliques (équipées et en inventaire), Points de Gloire, Arbre de Gloire, Échos, niveau de la Frappe.
+- La marche forcée majore la Gloire de la Croisade au prorata des zones franchies sur cette voie (×1,5 si toutes le sont).
 - Gain de Gloire : selon les vagues vaincues et la profondeur, formule dans `docs/DESIGN.md` § Prestige.
 - La Gloire se dépense dans l'**Arbre de Gloire** (`src/lib/tree.js`) : dégâts, or, reliques, Gloire,
   départ, et les déblocages du Champion, du Paladin, du Châtiment et du recrutement automatique.

@@ -69,6 +69,12 @@ export function armorMult(armorPct = 0, ignoreArmor = false, armorPen = 0) {
   return 1 - armor / 100
 }
 
+export const TICK_MS = 800
+
+export const perSecond = (perTick, tickMs = TICK_MS) => perTick * 1000 / tickMs
+
+export const facedArmor = (armor = 0, bonusPts = 0, cut = 0) => Math.min(95, armor + bonusPts) * (1 - cut)
+
 export const BASE_CRIT_CHANCE = 8    // en %
 export const BASE_CRIT_MULT = 3
 

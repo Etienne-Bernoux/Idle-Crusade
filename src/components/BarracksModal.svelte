@@ -21,7 +21,7 @@
   <div class="modal wide">
     <div class="modal-title display">⚒ Améliorer les troupes</div>
     <div class="scope-note">
-      Payé en <strong>or</strong> · propre à chaque tier · <strong>remis à zéro par la Croisade</strong>
+      Payé en <strong>or</strong> · troupes : propre à chaque tier, <strong>remis à zéro par la Croisade</strong>
     </div>
     <div class="forge-gloire">🪙 {formatNumber(gold)} disponible</div>
 
@@ -32,6 +32,7 @@
         <span class="barracks-frappe-degats">
           {formatNumber(Math.round(frappe.degats))} dégâts par clic · niveau {frappe.niveau}/{frappe.max}
         </span>
+        <span class="barracks-frappe-degats">Gardée à la Croisade et à la Légende</span>
       </span>
       {#if frappe.prix !== null}
         <button class="barracks-buy barracks-frappe-buy" disabled={gold < frappe.prix} on:click={onFrappe}>

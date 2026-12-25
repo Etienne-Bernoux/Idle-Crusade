@@ -1,6 +1,6 @@
 # language: fr
 Fonctionnalité: Entrer dans la Légende
-  Une fois la zone 10 atteinte, on peut tout recommencer, Arbre compris, contre
+  Une fois le boss de la zone 10 vaincu, on peut tout recommencer, Arbre compris, contre
   des points de Légende. Chaque point placé au Panthéon multiplie une force.
 
   Plan du Scénario: La Légende s'ouvre à la zone 10

@@ -19,6 +19,12 @@ Fonctionnalité: Les Pierres de Vœu
   Scénario: Le Vœu de Silence coupe les compétences et garde un cinquième de leurs effets
     Alors le vœu "Vœu de Silence" interdit de lancer les compétences et garde 20 pour cent de leurs effets
 
+  Scénario: Sous Silence, chaque compétence agit à un cinquième, l'armure ignorée comprise
+    Alors le vœu "Vœu de Silence" donne en permanence dégâts ×1,2, or ×1,4, 8 points de critique et 20 % d'armure ignorée
+
+  Scénario: Sous Silence, le Châtiment acquis donne aussi un cinquième de sa frappe
+    Alors le vœu "Vœu de Silence" avec "Foudre du Ciel" multiplie les dégâts par 1,2384
+
   Scénario: Le Vœu de Fer concentre tout sur un seul emplacement
     Alors le vœu "Vœu de Fer" laisse 1 emplacement, multiplie son effet par 2,5 et monte la rareté de 1 cran
 

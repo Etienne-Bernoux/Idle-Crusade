@@ -14,12 +14,12 @@ export function formatNumber(n) {
   const abs = Math.abs(n)
   if (abs < ABBREV_FROM) return Math.floor(n).toLocaleString('fr-FR')
 
-  const tier = Math.floor(Math.log10(abs) / 3)
+  let tier = Math.floor(Math.log10(abs) / 3)
+  if (Math.round(abs / Math.pow(1000, tier)) >= 1000) tier += 1
   if (tier >= SUFFIXES.length) {
     // 10^27 et au-delà : « 1,2 × 10^30 » reste comparable d'un coup d'œil.
-    const exp = Math.floor(Math.log10(abs))
-    const mantissa = (n / Math.pow(10, exp)).toFixed(1).replace('.', ',')
-    return `${mantissa}×10^${exp}`
+    const [mantissa, exp] = n.toExponential(1).split('e+')
+    return `${mantissa.replace('.', ',')}×10^${exp}`
   }
   const scaled = n / Math.pow(1000, tier)
   // Une décimale sous 100 (2,3 Md), aucune au-dessus (350 Md) : même densité
@@ -35,4 +35,14 @@ export function formatMult(mult) {
   if (mult >= 10) return formatNumber(mult)
   if (Number.isInteger(mult)) return String(mult)
   return mult.toFixed(1).replace('.', ',')
+}
+
+export function formatExact(value) {
+  if (value >= 10) return formatNumber(value)
+  return String(Math.round(value * 100) / 100).replace('.', ',')
+}
+
+export function formatBonus(mult) {
+  if (mult >= 10 || Number.isInteger(mult)) return formatMult(mult)
+  return mult.toFixed(3).replace('.', ',')
 }

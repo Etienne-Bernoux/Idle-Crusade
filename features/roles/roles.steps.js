@@ -1,15 +1,14 @@
 import { Given, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { ROLES, roleValue, roleProgress } from '../../src/lib/roles.js'
+import { ROLES, roleValue, roleProgress, roleLabel } from '../../src/lib/roles.js'
 import { compositionValue, bestNextStep } from '../../src/lib/composition.js'
 import { BASE_CRIT_CHANCE, BASE_CRIT_MULT } from '../../src/lib/combat.js'
 import { TROOPS, TROOP_ORDER } from '../../src/lib/content.js'
-import { formatMult } from '../../src/lib/format.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const espaces = (texte) => texte.replace(/\s+/g, ' ').trim()
 const fois = (ratio) => `×${ratio.toFixed(2).replace('.', ',')}`
-const apportAffiche = (troupe, effectif) => `+${formatMult(roleValue(troupe, effectif))} ${ROLES[troupe].unit}`
+const apportAffiche = (troupe, effectif) => roleLabel(troupe, roleValue(troupe, effectif))
 
 function contexte(monde) {
   const troopDps = Object.fromEntries(

@@ -8,11 +8,11 @@ Fonctionnalité: Recruter son armée
 
     Exemples:
       | troupe    | prix    | dégâts |
-      | Paysan    | 10      | 2      |
-      | Soldat    | 100     | 16     |
-      | Chevalier | 1 000   | 200    |
-      | Champion  | 10 000  | 2 000  |
-      | Paladin   | 100 000 | 25 000 |
+      | Paysan    | 10      | 2,5    |
+      | Soldat    | 100     | 20     |
+      | Chevalier | 1 000   | 250    |
+      | Champion  | 10 000  | 2 500  |
+      | Paladin   | 100 000 | 31 250 |
 
   Plan du Scénario: Chaque recrue coûte 15 % de plus que la précédente
     Étant donné la troupe Paysan déjà recrutée <déjà> fois
@@ -84,14 +84,13 @@ Fonctionnalité: Recruter son armée
     Et la troupe Paysan déjà recrutée 0 fois
     Alors aucune troupe n'est recrutée automatiquement
 
-  @ecart
-  Plan du Scénario: Une troupe verrouillée ne renvoie qu'à un lieu du monde traversé
-    Alors la troupe <troupe> ne renvoie pas à un lieu absent des "Terres Maudites"
+  Plan du Scénario: Une troupe verrouillée donne le numéro de la zone dont il faut battre le boss
+    Alors la troupe <troupe> demande de battre le boss de la zone <zone>
 
     Exemples:
-      | troupe    |
-      | Soldat    |
-      | Chevalier |
+      | troupe    | zone |
+      | Soldat    | 1    |
+      | Chevalier | 3    |
 
   @navigateur
   Scénario: Recruter un paysan dépense l'or et fait grandir l'armée
@@ -108,9 +107,16 @@ Fonctionnalité: Recruter son armée
   Scénario: Une troupe verrouillée dit comment l'obtenir et ne se recrute pas
     Étant donné la troupe à l'écran est vide, avec 5 000 or en bourse
     Et le jeu est ouvert
-    Alors la troupe Soldat se montre verrouillée avec "Bats le boss de la Forêt"
-    Et la troupe Chevalier se montre verrouillée avec "Bats le boss du Château"
+    Alors la troupe Soldat se montre verrouillée avec "Bats le boss de la zone 1"
+    Et la troupe Chevalier se montre verrouillée avec "Bats le boss de la zone 3"
     Et la troupe Champion se montre verrouillée avec "Serment du Champion (Arbre)"
     Et la troupe Paladin se montre verrouillée avec "Ordre des Paladins (Arbre)"
     Quand la troupe verrouillée Soldat est cliquée
     Alors la bourse à l'écran contient 5 000 or
+
+  @navigateur
+  Scénario: La carte et le champ de bataille annoncent les dégâts par seconde
+    Étant donné la troupe Paysan forme seule l'armée, avec 1 recrue
+    Et le jeu est ouvert
+    Alors l'écran affiche "+2,5 dps"
+    Et l'écran affiche "Ton armée frappe à 4,4 dps"

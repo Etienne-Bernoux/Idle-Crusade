@@ -70,3 +70,10 @@ Fonctionnalité: Les cartes du Conseil attendent le retour du joueur
     Et le jeu est ouvert
     Alors le Conseil montre 3 cartes à l'écran
     Et la carte "Un prisonnier" n'apparaît qu'une fois
+
+  @navigateur
+  Scénario: Une carte qui expire disparaît d'un jeu resté ouvert
+    Étant donné le Conseil attend avec la carte "Un prisonnier", qui expire dans 4 secondes
+    Et le jeu est ouvert
+    Alors le Conseil signale 1 carte en haut de l'écran
+    Et le Conseil n'est plus proposé en haut de l'écran

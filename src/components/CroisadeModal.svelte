@@ -4,6 +4,7 @@
   d'où les `pendingXxx` liés au parent plutôt qu'un état local.
 -->
 <script>
+  import { gloireMarche } from '../lib/route.js'
   import { fade } from 'svelte/transition'
   import { formatNumber } from '../lib/format.js'
 
@@ -11,6 +12,8 @@
   export let pending = 0
   export let wavesCleared = 0
   export let zonesCleared = 0
+  export let zonesBattues = 0
+  export let zonesForcees = 0
   export let biomeInfo = {}
   export let gold = 0
   export let deepestEver = 0
@@ -44,6 +47,9 @@
       <div class="crusade-detail">
         Pour {formatNumber(wavesCleared)} vagues vaincues sur {zonesCleared} zone{zonesCleared > 1 ? 's' : ''}{#if biomeInfo.hpMult > 1}
         dans les {biomeInfo.name}{/if}.
+        {#if zonesForcees > 0}
+          <div class="crusade-marche">Marche forcée : {zonesForcees} zone{zonesForcees > 1 ? 's' : ''} franchie{zonesForcees > 1 ? 's' : ''} sur {zonesBattues}, soit +{Math.round((gloireMarche(zonesForcees, zonesBattues) - 1) * 100)} % de Gloire.</div>
+        {/if}
         {#if pendingBiome !== biome}
           <em>Le biome choisi s'appliquera au prochain run.</em>
         {:else if !achats.length}
@@ -104,7 +110,7 @@
                 <span class="biome-option-rule">{b.ruleName} — {b.ruleDesc}</span>
                 <span class="biome-option-desc">{b.desc}</span>
               {:else}
-                <span class="biome-option-desc">🔒 Atteins la zone {b.unlockAtZone} pour l'ouvrir</span>
+                <span class="biome-option-desc">🔒 Bats le boss de la zone {b.unlockAtZone} pour l'ouvrir</span>
               {/if}
             </span>
             {#if b.unlocked && b.rewardMult > 1}
@@ -167,7 +173,7 @@
 
         {#if upcomingBiome}
           <div class="biome-picker-next">
-            Prochain : {upcomingBiome.sprite} {upcomingBiome.name} — zone {upcomingBiome.unlockAtZone}
+            Prochain : {upcomingBiome.sprite} {upcomingBiome.name} — boss de la zone {upcomingBiome.unlockAtZone}
             (record : {deepestEver})
           </div>
         {/if}

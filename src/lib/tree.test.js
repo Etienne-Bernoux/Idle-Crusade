@@ -333,11 +333,11 @@ test('chaque branche a un Écho qui dope SA stat', () => {
 
 test('l Écho est un puits SANS FIN : le coût suit toujours la Gloire disponible', () => {
   // C'est sa raison d'être : avec les zones sans fin, un joueur profond gagne
-  // plus que l'Arbre entier (8 008) en un run et n'aurait plus rien à acheter.
+  // plus que l'Arbre entier en un run et n'aurait plus rien à acheter.
   let level = 0
   let spent = 0
   for (let i = 0; i < 40; i++) { spent += echoCost(level); level++ }
-  assert.ok(spent > 8008 * 100, `40 Échos absorbent ${spent} Gloire`)
+  assert.ok(spent > treeTotalCost() * 100, `40 Échos absorbent ${spent} Gloire`)
 })
 
 test('sanitizeEchoes écarte branches inconnues et valeurs absurdes', () => {

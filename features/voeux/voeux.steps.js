@@ -1,7 +1,9 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import { VOEUX, VOEU_IDS, voeuEffects, unlockedVoeux, resolveVoeu } from '../../src/lib/voeux.js'
-import { BRANCHES, TREE } from '../../src/lib/tree.js'
+import { BRANCHES, TREE, treeEffects } from '../../src/lib/tree.js'
+import { passiveEffects } from '../../src/lib/actives.js'
+import { zoneAt } from '../../src/lib/content.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const voeu = (nom) => {
@@ -101,4 +103,29 @@ Then('le vœu ne laisse que l\'emplacement {string}', async function (emplacemen
   const lignes = this.page.locator('.relic-line')
   await attendre(this, async () => (await lignes.count()) === 1, 'plusieurs emplacements restent affichés')
   assert.equal((await this.page.locator('.relic-line-slot').textContent()).trim(), emplacement)
+})
+
+Then('le vœu {string} donne en permanence dégâts ×{nombre}, or ×{nombre}, {int} points de critique et {int} % d\'armure ignorée',
+  function (nom, degats, or, critique, armure) {
+    const fx = passiveEffects(voeuEffects(voeu(nom)).passiveActivePct / 100)
+    const milliemes = (n) => Math.round(n * 1000) / 1000
+    assert.deepEqual([milliemes(fx.dmgMult), milliemes(fx.goldMult), fx.critBonus, fx.armorCut * 100], [degats, or, critique, armure])
+  })
+
+Then('le vœu {string} avec {string} multiplie les dégâts par {nombre}', function (nom, foudre, degats) {
+  const { activesUnlocked } = treeEffects([noeud(foudre)])
+  const fx = passiveEffects(voeuEffects(voeu(nom)).passiveActivePct / 100, activesUnlocked)
+  assert.equal(Math.round(fx.dmgMult * 10000) / 10000, degats)
+})
+
+Given('le vœu de Silence est en cours devant le boss de la zone {int}', function (zone) {
+  const { boss, waves } = zoneAt(zone)
+  this.partie = {
+    voeu: voeu('Vœu de Silence'), treeNodes: ['racine', noeud('Croisade Sanglante')],
+    currentZone: zone, zonesUnlocked: zone, wave: waves, enemyName: boss.name, enemyHp: boss.hpMax,
+  }
+})
+
+Then('le vœu ne laisse au boss que {int} % d\'armure', async function (armure) {
+  assert.equal((await this.page.locator('.enemy-armor').textContent()).trim(), `🛡️ ${armure}%`)
 })

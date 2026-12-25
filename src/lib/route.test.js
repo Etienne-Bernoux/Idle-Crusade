@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { VOIES, VOIE_IDS, CHOIX_PAR_CARREFOUR, voiesPour, voieEffects, resolveVoie, voieById } from './route.js'
+import { VOIES, VOIE_IDS, CHOIX_PAR_CARREFOUR, voiesPour, voieEffects, resolveVoie, voieById, gloireMarche } from './route.js'
 
 test('chaque voie est présentable', () => {
   for (const id of VOIE_IDS) {
@@ -85,4 +85,17 @@ test('une voie inconnue retombe sur la voie directe', () => {
   assert.equal(resolveVoie(undefined), 'directe')
   assert.equal(resolveVoie('riche'), 'riche')
   assert.equal(voieById('nawak'), null)
+})
+
+test('la marche forcée paie au prorata des zones franchies sur cette voie', () => {
+  assert.equal(gloireMarche(0, 8), 1)
+  assert.equal(gloireMarche(1, 8), 1.0625)
+  assert.equal(gloireMarche(4, 8), 1.25)
+  assert.equal(gloireMarche(8, 8), 1.5)
+})
+
+test('sans zone franchie, la marche forcée ne paie rien', () => {
+  assert.equal(gloireMarche(0, 0), 1)
+  assert.equal(gloireMarche(3, 0), 1)
+  assert.equal(gloireMarche(9, 8), 1.5)
 })

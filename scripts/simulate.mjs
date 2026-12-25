@@ -39,7 +39,7 @@ import { TROOPS, TROOP_ORDER, BASE_DPS, zoneAt } from '../src/lib/content.js'
 import { unitCost, bulkCost, maxAffordable } from '../src/lib/economy.js'
 import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from '../src/lib/prestige.js'
 import { rollRelique, reliqueEffect, equipRelique, forgeCost, maxForgeLevel, sacrificeRelique, applyRelicMult, relicDamageMult, warCryDurationMult, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
-import { ACTIVES, activeTimings, isActiveUnlocked } from '../src/lib/actives.js'
+import { ACTIVES, activeTimings, isActiveUnlocked, passiveEffects } from '../src/lib/actives.js'
 import { biomeEffects, unlockedBiomes } from '../src/lib/biomes.js'
 import { averageHit, BASE_CRIT_CHANCE, BASE_CRIT_MULT } from '../src/lib/combat.js'
 import { roleEffects } from '../src/lib/roles.js'
@@ -512,13 +512,12 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         let a = actives && !muet ? currentActiveEffects(act) : NO_BONUS.act
         if (muet) {
           // Effets permanents, à `passif` de leur intensité.
-          a = { dmgMult: 1 + (2 - 1) * passif, goldMult: 1 + (3 - 1) * passif,
-                critBonus: 40 * passif, ignoreArmor: false }
+          a = passiveEffects(passif, eff.activesUnlocked, TICK_MS)
         }
         goldFx = a.goldMult
         const bonus = { relicDmg: (relicDamageMult(state.relicFx.effects, enemy.type, isBoss) - 1) * 100, relicCrit: state.relicFx.crit, critMultFactor: rates.critMult,
                         act: { ...a, dmgMult: a.dmgMult * leg.dmgMult } }
-        const dmg = Math.round(dpsOf(state, eff, { ...enemy, armor: armure }, bonus) * rates.dmgTakenMult)
+        const dmg = Math.round(dpsOf(state, eff, { ...enemy, armor: armure * (1 - (a.armorCut ?? 0)) }, bonus) * rates.dmgTakenMult)
         hp -= dmg
         ticks += 1
         if (ticks > maxTicks) throw new Error(`hors budget : zone ${zone} vague ${wave}`)

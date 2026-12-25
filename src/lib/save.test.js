@@ -14,7 +14,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid',
     'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'soundOn', 'treeNodes', 'troopUpgrades',
-    'version', 'voeu', 'voie', 'volume', 'wave', 'wavesCleared', 'wavesTotal', 'zonesCleared', 'zonesUnlocked',
+    'version', 'voeu', 'voie', 'volume', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
   ])
   assert.equal(out.version, SAVE_VERSION)
   assert.equal(out.gold, 42)
@@ -207,6 +207,13 @@ test('les réglages de son sont persistés — la DoD de V4 l exige', () => {
 test('la voie empruntée est persistée, et neutre par défaut', () => {
   assert.equal(serialize({ gold: 1 }).voie, 'directe')
   assert.equal(serialize({ voie: 'riche' }).voie, 'riche')
+})
+
+test('les zones franchies en marche forcée survivent à un rechargement, à zéro par défaut', () => {
+  const ancienne = serialize({ gold: 1 })
+  assert.deepEqual([ancienne.zonesForcees, ancienne.zonesBattues], [0, 0])
+  const relue = parseSave(JSON.stringify(serialize({ zonesForcees: 1, zonesBattues: 8 })))
+  assert.deepEqual([relue.zonesForcees, relue.zonesBattues], [1, 8])
 })
 
 const foe = { name: 'Loup', hpMax: 100 }

@@ -1,3 +1,5 @@
+import { formatExact } from './format.js'
+
 // Rôles de troupes : ce que chaque tier apporte À L'ARMÉE, en plus de son dps.
 //
 // Avant, les quatre tiers ne différaient que par leur dps et leur coût : monter
@@ -72,6 +74,10 @@ export const ROLES = {
     unit: '% dégâts',
     desc: "+2% de dégâts à toute l'armée par paladin",
   },
+}
+
+export function roleLabel(troopId, value) {
+  return `+${formatExact(value)} ${ROLES[troopId].unit}`
 }
 
 // Apport d'un tier seul, plafonné. `mult` vient de la Doctrine (amélioration en

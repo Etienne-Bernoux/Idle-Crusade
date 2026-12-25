@@ -506,13 +506,19 @@ export function migrateFromLinearTree(oldNodeIds = [], gloire = 0) {
 // Même politique que les migrations précédentes : on rembourse ce qui a été
 // dépensé et le joueur replace où il veut, plutôt que d'inventer une
 // équivalence nœud à nœud qui mentirait sur son intention.
+const CONVERGENT_COSTS = {
+  couronne: TIER_COSTS[9],
+  ...Object.fromEntries(BRANCHES.flatMap(({ id }) => [[`${id}-cle`, TIER_COSTS[7]], [`${id}-apex`, TIER_COSTS[8]]])),
+  ...Object.fromEntries([1, 2, 3, 4].map(n => [`guerre-cor${n}`, TIER_COSTS[n + 2]])),
+}
+
 export function migrateFromConvergentTree(oldNodeIds = [], gloire = 0) {
   const valid = new Set(TREE.map(n => n.id))
   const owned = []
   let refund = 0
   for (const id of oldNodeIds) {
     if (valid.has(id)) owned.push(id)
-    else refund += TIER_COSTS[7] ?? 0   // les ids disparus étaient tous des paliers 7-9
+    else refund += CONVERGENT_COSTS[id] ?? 0
   }
   // Un nœud conservé dont le prérequis a sauté resterait inatteignable : on ne
   // garde que ce qui reste réellement enchaîné depuis la racine.

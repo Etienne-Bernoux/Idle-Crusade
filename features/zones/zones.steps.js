@@ -174,3 +174,52 @@ Then('la faille du boss est refermée', async function () {
 When('devant le boss, je lance {string}', async function (nom) {
   await this.page.locator('.active-btn', { hasText: nom }).click({ force: true })
 })
+
+Given('le boss de la zone {int} affronte {int} paysans, annonces manquées : {string}', function (zone, paysans, manquees) {
+  const { boss, waves } = zoneAt(zone)
+  this.partie = {
+    ...partieAuBoss(zone),
+    zonesUnlocked: 4,
+    counts: { paysan: paysans },
+    wave: waves,
+    enemyName: boss.name,
+    enemyHp: boss.hpMax,
+    bossFired: [0, 1, 2],
+    bossMissed: manquees ? manquees.split(', ').map(nom => annonce(nom).id) : [],
+  }
+})
+
+Given('{int} paysans devant le boss de la zone {int}, à {int} points de vie, annonces à venir', function (paysans, zone, vie) {
+  const { boss, waves } = zoneAt(zone)
+  this.partie = {
+    ...partieAuBoss(zone),
+    zonesUnlocked: 4,
+    counts: { paysan: paysans },
+    wave: waves,
+    enemyName: boss.name,
+    enemyHp: vie,
+    bossFired: [],
+    bossMissed: [],
+  }
+})
+
+Then('le boss montre {int} % d\'armure', async function (armure) {
+  assert.equal((await this.page.locator('.enemy-armor').textContent()).trim(), `🛡️ ${armure}%`)
+})
+
+Then('le boss subit une armée annoncée à {string}', async function (puissance) {
+  assert.equal((await this.page.locator('.dps-value').textContent()).trim(), puissance)
+})
+
+Then('la faille du boss majore exactement {int} coups d\'armée', async function (attendu) {
+  await this.page.evaluate(() => { Math.random = () => 0.999 })
+  const vie = async () => Number((await this.page.locator('.hp-label span span').textContent()).replace(/\s/g, ''))
+  const coups = []
+  for (let i = 0; i < 12; i++) {
+    const avant = await vie()
+    await this.page.clock.runFor(BATTEMENT)
+    coups.push(avant - await vie())
+  }
+  const majores = coups.filter(c => c === Math.max(...coups))
+  assert.equal(majores.length, attendu, `coups relevés : ${coups.join(', ')}`)
+})

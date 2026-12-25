@@ -71,3 +71,27 @@ Fonctionnalité: Affronter un boss
     Alors la faille du boss est ouverte
     Quand devant le boss, 6 battements passent
     Alors la faille du boss est refermée
+
+  @navigateur
+  Plan du Scénario: Une annonce manquée se lit sur l'armure et sur la puissance annoncées
+    Étant donné le boss de la zone 1 affronte 100 paysans, annonces manquées : "<manquées>"
+    Et le jeu est ouvert
+    Alors le boss montre <armure> % d'armure
+    Et le boss subit une armée annoncée à "<puissance>"
+
+    Exemples:
+      | manquées | armure | puissance |
+      |          | 15     | 1 662 dps |
+      | Carapace | 50     | 1 200 dps |
+      | Fureur   | 15     | 1 080 dps |
+      | Voile    | 15     | 1 311 dps |
+
+  @navigateur
+  Scénario: La faille majore six coups d'armée
+    Étant donné 5 paysans devant le boss de la zone 1, à 520 points de vie, annonces à venir
+    Et le jeu est ouvert
+    Et le boss attend que le temps reprenne
+    Quand devant le boss, 1 battement passe
+    Et devant le boss, je lance "Cri de Guerre"
+    Et devant le boss, 4 battements passent
+    Alors la faille du boss majore exactement 6 coups d'armée

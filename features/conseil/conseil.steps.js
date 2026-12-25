@@ -54,7 +54,7 @@ Then('le choix se présente ainsi sur chaque carte :', function (table) {
   assert.deepEqual(lignes, table.hashes())
 })
 
-Given('le Conseil juge face à un ennemi qui vaut {nombre} or, avec {nombre} Gloire à gagner et {nombre} paysans',
+Given('le Conseil juge dans une zone où l\'ennemi ordinaire vaut {nombre} or, avec {nombre} Gloire à gagner et {nombre} paysans',
   function (or, gloire, paysans) {
     this.contexteConseil = { zoneGold: or, pendingGloire: gloire, paysans }
   })
@@ -112,4 +112,29 @@ const LECTURES = {
 Then('le Conseil fait passer {string} à {nombre}', async function (ressource, total) {
   const lu = async () => (await LECTURES[ressource](this.page)) === total
   await attendre(this, lu, `« ${ressource} » ne vaut pas ${total}`)
+})
+
+Given('le Conseil tient un sort favorable', async function () {
+  await this.page.evaluate(() => { Math.random = () => 0.999 })
+})
+
+Then('le Conseil a porté au compte des succès {nombre} or amassé et {int} relique légendaire', async function (or, legendaires) {
+  const sauvee = await this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+  assert.deepEqual([sauvee.goldTotal, sauvee.legendaryFound], [or, legendaires])
+})
+
+Given('le Conseil attend face au boss avec la carte {string} et un camp sans armée à {nombre} or', function (titre, or) {
+  this.partie = {
+    counts: SANS_ARMEE, gold: or, conseil: [enAttente(titre)],
+    wave: 10, enemyName: 'Roi Gobelin', enemyHp: 700,
+  }
+})
+
+Given('le Conseil attend avec la carte {string}, qui expire dans {int} secondes', function (titre, secondes) {
+  this.partie = { conseil: [{ id: carteNommee(titre), expiresAt: Date.now() + secondes * 1000 }] }
+})
+
+Then('le Conseil n\'est plus proposé en haut de l\'écran', async function () {
+  const bouton = this.page.locator('.header-btn', { hasText: 'Conseil' })
+  await attendre(this, async () => (await bouton.count()) === 0, 'la carte expirée est restée')
 })

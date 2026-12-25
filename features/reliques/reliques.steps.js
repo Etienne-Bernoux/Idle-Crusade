@@ -208,3 +208,18 @@ Then('la relique équipée porte le niveau {string}', async function (niveau) {
   const lu = async () => (await this.page.locator('.relic-line-level').first().textContent())?.trim() === niveau
   await attendre(this, lu, `la relique équipée n'est pas à ${niveau}`)
 })
+
+Given('la fusion attend trois {string} rares à l\'inventaire', function (nom) {
+  const defId = definition(nom)
+  const inventory = [0, 1, 2].map(uid => ({ uid, defId, rarity: 'rare', level: 0 }))
+  this.partie = { ...this.partie, inventory, nextReliqueUid: inventory.length }
+})
+
+When('la fusion proposée est lancée à l\'écran', async function () {
+  await this.page.click('.relic-fuse')
+})
+
+Then('la fusion a porté au compte des succès {int} reliques trouvées et {int} relique légendaire', async function (trouvees, legendaires) {
+  const sauvee = await this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+  assert.deepEqual([sauvee.nextReliqueUid, sauvee.legendaryFound], [trouvees, legendaires])
+})

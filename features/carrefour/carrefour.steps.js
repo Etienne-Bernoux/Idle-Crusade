@@ -1,8 +1,9 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { VOIES, voiesPour, voieEffects, resolveVoie, voieById } from '../../src/lib/route.js'
+import { VOIES, voiesPour, voieEffects, resolveVoie, voieById, gloireMarche } from '../../src/lib/route.js'
 import { zoneAt } from '../../src/lib/content.js'
-import { attendre } from '../_commun/navigateur.js'
+import { gloireGain } from '../../src/lib/prestige.js'
+import { attendre, apresRechargement } from '../_commun/navigateur.js'
 
 const BOSS = { 1: ['Roi Gobelin', 10], 3: ['Comte Vampire', 14] }
 
@@ -73,4 +74,55 @@ Then('le carrefour est passé et la zone suivante compte {int} vagues', async fu
   await passe(this)
   const lu = async () => (await this.page.textContent('.zone-progress')).includes(`/ ${total} `)
   await attendre(this, lu, `la zone ne compte pas ${total} vagues`)
+})
+
+Given('le carrefour arrive après le boss de la zone {int}, cinq zones déjà vaincues et une armée écrasante', function (zone) {
+  const [enemyName, wave] = BOSS[zone]
+  this.partie = {
+    currentZone: zone, zonesUnlocked: 6, zonesCleared: 5, wavesCleared: 100, deepestEver: 5,
+    wave, enemyName, enemyHp: 1, counts: { paysan: 100000 },
+  }
+})
+
+When('la voie est laissée derrière pendant que l\'onglet dort {int} minute', async function (minutes) {
+  await this.page.clock.install()
+  await apresRechargement(this, () => this.page.reload())
+  await this.page.clock.pauseAt(Date.now() + 500)
+  await this.page.clock.fastForward(minutes * 60000)
+})
+
+Then('la voie forcée paie {int} zone au prorata à la Croisade', async function (forcees) {
+  if ((await this.page.locator('.crusade-gain-value').count()) === 0) {
+    await this.page.locator('.header-btn', { hasText: 'Croisade' }).click()
+  }
+  await this.page.waitForSelector('.crusade-marche')
+  const vu = await this.page.evaluate(() => {
+    const nombre = (texte) => Number(texte.replace(/\D/g, ''))
+    const [, vagues, zones] = document.querySelector('.crusade-detail').textContent.match(/Pour (.+?) vagues vaincues sur (\d+) zone/)
+    const [, payees, battues] = document.querySelector('.crusade-marche').textContent.match(/(\d+) zones? franchies? sur (\d+)/)
+    const save = JSON.parse(localStorage.getItem('croisade.save'))
+    return { gain: nombre(document.querySelector('.crusade-gain-value').textContent), vagues: nombre(vagues), zones: nombre(zones), payees: Number(payees), battues: Number(battues), save }
+  })
+  assert.deepEqual([vu.payees, vu.save.zonesForcees], [forcees, forcees])
+  assert.equal(vu.battues, vu.save.zonesBattues)
+  assert.equal(vu.gain, Math.floor(gloireGain(vu.vagues, vu.save.zonesCleared) * gloireMarche(forcees, vu.battues)))
+})
+
+Given('la voie forcée a franchi {int} des {int} zones de cette Croisade', function (zonesForcees, zonesBattues) {
+  this.partie = {
+    currentZone: zonesBattues + 1, zonesUnlocked: zonesBattues + 1, zonesCleared: zonesBattues,
+    wavesCleared: 100, deepestEver: zonesBattues, zonesBattues, zonesForcees,
+  }
+})
+
+Then('la voie forcée laisse la Croisade promettre {int} Gloire, annoncée par {string}', async function (gloire, annonce) {
+  const gain = await this.page.locator('.crusade-gain-value').textContent()
+  assert.equal(Number(gain.replace(/\D/g, '')), gloire)
+  const lignes = await this.page.locator('.crusade-marche').allTextContents()
+  assert.deepEqual(lignes.map((l) => l.trim()), annonce ? [`Marche forcée : ${annonce}.`] : [])
+})
+
+Then('la voie forcée est oubliée avec la Croisade', async function () {
+  const oubliee = () => this.page.evaluate(() => ((s) => s.zonesForcees === 0 && s.zonesBattues === 0)(JSON.parse(localStorage.getItem('croisade.save'))))
+  await attendre(this, oubliee, 'la marche forcée est encore retenue')
 })

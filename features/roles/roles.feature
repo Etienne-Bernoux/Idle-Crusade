@@ -45,7 +45,6 @@ Fonctionnalité: Le rôle de chaque troupe
   Scénario: Un rôle au plafond n'annonce plus de gain
     Alors le rôle du Champion avec 12 recrues n'a plus rien à gagner
 
-  @ecart
   Scénario: La carte du Champion affiche l'apport promis, au quart près
     Alors le rôle du Champion affiche "+0,25 × sur les critiques" avec 1 recrues
 

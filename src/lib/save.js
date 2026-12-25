@@ -92,6 +92,8 @@ export function serialize(state) {
     voeu: state.voeu ?? null,
     // Voie empruntée pour la zone courante (US 41).
     voie: state.voie ?? 'directe',
+    zonesBattues: state.zonesBattues ?? 0,
+    zonesForcees: state.zonesForcees ?? 0,
     deepestEver: state.deepestEver ?? 0,
     troopUpgrades: state.troopUpgrades ?? {},
     prestigeCount: state.prestigeCount ?? 0,

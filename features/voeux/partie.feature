@@ -17,3 +17,9 @@ Fonctionnalité: Jouer sous un Vœu
     Étant donné le vœu de Fer est en cours
     Et le jeu est ouvert
     Alors le vœu ne laisse que l'emplacement "Arme"
+
+  @navigateur
+  Scénario: Sous le Vœu de Silence, la Percée entame l'armure du boss
+    Étant donné le vœu de Silence est en cours devant le boss de la zone 1
+    Et le jeu est ouvert
+    Alors le vœu ne laisse au boss que 12 % d'armure
