@@ -60,7 +60,7 @@ l'installation locale.
 | `presages.mjs` | Les Présages à 375 et 1280 px : élan affiché sans couvrir PV ni boutons, annonce qui ne couvre ni ennemi, nom, PV, compteur, quêtes ni popups, armée ×4 et ×8 avec le Cri, compte à rebours, sauvegarde, envolée de cinq colombes, Frappe inchangée, premier visiteur vers 90 s. `CAPTURES=<dossier>` enregistre les écrans |
 | `forge.mjs` | À 375 et 1280 px : les icônes des reliques sont chargées, le bouton de forge fait 44 px et n'est pas coupé même sans les polices, rien ne se charge hors du serveur du jeu, il débite l'or et monte le niveau, bute à +5 en zone 5 et à +10 en zone 6, le sacrifice consomme une copie de la pile, la fusion se voit, et battre le boss de la zone 6 ouvre le palier 2 sans cacher les voies du carrefour |
 | `serments.mjs` | Les Serments à 375, 768, 1100 et 1280 px : fermés tant que l'Arbre n'est pas fini, jurés dans l'écran de Croisade avec des boutons de 44 px, rappelés pendant la partie, leur règle appliquée ; le Sceau gagné se plante derrière l'armée sans rien couvrir, et un Serment manqué ne coûte rien d'autre. `CAPTURES=<dossier>` écrit les captures |
-| `installable.mjs` | L'icône d'onglet, le manifeste et ses icônes servies en PNG, puis le service worker : le jeu se recharge une fois le réseau coupé. |
+| `installable.mjs` | L'icône d'onglet, le manifeste et ses icônes servies en PNG, puis le service worker : tous les fichiers du build sont en cache, le jeu se recharge une fois le réseau coupé et un ennemi jamais rencontré s'affiche quand même. |
 
 Elles partagent `_socle.mjs` : lancement du navigateur, save de test complète, primitives
 d'assertion. Une sonde ne décrit que ce qu'elle vérifie — et l'ajout d'un champ au jeu ne casse pas

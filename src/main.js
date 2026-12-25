@@ -6,5 +6,9 @@ new App({
 })
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+  window.addEventListener('load', async () => {
+    await navigator.serviceWorker.register('./sw.js')
+    const { active } = await navigator.serviceWorker.ready
+    active.postMessage('precache')
+  })
 }
