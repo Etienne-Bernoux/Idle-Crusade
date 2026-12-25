@@ -93,7 +93,7 @@ for (const w of LARGEURS) {
              tailleNoeud: Math.round(r.width) }
   })
   ck(`${w} · l Arbre se parcourt et ses nœuds restent tapables`,
-     !!arbre?.cadreDansEcran && !!arbre?.racineAtteignable && arbre.tailleNoeud >= 32, JSON.stringify(arbre))
+     !!arbre?.cadreDansEcran && !!arbre?.racineAtteignable && arbre.tailleNoeud >= 44, JSON.stringify(arbre))
   await page.click('.modal-btn.ghost').catch(() => {})
 
   ck(`${w} · aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))

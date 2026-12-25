@@ -185,7 +185,8 @@ const FAMILIES = [
     read: s => s.treeNodes,
     label: n => accord(n, 'nœuds'),
     desc: n => `Posséder ${accord(n, 'nœuds')} de l'Arbre en même temps`,
-    thresholds: [1, 5, 12, 22, 32, 42, 48, 50],
+    keys: [1, 5, 12, 22, 32, 42, 48, 50],
+    thresholds: [1, 5, 12, 22, 32, 42, 52, 58],
   }),
   ...family({
     prefix: 'pantheon', sprite: '🗿', stat: 'gloireMult',

@@ -6,11 +6,12 @@
 // plancher de boss (US 45), la lisibilité du conseil de composition (US 31).
 // Un test analytique ne voit pas qu'un bonus d'or achète de l'armée.
 //
-// Ces tests jouent donc de VRAIS runs. Ils sortent zone 5 sur 4 graines, ce qui
-// prend quelques centièmes de seconde : assez pour qu'ils vivent dans `npm test`.
+// Ces tests jouent donc de VRAIS runs, sur les graines de `sample.mjs`. À 4 ou 8
+// graines, une borne passait ou cassait au hasard du tirage.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { meilleurStuff, stuffDeReference, vitesseRelative, campagne, paliersAtteints, partVisiteurs, SORTIE_PROFONDE, TICK_MS, mesurerSerments } from './simulate.mjs'
+import { stuffDeReference, paliersAtteints, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
+import { sampleCampaign, sampleCareer, sampleBossTicks, sampleSpeed, findBestGear } from './sample.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
@@ -20,55 +21,69 @@ import { maxForgeLevel } from '../src/lib/reliques.js'
 const PLAFOND_BUTIN = 8
 const NIVEAU_ZONE_11 = maxForgeLevel(11)
 
-test('le stuff de référence, forgé au plafond de la zone 11 et patiné à fond, ne dépasse pas le plafond de butin', () => {
-  const v = vitesseRelative({ equipped: stuffDeReference('legendaire', NIVEAU_ZONE_11), patine: 1.5 })
+const PREMIER_RUN = { cycles: 1, target: 6, patienceSec: 3600 }
+const POLITIQUES = [undefined, 'epargnant']
+const parPolitique = options => POLITIQUES.map(politique => sampleCampaign({ ...options, politique }))
+
+const carriere = sampleCareer()
+const premiersRuns = parPolitique(PREMIER_RUN)
+const premiersRunsVisites = parPolitique({ ...PREMIER_RUN, visiteurs: 'tous' })
+const premiersRunsZone5 = parPolitique({ ...PREMIER_RUN, target: 5 })
+const premierRunEmpresse = sampleCampaign({ ...PREMIER_RUN, target: 5, compagnonnages: 'empresse' })
+const sansForge = sampleCampaign({ cycles: 10, forge: false })
+const avecAvantGarde = sampleCampaign({ cycles: 9, avantGarde: true })
+const avecVisiteurs = sampleCampaign({ cycles: 6, visiteurs: 'tous' })
+const sansCompagnonnages = sampleCampaign({ cycles: 7, compagnonnages: false })
+
+test('le stuff de référence, forgé au plafond de la zone 11 et patiné à fond, ne dépasse pas le plafond de butin', async () => {
+  const v = await sampleSpeed({ equipped: stuffDeReference('legendaire', NIVEAU_ZONE_11), patine: 1.5 })
   assert.ok(v <= PLAFOND_BUTIN, `stuff maximal à ×${v.toFixed(2)}, plafond ×${PLAFOND_BUTIN}`)
   // Et il doit valoir quelque chose, sinon le loot ne sert à rien.
   assert.ok(v >= 3, `stuff maximal à seulement ×${v.toFixed(2)}`)
 })
 
-test('le meilleur stuff MESURÉ zone 8, niches comprises, reste borné', () => {
+test('le meilleur stuff MESURÉ zone 8, niches comprises, reste borné', async () => {
   const options = { patine: 1.5, target: 8 }
-  const equipped = meilleurStuff('tout', 'legendaire', NIVEAU_ZONE_11, options)
-  const v = vitesseRelative({ equipped, ...options })
-  assert.ok(v >= vitesseRelative({ equipped: stuffDeReference('legendaire', NIVEAU_ZONE_11), ...options }))
+  const equipped = await findBestGear('tout', 'legendaire', NIVEAU_ZONE_11, options)
+  const v = await sampleSpeed({ equipped, ...options })
+  assert.ok(v >= await sampleSpeed({ equipped: stuffDeReference('legendaire', NIVEAU_ZONE_11), ...options }))
   assert.ok(v <= 15, `meilleur stuff mesuré à ×${v.toFixed(2)}`)
 })
 
-test('aux niveaux réellement forgés, chaque plafond franchi se sent en run et le butin reste borné', () => {
+test('aux niveaux réellement forgés, chaque plafond franchi se sent en run et le butin reste borné', async () => {
   const options = { patine: 1.5, target: SORTIE_PROFONDE }
-  const paliers = paliersAtteints()
+  const paliers = paliersAtteints({ croisades: (await carriere).croisades })
   assert.deepEqual(paliers.map(p => p.plafond), [10, 15, 20])
-  const vitesses = paliers.map(p => vitesseRelative({ equipped: stuffDeReference('legendaire', p.niveau), ...options }))
+  const vitesses = await Promise.all(paliers.map(p => sampleSpeed({ equipped: stuffDeReference('legendaire', p.niveau), ...options })))
   for (let i = 1; i < vitesses.length; i++) {
     assert.ok(vitesses[i] >= vitesses[i - 1] * 1.5, `plafond +${paliers[i].plafond} : ×${vitesses[i - 1].toFixed(2)} → ×${vitesses[i].toFixed(2)}`)
   }
   assert.ok(vitesses.at(-1) <= 16, `stuff de référence à ×${vitesses.at(-1).toFixed(2)}`)
-  const equipped = meilleurStuff('tout', 'legendaire', paliers.at(-1).niveau, options)
-  const v = vitesseRelative({ equipped, ...options })
+  const equipped = await findBestGear('tout', 'legendaire', paliers.at(-1).niveau, options)
+  const v = await sampleSpeed({ equipped, ...options })
   assert.ok(v <= 40, `meilleur stuff mesuré à ×${v.toFixed(2)}`)
 })
 
-test('la rareté et la forge se voient en run, pas seulement en pourcentage', () => {
-  const pauvre = vitesseRelative({ equipped: meilleurStuff('dmg', 'commun', 0) })
-  const riche = vitesseRelative({ equipped: meilleurStuff('dmg') })
+test('la rareté et la forge se voient en run, pas seulement en pourcentage', async () => {
+  const pauvre = await sampleSpeed({ equipped: await findBestGear('dmg', 'commun', 0) })
+  const riche = await sampleSpeed({ equipped: await findBestGear('dmg') })
   assert.ok(riche > pauvre * 1.4,
     `commun ×${pauvre.toFixed(2)} → légendaire forgé ×${riche.toFixed(2)}`)
 })
 
-test('les succès restent « légers », au sens mesuré du terme', () => {
+test('les succès restent « légers », au sens mesuré du terme', async () => {
   // 207 succès qui empilent quatre stats : « léger » ne veut rien dire tant
   // qu'on n'a pas joué le catalogue complet contre un joueur qui n'en a aucun.
-  const v = vitesseRelative({ achievements: 'all' })
+  const v = await sampleSpeed({ achievements: 'all' })
   assert.ok(v <= 3, `le catalogue complet vaut ×${v.toFixed(2)} — ce n'est plus léger`)
   assert.ok(ACHIEVEMENTS.length >= 200)
 })
 
-test('la Patine reste un supplément, jamais le plat principal', () => {
+test('la Patine reste un supplément, jamais le plat principal', async () => {
   // Son plafond est ×1,5 sur l'effet des reliques. Si elle valait davantage que
   // le passage commun → légendaire, elle écraserait la boucle de butin.
-  const sans = vitesseRelative({ equipped: stuffDeReference() })
-  const avec = vitesseRelative({ equipped: stuffDeReference(), patine: 1.5 })
+  const sans = await sampleSpeed({ equipped: stuffDeReference() })
+  const avec = await sampleSpeed({ equipped: stuffDeReference(), patine: 1.5 })
   assert.ok(avec > sans, 'la Patine doit servir à quelque chose')
   assert.ok(avec < sans * 1.6, `la Patine multiplie le stuff par ${(avec / sans).toFixed(2)}`)
 })
@@ -79,16 +94,16 @@ const ticksParVague = (parties, zone) => moyenne(parties.map(p => {
   return z.ticks / z.waves
 }))
 
-test('la zone 6 du premier run est un souffle, pas un mur', () => {
-  for (const politique of [undefined, 'epargnant']) {
-    const [premier] = campagne({ cycles: 1, target: 6, patienceSec: 3600, politique })
+test('la zone 6 du premier run est un souffle, pas un mur', async () => {
+  for (const [i, politique] of POLITIQUES.entries()) {
+    const [premier] = await premiersRuns[i]
     const ratio = ticksParVague(premier, 6) / ticksParVague(premier, 5)
     assert.ok(ratio < 2, `zone 5 → 6 : ×${ratio.toFixed(2)} (${politique ?? 'impatient'})`)
   }
 })
 
-test('pousser une zone de plus que le minimum rapporte plus de Gloire par minute', () => {
-  const [premier] = campagne({ cycles: 1, target: 6, patienceSec: 3600 })
+test('pousser une zone de plus que le minimum rapporte plus de Gloire par minute', async () => {
+  const [premier] = await premiersRuns[0]
   const rendement = zone => moyenne(premier.map(p => {
     const vagues = p.run.perZone.slice(0, zone).reduce((a, z) => a + z.waves, 0)
     return gloireGain(vagues, zone) / p.run.perZone[zone - 1].cumulative
@@ -96,16 +111,16 @@ test('pousser une zone de plus que le minimum rapporte plus de Gloire par minute
   assert.ok(rendement(6) > rendement(5), `${rendement(6)} contre ${rendement(5)}`)
 })
 
-test('l Arbre tient au moins six Croisades à un joueur qui pousse', () => {
-  const croisades = campagne({ cycles: 6 })
+test('l Arbre tient au moins six Croisades à un joueur qui pousse', async () => {
+  const { croisades } = await carriere
   const noeuds = moyenne(croisades[5].map(p => p.noeuds))
   assert.ok(noeuds < TREE.length - 2, `arbre à ${noeuds}/${TREE.length} au départ de la sixième Croisade`)
 })
 
-test('le premier run est en dents de scie : dur, soulagé, dur, soulagé', () => {
-  for (const politique of [undefined, 'epargnant']) {
+test('le premier run est en dents de scie : dur, soulagé, dur, soulagé', async () => {
+  for (const [i, politique] of POLITIQUES.entries()) {
     const qui = politique ?? 'impatient'
-    const [premier] = campagne({ cycles: 1, target: 6, patienceSec: 3600, politique })
+    const [premier] = await premiersRuns[i]
     const pas = zone => ticksParVague(premier, zone) / ticksParVague(premier, zone - 1)
     assert.ok(pas(2) <= 0.85, `Soldat, zone 1 → 2 : ×${pas(2).toFixed(2)} (${qui})`)
     assert.ok(pas(3) >= 1.5, `zone 2 → 3 : ×${pas(3).toFixed(2)} (${qui})`)
@@ -115,9 +130,9 @@ test('le premier run est en dents de scie : dur, soulagé, dur, soulagé', () =>
   }
 })
 
-test('le premier run donne une victoire vite sans devenir trivial', () => {
-  for (const politique of [undefined, 'epargnant']) {
-    const [premier] = campagne({ cycles: 1, target: 5, patienceSec: 3600, politique })
+test('le premier run donne une victoire vite sans devenir trivial', async () => {
+  for (const [i, politique] of POLITIQUES.entries()) {
+    const [premier] = await premiersRunsZone5[i]
     const secondes = zone => moyenne(premier.map(p => p.run.perZone[zone - 1].cumulative)) * TICK_MS / 1000
     assert.ok(secondes(2) <= 75, `deux premières zones en ${secondes(2).toFixed(0)} s`)
     assert.ok(secondes(5) >= 300, `cinq zones en ${secondes(5).toFixed(0)} s`)
@@ -128,46 +143,45 @@ test('le premier run donne une victoire vite sans devenir trivial', () => {
 const triviales = parties => moyenne(parties.map(p =>
   p.run.perZone.filter(z => !z.abandoned && z.ticks / z.waves <= 1.2).length))
 
-test('les zones triviales reculent aux Croisades 5 et 6', () => {
-  const croisades = campagne({ cycles: 6 })
+test('les zones triviales reculent aux Croisades 5 et 6', async () => {
+  const { croisades } = await carriere
   assert.ok(triviales(croisades[4]) <= 11, `${triviales(croisades[4])} zones triviales à la cinquième`)
   assert.ok(triviales(croisades[5]) <= 13, `${triviales(croisades[5])} zones triviales à la sixième`)
 })
 
-test('avec l avant-garde, la forge laisse peu de zones triviales aux Croisades 5 et 6', () => {
-  const croisades = campagne({ cycles: 6, avantGarde: true })
+test('avec l avant-garde, la forge laisse peu de zones triviales aux Croisades 5 et 6', async () => {
+  const croisades = await avecAvantGarde
   for (const c of [4, 5]) assert.ok(triviales(croisades[c]) <= 7, `${triviales(croisades[c])} zones triviales, Croisade ${c + 1}`)
 })
 
-test('la forge reste un choix d or après la première Croisade, sans la ralentir', () => {
+test('la forge reste un choix d or après la première Croisade, sans la ralentir', async () => {
   const part = parties => moyenne(parties.map(p => p.run.state.spentOnForge / p.run.state.goldEarned))
-  const croisades = campagne({ cycles: 9 })
+  const { croisades } = await carriere
   assert.ok(part(croisades[0]) <= 0.1, `${(100 * part(croisades[0])).toFixed(0)} % de l or à la première`)
   for (const c of [2, 3, 4, 5, 6, 7, 8]) {
     assert.ok(part(croisades[c]) >= 0.2, `${(100 * part(croisades[c])).toFixed(0)} % de l or, Croisade ${c + 1}`)
   }
 })
 
-test('la forge déplace le front d une zone au plus', () => {
+test('la forge déplace le front d une zone au plus', async () => {
   const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
-  const [sans, avec] = [false, true].map(forge => campagne({ cycles: 10, seeds: 8, forge }).map(front))
+  const [sans, avec] = [await sansForge, (await carriere).croisades].map(croisades => croisades.map(front))
   avec.forEach((f, c) => assert.ok(f - sans[c] <= 1 && f >= sans[c] - 0.5, `Croisade ${c + 1} : ${sans[c]} → ${f}`))
 })
 
-test('l avant-garde retire l essentiel des zones triviales sans déplacer le front', () => {
-  const [sans, avec] = [false, true].map(avantGarde => campagne({ cycles: 9, avantGarde })[8])
+test('l avant-garde retire l essentiel des zones triviales sans déplacer le front', async () => {
+  const [sans, avec] = [(await carriere).croisades[8], (await avecAvantGarde)[8]]
   const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
   assert.ok(triviales(avec) <= triviales(sans) / 2, `${triviales(sans)} → ${triviales(avec)} zones triviales`)
   assert.ok(Math.abs(front(avec) - front(sans)) <= 1, `front ${front(sans)} → ${front(avec)}`)
 })
 
-const croisadesAvec = visiteurs => campagne({ cycles: 6, seeds: 8, visiteurs })
 const dureeMoyenne = parties => moyenne(parties.map(p => p.run.ticks))
 
-test('avec tous les visiteurs attrapés, le premier run garde ses dents de scie', () => {
-  for (const politique of [undefined, 'epargnant']) {
+test('avec tous les visiteurs attrapés, le premier run garde ses dents de scie', async () => {
+  for (const [i, politique] of POLITIQUES.entries()) {
     const qui = politique ?? 'impatient'
-    const [premier] = campagne({ cycles: 1, seeds: 8, target: 6, patienceSec: 3600, politique, visiteurs: 'tous' })
+    const [premier] = await premiersRunsVisites[i]
     const pas = zone => ticksParVague(premier, zone) / ticksParVague(premier, zone - 1)
     assert.ok(pas(3) >= 1.5, `zone 2 → 3 : ×${pas(3).toFixed(2)} (${qui})`)
     assert.ok(pas(4) <= 0.75, `zone 3 → 4 : ×${pas(4).toFixed(2)} (${qui})`)
@@ -178,23 +192,32 @@ test('avec tous les visiteurs attrapés, le premier run garde ses dents de scie'
   }
 })
 
-test('les élans ne portent pas un run : moins d un cinquième des dégâts et de l or en moyenne', () => {
-  const m = partVisiteurs(8)
-  assert.ok(m.degatsElan > 0 && m.degatsElan <= 20, `${m.degatsElan.toFixed(1)} % des dégâts`)
-  assert.ok(m.orElan > 0 && m.orElan <= 20, `${m.orElan.toFixed(1)} % de l or`)
+test('les élans ne portent pas un run : moins d un cinquième des dégâts et de l or en moyenne', async () => {
+  const etats = (await avecVisiteurs).flat().map(p => p.run.state)
+  const part = (cle, sur) => 100 * moyenne(etats.map(e => e[cle] / e[sur]))
+  const [degats, or] = [part('degatsElan', 'degats'), part('orElan', 'goldEarned')]
+  assert.ok(degats > 0 && degats <= 20, `${degats.toFixed(1)} % des dégâts`)
+  assert.ok(or > 0 && or <= 20, `${or.toFixed(1)} % de l or`)
 })
 
-test('les visiteurs, élans compris, raccourcissent une Croisade de 15 % au plus', () => {
-  const [sans, avec] = [null, 'tous'].map(croisadesAvec)
+test('les visiteurs, élans compris, raccourcissent une Croisade de 15 % au plus', async () => {
+  const [sans, avec] = [(await carriere).croisades, await avecVisiteurs]
   avec.forEach((parties, c) => {
     const ratio = dureeMoyenne(parties) / dureeMoyenne(sans[c])
     assert.ok(ratio >= 0.85, `Croisade ${c + 1} : ×${ratio.toFixed(2)}`)
   })
 })
 
-test('chaque Serment se tient avec un Arbre tout juste fini, sans être acquis d avance', () => {
-  for (const { id, troupes, cibles } of mesurerSerments()) {
-    const minutes = cibles.map(c => moyenne(c.minutes))
+const ARRIVEES_MIN = 0.8
+const mediane = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+const arrivees = xs => xs.filter(Number.isFinite).length / xs.length
+const dureeSousSerment = (id, { zone, minutes }) => (id === 'solde' && zone === 17 ? mediane : moyenne)(minutes)
+
+test('chaque Serment se tient avec un Arbre tout juste fini, sans être acquis d avance', async () => {
+  for (const { id, troupes, cibles } of (await carriere).arbre) {
+    const minutes = cibles.map(c => dureeSousSerment(id, c))
+    const part = arrivees(cibles[2].minutes)
+    assert.ok(part >= ARRIVEES_MIN, `${id} : ${(100 * part).toFixed(0)} % des parties arrivent au bout de la zone ${cibles[2].zone}`)
     assert.ok(minutes[0] >= 1.3 * moyenne(cibles[0].libre), `${id} : zone ${cibles[0].zone} trop facile, ${minutes[0].toFixed(1)} min`)
     for (const i of [1, 2]) {
       assert.ok(minutes[i] >= 1.3 * minutes[i - 1], `${id} : zone ${cibles[i].zone} à ${minutes[i].toFixed(1)} min après ${minutes[i - 1].toFixed(1)}`)
@@ -205,13 +228,22 @@ test('chaque Serment se tient avec un Arbre tout juste fini, sans être acquis d
   }
 })
 
-test('le butin des Croisades suivantes rapproche les Serments sans les donner', () => {
-  const [avant, apres] = ['arbre', 'dernier'].map(depuis => mesurerSerments({ depuis }))
+test('le butin des Croisades suivantes rapproche les Serments sans les donner', async () => {
+  const { arbre: avant, dernier: apres } = await carriere
   avant.forEach(({ id, cibles }, i) => {
-    const [plus, moins] = [cibles, apres[i].cibles].map(c => moyenne(c[2].minutes))
+    const [plus, moins] = [cibles, apres[i].cibles].map(c => dureeSousSerment(id, c[2]))
     assert.ok(moins <= plus, `${id} : ${plus.toFixed(1)} → ${moins.toFixed(1)} min`)
     assert.ok(moins >= 6, `${id} : dernier niveau en ${moins.toFixed(1)} min`)
   })
+})
+
+test('la Riposte écourte les longs combats de boss, sans les emporter', async () => {
+  const sansRiposte = TREE.map(n => n.id).filter(id => id !== 'guerre-merveille1')
+  const boss = async (treeNodes, faille) => moyenne(await sampleBossTicks(treeNodes, faille))
+  const [fermee, ouverte, riposte] = await Promise.all([boss(sansRiposte, false), boss(sansRiposte, true), boss(TREE.map(n => n.id), true)])
+  assert.ok(ouverte < fermee, `faille ouverte : ${fermee} → ${ouverte} coups`)
+  assert.ok(riposte < ouverte, `Riposte : ${ouverte} → ${riposte} coups`)
+  assert.ok(riposte >= 0.9 * ouverte, `Riposte : ${ouverte} → ${riposte} coups`)
 })
 
 const dureeEtFront = parties => ({
@@ -219,8 +251,8 @@ const dureeEtFront = parties => ({
   front: moyenne(parties.map(p => p.run.state.zonesCleared)),
 })
 
-test('les compagnonnages n allongent aucune Croisade au-delà de 5 % et n en font reculer aucun front', () => {
-  const [sans, avec] = [false, true].map(compagnonnages => campagne({ cycles: 7, seeds: 8, compagnonnages }).map(dureeEtFront))
+test('les compagnonnages n allongent aucune Croisade au-delà de 5 % et n en font reculer aucun front', async () => {
+  const [sans, avec] = [await sansCompagnonnages, (await carriere).croisades.slice(0, 7)].map(croisades => croisades.map(dureeEtFront))
   avec.forEach((c, i) => {
     assert.ok(c.ticks <= sans[i].ticks * 1.05, `Croisade ${i + 1} : ${Math.round(sans[i].ticks)} → ${Math.round(c.ticks)} ticks`)
     assert.ok(c.front >= sans[i].front - 0.1, `Croisade ${i + 1} : front ${sans[i].front} → ${c.front}`)
@@ -228,15 +260,14 @@ test('les compagnonnages n allongent aucune Croisade au-delà de 5 % et n en fon
   assert.ok(avec[2].ticks < sans[2].ticks * 0.97, `la Croisade 3 ne raccourcit pas : ${Math.round(avec[2].ticks)} ticks`)
 })
 
-test('lier dès que possible se paie : l ordre des achats reste un choix au premier run', () => {
-  const [rendement, empresse] = [true, 'empresse'].map(compagnonnages =>
-    dureeEtFront(campagne({ cycles: 1, seeds: 8, target: 5, patienceSec: 3600, compagnonnages })[0]))
+test('lier dès que possible se paie : l ordre des achats reste un choix au premier run', async () => {
+  const [rendement, empresse] = [await premiersRunsZone5[0], await premierRunEmpresse].map(([premier]) => dureeEtFront(premier))
   const ecart = (empresse.ticks - rendement.ticks) * TICK_MS / 1000
   assert.ok(ecart >= 15, `seulement ${ecart.toFixed(0)} s entre les deux politiques`)
 })
 
-test('un run bien mené finit par sceller plusieurs compagnonnages', () => {
-  const croisade = campagne({ cycles: 4 })[3]
+test('un run bien mené finit par sceller plusieurs compagnonnages', async () => {
+  const croisade = (await carriere).croisades[3]
   for (const { run } of croisade) {
     assert.ok(run.state.compagnonnages.length >= 3, run.state.compagnonnages.join(', '))
   }

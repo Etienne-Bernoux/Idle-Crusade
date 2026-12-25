@@ -11,7 +11,7 @@ import { chromium, URL_JEU, ck, titre, bilan, SAVE, jusqua } from './_socle.mjs'
 const save = (o = {}) => SAVE({ soundOn: true, volume: 0.5, counts: { paysan: 0, soldat: 0, chevalier: 0, champion: 0 }, ...o })
 const b=await chromium.launch({channel:'chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required']})
 async function boot(st,vp={width:1280,height:900},{bloque=false}={}){
-  const ctx=await b.newContext({viewport:vp})
+  const ctx=await b.newContext({viewport:vp,serviceWorkers:'block'})
   await ctx.addInitScript(([k,v])=>localStorage.setItem(k,v),['croisade.save',JSON.stringify(st)])
   const demandes=[]
   await ctx.route('**/*.m4a', r=>{ demandes.push(r.request().url()); return bloque ? r.abort() : r.continue() })

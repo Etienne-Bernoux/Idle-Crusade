@@ -24,7 +24,7 @@ Fonctionnalité: Les succès à paliers
       | Or amassé          | 1 000 ; 25 000 ; 500 000 ; 10,0 M ; 200 M ; 5,0 Md ; 100 Md ; 2,0 T ; 50,0 T ; 1,0 P ; 20,0 P ; 500 P ; 10,0 E ; 1,0 Z |
       | Croisades          | 1 ; 2 ; 3 ; 5 ; 7 ; 9 ; 12 ; 16 ; 20 ; 25 ; 32 ; 40                                                                 |
       | Légendes           | 1 ; 2 ; 3 ; 4 ; 5 ; 6 ; 7 ; 8 ; 10 ; 12                                                                             |
-      | Nœuds d'Arbre      | 1 ; 5 ; 12 ; 22 ; 32 ; 42 ; 48 ; 50                                                                                  |
+      | Nœuds d'Arbre      | 1 ; 5 ; 12 ; 22 ; 32 ; 42 ; 52 ; 58                                                                                  |
       | Points de Panthéon | 1 ; 4 ; 10 ; 20 ; 35 ; 55 ; 80 ; 120 ; 180 ; 250                                                                     |
       | Améliorations      | 1 ; 5 ; 10 ; 18 ; 26 ; 36 ; 48 ; 60                                                                                  |
 

@@ -62,7 +62,7 @@ Then('le vœu {string} reste fermé avec toute la branche {string} sauf ses dern
   const { id } = BRANCHES.find(b => b.name === branche)
   const duLot = TREE.filter(n => n.branch === id)
   const derniers = duLot.filter(n => !duLot.some(autre => autre.requires.includes(n.id)))
-  assert.equal(derniers.length, 2)
+  assert.equal(derniers.length, 3)
   const acquis = duLot.filter(n => !derniers.includes(n)).map(n => n.id)
   assert.ok(!unlockedVoeux(acquis).includes(voeu(nom)))
 })

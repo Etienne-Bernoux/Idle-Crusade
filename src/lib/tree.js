@@ -1,26 +1,3 @@
-// Arbre de Gloire : un vrai graphe, pas quatre listes côte à côte.
-//
-// Topologie, de la racine à la couronne :
-//
-//                        [ COURONNE ]              exige les 4 apex
-//                    /      |     |     \
-//                [apex]  [apex] [apex] [apex]      un par branche
-//                   |       |      |      |
-//                [clé]    [clé]  [clé]  [clé]      exige les DEUX voies
-//                 /  \     /  \   /  \   /  \
-//               voie voie   …    …   …   …   …     2 voies de 4 nœuds
-//                 \  /     \  /   \  /   \  /
-//                [tronc]  [tronc][tronc][tronc]    2 nœuds
-//                    \      |      |      /
-//                        [ RACINE ]                point de départ commun
-//
-// Ce qui en fait un arbre et plus une liste : un nœud peut avoir **plusieurs
-// parents** (`requires`). Il y a donc de vraies fourches (le tronc se divise en
-// deux voies aux effets différents) et de vraies convergences (la clé de voûte
-// exige les deux voies, la couronne exige les quatre branches).
-//
-// 10 paliers de profondeur, 50 nœuds.
-
 export const BRANCHES = [
   { id: 'guerre',   name: 'Guerre',   sprite: '⚔',  color: '#c41e3a', desc: 'Frapper plus fort' },
   { id: 'fortune',  name: 'Fortune',  sprite: '🪙', color: '#d4af37', desc: "Gagner plus d'or" },
@@ -28,8 +5,9 @@ export const BRANCHES = [
   { id: 'croisade', name: 'Croisade', sprite: '🏆', color: '#b87333', desc: 'Prestiges plus rentables' },
 ]
 
-// Barème par profondeur : la racine est presque offerte, la couronne se mérite.
 export const TIER_COSTS = [5, 12, 25, 45, 75, 120, 190, 300, 480, 750]
+export const WONDER_COSTS = [45, 75, 75]
+export const WONDER_NAME = 'Merveilles'
 export const MAX_DEPTH = TIER_COSTS.length - 1
 
 // Grille de rendu : écartement des branches, et des deux voies autour de leur axe.
@@ -40,6 +18,7 @@ const ROOT = {
   id: 'racine',
   name: 'Vœu de Croisade',
   desc: '+10% dégâts',
+  sprite: '🕯️',
   effect: { dmgPct: 10 },
   keystone: true,
 }
@@ -83,31 +62,19 @@ const COMMON_NODES = [
   },
 ]
 
-const CROWN = {
-  id: 'couronne',
-  name: 'Couronne de Croisade',
-  desc: 'Dégâts ×1,5 et or ×1,5',
-  effect: { dmgMult: 1.5, goldMult: 1.5 },
-  keystone: true,
-}
-
-// Une branche = 2 nœuds de tronc, 2 voies de 4 nœuds, 1 clé de voûte, 1 apex.
-// Les deux voies servent le même thème par des moyens différents : c'est là que
-// le joueur choisit un style, et non seulement un ordre.
 const BRANCH_SPECS = {
   guerre: {
     trunk: [
-      { name: 'Fureur I', desc: '+15% dégâts', effect: { dmgPct: 15 } },
-      { name: 'Fureur II', desc: '+20% dégâts', effect: { dmgPct: 20 } },
+      { name: 'Fureur I', desc: '+15% dégâts', sprite: '🔥', effect: { dmgPct: 15 } },
+      { name: 'Fauchage', desc: "L'excédent d'un coup mortel entame l'ennemi suivant, jusqu'à 25% de ses PV. +25% dégâts", sprite: '🌾', effect: { reapPct: 25, dmgPct: 25 } },
     ],
     limbs: [
       {
         id: 'lame', name: 'Voie de la Lame',
         nodes: [
-          { name: 'Lame Affûtée', desc: '+25% dégâts', effect: { dmgPct: 25 } },
-          { name: 'Rage du Berserk', desc: '+30% dégâts', effect: { dmgPct: 30 } },
-          { name: 'Frappe Brutale', desc: '+40% dégâts', effect: { dmgPct: 40 } },
-          { name: 'Fureur Ultime', desc: '+50% dégâts', effect: { dmgPct: 50 } },
+          { name: 'Lame Affûtée', desc: '+25% dégâts', sprite: '🗡️', effect: { dmgPct: 25 } },
+          { name: 'Rage du Berserk', desc: '+30% dégâts', sprite: '🐻', effect: { dmgPct: 30 } },
+          { name: 'Acharnement', desc: "L'armée s'enrage sur un ennemi qui tient bon : jusqu'à +4% dégâts", sprite: '👹', effect: { ragePct: 4 } },
         ],
       },
       {
@@ -117,47 +84,56 @@ const BRANCH_SPECS = {
         // restent ici — c'est la voie « technique » de la branche Guerre.
         id: 'precision', name: 'Voie de la Précision',
         nodes: [
-          { name: 'Précision', desc: '+5 pts de critique', effect: { critChancePts: 5 } },
-          { name: 'Souffle Court', desc: '−15% cooldown des actifs', effect: { cooldownPct: 15 } },
-          { name: 'Œil Aiguisé', desc: '+7 pts de critique', effect: { critChancePts: 7 } },
-          { name: 'Coup Fatal', desc: '+1 au multiplicateur de critique', effect: { critMultBonus: 1 } },
+          { name: 'Précision', desc: '+5 pts de critique', sprite: '🎯', effect: { critChancePts: 5 } },
+          { name: 'Souffle Court', desc: '−15% cooldown des actifs', sprite: '💨', effect: { cooldownPct: 15 } },
+          { name: 'Œil Aiguisé', desc: '+7 pts de critique', sprite: '👁️', effect: { critChancePts: 7 } },
+          { name: 'Coup Fatal', desc: '+1 au multiplicateur de critique', sprite: '💀', effect: { critMultBonus: 1 } },
         ],
       },
     ],
+    wonders: [
+      { name: 'Riposte', desc: "La faille d'un boss reste ouverte 4 battements de plus", sprite: '💥', effect: { breachTicks: 4 } },
+      { name: 'Embrasement', desc: 'Deux compétences actives ensemble : +10% dégâts', sprite: '☄️', effect: { blazePct: 10 } },
+      { name: 'Grande Charge', desc: "Toutes les 45 secondes, un coup de l'armée frappe 4 fois plus fort", sprite: '🐎', effect: { chargeBonus: 3 } },
+    ],
     caps: {
-      lame: { name: 'Croisade Sanglante', desc: 'Dégâts ×2', effect: { dmgMult: 2 } },
-      precision: { name: 'Coup de Grâce', desc: '+1 au multiplicateur de critique', effect: { critMultBonus: 1 } },
+      lame: { name: 'Croisade Sanglante', desc: 'Dégâts ×2,2', sprite: '🩸', effect: { dmgMult: 2.2 } },
+      precision: { name: 'Coup de Grâce', desc: '+1 au multiplicateur de critique', sprite: '☠️', effect: { critMultBonus: 1 } },
     },
   },
 
   fortune: {
     trunk: [
-      { name: 'Butin I', desc: "+15% d'or", effect: { goldPct: 15 } },
-      { name: 'Butin II', desc: "+20% d'or", effect: { goldPct: 20 } },
+      { name: "Ennemi d'or", desc: "Un ennemi sur vingt est en or et vaut 3 fois son prix. +10% d'or", sprite: '✨', effect: { goldenMult: 3, goldPct: 10 } },
+      { name: 'Butin II', desc: "+20% d'or", sprite: '💰', effect: { goldPct: 20 } },
     ],
     limbs: [
       {
         id: 'pillage', name: 'Voie du Pillage',
         nodes: [
-          { name: 'Razzia', desc: "+25% d'or", effect: { goldPct: 25 } },
-          { name: 'Mise à Sac', desc: "+30% d'or", effect: { goldPct: 30 } },
-          { name: 'Rançon', desc: "+40% d'or", effect: { goldPct: 40 } },
-          { name: 'Or du Sang', desc: "+50% d'or", effect: { goldPct: 50 } },
+          { name: 'Razzia', desc: "+25% d'or", sprite: '🏴‍☠️', effect: { goldPct: 25 } },
+          { name: 'Mise à Sac', desc: "+30% d'or", sprite: '🎒', effect: { goldPct: 30 } },
+          { name: 'Rançon', desc: "+40% d'or", sprite: '🗝️', effect: { goldPct: 40 } },
         ],
       },
       {
         id: 'intendance', name: "Voie de l'Intendance",
         nodes: [
-          { name: 'Intendance I', desc: '−5% coût de recrutement', effect: { costPct: 5 } },
-          { name: 'Intendance II', desc: '−8% coût de recrutement', effect: { costPct: 8 } },
-          { name: 'Forge Rentable', desc: '+100% or de la fonte', effect: { meltPct: 100 } },
-          { name: 'Intendance III', desc: '−12% coût de recrutement', effect: { costPct: 12 } },
+          { name: 'Intendance I', desc: '−5% coût de recrutement', sprite: '🥖', effect: { costPct: 5 } },
+          { name: 'Intendance II', desc: '−8% coût de recrutement', sprite: '🧺', effect: { costPct: 8 } },
+          { name: 'Forge Rentable', desc: '+100% or de la fonte', sprite: '⚒️', effect: { meltPct: 100 } },
+          { name: 'Intendance III', desc: '−12% coût de recrutement', sprite: '🐄', effect: { costPct: 12 } },
         ],
       },
     ],
+    wonders: [
+      { name: 'Appeau', desc: 'Les visiteurs reviennent 30% plus vite', sprite: '🪶', effect: { lurePct: 30 } },
+      { name: 'Coffre du boss', desc: "Les boss donnent 1,25 fois plus d'or", sprite: '🎁', effect: { bossGoldMult: 1.25 } },
+      { name: 'Filon', desc: "Un second ennemi d'or suit toujours le premier", sprite: '⛏️', effect: { goldenVein: 1 } },
+    ],
     caps: {
-      pillage: { name: 'Avarice', desc: 'Or ×2', effect: { goldMult: 2 } },
-      intendance: { name: 'Trésor de Guerre', desc: '5 000 or au début de chaque run', effect: { startGold: 5000 } },
+      pillage: { name: 'Avarice', desc: 'Or ×2', sprite: '🐲', effect: { goldMult: 2 } },
+      intendance: { name: 'Trésor de Guerre', desc: '5 000 or au début de chaque run', sprite: '🧰', effect: { startGold: 5000 } },
     },
   },
 
@@ -167,69 +143,74 @@ const BRANCH_SPECS = {
       // que des multiplicateurs sur les effets de reliques (+20% d'un bonus déjà
       // petit) laissait la branche 19% derrière Guerre à tous les horizons. Doubler
       // le butin agit sur la quantité, pas sur un pourcentage de pourcentage.
-      { name: 'Aubaine', desc: '+1 relique par boss', effect: { relicDrops: 1 } },
-      { name: 'Bénédiction I', desc: '+20% aux effets des reliques', effect: { relicPct: 20 } },
+      { name: 'Aubaine', desc: '+1 relique par boss', sprite: '🍀', effect: { relicDrops: 1 } },
+      { name: 'Bénédiction I', desc: '+20% aux effets des reliques', sprite: '🙏', effect: { relicPct: 20 } },
     ],
     limbs: [
       {
         id: 'chance', name: 'Voie de la Chance',
         nodes: [
-          { name: 'Providence I', desc: 'Reliques rares plus fréquentes', effect: { qualityLevel: 1 } },
-          { name: 'Bénédiction II', desc: '+25% aux effets des reliques', effect: { relicPct: 25 } },
-          { name: 'Providence II', desc: 'Reliques rares plus fréquentes', effect: { qualityLevel: 1 } },
-          { name: 'Main Chanceuse', desc: '+6 pts de critique', effect: { critChancePts: 6 } },
+          { name: 'Providence I', desc: 'Reliques rares plus fréquentes', sprite: '🔮', effect: { qualityLevel: 1 } },
+          { name: 'Bénédiction II', desc: '+25% aux effets des reliques', sprite: '🕊️', effect: { relicPct: 25 } },
+          { name: 'Providence II', desc: 'Reliques rares plus fréquentes', sprite: '🌈', effect: { qualityLevel: 1 } },
+          { name: 'Main Chanceuse', desc: '+6 pts de critique', sprite: '🎲', effect: { critChancePts: 6 } },
         ],
       },
       {
         id: 'reliquaire', name: 'Voie du Reliquaire',
         nodes: [
-          { name: 'Sacoche', desc: '+10 places de reliques', effect: { invCap: 10 } },
-          { name: 'Fonte Sacrée', desc: '+75% or de la fonte', effect: { meltPct: 75 } },
-          { name: 'Grande Sacoche', desc: '+20 places de reliques', effect: { invCap: 20 } },
-          { name: 'Onction', desc: '+25% aux effets des reliques', effect: { relicPct: 25 } },
+          { name: 'Sacoche', desc: '+10 places de reliques', sprite: '👝', effect: { invCap: 10 } },
+          { name: 'Grande Sacoche', desc: '+20 places de reliques', sprite: '🧳', effect: { invCap: 20 } },
+          { name: 'Onction', desc: '+25% aux effets des reliques', sprite: '🏺', effect: { relicPct: 25 } },
         ],
       },
     ],
+    wonders: [
+      { name: 'Halo', desc: 'Chaque relique portée : +1% dégâts, une légendaire compte double', sprite: '💫', effect: { haloPct: 1 } },
+      { name: 'Éclat', desc: 'Une relique lâchée par un boss recharge toutes les compétences', sprite: '🌠', effect: { refreshActives: true } },
+      { name: 'Éveil', desc: 'Chaque relique portée retire 1% des PV des boss', sprite: '🧿', effect: { awakenPct: 1 } },
+    ],
     caps: {
-      chance: { name: 'Élu du Ciel', desc: 'Effets des reliques ×2', effect: { relicMult: 2 } },
-      reliquaire: { name: 'Grand Reliquaire', desc: '+50% aux effets des reliques', effect: { relicPct: 50 } },
+      chance: { name: 'Élu du Ciel', desc: 'Effets des reliques ×1,6', sprite: '😇', effect: { relicMult: 1.6 } },
+      reliquaire: { name: 'Grand Reliquaire', desc: '+50% aux effets des reliques', sprite: '⛪', effect: { relicPct: 50 } },
     },
   },
 
   croisade: {
     trunk: [
-      { name: 'Gloire I', desc: '+10% de Gloire gagnée', effect: { gloirePct: 10 } },
-      { name: 'Gloire II', desc: '+15% de Gloire gagnée', effect: { gloirePct: 15 } },
+      { name: 'Gloire I', desc: '+10% de Gloire gagnée', sprite: '🏅', effect: { gloirePct: 10 } },
+      { name: 'Exploit', desc: '+10% de Gloire gagnée. Chaque boss vaincu dans la Croisade : +0,5% de plus', sprite: '🏆', effect: { gloirePct: 10, featPct: 0.5 } },
     ],
     limbs: [
       {
         id: 'gloire', name: 'Voie de la Gloire',
         nodes: [
-          { name: 'Gloire III', desc: '+20% de Gloire gagnée', effect: { gloirePct: 20 } },
-          { name: 'Gloire IV', desc: '+25% de Gloire gagnée', effect: { gloirePct: 25 } },
-          { name: 'Gloire V', desc: '+30% de Gloire gagnée', effect: { gloirePct: 30 } },
-          { name: 'Gloire VI', desc: '+40% de Gloire gagnée', effect: { gloirePct: 40 } },
+          { name: 'Gloire III', desc: '+20% de Gloire gagnée', sprite: '🎖️', effect: { gloirePct: 20 } },
+          { name: 'Gloire IV', desc: '+25% de Gloire gagnée', sprite: '🦅', effect: { gloirePct: 25 } },
+          { name: 'Gloire V', desc: '+30% de Gloire gagnée', sprite: '🦁', effect: { gloirePct: 30 } },
+          { name: 'Gloire VI', desc: '+40% de Gloire gagnée', sprite: '👑', effect: { gloirePct: 40 } },
         ],
       },
       {
         id: 'heritage', name: "Voie de l'Héritage",
         nodes: [
-          { name: 'Départ Armé', desc: '10 paysans au début de run', effect: { startTroops: 10 } },
-          { name: 'Garnison', desc: '+40 paysans au début de run', effect: { startTroops: 40 } },
-          { name: 'Héritage', desc: '+25 paysans au début de run', effect: { startTroops: 25 } },
-          { name: 'Armée Permanente', desc: '+150 paysans au début de run', effect: { startTroops: 150 } },
+          { name: 'Départ Armé', desc: '10 paysans au début de run', sprite: '🥾', effect: { startTroops: 10 } },
+          { name: 'Garnison', desc: '+40 paysans au début de run', sprite: '⛺', effect: { startTroops: 40 } },
+          { name: 'Armée Permanente', desc: '+150 paysans au début de run', sprite: '🏰', effect: { startTroops: 150 } },
         ],
       },
     ],
+    wonders: [
+      { name: 'Porte-bannière', desc: 'Les élans durent 50% plus longtemps', sprite: '🚩', effect: { surgePct: 50 } },
+      { name: 'Étendards plantés', desc: 'Chaque zone vaincue dans la Croisade : +0,5% dégâts', sprite: '🎌', effect: { bannerPct: 0.5 } },
+      { name: 'Fanfare', desc: 'Un boss vaincu après 12 secondes de combat lance un Ban', sprite: '🎺', effect: { fanfareTicks: 2 } },
+    ],
     caps: {
-      gloire: { name: 'Apothéose', desc: 'Gloire ×2', effect: { gloireMult: 2 } },
-      heritage: { name: 'Armée de Légende', desc: '+200 paysans au début de run', effect: { startTroops: 200 } },
+      gloire: { name: 'Apothéose', desc: 'Gloire ×2', sprite: '☀️', effect: { gloireMult: 2 } },
+      heritage: { name: 'Armée de Légende', desc: '+200 paysans au début de run', sprite: '🐉', effect: { startTroops: 200 } },
     },
   },
 }
-
-// --- Construction du graphe --------------------------------------------------
-// Chaque nœud porte : id, branch, depth, x/y (grille de rendu), requires[], coût.
 
 function buildTree() {
   const nodes = [{ ...ROOT, branch: null, depth: 0, x: 0, y: 0, requires: [], cost: TIER_COSTS[0] }]
@@ -294,6 +275,19 @@ function buildTree() {
         cost: TIER_COSTS[7],
       })
     })
+
+    spec.wonders.forEach((node, k) => nodes.push({
+      ...node,
+      id: `${branch.id}-merveille${k + 1}`,
+      branch: branch.id,
+      limb: 'merveille',
+      limbName: WONDER_NAME,
+      depth: 3 + k,
+      x: axis,
+      y: 3 + k,
+      requires: [k === 0 ? trunkIds[trunkIds.length - 1] : `${branch.id}-merveille${k}`],
+      cost: WONDER_COSTS[k],
+    }))
   })
 
   return nodes
@@ -321,8 +315,7 @@ export function requirementsOf(id) {
   return byNodeId[id]?.requires ?? []
 }
 
-// Déblocable = TOUS les parents acquis. « Tous » et pas « au moins un » : c'est
-// ce qui donne son sens aux convergences (la clé exige les deux voies).
+// Déblocable = TOUS les parents acquis.
 export function isUnlockable(id, owned) {
   const node = byNodeId[id]
   if (!node || owned.includes(id)) return false
@@ -414,7 +407,7 @@ export function sanitizeEchoes(raw) {
 }
 
 // Agrégation. Les `*Pct` s'additionnent (paliers d'une même idée), les `*Mult`
-// se multiplient (apex et couronne), et les deux se composent.
+// se multiplient (apex), et les deux se composent.
 export function treeEffects(owned = [], echoes = {}) {
   const echoPct = (key) => Object.entries(echoes).reduce(
     (s, [branchId, lvl]) => s + (ECHO_EFFECT[branchId] === key ? ECHO_PCT * (lvl ?? 0) : 0),
@@ -448,6 +441,22 @@ export function treeEffects(owned = [], echoes = {}) {
     ],
     activesUnlocked: owned.map(id => byNodeId[id]?.effect.unlockActive).filter(Boolean),
     autoRecruit: has('autoRecruit'),
+    reapPct: sum('reapPct'),
+    ragePct: sum('ragePct'),
+    breachTicks: sum('breachTicks'),
+    blazePct: sum('blazePct'),
+    chargeBonus: sum('chargeBonus'),
+    goldenMult: mult('goldenMult'),
+    goldenVein: sum('goldenVein'),
+    lurePct: sum('lurePct'),
+    bossGoldMult: mult('bossGoldMult'),
+    haloPct: sum('haloPct'),
+    refreshActives: has('refreshActives'),
+    awakenPct: sum('awakenPct'),
+    featPct: sum('featPct'),
+    surgePct: sum('surgePct'),
+    bannerPct: sum('bannerPct'),
+    fanfareTicks: sum('fanfareTicks'),
   }
 }
 
@@ -512,25 +521,22 @@ const CONVERGENT_COSTS = {
   ...Object.fromEntries([1, 2, 3, 4].map(n => [`guerre-cor${n}`, TIER_COSTS[n + 2]])),
 }
 
-export function migrateFromConvergentTree(oldNodeIds = [], gloire = 0) {
-  const valid = new Set(TREE.map(n => n.id))
-  const owned = []
-  let refund = 0
-  for (const id of oldNodeIds) {
-    if (valid.has(id)) owned.push(id)
-    else refund += CONVERGENT_COSTS[id] ?? 0
-  }
-  // Un nœud conservé dont le prérequis a sauté resterait inatteignable : on ne
-  // garde que ce qui reste réellement enchaîné depuis la racine.
+function keepReachable(oldNodeIds, gloire, costOf) {
+  const owned = oldNodeIds.filter(id => byNodeId[id])
   const reachable = []
-  let changed = true
-  while (changed) {
-    changed = false
-    for (const id of owned) {
-      if (reachable.includes(id)) continue
-      if (isUnlockable(id, reachable)) { reachable.push(id); changed = true }
-    }
-  }
-  for (const id of owned) if (!reachable.includes(id)) refund += byNodeId[id]?.cost ?? 0
-  return { owned: reachable, gloire: gloire + refund }
+  for (let next; (next = owned.find(id => isUnlockable(id, reachable)));) reachable.push(next)
+  const lost = [...new Set(oldNodeIds)].filter(id => !reachable.includes(id))
+  return { owned: reachable, gloire: gloire + lost.reduce((s, id) => s + (byNodeId[id]?.cost ?? costOf[id] ?? 0), 0) }
+}
+
+const RETIRED_COSTS = Object.fromEntries(
+  ['guerre-lame4', 'fortune-pillage4', 'reliques-reliquaire4', 'croisade-heritage4'].map(id => [id, 190]),
+)
+
+export function migrateFromConvergentTree(oldNodeIds = [], gloire = 0) {
+  return keepReachable(oldNodeIds, gloire, { ...CONVERGENT_COSTS, ...RETIRED_COSTS })
+}
+
+export function migrateFromTwoLimbTree(oldNodeIds = [], gloire = 0) {
+  return keepReachable(oldNodeIds, gloire, RETIRED_COSTS)
 }

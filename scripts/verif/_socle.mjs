@@ -6,6 +6,8 @@
 // Playwright n'est pas une dépendance du projet (« zéro dépendance ») : on
 // l'emprunte à une installation existante.
 
+import { TREE } from '../../src/lib/tree.js'
+
 export const PORT = process.argv[2] ?? '4173'
 const CHEMIN = process.argv[3]
   ?? '/Users/etiennebernoux/Perso/projets/portfolio/node_modules/playwright/index.mjs'
@@ -28,7 +30,7 @@ export function bilan() {
 // Une save complète et cohérente. Chaque sonde n'écrase que ce qui l'intéresse,
 // pour que l'ajout d'un champ au jeu ne casse pas six fichiers.
 export const SAVE = (o = {}) => ({
-  version: 4,
+  version: 5,
   gold: 5000, counts: { paysan: 20, soldat: 0, chevalier: 0, champion: 0 },
   currentZone: 1, wave: 1, zonesUnlocked: 1,
   inventory: [], equipped: { arme: null, armure: null, banniere: null, amulette: null },
@@ -44,9 +46,10 @@ export const SAVE = (o = {}) => ({
 })
 
 // Arbre complet d'une branche : ce qu'il faut pour débloquer son Vœu.
-export const BRANCHE = (b) => ['racine', 'champion', `${b}-tronc1`, `${b}-tronc2`]
-  .concat(['1', '2', '3', '4'].map(i => `${b}-${{ guerre: 'lame', fortune: 'pillage', reliques: 'chance', croisade: 'gloire' }[b]}${i}`))
-  .concat([`${b}-${{ guerre: 'lame', fortune: 'pillage', reliques: 'chance', croisade: 'gloire' }[b]}-apex`])
+const VOIE = { guerre: 'lame', fortune: 'pillage', reliques: 'chance', croisade: 'gloire' }
+export const BRANCHE = (b) => ['racine', 'champion'].concat(TREE
+  .filter(n => n.id.startsWith(`${b}-tronc`) || n.id.startsWith(`${b}-${VOIE[b]}`))
+  .map(n => n.id))
 
 export async function ouvrir(navigateur, save, viewport = { width: 1280, height: 900 }, requete = '') {
   const { width, height, ...reste } = viewport

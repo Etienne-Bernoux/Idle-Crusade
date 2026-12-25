@@ -244,7 +244,7 @@ Non couvert : règle dans App.svelte
 - Cumul des bonus de Gloire (`pendingGloire`, 882).
 
 ### arbre
-Module : `tree.js`.
+Modules : `tree.js`, `wonders.js`, `tree-view.js` (révélation, vu au navigateur). Sonde : `arbre.mjs`.
 - `logique` Un nœud s'achète si le précédent est acquis et la Gloire suffisante (`tree.js`)
 - `logique` Le prix des dix profondeurs (`tree.js`)
 - `logique` Quatre branches, chacune partagée en deux voies (`tree.js`)
@@ -255,8 +255,16 @@ Module : `tree.js`.
 - `logique` Un Écho demande une branche complète (`tree.js`)
 - `logique` Le prix d'un Écho monte de moitié à chaque fois (`tree.js`)
 - `logique` Réductions de prix et de recharge ont un plancher à 25 % (`tree.js`)
+- `logique` Halo, Acharnement, Embrasement et Étendards plantés majorent les dégâts selon ce qu'on porte,
+  l'ennemi qui tient, les compétences actives et les zones vaincues (`wonders.js`)
+- `logique` Le Fauchage reporte l'excédent, sans dépasser le quart des PV suivants (`wonders.js`)
+- `logique` L'Éveil retire des PV au boss par relique portée (`wonders.js`)
+- `logique` Un ennemi sur vingt est en or, et le Filon en amène un second (`wonders.js`)
+- `logique` La Fanfare ne salue que les longs combats de boss (`wonders.js`)
+- `logique` L'Exploit paie chaque boss vaincu en Gloire (`wonders.js`)
 - `navigateur` Acquérir un nœud depuis l'Arbre dépense la Gloire
 - `navigateur` Tout acquérir en un geste
+- `navigateur` Un nœud lointain reste un mystère jusqu'à son voisin
 
 Non couvert : règle dans App.svelte
 - Achat et son (`buyTreeNode`, 1163 ; `buyAllTreeNodes`, 1155 ; `buyBranchEcho`, 1147).

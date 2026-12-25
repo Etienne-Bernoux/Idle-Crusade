@@ -27,6 +27,8 @@ l'installation locale.
 
 ## Ce qu'une bonne sonde fait — appris à la dure
 
+- Pour **couper le réseau**, elle ouvre le contexte avec `serviceWorkers: 'block'` : sinon le cache hors
+  ligne répond à la place du réseau, et la coupure ne teste plus rien.
 - Elle **nomme ce qui échoue**, elle ne renvoie pas un booléen. Un audit mobile qui répondait
   `scrollWidth <= innerWidth` est resté vert pendant que le header débordait du double de l'écran.
 - Elle **attend une condition, jamais un délai**. Un `waitForTimeout` calibré sur une machine au
@@ -44,7 +46,7 @@ l'installation locale.
 | `jeu.mjs` | La boucle et ses systèmes répondent : Frappe, composition, Conseil, Vœux, chaque écran s'ouvre, export/import |
 | `mobile.mjs` | Le jeu est **jouable** sur 320 → 768 px : rien d'inatteignable, tout est tapable, on peut agir |
 | `son.mjs` | Le son part réellement, se coupe réellement, et ses réglages persistent ; les échantillons `.m4a` sont décodés et joués, et la synthèse prend le relais s ils sont bloqués |
-| `fin.mjs` | Les trois déblocages de l'Arbre (US 48) : le bouton Auto recrute seul et se coupe, le Châtiment part avec son éclair, le Paladin a son sprite, les trois nœuds sont dessinés, et la barre d'actifs ne mord ni sur la Caserne ni hors de l'écran du téléphone |
+| `fin.mjs` | Les trois déblocages de l'Arbre (US 48) : le bouton Auto recrute seul et se coupe, le Châtiment part avec son éclair, le Paladin a son sprite, l'Arbre complet est dessiné avec ses quatre Échos, et la barre d'actifs ne mord ni sur la Caserne ni hors de l'écran du téléphone |
 | `decors.mjs` | Chaque zone des cinq biomes affiche son décor illustré et le sprite de son mob comme de son boss, sur bureau et téléphone |
 | `depart.mjs` | Le héraut (US 49) pointe la Croisade, puis la Légende, et reste absent sinon ; la fenêtre montre les achats, et la Légende ramène au biome de départ |
 | `route.mjs` | Le carrefour apparaît à l'entrée d'une zone, et le choix change réellement la zone traversée |
@@ -55,6 +57,7 @@ l'installation locale.
 | `armee.mjs` | L'armée sur le champ de bataille (US 52) : rangs, figurines et bannières selon les effectifs, rien de couvert, barre de PV pas poussée, ennemi toujours tapable |
 | `visiteur.mjs` | Le Visiteur (US 53) forcé est visible et tapable à 375 et 1280 px sans débordement ; l'oie paie, le corbeau rend les actifs prêts, le héron donne une relique, et ignoré il repart sans trace |
 | `avantgarde.mjs` | Le départ avancé : offert à partir d'un record zone 11 dans le biome de départ, tapable à 375 et 1280 px, il mène en première zone de cycle avec l'or des zones sautées, et la Croisade ne se rouvre qu'après cinq zones jouées, y compris après rechargement |
+| `arbre.mjs` | L'Arbre à 375 et 1280 px : on ne voit que le voisinage, un nœud mystère tait son nom puis s'ouvre, la carte désigne le prochain nœud, l'Écho apparaît au bout d'une branche, les nœuds font 44 px ; dans la scène, l'orbite, les étendards, l'embrasement, l'ennemi d'or et la charge se voient sans débordement, et ni chiffre ni relique ne passe sur le nom de l'ennemi, ni un chiffre hors de l'écran ; le Pèlerin les éteint, et une ancienne partie est remboursée. `CAPTURES=<dossier>` écrit les captures |
 | `compagnons.mjs` | À 375 et 1280 px : sceller un compagnonnage renforce la troupe, le fanion relie les deux rangs sans rien couvrir, ni les Sceaux de 375 à 1280 px, le seuil bloque le bouton et la Croisade rompt les liens |
 | `parties.mjs` | Les trois parties des Réglages sont séparées : changer d'emplacement recharge le jeu, et aucune partie n'écrase l'autre, sur bureau et téléphone |
 | `presages.mjs` | Les Présages à 375 et 1280 px : élan affiché sans couvrir PV ni boutons, annonce qui ne couvre ni ennemi, nom, PV, compteur, quêtes ni popups, armée ×4 et ×8 avec le Cri, compte à rebours, sauvegarde, envolée de cinq colombes, Frappe inchangée, premier visiteur vers 90 s. `CAPTURES=<dossier>` enregistre les écrans |

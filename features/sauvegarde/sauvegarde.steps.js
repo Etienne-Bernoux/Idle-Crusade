@@ -25,6 +25,13 @@ const NOEUDS_DISPARUS = {
   'Couronne de Croisade': 'couronne',
 }
 
+const CHEMINS_RETIRES = {
+  'Fureur Ultime': ['guerre', 'lame'],
+  'Or du Sang': ['fortune', 'pillage'],
+  'Fonte Sacrée': ['reliques', 'reliquaire'],
+  'Héritage': ['croisade', 'heritage'],
+}
+
 const relique = (nom) => Object.keys(RELIQUES).find(id => RELIQUES[id].name === nom)
 const competence = (nom) => ACTIVE_IDS.find(id => activeById(id).name === nom)
 const annonce = (nom) => Object.keys(TELEGRAPHS).find(id => TELEGRAPHS[id].name === nom)
@@ -150,6 +157,18 @@ Given('une sauvegarde de l\'époque de la Couronne qui possède {string}', funct
 
 Given('une sauvegarde de l\'époque de la Couronne avec la Voie du Cor entière', function () {
   deposer({ version: 3, gloire: 0, treeNodes: [1, 2, 3, 4].map(n => `guerre-cor${n}`) })
+})
+
+Given('une sauvegarde de l\'époque des deux voies qui possède le chemin de {string}', function (nom) {
+  const [branche, voie] = CHEMINS_RETIRES[nom]
+  const suite = [1, 2, 3, 4].map(n => `${branche}-${voie}${n}`)
+  this.gardes = ['racine', `${branche}-tronc1`, `${branche}-tronc2`, ...suite.slice(0, 3)]
+  deposer({ version: 4, gloire: 0, treeNodes: [...this.gardes, suite[3]] })
+})
+
+Then('la partie rouverte garde les {int} autres nœuds du chemin', async function (nombre) {
+  const { treeNodes } = await rouvrir()
+  assert.deepEqual([treeNodes, treeNodes.length], [this.gardes, nombre])
 })
 
 Then('la partie rouverte a {int} Gloire à dépenser', async function (gloire) {

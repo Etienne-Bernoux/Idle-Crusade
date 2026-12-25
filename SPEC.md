@@ -130,8 +130,13 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Conservé : reliques (équipées et en inventaire), Points de Gloire, Arbre de Gloire, Échos, niveau de la Frappe.
 - La marche forcée majore la Gloire de la Croisade au prorata des zones franchies sur cette voie (×1,5 si toutes le sont).
 - Gain de Gloire : selon les vagues vaincues et la profondeur, formule dans `docs/DESIGN.md` § Prestige.
-- La Gloire se dépense dans l'**Arbre de Gloire** (`src/lib/tree.js`) : dégâts, or, reliques, Gloire,
-  départ, et les déblocages du Champion, du Paladin, du Châtiment et du recrutement automatique.
+- La Gloire se dépense dans l'**Arbre de Gloire** (`src/lib/tree.js`, 61 nœuds) : dégâts, or, reliques,
+  Gloire, départ, et les déblocages du Champion, du Paladin, du Châtiment et du recrutement automatique.
+  - Chaque branche porte trois **Merveilles** et un ou deux nœuds qui changent une règle du combat et se
+    voient dans la scène : ennemi d'or, charge de cavalerie, reliques en orbite, étendards plantés.
+  - L'Arbre se découvre de proche en proche : les nœuds ouverts sont nommés, le voisin suivant est un
+    « ? », le reste n'est pas dessiné. Une carte désigne le prochain nœud à acheter.
+  - Une branche complète ouvre son **Écho**, sans limite, sur le dernier anneau.
 - **Serments de Croisade** (`src/lib/serments.js`), une fois l'Arbre de Gloire complet : au moment de
   partir, on peut jurer une contrainte et une zone à vaincre. Réussir donne un **Sceau**, une
   bannière plantée derrière l'armée pour toujours ; échouer ne coûte que cette Croisade.

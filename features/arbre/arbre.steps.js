@@ -6,6 +6,9 @@ import {
 } from '../../src/lib/tree.js'
 import { TROOPS } from '../../src/lib/content.js'
 import { activeById } from '../../src/lib/actives.js'
+import {
+  haloMult, rageMult, blazeMult, bannerMult, featMult, reapedHp, awakenedHp, drawGolden, fanfareSurge,
+} from '../../src/lib/wonders.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const noeud = (nom) => {
@@ -33,6 +36,7 @@ const EFFETS = {
 const EFFETS_ECHO = { 'dégâts': 'dmgMult', or: 'goldMult', 'effets des reliques': 'relicEffectMult', Gloire: 'gloireMult' }
 
 const arrondi = (n) => Math.round(n * 100) / 100
+const fin = (n) => Math.round(n * 1000) / 1000
 
 function contenu(effets) {
   return [
@@ -73,9 +77,9 @@ Then('l\'Arbre entier compte {int} nœuds pour {nombre} Gloire', function (nombr
   assert.deepEqual([TREE.length, treeTotalCost()], [nombre, total])
 })
 
-Then('la branche {string} offre {string} et {string}, en {int} nœuds pour {nombre} Gloire', function (nom, premiere, seconde, nombre, total) {
+Then('la branche {string} offre {string}, {string} et {string}, en {int} nœuds pour {nombre} Gloire', function (nom, premiere, seconde, merveilles, nombre, total) {
   const noeuds = branchNodes(branche(nom))
-  assert.deepEqual([...new Set(noeuds.map(n => n.limbName).filter(Boolean))], [premiere, seconde])
+  assert.deepEqual([...new Set(noeuds.map(n => n.limbName).filter(Boolean))], [premiere, seconde, merveilles])
   assert.deepEqual([noeuds.length, noeuds.reduce((s, n) => s + n.cost, 0)], [nombre, total])
 })
 
@@ -126,4 +130,67 @@ Given('un Arbre encore vierge avec {int} Gloire', function (gloire) {
 Then('l\'Arbre affiche {int} Gloire à dépenser', async function (gloire) {
   const lue = async () => (await this.page.textContent('.forge-gloire')).includes(` ${gloire} à dépenser`)
   await attendre(this, lue, `l'Arbre n'affiche pas ${gloire} Gloire`)
+})
+
+Given('l\'Arbre avec le seul nœud {string}', function (nom) {
+  this.arbre = { meta: treeEffects(liste(nom)) }
+})
+
+Given('l\'Arbre avec les nœuds {string}', function (noms) {
+  this.arbre = { meta: treeEffects(liste(noms)) }
+})
+
+Then('l\'Arbre multiplie les dégâts par {nombre} avec {int} reliques portées dont {int} légendaires', function (facteur, portees, legendaires) {
+  const reliques = Array.from({ length: portees }, (_, i) => ({ rarity: i < legendaires ? 'legendaire' : 'rare' }))
+  assert.equal(fin(haloMult(this.arbre.meta.haloPct, reliques)), facteur)
+})
+
+Then('l\'Arbre multiplie les dégâts par {nombre} après {int} coups sur le même ennemi', function (facteur, coups) {
+  assert.equal(fin(rageMult(this.arbre.meta.ragePct, coups)), facteur)
+})
+
+Then('l\'Arbre multiplie les dégâts par {nombre} avec {int} compétences actives', function (facteur, actives) {
+  assert.equal(fin(blazeMult(this.arbre.meta.blazePct, actives)), facteur)
+})
+
+Then('l\'Arbre multiplie les dégâts par {nombre} après {int} zones vaincues', function (facteur, zones) {
+  assert.equal(fin(bannerMult(this.arbre.meta.bannerPct, zones)), facteur)
+})
+
+Then('l\'Arbre multiplie la Gloire gagnée par {nombre} après {int} boss vaincus', function (facteur, boss) {
+  const { gloireMult, featPct } = this.arbre.meta
+  assert.equal(fin(gloireMult * featMult(featPct, boss)), facteur)
+})
+
+Then('l\'Arbre laisse {int} PV à l\'ennemi suivant de {nombre} PV quand l\'excédent est de {int}', function (reste, pv, excedent) {
+  assert.equal(reapedHp(pv, this.arbre.meta.reapPct, excedent), reste)
+})
+
+Then('l\'Arbre laisse {int} PV à un boss de {nombre} PV face à {int} reliques portées', function (reste, pv, portees) {
+  assert.equal(awakenedHp(pv, this.arbre.meta.awakenPct, portees), reste)
+})
+
+Then('l\'Arbre dore {int} ennemis sur les {int} cas possibles, payés {int} fois leur prix', function (dores, cas, prix) {
+  const tirages = Array.from({ length: cas }, (_, i) => drawGolden(this.arbre.meta, 0, () => i / cas))
+  assert.deepEqual([tirages.filter(t => t.golden).length, this.arbre.meta.goldenMult], [dores, prix])
+})
+
+When('l\'Arbre dore un ennemi par chance', function () {
+  this.arbre.tirage = drawGolden(this.arbre.meta, 0, () => 0)
+})
+
+Then('l\'Arbre dore encore {int} ennemi à coup sûr, puis s\'en remet à la chance', function (suivants) {
+  let { vein } = this.arbre.tirage
+  const malchance = () => 0.99
+  const vus = Array.from({ length: suivants + 1 }, () => {
+    const tirage = drawGolden(this.arbre.meta, vein, malchance)
+    vein = tirage.vein
+    return tirage.golden
+  })
+  assert.deepEqual(vus, [...Array(suivants).fill(true), false])
+})
+
+Then('l\'Arbre répond {string} à un boss vaincu en {int} secondes', function (reponse, secondes) {
+  const elan = fanfareSurge(null, this.arbre.meta, secondes, 1000)
+  assert.equal(elan?.id === 'ban' ? 'un Ban' : 'rien', reponse)
 })

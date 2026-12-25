@@ -22,19 +22,22 @@ Fonctionnalité: L'Arbre de Gloire
       | nœud               | prix |
       | Vœu de Croisade    | 5    |
       | Fureur I           | 12   |
-      | Fureur II          | 25   |
+      | Fauchage           | 25   |
       | Lame Affûtée       | 45   |
       | Rage du Berserk    | 75   |
-      | Frappe Brutale     | 120  |
-      | Fureur Ultime      | 190  |
+      | Acharnement        | 120  |
+      | Coup Fatal         | 190  |
       | Croisade Sanglante | 300  |
       | Ordre des Paladins | 480  |
+      | Riposte            | 45   |
+      | Embrasement        | 75   |
+      | Grande Charge      | 75   |
 
-  Scénario: L'Arbre entier compte 53 nœuds
-    Alors l'Arbre entier compte 53 nœuds pour 6 683 Gloire
+  Scénario: L'Arbre entier compte 61 nœuds
+    Alors l'Arbre entier compte 61 nœuds pour 6 703 Gloire
 
-  Plan du Scénario: Quatre branches, chacune partagée en deux voies
-    Alors la branche "<branche>" offre "<première>" et "<seconde>", en 12 nœuds pour 1 497 Gloire
+  Plan du Scénario: Quatre branches, chacune partagée en deux voies et ses Merveilles
+    Alors la branche "<branche>" offre "<première>", "<seconde>" et "Merveilles", en 14 nœuds pour 1 502 Gloire
 
     Exemples:
       | branche  | première          | seconde              |
@@ -44,7 +47,7 @@ Fonctionnalité: L'Arbre de Gloire
       | Croisade | Voie de la Gloire | Voie de l'Héritage   |
 
   Scénario: Les deux voies d'une branche sont indépendantes
-    Étant donné un Arbre où sont acquis "Vœu de Croisade, Fureur I, Fureur II", avec 45 Gloire
+    Étant donné un Arbre où sont acquis "Vœu de Croisade, Fureur I, Fauchage", avec 45 Gloire
     Quand le nœud "Précision" est demandé
     Alors le nœud est "acquis" et l'Arbre laisse 0 Gloire
 
@@ -54,8 +57,8 @@ Fonctionnalité: L'Arbre de Gloire
 
     Exemples:
       | acquis                    | nœud               | total |
-      |                           | Croisade Sanglante | 772   |
-      | Vœu de Croisade, Fureur I | Croisade Sanglante | 755   |
+      |                           | Croisade Sanglante | 582   |
+      | Vœu de Croisade, Fureur I | Croisade Sanglante | 565   |
       |                           | Ordre des Paladins | 650   |
 
   Plan du Scénario: Les nœuds communs débloquent du contenu nouveau
@@ -78,21 +81,21 @@ Fonctionnalité: L'Arbre de Gloire
       | 4      | 0     | 4     |
       | 30     | 3     | 1     |
       | 90     | 6     | 12    |
-      | 6683   | 53    | 0     |
+      | 6703   | 61    | 0     |
 
   Scénario: L'Arbre complet transforme l'armée
     Alors l'Arbre complet donne :
-      | dégâts multipliés par              | 5,8  |
-      | or multiplié par                   | 5,6  |
-      | Gloire multipliée par              | 4,8  |
-      | effets des reliques multipliés par | 4,4  |
-      | or de la fonte multiplié par       | 2,75 |
+      | dégâts multipliés par              | 4,51 |
+      | or multiplié par                   | 4,5  |
+      | Gloire multipliée par              | 4,7  |
+      | effets des reliques multipliés par | 3,52 |
+      | or de la fonte multiplié par       | 2    |
       | prix du recrutement multiplié par  | 0,75 |
       | recharge des actifs multipliée par | 0,85 |
       | points de critique en plus         | 18   |
       | places de reliques en plus         | 30   |
       | reliques en plus par boss          | 1    |
-      | paysans au départ                  | 425  |
+      | paysans au départ                  | 400  |
       | or au départ                       | 5000 |
 
   Scénario: Un Écho demande une branche complète

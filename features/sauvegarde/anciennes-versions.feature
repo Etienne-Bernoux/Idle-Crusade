@@ -41,6 +41,18 @@ Fonctionnalité: Reprendre une partie d'une ancienne version du jeu
     Étant donné une sauvegarde de l'époque de la Couronne avec la Voie du Cor entière
     Alors la partie rouverte a 430 Gloire à dépenser
 
+  Plan du Scénario: Un nœud retiré de l'Arbre est rendu à son prix, le reste est gardé
+    Étant donné une sauvegarde de l'époque des deux voies qui possède le chemin de "<nœud retiré>"
+    Alors la partie rouverte a 190 Gloire à dépenser
+    Et la partie rouverte garde les <gardés> autres nœuds du chemin
+
+    Exemples:
+      | nœud retiré   | gardés |
+      | Fureur Ultime | 6      |
+      | Or du Sang    | 6      |
+      | Fonte Sacrée  | 6      |
+      | Héritage      | 6      |
+
   Scénario: Le remboursement n'est versé qu'une fois
     Étant donné une sauvegarde de l'époque de la Forge avec :
       | Fureur | 2 |

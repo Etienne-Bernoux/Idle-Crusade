@@ -21,3 +21,14 @@ Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
     Quand j'ouvre l'écran "Arbre"
     Et je clique sur "Tout acquérir · 6 nœuds"
     Alors l'Arbre affiche 12 Gloire à dépenser
+
+  @navigateur
+  Scénario: Un nœud lointain reste un mystère jusqu'à son voisin
+    Étant donné un Arbre encore vierge avec 5 Gloire
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Arbre"
+    Et je clique sur "Nœud mystère"
+    Alors l'écran affiche "Acquiers un nœud voisin pour le découvrir."
+    Quand je clique sur "À ta portée : Vœu de Croisade"
+    Et je clique sur "Acquérir · 🏆 5"
+    Alors l'écran affiche "Prochain nœud : Fureur I"
