@@ -136,6 +136,7 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
 - [x] **Mémoire de la vague** (US 51) : un ennemi entamé garde ses PV au rechargement
 - [x] **Armée sur le champ de bataille** (US 52) : rangs, figurines et bannières selon les effectifs
 - [x] **Visiteur** (US 53) : un passant à attraper : or, actifs prêts ou relique
+- [x] **Les Présages** : deux élans (marché, ban de guerre), l'envolée de colombes, premier visiteur à 90 s
 - [x] **Rythme en dents de scie** (PR #61) : échelle des cycles, or des boss, Chevalier en zone 4
 - [x] **Départ avancé** (PR #62) : proposé sur l'écran de Croisade
 - [x] **Succès atteignables** (PR #64) : seuils ramenés à des valeurs jouables

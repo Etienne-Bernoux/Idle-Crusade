@@ -316,10 +316,19 @@ Module : `visiteur.js`. Sonde voisine : `visiteur.mjs`, qui montre comment force
 - `logique` Le corbeau rend les compétences prêtes (`visiteur.js`)
 - `navigateur` Attraper l'oie rapporte de l'or
 - `navigateur` Attraper le héron donne une relique
+- `logique` Chaque élan multiplie l'or ou l'armée, un temps donné (`elan.js`)
+- `logique` Un élan se multiplie avec la compétence de même nature (`elan.js`)
+- `logique` Le premier visiteur d'une partie neuve arrive à 90 s (`visiteur.js`)
+- `logique` Chaque colombe de l'envolée paie plus et reste moins (`visiteur.js`)
+- `navigateur` Attraper l'aigle affiche l'élan puis il s'éteint
+- `navigateur` Une colombe attrapée en appelle une autre, une colombe manquée arrête tout
 
 Non couvert : règle dans App.svelte
+- Le premier visiteur d'une partie neuve est l'aigle si une armée est là (`avancerVisiteur`).
+- La Frappe ne profite pas de l'élan (`presages.mjs` le vérifie).
+- Une Croisade ou une Légende éteint l'élan (`doPrestige`, `doLegende`).
 - Un visiteur reste 12 s, jamais pendant une fenêtre ouverte (`avancerVisiteur`, 1333).
-- Pas de corbeau sous Silence, pas de héron sans relique à gagner (`avancerVisiteur`, 1333).
+- Pas de corbeau sous Silence, pas de héron sans relique à gagner, pas d'aigle sans armée (`avancerVisiteur`, 1333).
 
 ### absence
 Aucun module : le rattrapage vit entièrement dans `App.svelte`. La règle visible est qu'un onglet

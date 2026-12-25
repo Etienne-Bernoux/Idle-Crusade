@@ -133,6 +133,12 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Trois parties séparées par appareil, choisies dans les Réglages ; la partie 1 garde la clé `croisade.save`, les deux autres `croisade.save.2` et `.3`. Changer de partie recharge la page. ✅
 - Versionning du save (`SAVE_VERSION = 4`) avec défauts pour les champs absents (forward-compat). ✅
 
+### Les Présages
+
+Certains passants lancent un élan de quelques secondes (or ou armée multipliés), que le joueur
+combine avec ses compétences ; la colombe revient tant qu'on l'attrape. L'écran se teinte, un grand
+compte à rebours s'affiche et les chiffres grossissent : le moment se voit sans lire.
+
 ## Glossaire
 
 - **DPS** : dégâts par seconde de l'armée agrégée.

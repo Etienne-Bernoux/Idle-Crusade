@@ -10,7 +10,7 @@
 // prend quelques centièmes de seconde : assez pour qu'ils vivent dans `npm test`.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { meilleurStuff, stuffDeReference, vitesseRelative, campagne, paliersAtteints, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
+import { meilleurStuff, stuffDeReference, vitesseRelative, campagne, paliersAtteints, partVisiteurs, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
@@ -159,4 +159,35 @@ test('l avant-garde retire l essentiel des zones triviales sans déplacer le fro
   const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
   assert.ok(triviales(avec) <= triviales(sans) / 2, `${triviales(sans)} → ${triviales(avec)} zones triviales`)
   assert.ok(Math.abs(front(avec) - front(sans)) <= 1, `front ${front(sans)} → ${front(avec)}`)
+})
+
+const croisadesAvec = visiteurs => campagne({ cycles: 6, seeds: 8, visiteurs })
+const dureeMoyenne = parties => moyenne(parties.map(p => p.run.ticks))
+
+test('avec tous les visiteurs attrapés, le premier run garde ses dents de scie', () => {
+  for (const politique of [undefined, 'epargnant']) {
+    const qui = politique ?? 'impatient'
+    const [premier] = campagne({ cycles: 1, seeds: 8, target: 6, patienceSec: 3600, politique, visiteurs: 'tous' })
+    const pas = zone => ticksParVague(premier, zone) / ticksParVague(premier, zone - 1)
+    assert.ok(pas(3) >= 1.5, `zone 2 → 3 : ×${pas(3).toFixed(2)} (${qui})`)
+    assert.ok(pas(4) <= 0.75, `zone 3 → 4 : ×${pas(4).toFixed(2)} (${qui})`)
+    assert.ok(pas(5) >= 1.5, `zone 4 → 5 : ×${pas(5).toFixed(2)} (${qui})`)
+    assert.ok(pas(6) <= 0.85, `zone 5 → 6 : ×${pas(6).toFixed(2)} (${qui})`)
+    const secondes = zone => moyenne(premier.map(p => p.run.perZone[zone - 1].cumulative)) * TICK_MS / 1000
+    assert.ok(secondes(5) >= 300, `cinq zones en ${secondes(5).toFixed(0)} s`)
+  }
+})
+
+test('les élans ne portent pas un run : moins d un cinquième des dégâts et de l or en moyenne', () => {
+  const m = partVisiteurs(8)
+  assert.ok(m.degatsElan > 0 && m.degatsElan <= 20, `${m.degatsElan.toFixed(1)} % des dégâts`)
+  assert.ok(m.orElan > 0 && m.orElan <= 20, `${m.orElan.toFixed(1)} % de l or`)
+})
+
+test('les visiteurs, élans compris, raccourcissent une Croisade de 15 % au plus', () => {
+  const [sans, avec] = [null, 'tous'].map(croisadesAvec)
+  avec.forEach((parties, c) => {
+    const ratio = dureeMoyenne(parties) / dureeMoyenne(sans[c])
+    assert.ok(ratio >= 0.85, `Croisade ${c + 1} : ×${ratio.toFixed(2)}`)
+  })
 })

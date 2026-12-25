@@ -15,10 +15,13 @@
   import Herald from './components/Herald.svelte'
   import ArmyRanks from './components/ArmyRanks.svelte'
   import Visiteur from './components/Visiteur.svelte'
+  import Elan from './components/Elan.svelte'
+  import Annonce from './components/Annonce.svelte'
+  import { ELANS, elanNeuf, elanEffets, elanSuivant, elanRepris } from './lib/elan.js'
   import RelicIcon from './components/RelicIcon.svelte'
   import RelicPanel from './components/RelicPanel.svelte'
   import { zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './lib/avant-garde.js'
-  import { VISITEUR_DUREE_MS, delaiTicks, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
+  import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
   import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil, estExpiree, orOrdinaire } from './lib/conseil.js'
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
@@ -226,6 +229,8 @@
   let visiteur = null
   let visiteurCle = 0
   let visiteurAttente = null
+  let premierVisiteur = false
+  let elan = null
   let showBarracks = false   // modale des améliorations de troupes
   let selectedNodeId = null   // nœud mis en avant dans le panneau de détail
 
@@ -611,6 +616,7 @@
 
   // Le dps AFFICHÉ est une moyenne (crit et armure compris) et pas le dernier
   // tirage : un joueur veut une valeur stable pour comparer ses achats.
+  $: elanFx = elanEffets(elan)
   $: critMult = BASE_CRIT_MULT + roleFx.critMultBonus + meta.critMultBonus
   // Ce que le joueur voit doit être ce qui s'applique : au-delà de 100 points,
   // la chance plafonne et le surplus est déjà passé en puissance. Afficher
@@ -850,7 +856,7 @@
     const burstHits = ACTIVES.find(a => a.id === id)?.effect.burstHits
     if (burstHits) {
       if (isRespawning || isTransitioning || armeeDps <= 0) return
-      const dmg = armyHit(burstHits).damage
+      const dmg = armyHit(burstHits * elanFx.dmgMult).damage
       enemyHp -= dmg
       pushPop('smite', dmg, 0)
       triggerSmite()
@@ -919,6 +925,7 @@
     { label: 'Gloire', v: achFx.gloireMult },
   ].filter(x => x.v > 1)
   $: achievementCount = achievementProgress(achievements)
+  $: annonce = pops.findLast(p => p.kind === 'visiteur')
   $: quests = pickQuests(achievementSnapshot, achievements)
 
   let achievementToastId = 0
@@ -1037,6 +1044,7 @@
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}
     resetActives()
+    elan = null
     currentZone = 1
     wave = 1
     zonesUnlocked = 1
@@ -1076,6 +1084,7 @@
     troopUpgrades = {}   // payées en or : elles partent avec le run
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
+    elan = null
     currentZone = runDepart
     wave = 1
     zonesUnlocked = runDepart
@@ -1343,17 +1352,27 @@
 
   function avancerVisiteur() {
     if (document.hidden) return
-    visiteurAttente = (visiteurAttente ?? delaiTicks(Math.random(), tickMs)) - 1
+    if (visiteurAttente === null) {
+      premierVisiteur = wavesTotal === 0 && prestigeCount === 0 && legendeCount === 0
+      visiteurAttente = premierVisiteur ? premierDelaiTicks(tickMs) : delaiTicks(Math.random(), tickMs)
+    }
+    visiteurAttente -= 1
     const force = visiteurForce(window.__visiteur, import.meta.env.PROD, location.search)
     if (visiteur || (visiteurAttente > 0 && !force)) return
     if (isTransitioning || showBarracks || showArbre || (showConseil && conseil.length) || showSettings
       || showAchievements || showLegendeScreen || showPrestigeScreen) return
     delete window.__visiteur
     visiteurAttente = delaiTicks(Math.random(), tickMs)
-    const exclus = [muet && 'corbeau', butinsParBoss() <= 0 && 'heron']
+    const exclus = [muet && 'corbeau', butinsParBoss() <= 0 && 'heron', armeeDps <= 0 && 'aigle']
+    const premier = premierVisiteur && armeeDps > 0 ? PREMIER_VISITEUR : null
+    premierVisiteur = false
+    montrerVisiteur(force ?? premier ?? choisirVisiteur(Math.random(), exclus))
+  }
+
+  function montrerVisiteur(id, rang = 1) {
     const cle = ++visiteurCle
-    visiteur = { cle, id: force ?? choisirVisiteur(Math.random(), exclus) }
-    later(() => { if (visiteur?.cle === cle) visiteur = null }, VISITEUR_DUREE_MS)
+    visiteur = { cle, id, rang }
+    later(() => { if (visiteur?.cle === cle) visiteur = null }, dureeVisiteurMs(id, rang))
   }
 
   function revenuCourant() {
@@ -1374,10 +1393,22 @@
 
   function attraperVisiteur() {
     if (!visiteur) return
-    const { id } = visiteur
+    const { id, rang } = visiteur
     visiteur = null
     lecteur.reveiller()
-    if (id === 'oie') {
+    if (VISITEURS[id].elan) {
+      elan = elanNeuf(VISITEURS[id].elan, tickMs)
+      const { sprite, nom, stat, goldMult, dmgMult } = ELANS[elan.id]
+      pushPop('visiteur', `${sprite} ${nom} ! ${stat} ×${goldMult * dmgMult}`, 0)
+      sonner('faille')
+    } else if (VISITEURS[id].chaine) {
+      const butin = butinColombe(revenuCourant(), recompense(enemy.gold, 1, 1), rang)
+      gold += butin
+      goldTotal += butin
+      pushPop('visiteur', `🕊️ +${formatNumber(butin)} or !`, 0)
+      sonner('succes')
+      if (rang < COLOMBE_MAX) montrerVisiteur(id, rang + 1)
+    } else if (id === 'oie') {
       const butin = butinOie(revenuCourant(), recompense(enemy.gold, 1, 1))
       gold += butin
       goldTotal += butin
@@ -1426,6 +1457,8 @@
     // Guard du path live uniquement : le catch-up ne lève jamais isRespawning.
     if (isRespawning) return
     if (breachTicksLeft > 0) breachTicksLeft -= 1
+    const surge = elanEffets(elan)
+    elan = elanSuivant(elan)
 
     // dps peut être flottant (multiplicateur reliques) → arrondir le coup pour
     // ne jamais afficher de décimales (pop dégâts).
@@ -1471,7 +1504,7 @@
     // il grignotait l'ennemi tout seul et rendait le clic facultatif.
     if (armeeDps > 0) {
       // le hasard du jeu, c'est le critique, et il est visible.
-      const hit = armyHit(1)
+      const hit = armyHit(surge.dmgMult)
       const dmg = hit.damage
       if (hit.crit) critCount += 1
       enemyHp -= dmg
@@ -1488,7 +1521,7 @@
     if (enemyHp <= 0) {
       herald = null
       const bio = currentBiomeFx()
-      const earned = recompense(enemy.gold, activeFx.goldMult)
+      const earned = recompense(enemy.gold, activeFx.goldMult * surge.goldMult)
       gold += earned
       goldTotal += earned
       wavesCleared += 1
@@ -1604,7 +1637,7 @@
       biome, voeu, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau, soundOn, volume,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
-      forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree,
+      forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan,
     }
   }
 
@@ -1640,6 +1673,7 @@
     achievements = sanitizeAchievements(raw.achievements)
     conseil = sanitizeConseil(raw.conseil, Date.now())
     frappeNiveau = clampFrappe(raw.frappeNiveau)
+    elan = elanRepris(raw.elan, tickMs)
     soundOn = raw.soundOn !== false
     volume = clampVolume(raw.volume)
     bossKills = Math.max(0, Math.floor(raw.bossKills ?? 0))
@@ -1883,8 +1917,10 @@
   </aside>
 
   <!-- CENTER — COMBAT -->
-  <section class="combat" class:shake={isShaking} style:--zone-bg={zone.bg}>
-    <div class="zone-header">
+  <section class="combat" class:shake={isShaking} class:surging={elan} style:--zone-bg={zone.bg}>
+    {#if elan}<Elan {elan} {tickMs} />{/if}
+    <div class="zone-header" class:annoncee={annonce}>
+      {#if annonce}{#key annonce.id}<Annonce texte={annonce.value} />{/key}{/if}
       <div class="zone-name display">{zone.name}</div>
       <div class="zone-progress">
         {#if isBoss}
@@ -1955,7 +1991,7 @@
              afficherait « 1 dps ». Le signal honnête est armeeDps, celui-là
              même qui garde l'application des dégâts. -->
         {#if armeeDps > 0}
-          Ton armée frappe à <span class="dps-value">{formatMult(perSecond(dps, tickMs))} dps</span>
+          Ton armée frappe à <span class="dps-value" class:dps-elan={elanFx.dmgMult > 1}>{formatMult(perSecond(dps * elanFx.dmgMult, tickMs))} dps</span>
         {:else}
           <span class="dps-frappe">👆 Clique sur l'ennemi pour frapper</span>
         {/if}
@@ -1966,7 +2002,7 @@
       <CompositionReadout ratio={compo.ratio} rows={compoRows} advice={compoAdvice} up={isCompoUp} />
     </div>
 
-    {#each pops as pop (pop.id)}
+    {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
       <div
         class="pop"
         class:gold-pop={pop.kind === 'gold'}
@@ -1974,7 +2010,6 @@
         class:melt-pop={pop.kind === 'melt'}
         class:crit-pop={pop.kind === 'crit'}
         class:smite-pop={pop.kind === 'smite'}
-        class:visiteur-pop={pop.kind === 'visiteur'}
         style:left="calc(50% + {pop.x}px)"
         style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
       >
@@ -1983,13 +2018,12 @@
         {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
         {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
         {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
-        {:else if pop.kind === 'visiteur'}{pop.value}
         {:else}-{formatNumber(pop.value)}{/if}
       </div>
     {/each}
 
     {#if visiteur}
-      {#key visiteur.cle}<Visiteur id={visiteur.id} onAttrape={attraperVisiteur} />{/key}
+      {#key visiteur.cle}<Visiteur id={visiteur.id} rang={visiteur.rang} onAttrape={attraperVisiteur} />{/key}
     {/if}
 
     {#if isSmite}

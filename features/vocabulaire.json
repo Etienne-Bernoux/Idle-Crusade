@@ -18,7 +18,7 @@
   "roles": ["rôle", "composition", "rang"],
   "sauvegarde": ["partie", "sauvegard*", "code"],
   "succes": ["succès"],
-  "visiteur": ["visiteur", "oie", "corbeau", "héron"],
+  "visiteur": ["visiteur", "oie", "corbeau", "héron", "coq", "aigle", "colombe", "élan"],
   "voeux": ["vœu"],
   "zones": ["boss", "vague", "annonce", "faille", "profondeur"]
 }
