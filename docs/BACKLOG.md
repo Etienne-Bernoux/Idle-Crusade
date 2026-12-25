@@ -193,7 +193,7 @@ Chantiers nés de l'idéation du 24/12/2026 et de l'étude d'un idle de référe
 un cercle : simple, puis dur, puis un déblocage qui relance.
 
 - **V5-01** · `[P0/M/content]` Les Présages : élans courts du Visiteur, cumulables avec les compétences → **livré**
-- **V5-02** · `[P0/L/prestige]` Les Serments de Croisade : un défi choisi au départ, un Sceau visible au-dessus de l'armée
+- **V5-02** · `[P0/L/prestige]` Les Serments de Croisade : un défi choisi au départ, un Sceau visible au-dessus de l'armée  → **livré** (reliquats SER-01 à SER-03 plus haut)
 - **V5-03** · `[P0/M/economy]` Les Compagnonnages : des améliorations en or qui lient deux troupes
 - **V5-04** · `[P1/L/content]` Troupes spéciales nées d'un Compagnonnage, avec figurine et rôle propres
   - Dépend de V5-03
