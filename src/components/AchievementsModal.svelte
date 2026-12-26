@@ -1,45 +1,79 @@
-<!-- Le tableau des 200+ succès : obtenus, verrouillés, et le bonus cumulé. -->
 <script>
   import { fade } from 'svelte/transition'
-  import { ACHIEVEMENT_RARITIES, STAT_LABELS } from '../lib/achievements.js'
-  import { formatBonus } from '../lib/format.js'
+  import { ACHIEVEMENT_RARITIES } from '../lib/achievements.js'
+  import { achievementBoard, BONUS_LABELS } from '../lib/achievement-board.js'
+  import { formatBonus, formatNumber } from '../lib/format.js'
 
-  export let rows = []
-  export let count = { done: 0, total: 0 }
-  export let bonus = []
+  export let snapshot = {}
+  export let earned = []
   export let onClose = () => {}
+
+  $: board = achievementBoard(snapshot, earned)
+  $: uniquesDone = board.uniques.filter(u => u.done)
+  $: uniquesLeft = board.uniques.filter(u => !u.done)
 </script>
 
 <div class="modal-backdrop" transition:fade={{ duration: 200 }}>
   <div class="modal wide">
-    <div class="modal-title display">🏅 Succès — {count.done} / {count.total}</div>
+    <div class="modal-title display">🏅 Succès — {board.count.done} / {board.count.total}</div>
 
     <div class="achievement-bonus">
-      {#if bonus.length}
-        {#each bonus as b (b.label)}
-          <span class="achievement-bonus-item">×{formatBonus(b.v)} {b.label}</span>
+      {#if board.bonus.length}
+        <span class="achievement-bonus-title">Tes succès multiplient :</span>
+        {#each board.bonus as b (b.stat)}
+          <span class="achievement-bonus-item"><span>{b.label}</span> <strong>×{formatBonus(b.value)}</strong></span>
         {/each}
       {:else}
-        <span class="achievement-bonus-item muted">
-          Aucun bonus encore — chaque succès en apporte un petit
-        </span>
+        <span class="achievement-bonus-title">Aucun bonus encore : chaque succès en apporte un petit.</span>
       {/if}
     </div>
 
     <div class="achievement-grid">
-      {#each rows as a (a.id)}
-        <div class="achievement" class:done={a.done} style:--ach-color={ACHIEVEMENT_RARITIES[a.rarity].color}>
-          <span class="achievement-icon">{a.done ? a.sprite : '🔒'}</span>
-          <span class="achievement-body">
-            <span class="achievement-name">{a.name}</span>
-            <span class="achievement-desc">{a.desc}</span>
-            <span class="achievement-rarity">
-              {ACHIEVEMENT_RARITIES[a.rarity].label}
-              · ×{ACHIEVEMENT_RARITIES[a.rarity].mult.toFixed(3).replace('.', ',')} {STAT_LABELS[a.stat]}
-            </span>
+      {#each board.open as f (f.id)}
+        <div class="achievement" style:--ach-color={ACHIEVEMENT_RARITIES[f.next.rarity].color}>
+          <div class="achievement-head">
+            <span class="achievement-title">{f.sprite} {f.title}</span>
+            <span class="achievement-count">{f.done.length} / {f.total} obtenus</span>
+          </div>
+          <span class="achievement-desc">Prochain : {f.next.desc}</span>
+          <div class="achievement-progress">
+            <span class="achievement-bar"><span style:width="{f.ratio * 100}%"></span></span>
+            <span class="achievement-value">{formatNumber(f.current)} / {formatNumber(f.target)}</span>
+          </div>
+          <span class="achievement-reward">
+            {ACHIEVEMENT_RARITIES[f.next.rarity].label} · ×{formatBonus(ACHIEVEMENT_RARITIES[f.next.rarity].mult)} {BONUS_LABELS[f.next.stat]}
+          </span>
+          {#if f.done.length}
+            <details>
+              <summary>{f.done.length > 1 ? `Voir les ${f.done.length} obtenus` : 'Voir le succès obtenu'}</summary>
+              <ul>{#each f.done as a (a.id)}<li>{a.name}</li>{/each}</ul>
+            </details>
+          {/if}
+        </div>
+      {/each}
+
+      <div class="achievement-section">Exploits uniques : {uniquesDone.length} / {board.uniques.length}</div>
+      {#each uniquesLeft as a (a.id)}
+        <div class="achievement" style:--ach-color={ACHIEVEMENT_RARITIES[a.rarity].color}>
+          <span class="achievement-title">🔒 {a.name}</span>
+          <span class="achievement-desc">{a.desc}</span>
+          <span class="achievement-reward">
+            {ACHIEVEMENT_RARITIES[a.rarity].label} · ×{formatBonus(ACHIEVEMENT_RARITIES[a.rarity].mult)} {BONUS_LABELS[a.stat]}
           </span>
         </div>
       {/each}
+      {#if uniquesDone.length}
+        <details class="achievement-section">
+          <summary>Exploits obtenus ({uniquesDone.length})</summary>
+          <ul>{#each uniquesDone as a (a.id)}<li>{a.sprite} {a.name}</li>{/each}</ul>
+        </details>
+      {/if}
+      {#if board.complete.length}
+        <details class="achievement-section">
+          <summary>Familles complètes ({board.complete.length})</summary>
+          <ul>{#each board.complete as f (f.id)}<li>{f.sprite} {f.title} : {f.total} / {f.total}</li>{/each}</ul>
+        </details>
+      {/if}
     </div>
 
     <div class="modal-actions">
@@ -52,40 +86,41 @@
   .achievement-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+    align-items: start;
     gap: 0.5rem;
     max-height: 55vh;
     overflow-y: auto;
     padding-right: 0.25rem;
+    text-align: left;
   }
   .achievement {
     display: flex;
-    gap: 0.6rem;
-    align-items: center;
-    padding: 0.5rem 0.6rem;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 0.4rem;
-    opacity: 0.45;
   }
-  .achievement.done {
-    border-color: var(--ach-color, #d4af37);
-    background: color-mix(in srgb, var(--ach-color, #d4af37) 10%, transparent);
-    opacity: 1;
-  }
-  .achievement-icon { font-size: 1.5rem; flex: none; }
-  .achievement-body { display: flex; flex-direction: column; min-width: 0; }
-  .achievement-name { font-weight: bold; }
-  .achievement-desc { font-size: 0.78rem; opacity: 0.8; }
-  .achievement-rarity { font-size: 0.7rem; color: var(--ach-color, #d4af37); opacity: 0.9; }
+  .achievement-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+  .achievement-title { font-weight: bold; }
+  .achievement-count { flex: none; font-size: 0.75rem; opacity: 0.75; }
+  .achievement-desc { font-size: 0.8rem; opacity: 0.85; }
+  .achievement-progress { display: flex; align-items: center; gap: 0.5rem; }
+  .achievement-bar { flex: 1; height: 0.45rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+  .achievement-bar span { display: block; height: 100%; background: var(--gold, #d4af37); }
+  .achievement-value { flex: none; font-size: 0.78rem; }
+  .achievement-reward { font-size: 0.72rem; color: var(--ach-color, #d4af37); }
+  .achievement-section { grid-column: 1 / -1; font-weight: bold; font-size: 0.85rem; }
+  summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 0.8rem; opacity: 0.85; }
+  summary::before { content: '▸'; margin-right: 0.4rem; }
+  details[open] summary::before { content: '▾'; }
+  ul { margin: 0; padding-left: 1.2rem; font-size: 0.8rem; font-weight: normal; }
 
-  .achievement-bonus { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
-  .achievement-bonus-item {
-    padding: 0.2rem 0.5rem;
-    border: 1px solid rgba(212, 175, 55, 0.4);
-    border-radius: 999px;
-    font-size: 0.8rem;
-    color: var(--gold, #d4af37);
-  }
-  .achievement-bonus-item.muted { border-color: rgba(255, 255, 255, 0.15); color: inherit; opacity: 0.6; }
+  .achievement-bonus { display: flex; flex-direction: column; gap: 0.2rem; margin-bottom: 0.6rem; font-size: 0.82rem; text-align: left; }
+  .achievement-bonus-title { opacity: 0.75; }
+  .achievement-bonus-item { display: flex; justify-content: space-between; gap: 0.6rem; }
+  .achievement-bonus-item strong { color: var(--gold, #d4af37); }
 
   @media (max-width: 560px) {
     .achievement-grid { grid-template-columns: 1fr; max-height: 50vh; }

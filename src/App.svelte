@@ -60,7 +60,7 @@
     sermentTenu, noterZone, sceauxGagnes, sceauAmeliore } from './lib/serments.js'
   import { TELEGRAPHS, TELEGRAPH_THRESHOLDS, TELEGRAPH_TICKS, BREACH_DMG_MULT, BREACH_TICKS,
     telegraphsFor, isCountered, bossDebuffs } from './lib/boss.js'
-  import { ACHIEVEMENTS, ACHIEVEMENT_RARITIES, newlyUnlocked, achievementEffects,
+  import { newlyUnlocked, achievementEffects,
     progress as achievementProgress, sanitizeAchievements, achievementById } from './lib/achievements.js'
   import { UPGRADE_KINDS, milestoneMult, nextMilestone, upgradePrice, levelOf, buyTroopUpgrade, troopDmgMult, roleUpgradeMult, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
@@ -1029,13 +1029,6 @@
   // Les succès majorent les mêmes quatre stats que le Panthéon — pas un
   // cinquième vocabulaire à apprendre.
   $: achFx = achievementEffects(achievements)
-  $: achievementRows = ACHIEVEMENTS.map(a => ({ ...a, done: achievements.includes(a.id) }))
-  $: achievementBonus = [
-    { label: 'dégâts', v: achFx.dmgMult },
-    { label: 'or', v: achFx.goldMult },
-    { label: 'reliques', v: achFx.relicMult },
-    { label: 'Gloire', v: achFx.gloireMult },
-  ].filter(x => x.v > 1)
   $: achievementCount = achievementProgress(achievements)
   $: annonce = pops.findLast(p => p.kind === 'visiteur')
   $: quests = pickQuests(achievementSnapshot, achievements)
@@ -2337,7 +2330,7 @@
 
   {#if showAchievements}
     <AchievementsModal
-      rows={achievementRows} count={achievementCount} bonus={achievementBonus}
+      snapshot={achievementSnapshot} earned={achievements}
       onClose={() => showAchievements = false}
     />
   {/if}

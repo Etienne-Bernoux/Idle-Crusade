@@ -78,5 +78,34 @@ titre('2. Un succès gagné en jouant majore les dégâts sur-le-champ')
   await ctx.close()
 }
 
+titre('3. La fenêtre range les succès par famille, lisible à 375 px')
+{
+  const { ctx, page, erreurs } = await ouvrirFige(SAVE({ counts: { paysan: 30 } }), { width: 375, height: 740 })
+  await page.click('.header-btn:has-text("Succès")')
+  const vue = await page.evaluate(() => {
+    const cartes = [...document.querySelectorAll('.achievement')]
+    const paysans = cartes.find(c => c.querySelector('.achievement-title')?.textContent.includes('Paysans'))
+    const grille = document.querySelector('.achievement-grid')
+    return {
+      cartes: cartes.length,
+      paysans: paysans?.textContent.replace(/\s+/g, ' ').trim() ?? '',
+      barre: paysans?.querySelector('.achievement-bar span')?.style.width ?? '',
+      deborde: document.documentElement.scrollWidth > innerWidth || grille.scrollWidth > grille.clientWidth + 1,
+      obtenusVisibles: [...document.querySelectorAll('.achievement-grid li')].filter(li => li.checkVisibility()).length,
+      total: document.querySelector('.modal-title').textContent.trim(),
+      bonus: document.querySelector('.achievement-bonus').textContent.replace(/\s+/g, ' ').trim(),
+    }
+  })
+  ck('une carte par famille et par exploit, pas une par succès', vue.cartes > 0 && vue.cartes < 40, `${vue.cartes}`)
+  ck('la famille montre le prochain palier et x/y', /2 \/ 8 obtenus/.test(vue.paysans) && /30 \/ 50/.test(vue.paysans), vue.paysans)
+  ck('la barre suit la progression', vue.barre === '60%', vue.barre)
+  ck('les succès obtenus sont repliés', vue.obtenusVisibles === 0, `${vue.obtenusVisibles}`)
+  ck('le total est en tête', /\d+ \/ 207$/.test(vue.total), vue.total)
+  ck('le bonus dit ce qu il multiplie', vue.bonus.includes('Dégâts des troupes et de la Frappe ×'), vue.bonus)
+  ck('rien ne déborde', !vue.deborde)
+  ck('aucune erreur', erreurs.length === 0, erreurs[0])
+  await ctx.close()
+}
+
 await navigateur.close()
 bilan()
