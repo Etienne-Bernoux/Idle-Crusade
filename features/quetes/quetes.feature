@@ -85,3 +85,10 @@ Fonctionnalité: Les quêtes du bandeau
     Alors le bandeau montre 3 quêtes
     Quand la quête "Avoir 25 paysans en même temps" est touchée
     Alors l'écran affiche "Succès — "
+
+  @navigateur
+  Scénario: Au téléphone, chaque quête écrit sa cible
+    Étant donné des quêtes dans une partie qui commence
+    Et le jeu est ouvert
+    Et les quêtes se lisent sur un téléphone
+    Alors chaque quête écrit sa cible en chiffres

@@ -201,3 +201,11 @@ Then('le volume affiché est {string}', async function (texte) {
 Then('le volume est grisé', async function () {
   assert.equal(await this.page.locator('.settings-ligne input[type=range]').isDisabled(), true)
 })
+
+When('le réglage ouvert est quitté à la touche Échap', async function () {
+  await this.page.keyboard.press('Escape')
+})
+
+Then('le réglage n\'est plus à l\'écran', async function () {
+  await attendre(this, async () => (await this.page.locator('.modal').count()) === 0, 'la fenêtre reste ouverte')
+})

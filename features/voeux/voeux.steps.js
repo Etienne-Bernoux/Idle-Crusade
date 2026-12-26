@@ -140,3 +140,17 @@ Then('le vœu {string} est nommé près de la zone', async function (nom) {
   await attendre(this, async () => (await this.page.locator('.puce-voeu', { hasText: nom }).count()) === 1,
     `« ${nom} » n'est pas nommé`)
 })
+
+Given('le vœu {string} est tenu par une armée', function (nom) {
+  const branche = VOEUX[voeu(nom)].branch
+  this.partie = {
+    counts: { paysan: 30 }, voeu: voeu(nom),
+    treeNodes: ['racine', ...TREE.filter(n => n.id.startsWith(`${branche}-`)).map(n => n.id)],
+  }
+})
+
+Then('le vœu rend le bouton {string} muet, et le bouton l\'écrit', async function (nom) {
+  const bouton = this.page.locator('.active-btn', { hasText: nom })
+  assert.ok(await bouton.isDisabled())
+  assert.match(await bouton.innerText(), /muet/i)
+})

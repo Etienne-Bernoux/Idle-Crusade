@@ -55,3 +55,10 @@ Fonctionnalité: Les réglages du son
     Alors le réglage "Effets sonores" reste décoché
     Et le volume affiché est "30 %"
     Et le volume est grisé
+
+  @navigateur
+  Scénario: La fenêtre des réglages se referme à la touche Échap
+    Étant donné le jeu est ouvert
+    Quand j'ouvre l'écran "Réglages"
+    Et le réglage ouvert est quitté à la touche Échap
+    Alors le réglage n'est plus à l'écran

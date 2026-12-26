@@ -131,3 +131,8 @@ Then('le départ n\'offre plus d\'Avant-garde', async function () {
   const disparue = async () => (await this.page.getByText('D\'où repartir ?').count()) === 0
   await attendre(this, disparue, 'l\'Avant-garde est encore proposée')
 })
+
+Then('le héraut du départ crie {string}', async function (cri) {
+  const bulle = this.page.locator('.herald-bulle')
+  await attendre(this, async () => (await bulle.count()) === 1 && (await bulle.innerText()) === cri, 'le héraut ne crie pas')
+})

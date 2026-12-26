@@ -86,3 +86,13 @@ Then('le bandeau montre {int} quêtes', async function (nombre) {
 When('la quête {string} est touchée', async function (description) {
   await this.page.getByRole('button', { name: description }).click()
 })
+
+Given('les quêtes se lisent sur un téléphone', async function () {
+  await this.page.setViewportSize({ width: 375, height: 740 })
+})
+
+Then('chaque quête écrit sa cible en chiffres', async function () {
+  const cibles = await this.page.locator('.quest-goal').allInnerTexts()
+  assert.equal(cibles.length, await this.page.locator('.quest').count())
+  assert.ok(cibles.length > 0 && cibles.every(c => /\d/.test(c)), cibles.join(', '))
+})

@@ -98,3 +98,17 @@ Then('la compétence {string} est de nouveau prête', async function (nom) {
   await attendre(this, async () => (await this.page.locator('.modal').count()) === 0 && bouton(this, nom).isEnabled(),
     'le bouton reste grisé')
 })
+
+Given('la compétence se joue sur un téléphone', async function () {
+  await this.page.setViewportSize({ width: 375, height: 740 })
+})
+
+Then('la compétence {string} écrit {string} et {string} sous son icône', async function (nom, effet, duree) {
+  assert.deepEqual(await bouton(this, nom).locator('.brief span').allInnerTexts(), [effet, duree])
+})
+
+Then('la compétence {string} compte sa recharge en secondes', async function (nom) {
+  const compte = bouton(this, nom).locator('.recharge')
+  await attendre(this, async () => (await compte.count()) === 1 && /^\d+ s$/.test(await compte.innerText()),
+    'la recharge ne se compte pas')
+})

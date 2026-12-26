@@ -39,3 +39,9 @@ Fonctionnalité: Les Pierres de Vœu
 
   Scénario: Partir sans Vœu ne change rien
     Alors le vœu absent laisse l'or, le butin, les compétences et la Gloire intacts
+
+  @navigateur
+  Scénario: Sous le Vœu de Silence, les boutons se voient muets
+    Étant donné le vœu "Vœu de Silence" est tenu par une armée
+    Et le jeu est ouvert
+    Alors le vœu rend le bouton "Cri de Guerre" muet, et le bouton l'écrit

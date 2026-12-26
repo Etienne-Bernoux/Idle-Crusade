@@ -120,3 +120,12 @@ Fonctionnalité: Recruter son armée
     Et le jeu est ouvert
     Alors l'écran affiche "+2,5 dégâts/s"
     Et l'écran affiche "Ton armée frappe à 4,4 dégâts/s"
+
+  @navigateur
+  Scénario: Au téléphone, la première recrue se prend sans défiler
+    Étant donné la troupe attend sa première recrue, avec 80 or en bourse
+    Et le jeu est ouvert
+    Et la troupe se recrute sur un téléphone
+    Alors la troupe propose sa première recrue à l'écran
+    Quand la troupe est recrutée 3 fois depuis cet appel
+    Alors la troupe ne propose plus de première recrue

@@ -78,3 +78,11 @@ Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Arbre"
     Alors l'écran affiche "aucun bonus jusqu'à la fin de ce Serment"
+
+  @navigateur
+  Scénario: Un nœud trop cher dit la Gloire qui manque
+    Étant donné un Arbre encore vierge avec 2 Gloire
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Arbre"
+    Et je clique sur "Cierge de Croisade"
+    Alors l'écran affiche "Il te manque 3 Gloire"

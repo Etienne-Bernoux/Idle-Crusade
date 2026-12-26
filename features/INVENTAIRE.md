@@ -111,6 +111,7 @@ Modules : `economy.js`, `content.js`.
 - `logique` Par 10, rien n'est acheté si l'or manque pour les dix (`economy.js`)
 - `logique` Au maximum, tout l'or possible y passe (`economy.js`)
 - `logique` Le recrutement automatique prend la troupe la plus rentable (`economy.js`)
+- `navigateur` Au téléphone, la première recrue se prend sans défiler, l'appel part après trois recrues
 - `logique` Le recrutement automatique ne prend rien sans or suffisant (`economy.js`)
 - `navigateur` Recruter un paysan dépense l'or et fait grandir l'armée
 - `navigateur` Une troupe verrouillée dit comment l'obtenir
@@ -185,6 +186,7 @@ Module : `actives.js`.
 - `logique` Deux compétences lancées ensemble cumulent leurs effets (`actives.js`)
 - `logique` La recharge ne descend jamais sous une seconde (`actives.js`)
 - `logique` Cor de Guerre n'allonge que le Cri de Guerre (`actives.js`)
+- `navigateur` Au téléphone, chaque compétence écrit son effet puis compte sa recharge en secondes
 - `navigateur` Lancer le Cri de Guerre l'active, puis il se recharge
 
 Non couvert : règle dans App.svelte
@@ -224,6 +226,7 @@ Module : `voeux.js`.
 - `logique` Un Vœu non ouvert est ignoré (`voeux.js`)
 - `navigateur` Partir avec le Vœu de Silence coupe les compétences
 - `navigateur` Le Vœu en cours est nommé près de la zone, et le Vœu de Fer dit quels emplacements il ferme
+- `navigateur` Sous le Vœu de Silence, les boutons sont grisés et écrivent « muet »
 
 Non couvert : règle dans App.svelte
 - Sous Silence, les boss n'annoncent rien (`muet`, 555).
@@ -273,6 +276,7 @@ navigateur). Sonde : `arbre.mjs`.
 - `logique` Quatre branches, chacune partagée en deux voies (`tree.js`)
 - `logique` Ce que coûte le chemin jusqu'à un nœud verrouillé (`tree.js`)
 - `logique` Les nœuds communs et ce qu'ils débloquent (`tree.js`)
+- `navigateur` Un nœud trop cher dit la Gloire qui manque
 - `logique` Tout acquérir prend les moins chers d'abord et ne dépasse pas la Gloire (`tree.js`)
 - `logique` Tout acquérir ouvre les nœuds rendus accessibles en chemin (`tree.js`)
 - `logique` Un Écho demande une branche complète (`tree.js`)
@@ -316,6 +320,7 @@ Modules : `depart.js`, `avant-garde.js`. Sondes voisines : `depart.mjs`, `avantg
 - `logique` Le héraut annonce la Légende quand la Croisade ne sert plus (`depart.js`)
 - `logique` La chaîne entière des nœuds que la prochaine Croisade permettra d'acheter (`depart.js`)
 - `logique` La zone de départ de l'Avant-garde selon le record (`avant-garde.js`)
+- `navigateur` En arrivant, le héraut crie « Pars en Croisade ! »
 - `logique` L'or des zones sautées est versé au départ (`avant-garde.js`)
 - `logique` Parti en Avant-garde, il faut encore cinq zones pour repartir (`avant-garde.js`)
 - `navigateur` Partir en Avant-garde commence à la zone annoncée
@@ -334,6 +339,7 @@ Module : `quests.js`. Sonde voisine : `quetes.mjs`.
 - `logique` Une seule quête qui avance toute seule (`quests.js`)
 - `logique` Une quête accomplie laisse place à la suivante (`quests.js`)
 - `navigateur` Le bandeau de quêtes ouvre l'écran des succès
+- `navigateur` Au téléphone, chaque quête écrit sa cible
 
 ### succes
 Module : `achievements.js`.
@@ -358,6 +364,7 @@ Module : `audio.js`. Sonde voisine : `son.mjs`.
 - `logique` Un effet sans fichier son est joué par le synthétiseur (`audio.js`)
 - `navigateur` Couper le son reste mémorisé après un rechargement
 - `navigateur` Le réglage sonore vaut pour toutes les parties de l'appareil
+- `navigateur` Échap referme la fenêtre des réglages
 
 Non couvert : règle dans App.svelte
 - Application du réglage au lecteur (`reglerSon`, 199).
