@@ -179,6 +179,8 @@ d'offrir un choix.
 - [x] **Serments de Croisade** : Arbre fini, on jure une contrainte et une zone ; trois Serments, trois
   niveaux chacun, et un Sceau en bannière sur l'armée qui survit à la Légende
 - [x] **Application installable** : icône d'onglet, manifeste et service worker ; le jeu s'installe sur l'écran d'accueil et se relance sans réseau
+- [x] **Sac de reliques** : la gestion des reliques non portées a son écran, avec une invitation à
+  l'ouvrir seulement quand il y a mieux à équiper
 
 **Definition of Done**
 - [ ] Aucun système du jeu dont la politique optimale soit un automatisme
