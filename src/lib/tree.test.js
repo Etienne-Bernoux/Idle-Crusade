@@ -183,6 +183,9 @@ test('un arbre vide donne des effets neutres', () => {
   assert.equal(e.qualityLevel, 0)
   assert.equal(e.invCapBonus, 0)
   assert.equal(e.startTroops, 0)
+  assert.equal(e.rallySoldat, 0)
+  assert.equal(e.rallyChevalier, 0)
+  assert.equal(e.freedPeasants, 0)
   assert.equal(e.startGold, 0)
   assert.equal(e.championUnlocked, false)
 })
@@ -210,7 +213,10 @@ test('les réductions ont un plancher : recruter garde un prix', () => {
 test('la branche Croisade fait croître le gain de Gloire', () => {
   const e = treeEffects(allOf('croisade'))
   assert.equal(e.gloireMult.toFixed(2), (2.35 * 2).toFixed(2))
-  assert.equal(e.startTroops, 400)
+  assert.equal(e.startTroops, 10)
+  assert.equal(e.rallySoldat, 20)
+  assert.equal(e.rallyChevalier, 20)
+  assert.equal(e.freedPeasants, 30)
 })
 
 test('la branche Reliques cumule qualité, places, effets et un peu de chance', () => {

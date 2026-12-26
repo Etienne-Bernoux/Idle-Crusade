@@ -31,6 +31,9 @@ const EFFETS = {
   'places de reliques en plus': 'invCapBonus',
   'reliques en plus par boss': 'relicDrops',
   'paysans au départ': 'startTroops',
+  'soldats ralliés': 'rallySoldat',
+  'chevaliers ralliés': 'rallyChevalier',
+  'paysans libérés par boss': 'freedPeasants',
   'or au départ': 'startGold',
 }
 const EFFETS_ECHO = { 'dégâts': 'dmgMult', or: 'goldMult', 'effets des reliques': 'relicEffectMult', Gloire: 'gloireMult' }

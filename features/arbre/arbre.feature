@@ -95,7 +95,10 @@ Fonctionnalité: L'Arbre de Gloire
       | points de critique en plus         | 18   |
       | places de reliques en plus         | 30   |
       | reliques en plus par boss          | 1    |
-      | paysans au départ                  | 400  |
+      | paysans au départ                  | 10   |
+      | soldats ralliés                    | 20   |
+      | chevaliers ralliés                 | 20   |
+      | paysans libérés par boss           | 30   |
       | or au départ                       | 5000 |
 
   Scénario: Un Écho demande une branche complète

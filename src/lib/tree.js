@@ -1,4 +1,5 @@
 import { TICK_MS } from './combat.js'
+import { TROOPS } from './content.js'
 import { ELANS } from './elan.js'
 import { formatNumber, pct, seconds } from './format.js'
 import { rarityWeights } from './prestige.js'
@@ -10,6 +11,8 @@ const SURGE_PCT = 50
 const CHARGE_BONUS = 3
 const REAP_PCT = 25
 const START_GOLD = 5000
+const RALLIES = 20
+const LIBERES = 30
 
 const legendaryOdds = level => pct(rarityWeights(level).legendaire)
 const providence = level => `Reliques plus rares d'un cran (légendaires : ${legendaryOdds(level - 1)} → ${legendaryOdds(level)} sans autre bonus)`
@@ -211,8 +214,8 @@ const BRANCH_SPECS = {
         id: 'heritage', name: "Voie de l'Héritage",
         nodes: [
           { name: 'Départ Armé', desc: '10 paysans au départ de chaque Croisade', sprite: '🥾', effect: { startTroops: 10 } },
-          { name: 'Garnison', desc: '+40 paysans au départ de chaque Croisade', sprite: '⛺', effect: { startTroops: 40 } },
-          { name: 'Armée Permanente', desc: '+150 paysans au départ de chaque Croisade', sprite: '🏰', effect: { startTroops: 150 } },
+          { name: 'Garnison', desc: `${RALLIES} soldats rejoignent ton armée à l'ouverture de la zone ${TROOPS.soldat.unlockZone}`, sprite: '⛺', effect: { rallySoldat: RALLIES } },
+          { name: 'Chevaliers Vassaux', desc: `${RALLIES} chevaliers rejoignent ton armée à l'ouverture de la zone ${TROOPS.chevalier.unlockZone}`, sprite: '🏰', effect: { rallyChevalier: RALLIES } },
         ],
       },
     ],
@@ -223,7 +226,7 @@ const BRANCH_SPECS = {
     ],
     caps: {
       gloire: { name: 'Apothéose', desc: 'Gloire ×2', sprite: '☀️', effect: { gloireMult: 2 } },
-      heritage: { name: 'Armée de Légende', desc: '+200 paysans au départ de chaque Croisade', sprite: '🐉', effect: { startTroops: 200 } },
+      heritage: { name: 'Armée de Légende', desc: `Chaque boss vaincu libère ${LIBERES} paysans, qui rejoignent ton armée`, sprite: '🐉', effect: { freedPeasants: LIBERES } },
     },
   },
 }
@@ -449,6 +452,9 @@ export function treeEffects(owned = [], echoes = {}) {
     invCapBonus: sum('invCap'),
     relicDrops: sum('relicDrops'),
     startTroops: sum('startTroops'),
+    rallySoldat: sum('rallySoldat'),
+    rallyChevalier: sum('rallyChevalier'),
+    freedPeasants: sum('freedPeasants'),
     startGold: sum('startGold'),
     championUnlocked: has('unlockChampion'),
     troopsUnlocked: [
