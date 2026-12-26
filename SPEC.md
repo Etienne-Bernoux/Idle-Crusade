@@ -49,7 +49,7 @@ Cinq tiers, débloqués progressivement. Chaque achat fait monter le coût (×1.
 | 1    | Paysan     | 10        | 2,5         | Disponible dès le départ            |
 | 2    | Soldat     | 100       | 20          | Zone 2 atteinte                     |
 | 3    | Chevalier  | 1 000     | 250         | Zone 4 atteinte (boss du Château battu) |
-| 4    | Champion   | 10 000    | 2 500       | Nœud « Serment du Champion » de l'Arbre |
+| 4    | Champion   | 10 000    | 2 500       | Nœud « Adoubement du Champion » de l'Arbre |
 | 5    | Paladin    | 100 000   | 31 250      | Nœud « Ordre des Paladins » de l'Arbre (US 48) |
 
 > Les nombres sont des bases pour le design ; l'équilibrage chiffré final vit dans `docs/DESIGN.md`.
@@ -82,7 +82,7 @@ Cliquables, à effet immédiat ou court, avec cooldown.
 | 🧪 Potion de Rage | +40 points de critique | 8 s | 40 s | zone 2 |
 | 🗡️ Percée | ignore l'armure | 12 s | 50 s | zone 3 |
 | 💰 Ferveur | ×3 or | 15 s | 60 s | zone 4 |
-| ⚡ Châtiment | 15 coups d'armée d'un seul coup | instantané | 75 s | nœud « Foudre du Ciel » de l'Arbre (US 48) |
+| ⚡ Châtiment | L'équivalent de 15 coups d'armée, instantanément | instantané | 75 s | nœud « Foudre du Ciel » de l'Arbre (US 48) |
 
 > **La Potion de Soin est retirée (US 23).** Elle promettait de restaurer des PV que l'armée n'a pas
 > (cf. § Combat) ; lui en donner aurait introduit la mort, donc le soft-lock, dans un jeu conçu sans.

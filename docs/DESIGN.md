@@ -283,7 +283,7 @@ recruter coûte encore quelque chose.
 | Ratio | — | ×0.66 | ×0.92 | ×0.73 | ×1.00 | ×0.37 | ×0.79 | ×1.00 |
 | Gloire gagnée | 83 | 91 | 107 | 107 | 132 | 132 | 174 | 174 |
 
-Les gros décrochages correspondent aux keystones (le Serment du Champion au cycle 9 débloque le 4ᵉ
+Les gros décrochages correspondent aux keystones (le Adoubement du Champion au cycle 9 débloque le 4ᵉ
 tier de troupe). Les cycles à ×1.00 sont ceux où la Gloire part dans une branche qui n'accélère pas le
 run (Reliques, ou un palier de Gloire) — c'est attendu, pas un plateau.
 
@@ -427,7 +427,7 @@ Désormais : racine → 4 branches → 2 voies → **une clé de voûte par voie
 Un test l'énonce : aucun nœud n'a plus d'un prérequis. Le sommet est le palier 7 (les paliers 8 et 9
 servaient l'apex de branche et la couronne).
 
-Le **Serment du Champion** quitte la branche Guerre et pend à la racine : un tier de troupe est du
+Le **Adoubement du Champion** quitte la branche Guerre et pend à la racine : un tier de troupe est du
 contenu, pas la récompense d'une spécialisation — derrière une clé de branche il était inatteignable
 pour trois joueurs sur quatre.
 
@@ -438,12 +438,12 @@ est retiré et remboursé lui aussi : le garder laisserait un acquis ni utilisab
 
 La sauvegarde d'une vraie joueuse (2 Croisades, 14 nœuds sur 50, Champion jamais pris) a montré que
 du contenu posé au sommet de l'Arbre ne serait vu de presque personne. Les trois nœuds sont donc
-communs (hors branche, comme le Serment du Champion) et étalés :
+communs (hors branche, comme le Adoubement du Champion) et étalés :
 
 | Nœud | Palier | Coût | Prérequis | Débloque |
 |---|---|---|---|---|
 | 📯 Intendant de l'Ost | 3 | 45 | racine | le recrutement automatique (bouton « Auto » de la Caserne) |
-| ⚡ Foudre du Ciel | 5 | 120 | Serment du Champion | la compétence Châtiment |
+| ⚡ Foudre du Ciel | 5 | 120 | Adoubement du Champion | la compétence Châtiment |
 | 🌟 Ordre des Paladins | 8 | 480 | Foudre du Ciel | le tier Paladin |
 
 - **Recrutement automatique** : à chaque tick, jusqu'à 10 achats à l'unité, en prenant à chaque fois
@@ -466,7 +466,7 @@ invariants est inchangé.
 
 L'arbre partait du bas et montait en éventail. Il **rayonne désormais depuis son centre** : la
 racine occupe le point central, les quatre branches se répartissent à 90° l'une de l'autre, et le
-Serment du Champion — le seul nœud commun — coiffe l'ensemble au nord.
+Adoubement du Champion — le seul nœud commun — coiffe l'ensemble au nord.
 
 Le catalogue n'a pas bougé : il décrit toujours une grille (`x` = position dans l'éventail,
 `y` = profondeur). C'est la **projection** qui est passée en polaire — angle depuis `x`, rayon
@@ -1340,7 +1340,7 @@ par boss).
 | 🧪 Potion de Rage | +40 pts de critique | 8 s | 40 s | zone 2 |
 | 🗡️ Percée | ignore l'armure | 12 s | 50 s | zone 3 |
 | 💰 Ferveur | ×3 or | 15 s | 60 s | zone 4 |
-| ⚡ Châtiment | 15 coups d'armée d'un seul coup | instantané | 75 s | nœud de l'Arbre (US 48) |
+| ⚡ Châtiment | L'équivalent de 15 coups d'armée, instantanément | instantané | 75 s | nœud de l'Arbre (US 48) |
 
 Garde-fous testés : **durée < cooldown** pour chacun (un actif reste un acte, pas un état), paliers de
 déblocage **distincts**, et chaque actif exploite un levier différent — aucun n'est la variante d'un
