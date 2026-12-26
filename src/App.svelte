@@ -4,6 +4,8 @@
   import SettingsModal from './components/SettingsModal.svelte'
   import AchievementToast from './components/AchievementToast.svelte'
   import AchievementsModal from './components/AchievementsModal.svelte'
+  import AbsenceBanner from './components/AbsenceBanner.svelte'
+  import { ABSENCE_MIN_MS, resumeAbsence } from './lib/absence.js'
   import QuestStrip from './components/QuestStrip.svelte'
   import { pickQuests } from './lib/quests.js'
   import CompositionReadout from './components/CompositionReadout.svelte'
@@ -273,6 +275,9 @@
   // Machinerie interne du catch-up. Initialisé dans onMount (performance.now()
   // n'a de sens qu'au mount).
   let lastTickAt = 0
+  let departAbsence = null
+  let bilanAbsence = null
+  let bilanId = 0
 
   let pops = []
   let nextPopId = 0
@@ -1708,6 +1713,29 @@
     }
   }
 
+  function releveAbsence(at) {
+    return { at, or: goldTotal, ennemis: wavesTotal, zones: bossKills }
+  }
+
+  function cloreAbsence() {
+    const bilan = resumeAbsence(departAbsence, releveAbsence(Date.now()))
+    departAbsence = null
+    if (!bilan) return false
+    bilanAbsence = bilan
+    const my = ++bilanId
+    later(() => { if (my === bilanId) bilanAbsence = null }, 12000)
+    return true
+  }
+
+  function suivreAbsence() {
+    if (document.hidden) {
+      departAbsence ??= releveAbsence(Date.now())
+      return
+    }
+    tick()
+    cloreAbsence()
+  }
+
   // Catch-up : applique tous les ticks dus depuis lastTickAt.
   // Empêche les idle games de "perdre" le temps quand l'onglet est en background
   // (Chrome throttle setInterval à ~1×/min après 5 min d'arrière-plan).
@@ -1732,9 +1760,11 @@
       // (5 ans) prend ça pour un bug.
       const goldBefore = gold
       const sceauxAvant = sceaux
+      if (elapsed >= ABSENCE_MIN_MS) departAbsence ??= releveAbsence(Date.now() - elapsed)
       for (let i = 0; i < n; i++) applyOneTick(false)
       const gained = gold - goldBefore
-      if (gained > 0) pushPop('gold', gained, 0)
+      const resume = !document.hidden && cloreAbsence()
+      if (gained > 0 && !resume) pushPop('gold', gained, 0)
       const sceau = serment && sceauAmeliore(sceauxAvant, sceaux, serment.id)
       if (sceau) annoncerSerment(sceau)
     }
@@ -1870,10 +1900,12 @@
     const autosaveId = setInterval(() => saveNow(state()), autosaveMs)
     const onUnload = () => saveNow(state())
     window.addEventListener('beforeunload', onUnload)
+    document.addEventListener('visibilitychange', suivreAbsence)
     return () => {
       clearInterval(intervalId)
       clearInterval(autosaveId)
       window.removeEventListener('beforeunload', onUnload)
+      document.removeEventListener('visibilitychange', suivreAbsence)
       pendingTimeouts.forEach(clearTimeout)
       pendingTimeouts.clear()
     }
@@ -1977,6 +2009,9 @@
         </button>
       {/if}
     </div>
+    {#if bilanAbsence}
+      <AbsenceBanner bilan={bilanAbsence} onClose={() => bilanAbsence = null} />
+    {/if}
   </header>
 
   <!-- LEFT — CASERNE -->
