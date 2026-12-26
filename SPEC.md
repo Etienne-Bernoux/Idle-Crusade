@@ -153,7 +153,7 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - La marche forcée majore la Gloire de la Croisade au prorata des zones franchies sur cette voie (×1,5 si toutes le sont).
 - Gain de Gloire : selon les vagues vaincues et la profondeur, formule dans `docs/DESIGN.md` § Prestige.
 - La Gloire se dépense dans l'**Arbre de Gloire** (`src/lib/tree.js`, 61 nœuds) : dégâts, or, reliques,
-  Gloire, départ, et les déblocages du Champion, du Paladin, du Châtiment et du recrutement automatique.
+  Gloire, troupes ralliées en route, et les déblocages du Champion, du Paladin, du Châtiment et du recrutement automatique.
   - Chaque branche porte trois **Merveilles** et un ou deux nœuds qui changent une règle du combat et se
     voient dans la scène : ennemi d'or, charge de cavalerie, reliques en orbite, étendards plantés.
   - L'Arbre se découvre de proche en proche : les nœuds ouverts sont nommés, le voisin suivant est un

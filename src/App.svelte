@@ -38,6 +38,7 @@
   import RelicBagModal from './components/RelicBagModal.svelte'
   import { upgradeSlots } from './lib/relique-compare.js'
   import { zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './lib/avant-garde.js'
+  import { armeeDeDepart, rallier, annonceDeRalliement } from './lib/ralliement.js'
   import StatsModal from './components/StatsModal.svelte'
   import { ARMY_FACTORS, BASE_FACTORS, FERVOR_FACTORS, GLORY_FACTORS, GOLD_FACTORS, factorList, product, goldEarned, gloryEarned, tierDps } from './lib/factors.js'
   import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
@@ -1284,13 +1285,13 @@
     pendingSerment = null
     biome = serment ? DEFAULT_BIOME : resolveBiome(pendingBiome, deepestEver)
     voeu = serment ? null : resolveVoeu(pendingVoeu, treeNodes)
-    // Le départ du nouveau run est celui que l'Arbre a payé : or, paysans et
+    // Le départ du nouveau run est celui que l'Arbre a payé : or, troupes et
     // zones déjà conquises. Sans arbre, c'est un reset sec (0 / 0 / zone 1).
     runDepart = !serment && pendingAvantGarde && biome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
     const depart = metaSousSerment(serment?.id, treeEffects(treeNodes, echoes))
     const orPorte = orDesReliques(effetsPortes(usableSlots, equipped, depart.relicEffectMult * legFx.relicMult * achFx.relicMult * vowFx.relicMult, maintenant))
     gold = depart.startGold + Math.floor(butinSaute(runDepart, biome) * orPorte * depart.goldMult * legFx.goldMult * achFx.goldMult)
-    counts = { paysan: depart.startTroops, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
+    counts = armeeDeDepart(runDepart, depart)
     troopUpgrades = {}   // payées en or : elles partent avec le run
     compagnonnages = []
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
@@ -1823,6 +1824,11 @@
         // Il y a toujours une zone suivante (zones sans fin) : plus de branche
         // « dernière zone », donc plus d'écran de victoire finale.
         const next = currentZone + 1
+        if (next > zonesUnlocked) {
+          const ralliement = rallier(counts, next, meta)
+          counts = ralliement.counts
+          if (withAnim) feats = [...ralliement.arrivees.map(annonceDeRalliement), ...feats]
+        }
         zonesUnlocked = Math.max(zonesUnlocked, next)
         if (withAnim) {
           // Live : écran de transition (révèle la relique, gère wave/zone/spawn).

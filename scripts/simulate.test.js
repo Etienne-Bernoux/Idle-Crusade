@@ -11,7 +11,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stuffDeReference, paliersAtteints, runUntilZoneCleared, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
-import { sampleCampaign, sampleCareer, sampleBossTicks, sampleSpeed, sampleRhythm, findBestGear } from './sample.mjs'
+import { sampleCampaign, sampleCareer, sampleBossTicks, sampleZonePace, sampleSpeed, sampleRhythm, findBestGear } from './sample.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
@@ -303,6 +303,22 @@ test('la Riposte écourte les longs combats de boss, sans les emporter', async (
   assert.ok(ouverte < fermee, `faille ouverte : ${fermee} → ${ouverte} coups`)
   assert.ok(riposte < ouverte, `Riposte : ${ouverte} → ${riposte} coups`)
   assert.ok(riposte >= 0.9 * ouverte, `Riposte : ${ouverte} → ${riposte} coups`)
+})
+
+const TRONCS = ['racine', ...['guerre', 'fortune', 'reliques', 'croisade'].flatMap(b => [`${b}-tronc1`, `${b}-tronc2`])]
+const rameau = prefixe => [...TRONCS, ...TREE.map(n => n.id).filter(id => id.startsWith(prefixe))]
+
+test('l Héritage complet garde des zones dures entre deux déblocages, et vaut les rameaux du même prix', async () => {
+  const [heritage, lame, pillage] = await Promise.all(['croisade-heritage', 'guerre-lame', 'fortune-pillage']
+    .map(prefixe => sampleZonePace(rameau(prefixe), 8)))
+  const [z1, z2, z3, z4, z5, z6, z7, z8] = heritage.pace
+  const rythme = heritage.pace.map(p => p.toFixed(2)).join(' ')
+  assert.ok(z1 >= 1.4, `zone 1 aplatie : ${rythme}`)
+  assert.ok(z3 >= 1.4 * z2, `la zone 3 ne résiste plus après le Soldat : ${rythme}`)
+  assert.ok(z5 >= 1.3 * z4, `la zone 5 ne résiste plus après le Chevalier : ${rythme}`)
+  assert.ok(z7 >= 1.4 * z6 && z8 >= 2 * z7, `la montée vers la zone 8 a disparu : ${rythme}`)
+  const durees = `Lame ${Math.round(lame.ticks)}, Héritage ${Math.round(heritage.ticks)}, Pillage ${Math.round(pillage.ticks)} ticks`
+  assert.ok(heritage.ticks >= lame.ticks && heritage.ticks <= pillage.ticks * 1.1, durees)
 })
 
 const dureeEtFront = parties => ({

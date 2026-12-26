@@ -56,6 +56,7 @@ import { SERMENTS, SERMENT_IDS, sermentEffects, metaSousSerment } from '../src/l
 import { VOIES, voieEffects } from '../src/lib/route.js'
 import { wornReliques, haloMult, bannerMult, rageMult, blazeMult, chargeTicks, awakenedHp, reapedHp, drawGolden, featMult, stretchSurge, fanfareSurge } from '../src/lib/wonders.js'
 import { zoneDeDepart, butinSaute } from '../src/lib/avant-garde.js'
+import { armeeDeDepart, rallier } from '../src/lib/ralliement.js'
 import { patineMult } from '../src/lib/patine.js'
 import { elanNeuf, elanEffets, elanSuivant } from '../src/lib/elan.js'
 import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
@@ -547,7 +548,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   LIMITED_SLOTS = vow.relicSlots ? RELIQUE_SLOTS.slice(0, vow.relicSlots) : null
   const state = {
     gold: eff.startGold,
-    counts: TROOP_ORDER.reduce((acc, id) => ({ ...acc, [id]: id === 'paysan' ? eff.startTroops : 0 }), {}),
+    counts: armeeDeDepart(opts.depart ?? 1, eff),
     zonesUnlocked: 1,
     zonesCleared: 0,
     wavesCleared: 0,
@@ -751,6 +752,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       if (isBoss) {
         state.zonesCleared = Math.max(state.zonesCleared, zone)
         state.zonesUnlocked = Math.max(state.zonesUnlocked, zone + 1)
+        state.counts = rallier(state.counts, zone + 1, eff).counts
         state.record = Math.max(state.record, zone)
         exploits += 1
         state.elan = fanfareSurge(state.elan, eff, ticks - waveStartTick, TICK_MS)

@@ -23,6 +23,10 @@ const JOBS = {
     runUntilZoneCleared(treeNodes, 16, true, {}, 'croisade', { seed: 1 + first + i, faille, trace, relics: false, actives: false })
     return trace.waves.filter(w => w.boss).reduce((s, w) => s + w.ticks, 0)
   }),
+  zonePace: ({ first, seeds, treeNodes, target }) => Array.from({ length: seeds }, (_, i) => {
+    const { ticks, perZone } = runUntilZoneCleared(treeNodes, target, true, {}, 'croisade', { seed: 1 + first + i })
+    return { ticks, pace: perZone.map(z => z.ticks / z.waves) }
+  }),
 }
 
 if (!isMainThread) {
@@ -90,6 +94,12 @@ export const sampleRhythm = () => inChunks('rhythm').then(chunks => chunks[0].ma
 })))
 
 export const sampleBossTicks = (treeNodes, faille) => inChunks('bossTicks', { treeNodes, faille }).then(chunks => chunks.flat())
+
+export const sampleZonePace = (treeNodes, target) => inChunks('zonePace', { treeNodes, target }).then(chunks => {
+  const runs = chunks.flat()
+  const mean = values => values.reduce((a, b) => a + b, 0) / values.length
+  return { ticks: mean(runs.map(r => r.ticks)), pace: runs[0].pace.map((_, z) => mean(runs.map(r => r.pace[z]))) }
+})
 
 const bare = {}
 const meanDuration = options => inChunks('durations', { options }).then(chunks => chunks.flat().reduce((a, b) => a + b, 0) / SEEDS)

@@ -104,7 +104,7 @@ Non couvert : règle dans App.svelte
 ## Lot B. Armée
 
 ### recrutement
-Modules : `economy.js`, `content.js`.
+Modules : `economy.js`, `content.js`, `ralliement.js`.
 - `logique` Les cinq troupes, leur prix de départ et leurs dégâts (`content.js`)
 - `logique` Chaque recrue coûte 15 % de plus que la précédente (`economy.js`)
 - `logique` Acheter par 1, par 10 ou au maximum (`economy.js`)
@@ -115,6 +115,10 @@ Modules : `economy.js`, `content.js`.
 - `logique` Le recrutement automatique ne prend rien sans or suffisant (`economy.js`)
 - `navigateur` Recruter un paysan dépense l'or et fait grandir l'armée
 - `navigateur` Une troupe verrouillée dit comment l'obtenir
+- `logique` L'Héritage rallie dix paysans au départ, vingt soldats en zone 2, vingt chevaliers en zone 4, puis
+  trente paysans par boss vaincu (`ralliement.js`)
+- `logique` En Avant-garde, les soldats et les chevaliers des zones sautées sont déjà là (`ralliement.js`)
+- `navigateur` Le premier boss vaincu fait arriver les soldats et les paysans libérés
 
 Non couvert : règle dans App.svelte
 - Déblocage des troupes par zone ou par nœud de l'Arbre (`isTroopUnlocked`, 632).

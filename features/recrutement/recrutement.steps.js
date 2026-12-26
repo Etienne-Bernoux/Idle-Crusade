@@ -1,7 +1,9 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import { plannedPurchase, autoRecruitPick, unitCost, BUY_MODES, DEFAULT_BUY_MODE } from '../../src/lib/economy.js'
-import { TROOPS } from '../../src/lib/content.js'
+import { TROOPS, zoneAt } from '../../src/lib/content.js'
+import { TREE, treeEffects } from '../../src/lib/tree.js'
+import { armeeDeDepart, rallier } from '../../src/lib/ralliement.js'
 import { troopDmgMult } from '../../src/lib/upgrades.js'
 import { formatNumber } from '../../src/lib/format.js'
 import { perSecond } from '../../src/lib/combat.js'
@@ -136,4 +138,37 @@ When('la troupe est recrutée {int} fois depuis cet appel', async function (fois
 
 Then('la troupe ne propose plus de première recrue', async function () {
   await attendre(this, async () => (await this.page.locator('.premiere-recrue').count()) === 0, 'l\'appel reste')
+})
+
+const idsDesNoeuds = (noms) => noms.split(',').map(nom => {
+  const trouve = TREE.find(n => n.name === nom.trim())
+  assert.ok(trouve, `le nœud « ${nom.trim()} » n'existe pas`)
+  return trouve.id
+})
+
+Given('la troupe héritée des nœuds {string}', function (noms) {
+  this.heritage = treeEffects(idsDesNoeuds(noms))
+})
+
+When('la troupe avance sans rien acheter jusqu\'à la zone {int}', function (zone) {
+  this.troupes = armeeDeDepart(1, this.heritage)
+  for (let ouverte = 2; ouverte <= zone; ouverte++) this.troupes = rallier(this.troupes, ouverte, this.heritage).counts
+})
+
+When('la troupe part en Avant-garde de la zone {int}', function (zone) {
+  this.troupes = armeeDeDepart(zone, this.heritage)
+})
+
+Then('la troupe compte {int} paysans, {int} soldats et {int} chevaliers', function (paysan, soldat, chevalier) {
+  assert.deepEqual(this.troupes, { paysan, soldat, chevalier, champion: 0, paladin: 0 })
+})
+
+Given('la troupe héritée devant le premier boss presque vaincu, avec {int} paysans', function (paysan) {
+  const { waves, boss } = zoneAt(1)
+  this.partie = {
+    gold: 0,
+    counts: { paysan, soldat: 0, chevalier: 0, champion: 0, paladin: 0 },
+    treeNodes: ['racine', 'croisade-tronc1', 'croisade-tronc2', ...idsDesNoeuds('Départ Armé, Garnison, Chevaliers Vassaux, Armée de Légende')],
+    currentZone: 1, zonesUnlocked: 1, zonesCleared: 0, wave: waves, enemyName: boss.name, enemyHp: 1,
+  }
 })
