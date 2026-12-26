@@ -127,6 +127,50 @@ Given('un Arbre encore vierge avec {int} Gloire', function (gloire) {
   this.partie = { gloire, treeNodes: [] }
 })
 
+Given('un Arbre où {string} sont déjà acquis, avec {int} Gloire', function (noms, gloire) {
+  this.partie = { gloire, treeNodes: liste(noms) }
+})
+
+Given('l\'Arbre se consulte sur un téléphone', async function () {
+  await this.page.setViewportSize({ width: 375, height: 740 })
+})
+
+When('la branche {string} est choisie', async function (nom) {
+  await this.page.locator('.tab', { hasText: nom }).click()
+})
+
+When('l\'Arbre est ramené au prochain nœud', async function () {
+  await this.page.locator('.next-node').click()
+})
+
+Then('l\'Arbre montre la branche {string} seule', async function (nom) {
+  const montree = async () => {
+    const ouverts = await this.page.locator('.tab[aria-pressed="true"] .tab-name').allTextContents()
+    const noeuds = await this.page.locator('.phone-node').evaluateAll(l => l.map(e => e.dataset.node))
+    return ouverts.join() === nom && noeuds.length > 1 && noeuds.every(id => id === 'racine' || id.includes(branche(nom)))
+  }
+  await attendre(this, montree, `l'Arbre ne montre pas la seule branche ${nom}`)
+})
+
+Then('la branche {string} annonce {int} nœud acquis sur {int}', async function (nom, acquis, total) {
+  assert.equal(await this.page.locator('.tab', { hasText: nom }).locator('.tab-depth').textContent(), `${acquis}/${total}`)
+})
+
+Then('le nœud {string} de l\'Arbre est nommé sous les yeux', async function (nom) {
+  const nomme = () => this.page.locator(`[data-node="${noeud(nom).id}"]`).evaluate((e, attendu) => {
+    const [cadre, nomEcrit] = [document.querySelector('.tree-canvas'), e.querySelector('.node-name')]
+    if (nomEcrit?.textContent !== attendu) return false
+    const [c, r] = [cadre, nomEcrit].map(x => x.getBoundingClientRect())
+    return r.top >= c.top && r.bottom <= c.bottom && r.left >= c.left && r.right <= c.right
+  }, nom)
+  await attendre(this, nomme, `« ${nom} » n'est pas lisible dans l'Arbre`)
+})
+
+Then('l\'Arbre allume la ligne de {string} à {string}', async function (depuis, vers) {
+  const ligne = this.page.locator(`[data-edge="${noeud(depuis).id}>${noeud(vers).id}"].owned`)
+  await attendre(this, async () => (await ligne.count()) === 1, `la ligne de ${depuis} à ${vers} reste éteinte`)
+})
+
 Then('l\'Arbre affiche {int} Gloire à dépenser', async function (gloire) {
   const lue = async () => (await this.page.textContent('.forge-gloire')).includes(` ${gloire} à dépenser`)
   await attendre(this, lue, `l'Arbre n'affiche pas ${gloire} Gloire`)

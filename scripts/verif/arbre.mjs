@@ -1,11 +1,11 @@
 import { chromium, ouvrir, ck, titre, bilan, jusqua, save, SAVE, BRANCHE } from './_socle.mjs'
-import { TREE, branchNodes } from '../../src/lib/tree.js'
+import { TREE, BRANCHES, branchNodes } from '../../src/lib/tree.js'
+import { treeView, nextNode, tabOf } from '../../src/lib/tree-view.js'
 import { formatNumber } from '../../src/lib/format.js'
 import { zoneAt } from '../../src/lib/content.js'
 
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
 const COMPLET = TREE.map(n => n.id)
-const DOIGT = 44
 const BUREAU = { width: 1280, height: 900 }
 const TELEPHONE = { width: 375, height: 740 }
 const relique = (uid, defId, rarity) => ({ uid, defId, rarity, level: 0, equippedAt: Date.now() })
@@ -64,22 +64,76 @@ const nomLibre = async (page, qui) => {
   ck(`${qui} : ni chiffre ni relique sur le nom de l ennemi`, vus.pas > 100 && vus.pops > 0 && vus.reliques === 2 && vus.touches.length === 0, JSON.stringify(vus))
   ck(`${qui} : aucun chiffre ne sort de l ecran`, vus.sortis.length === 0, vus.sortis.join(', '))
 }
-const doigts = (page) => page.evaluate(() => {
-  const boites = [...document.querySelectorAll('.tree-node-halo')].map(e => e.getBoundingClientRect())
-  const milieu = (b) => [b.left + b.width / 2, b.top + b.height / 2]
-  let ecart = Infinity
-  boites.forEach((a, i) => boites.slice(i + 1).forEach(b => {
-    const [[x, y], [u, v]] = [milieu(a), milieu(b)]
-    ecart = Math.min(ecart, Math.hypot(x - u, y - v))
-  }))
-  return { taille: Math.min(...boites.map(b => b.width)), ecart: Math.round(ecart) }
+const lisDansLeCadre = () => {
+  const cadre = document.querySelector('.tree-canvas').getBoundingClientRect()
+  const dedans = (r) => r.top >= cadre.top - 1 && r.bottom <= cadre.bottom + 1 && r.left >= cadre.left - 1 && r.right <= cadre.right + 1
+  return [...document.querySelectorAll('.phone-node')].map(e => {
+    const plaque = e.querySelector('.plate')
+    return {
+      id: e.dataset.node, nomme: !!plaque && !!e.querySelector('.node-name').textContent.trim(),
+      entier: dedans(e.querySelector('.disc').getBoundingClientRect()) && (!plaque || dedans(plaque.getBoundingClientRect())),
+    }
+  })
+}
+const lisibles = async (page) => (await page.evaluate(lisDansLeCadre)).filter(n => n.entier && n.nomme).length
+const auDefilement = async (page) => {
+  const vus = new Set()
+  const cadre = await page.locator('.tree-canvas').boundingBox()
+  await page.mouse.move(cadre.x + cadre.width / 2, cadre.y + cadre.height / 2)
+  await page.locator('.tree-canvas').evaluate(e => { e.scrollTop = e.scrollHeight })
+  await page.waitForTimeout(150)
+  for (let i = 0; i < 40; i++) {
+    for (const n of await page.evaluate(lisDansLeCadre)) if (n.entier) vus.add(n.id)
+    const avant = await page.locator('.tree-canvas').evaluate(e => e.scrollTop)
+    await page.mouse.wheel(0, -60)
+    await page.waitForTimeout(60)
+    if (avant === await page.locator('.tree-canvas').evaluate(e => e.scrollTop)) break
+  }
+  return vus
+}
+const defauts = (page) => page.evaluate(() => {
+  const boite = (e) => e.getBoundingClientRect()
+  const touche = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+  const cadre = boite(document.querySelector('.tree-canvas'))
+  const noeuds = [...document.querySelectorAll('.phone-node')]
+  const pieces = noeuds.flatMap(n => [...n.querySelectorAll('.disc, .plate')].map(e => ({ id: n.dataset.node, r: boite(e) })))
+  const coupes = noeuds.filter(n => {
+    const plaque = n.querySelector('.plate')
+    if (!plaque) return false
+    const texte = document.createRange()
+    texte.selectNodeContents(plaque)
+    const [t, p] = [texte.getBoundingClientRect(), boite(plaque)]
+    return t.left < p.left || t.right > p.right || t.bottom > p.bottom + 1 || p.left < cadre.left || p.right > cadre.right
+  }).map(n => n.dataset.node)
+  const chevauche = pieces.flatMap((a, i) => pieces.slice(i + 1).filter(b => a.id !== b.id && touche(a.r, b.r)).map(b => `${a.id}/${b.id}`))
+  const petits = [...document.querySelectorAll('.modal button')].filter(e => boite(e).width < 44 || boite(e).height < 44)
+    .map(e => e.dataset.node ?? e.className)
+  const entete = [...document.querySelectorAll('.top > *')].map(e => {
+    const texte = document.createRange()
+    texte.selectNodeContents(e)
+    return texte.getBoundingClientRect()
+  })
+  const debords = [...document.querySelectorAll('.modal *')]
+    .filter(e => boite(e).width && (boite(e).left < -1 || boite(e).right > innerWidth + 1)).map(e => e.getAttribute('class') ?? e.tagName)
+  const sansPrix = noeuds.filter(n => n.matches('.open') && !n.querySelector('.node-price')).map(n => n.dataset.node)
+  const sansNom = noeuds.filter(n => !n.matches('.mystery') && !n.querySelector('.node-name')).map(n => n.dataset.node)
+  return { coupes, chevauche, petits, debords, sansPrix, sansNom, titre: entete[0].right <= entete[1].left ? [] : ['le titre touche la Gloire'] }
+})
+const sousLePouce = (page) => page.evaluate(() => {
+  const boite = (s) => document.querySelector(s)?.getBoundingClientRect()
+  const [cadre, disque, fiche, achat] = ['.tree-canvas', '.phone-node.selected .disc', '.tree-detail', '.buy'].map(boite)
+  return {
+    noeud: !!disque && disque.top >= cadre.top && disque.bottom <= cadre.bottom,
+    fiche: !!disque && (fiche.top >= disque.bottom || fiche.left >= disque.right),
+    achat: !!achat && achat.top >= 0 && achat.bottom <= innerHeight && achat.right <= innerWidth && achat.height >= 44,
+  }
 })
 
 titre('1. L Arbre pousse : on ne voit que le voisinage')
 const etapes = [
   ['vierge', [], 5], ['racine', ['racine'], 12], ['milieu', BRANCHE('guerre').slice(0, 7), 80], ['complet', COMPLET, 90000],
 ]
-for (const [vp, taille] of [[BUREAU, 1280], [TELEPHONE, 375]]) {
+for (const [vp, taille] of [[BUREAU, 1280]]) {
   let avant = 0
   for (const [nom, treeNodes, gloire] of etapes) {
     const { ctx, page, erreurs } = await ouvrir(nav, SAVE({ treeNodes, gloire, autoRecruitOn: false }), vp)
@@ -89,10 +143,16 @@ for (const [vp, taille] of [[BUREAU, 1280], [TELEPHONE, 375]]) {
     if (nom !== 'complet') ck(`${taille} ${nom} : une partie reste cachee`, vu.mysteres > 0 && vu.tous < TREE.length, String(vu.tous))
     avant = vu.tous
     ck(`${taille} ${nom} : pas de debordement`, !(await deborde(page)))
-    if (taille === 375) {
-      const d = await doigts(page)
-      ck(`${nom} : chaque noeud se touche du doigt`, d.taille >= DOIGT && d.ecart >= DOIGT, JSON.stringify(d))
-    }
+    const etoile = await page.evaluate(() => {
+      const [c, f] = ['.tree-canvas', '.tree-detail'].map(s => document.querySelector(s).getBoundingClientRect())
+      const vus = [...document.querySelectorAll('.tree-node-circle')].map(e => e.getBoundingClientRect())
+      return {
+        entiere: vus.every(r => r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom),
+        aGauche: c.right <= f.left, onglets: document.querySelectorAll('.tab, .phone-node').length,
+      }
+    })
+    ck(`${taille} ${nom} : l etoile entiere a gauche, la fiche a droite, rien du telephone`,
+      etoile.entiere && etoile.aGauche && etoile.onglets === 0, JSON.stringify(etoile))
     const carte = await page.evaluate(() => {
       const c = document.querySelector('.next-node')?.getBoundingClientRect()
       return !!c && c.left >= 0 && c.right <= innerWidth
@@ -110,6 +170,107 @@ for (const [vp, taille] of [[BUREAU, 1280], [TELEPHONE, 375]]) {
     ck(`${taille} ${nom} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
     await ctx.close()
   }
+}
+
+titre('1 bis. Au telephone, une branche a la fois')
+const MINIMUM = { vierge: 1, racine: 2, milieu: 5, complet: 6 }
+const ONGLETS = ['Tronc', ...BRANCHES.map(b => b.name)]
+for (const [largeur, hauteur] of [[375, 740], [320, 568]]) {
+  for (const [nom, treeNodes, gloire] of etapes) {
+    const vue = treeView(treeNodes, {}, gloire)
+    const prochain = nextNode(vue)
+    const { ctx, page, erreurs } = await ouvrir(nav, SAVE({ treeNodes, gloire, autoRecruitOn: false }), { width: largeur, height: hauteur, hasTouch: true, isMobile: true })
+    await page.locator('.header-btn', { hasText: '🌳' }).tap()
+    await page.waitForSelector('.phone-node')
+    await page.waitForTimeout(600)
+    const ici = `${largeur} ${nom}`
+    const ouvert = await page.evaluate(() => ({
+      noeud: document.querySelector('.phone-node.selected')?.dataset.node,
+      onglet: [...document.querySelectorAll('.tab')].findIndex(e => e.ariaPressed === 'true'),
+    }))
+    const attendu = ['tronc', ...BRANCHES.map(b => b.id)].indexOf(tabOf(prochain))
+    ck(`${ici} : l Arbre s ouvre sur le prochain noeud`, ouvert.noeud === prochain.id && ouvert.onglet === attendu, JSON.stringify(ouvert))
+    const pouce = await sousLePouce(page)
+    ck(`${ici} : le noeud est en vue, la fiche ne le couvre pas, le bouton est la`, pouce.noeud && pouce.fiche && pouce.achat, JSON.stringify(pouce))
+    ck(`${ici} : la carte du prochain noeud est la`, await page.isVisible('.next-node'))
+    await photo(page, `arbre-${nom}-${largeur}`)
+
+    const vus = new Set()
+    let compte = 0
+    for (const onglet of ONGLETS) {
+      await page.locator('.tab', { hasText: onglet }).tap()
+      await page.waitForTimeout(450)
+      compte = Math.max(compte, await lisibles(page))
+      const d = await defauts(page)
+      ck(`${ici} ${onglet} : rien de coupe, de superpose, de trop petit ni hors de l ecran`, Object.values(d).every(l => l.length === 0), JSON.stringify(d))
+      const defiles = await auDefilement(page)
+      const dessines = await page.locator('.phone-node').evaluateAll(l => l.map(e => e.dataset.node))
+      const rates = dessines.filter(id => !defiles.has(id))
+      ck(`${ici} ${onglet} : chaque noeud s atteint en defilant`, dessines.length > 0 && rates.length === 0, `${defiles.size}/${dessines.length} ${rates}`)
+      dessines.forEach(id => vus.add(id))
+    }
+    ck(`${ici} : les cinq onglets montrent tout ce que l etoile montre`, vus.size === vue.nodes.length, `${vus.size}/${vue.nodes.length}`)
+    if (largeur === 375) ck(`${ici} : au moins ${MINIMUM[nom]} noeuds lisibles d un coup, avec leur nom`, compte >= MINIMUM[nom], String(compte))
+    const large = await page.evaluate(() => Math.max(innerWidth, document.documentElement.scrollWidth))
+    ck(`${ici} : pas de debordement`, large === largeur, String(large))
+    await page.locator('.next-node').tap()
+    ck(`${ici} : la carte ramene au prochain noeud`, await jusqua(page, async () => (await sousLePouce(page)).noeud
+      && await page.evaluate(() => document.querySelector('.phone-node.selected').dataset.node) === prochain.id, { pas: 100 }))
+    ck(`${ici} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+    await ctx.close()
+  }
+}
+
+titre('1 ter. Au telephone, acheter allume la ligne et fait pousser la branche')
+{
+  const { ctx, page } = await ouvrir(nav, SAVE({ treeNodes: ['racine', 'guerre-tronc1'], gloire: 30, autoRecruitOn: false }), { ...TELEPHONE, hasTouch: true, isMobile: true })
+  await page.locator('.header-btn', { hasText: '🌳' }).tap()
+  await page.locator('.tab', { hasText: 'Guerre' }).tap()
+  await page.waitForTimeout(500)
+  const ligne = page.locator('[data-edge="guerre-tronc1>guerre-tronc2"]')
+  const trait = () => ligne.evaluate(e => { const s = getComputedStyle(e); return { couleur: s.stroke, epais: parseFloat(s.strokeWidth), plein: e.matches('.owned') } })
+  const eteinte = await trait()
+  const anneau = () => page.locator('.tab', { hasText: 'Guerre' }).evaluate(e => Number(e.style.getPropertyValue('--part')))
+  const partAvant = await anneau()
+  await photo(page, 'achat-avant-375')
+  await page.locator('.buy').tap()
+  await page.waitForTimeout(120)
+  const animes = await page.evaluate(() => document.getAnimations().map(a => a.animationName ?? '').join())
+  ck('le noeud eclot et la lumiere remonte la ligne', /bloom/.test(animes) && /flow/.test(animes), animes)
+  await photo(page, 'achat-pendant-375')
+  ck('le noeud est achete et sauve', await jusqua(page, async () => { const s = await save(page); return s.treeNodes.includes('guerre-tronc2') && s.gloire === 5 }))
+  await page.waitForTimeout(800)
+  const allumee = await trait()
+  ck('la ligne s allume, plus epaisse', !eteinte.plein && allumee.plein && allumee.epais > eteinte.epais && allumee.couleur === 'rgb(196, 30, 58)', JSON.stringify({ eteinte, allumee }))
+  ck('trois voies s ouvrent au dessus, avec leur nom', (await page.locator('.phone-node.open .node-name').allTextContents()).join() === 'Lame Affûtée,Précision,Riposte',
+    (await page.locator('.phone-node.open .node-name').allTextContents()).join())
+  ck('l anneau de la branche avance', (await anneau()) > partAvant)
+  const pouce = await sousLePouce(page)
+  ck('le noeud achete reste sous les yeux', pouce.noeud && pouce.fiche, JSON.stringify(pouce))
+  ck('la fiche dit qu il est acquis', (await page.textContent('.tree-detail')).includes('✓ Acquis'))
+  await photo(page, 'achat-apres-375')
+  await ctx.close()
+}
+{
+  const { ctx, page } = await ouvrir(nav, SAVE({ treeNodes: COMPLET, gloire: 3000, autoRecruitOn: false }), { ...TELEPHONE, hasTouch: true, isMobile: true })
+  await page.locator('.header-btn', { hasText: '🌳' }).tap()
+  await page.waitForTimeout(500)
+  await page.locator('.buy').tap()
+  ck('l Echo s achete au telephone', await jusqua(page, async () => (await save(page)).echoes?.guerre === 1))
+  ck('ses trois lignes s allument', (await page.locator('.limb.owned[data-edge$="echo-guerre"]').count()) === 3)
+  await ctx.close()
+}
+{
+  const { ctx, page } = await ouvrir(nav, SAVE({ treeNodes: BRANCHE('guerre'), gloire: 80, autoRecruitOn: false }), { width: 740, height: 360, hasTouch: true, isMobile: true })
+  await page.locator('.header-btn', { hasText: '🌳' }).tap()
+  await page.waitForTimeout(600)
+  const pouce = await sousLePouce(page)
+  const haut = Math.round((await page.locator('.tree-canvas').boundingBox()).height)
+  ck('telephone couche : l Arbre garde sa hauteur, le noeud et le bouton restent en vue', haut >= 240 && pouce.noeud && pouce.fiche && pouce.achat, JSON.stringify({ haut, ...pouce }))
+  await photo(page, 'arbre-couche-740')
+  await page.setViewportSize(BUREAU)
+  ck('elargir la fenetre rend l etoile', await jusqua(page, () => page.isVisible('.tree-node-g')) && !(await page.isVisible('.tab')))
+  await ctx.close()
 }
 
 titre('2. Un noeud mystere tait son nom, puis s ouvre')

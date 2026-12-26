@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { TREE, BRANCHES, branchNodes, buyAllAffordable, isUnlockable, treeTotalCost, nodeById } from './tree.js'
-import { treeView, nodeState, nextNode, echoId, NODE_R } from './tree-view.js'
+import { treeView, nodeState, nextNode, echoId, branchView, focusOf, tabOf, TRUNK, NODE_R } from './tree-view.js'
 
 const ids = (view, state) => view.nodes.filter(n => n.state === state).map(n => n.id)
 const allOf = branch => ['racine', ...branchNodes(branch).map(n => n.id)]
@@ -59,4 +59,43 @@ test('le prochain nœud est le moins cher à portée de main, puis un Écho', ()
   assert.equal(nextNode(treeView(['racine'])).cost, 12)
   const full = TREE.map(n => n.id)
   assert.equal(nextNode(treeView(full, { guerre: 1, fortune: 1, croisade: 1 })).id, echoId('reliques'))
+})
+
+const TABS = [TRUNK, ...BRANCHES.map(b => b.id)]
+
+test('au téléphone, les cinq onglets montrent exactement les nœuds de l étoile', () => {
+  for (const owned of [[], ['racine'], allOf('guerre'), TREE.map(n => n.id)]) {
+    const view = treeView(owned)
+    const shown = new Set(TABS.flatMap(tab => branchView(view, tab).nodes.map(n => n.id)))
+    assert.deepEqual([...shown].sort(), view.nodes.map(n => n.id).sort())
+  }
+})
+
+test('au téléphone, une branche pousse vers le haut et chaque ligne relie deux nœuds montrés', () => {
+  const view = treeView(TREE.map(n => n.id))
+  let edges = 0
+  for (const tab of TABS) {
+    const branch = branchView(view, tab)
+    edges += branch.edges.length
+    for (const e of branch.edges) assert.ok(e.b.top < e.a.top, `${e.to} n est pas au dessus de ${e.from}`)
+    const slots = branch.nodes.map(n => `${n.row}/${n.col}`)
+    assert.equal(new Set(slots).size, slots.length, `deux nœuds au même endroit dans ${tab}`)
+    assert.ok(branch.nodes.every(n => n.top >= 0 && n.top < branch.height))
+  }
+  assert.equal(edges, view.edges.length)
+})
+
+test('au téléphone, la branche grandit quand un nœud se révèle, sans déplacer ce qui est dessous', () => {
+  const [before, after] = [['racine'], ['racine', 'guerre-tronc1']].map(o => branchView(treeView(o), 'guerre'))
+  assert.ok(after.height > before.height)
+  const fromGround = (branch, id) => branch.height - branch.nodes.find(n => n.id === id).top
+  assert.equal(fromGround(before, 'guerre-tronc1'), fromGround(after, 'guerre-tronc1'))
+})
+
+test('un onglet s ouvre sur son nœud ouvert le moins cher, sinon sur son mystère', () => {
+  const focus = (owned, tab) => focusOf(branchView(treeView(owned), tab).nodes.filter(n => tabOf(n) === tab)).id
+  assert.equal(focus(['racine', 'guerre-tronc1', 'guerre-tronc2', 'guerre-lame1'], 'guerre'), 'guerre-precision1')
+  assert.equal(focus([], 'fortune'), 'fortune-tronc1')
+  assert.equal(focus(TREE.map(n => n.id), 'croisade'), echoId('croisade'))
+  assert.equal(focus(TREE.map(n => n.id), TRUNK), 'racine')
 })

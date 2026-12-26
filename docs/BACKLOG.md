@@ -40,6 +40,8 @@ Conventions :
   pire des quatre jeux de graines, pour une permise (DESIGN.md § Les Merveilles de l'Arbre).
 - **ARB-03** · `[P2/S/ui]` Annoncer le remboursement des quatre nœuds retirés, aujourd'hui silencieux.
 - **ARB-04** · `[P2/M/content]` Le Quatrième chemin (une voie de plus au carrefour), écarté faute de modèle au simulateur.
+- **ARB-05** · `[P1/S/ui]` Valider au doigt l'Arbre du téléphone (ordre des onglets, taille des nœuds, sens de pousse,
+  hauteur de la fiche, Écho à la cime de sa branche plutôt qu'en sixième onglet), choisi sans le joueur.
 
 ### Serments de Croisade
 

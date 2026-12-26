@@ -74,12 +74,18 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 375, height: 740 }]) {
   const { ctx, page, erreurs } = await ouvrir(nav, riche({ treeNodes: TREE.map(n => n.id), gloire: 5000, autoRecruitOn: false }), vp)
   ck(`${vp.width} : pas de debordement horizontal en jeu`, !(await debordement(page)))
   await page.locator('.header-btn', { hasText: '🌳' }).click()
-  await page.waitForSelector('.tree-node-g')
-  ck(`${vp.width} : ${TREE.length} noeuds dessines, et les quatre Echos`, (await page.locator('.tree-node-g').count()) === TREE.length + 4)
-  for (const nom of ["Intendant de l'Ost", 'Foudre du Ciel', 'Ordre des Paladins']) {
-    ck(`${vp.width} : noeud « ${nom} » present`, (await page.locator(`.tree-node-g[aria-label="${nom}"]`).count()) === 1)
+  await page.waitForSelector('[data-node]')
+  const onglets = page.locator('.tab')
+  const dessines = new Set()
+  for (let i = Math.max(1, await onglets.count()) - 1; i >= 0; i--) {
+    if (await onglets.count()) await onglets.nth(i).click()
+    for (const id of await page.locator('[data-node]').evaluateAll(l => l.map(e => e.dataset.node))) dessines.add(id)
   }
-  await page.locator(`.tree-node-g[aria-label="Intendant de l'Ost"]`).dispatchEvent('click')
+  ck(`${vp.width} : ${TREE.length} noeuds dessines, et les quatre Echos`, dessines.size === TREE.length + 4, String(dessines.size))
+  for (const nom of ["Intendant de l'Ost", 'Foudre du Ciel', 'Ordre des Paladins']) {
+    ck(`${vp.width} : noeud « ${nom} » present`, (await page.locator(`[data-node][aria-label="${nom}"]`).count()) === 1)
+  }
+  await page.locator(`[data-node][aria-label="Intendant de l'Ost"]`).dispatchEvent('click')
   ck(`${vp.width} : le detail du noeud s ouvre`, await jusqua(page, async () =>
     ((await page.textContent('.tree-detail')) ?? '').includes('recrutement automatique'), { pas: 100, max: 20 }))
   ck(`${vp.width} : pas de debordement horizontal dans l Arbre`, !(await debordement(page)))
