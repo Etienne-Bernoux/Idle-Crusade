@@ -207,7 +207,7 @@
   .army-rank { position: relative; }
   .army-rank[data-rang='1'] .army-figure { filter: drop-shadow(0 0 3px #ffd75a); }
   .army-rank[data-rang='2'] .army-figure { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffc12e); }
-  .army-rank[data-rang='3'] .army-figure { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffb000) drop-shadow(0 0 9px #ff8a00); }
+  .army-rank[data-rang='3'] .army-figure { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #ffb000); }
   .army-stars {
     position: absolute;
     bottom: -7px;
