@@ -224,7 +224,7 @@ header {
   margin: 0 auto;
   image-rendering: pixelated;
 }
-.unit-info { flex: 1; }
+.unit-info { flex: 1; min-width: 0; }
 .unit-name { font-family: 'Cinzel', serif; font-size: 0.95rem; color: var(--parchment); }
 .unit-stats { font-size: 0.85rem; color: var(--parchment-dim); }
 .unit-count { font-family: 'Cinzel', serif; color: var(--gold); font-weight: 700; font-size: 1.1rem; }
@@ -343,6 +343,8 @@ header {
 .pop.rythme-pop.parfait { color: #ffd84a; font-size: 1.9rem; text-shadow: 0 0 14px rgba(255, 200, 60, 0.95), 1px 1px 0 #000; }
 .pop.pas-pop { top: 78%; color: #ffb98a; font-size: 1.7rem; }
 .pop.onde-pop { top: 74%; z-index: 4; color: #ffe28a; font-size: 2.1rem; font-weight: 800; animation-duration: 1.2s; text-shadow: 0 0 16px rgba(255, 190, 60, 0.95), 2px 2px 0 #000; }
+.pop.technique-pop { color: #ffd75a; font-size: 1.7rem; font-weight: 800; animation-duration: 1.2s; z-index: 2; }
+.pop.finish-pop { color: #fff3c4; font-size: 2.1rem; font-weight: 800; top: 38%; animation-duration: 1.4s; z-index: 6; text-shadow: 1px 1px 0 #000, 0 0 16px #ffb000; }
 .pop.gold-pop {
   color: var(--gold);
   font-size: 1.7rem;
@@ -488,6 +490,8 @@ header {
 .zone-feat-sprite { font-size: 1.6rem; line-height: 1; }
 @media (max-width: 600px) {
   .pop.charge-pop, .pop.onde-pop { font-size: 1.6rem; }
+  .pop.technique-pop { font-size: 1.35rem; }
+  .pop.finish-pop { font-size: 1.6rem; }
   .zone-feats { gap: 4px; margin-top: 4px; }
   .zone-feat { gap: 3px; padding: 1px 7px; font-size: 0.75rem; letter-spacing: 0; }
   .zone-feat-sprite { font-size: 1rem; }
@@ -972,7 +976,7 @@ header {
   white-space: nowrap;
 }
 @media (max-width: 600px) {
-  .pop.crit-pop, .pop.smite-pop, .pop.charge-pop, .pop.onde-pop, .pop.pas-pop, .pop.melt-pop, .pop.relic-pop { --pop-end: 1; left: 50% !important; }
+  .pop.crit-pop, .pop.smite-pop, .pop.charge-pop, .pop.technique-pop, .pop.finish-pop, .pop.onde-pop, .pop.pas-pop, .pop.melt-pop, .pop.relic-pop { --pop-end: 1; left: 50% !important; }
   .crit-pop { font-size: 1.5rem !important; }
   .pop.smite-pop { font-size: 1.5rem; }
   .pop.relic-pop { font-size: 1.2rem; }
@@ -1019,8 +1023,9 @@ header {
 /* ---------- RÔLES DE TROUPES ---------- */
 .unit-role {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px;
+  gap: 0 4px;
   margin-top: 2px;
   font-size: 0.75rem;
   color: var(--parchment-dim);

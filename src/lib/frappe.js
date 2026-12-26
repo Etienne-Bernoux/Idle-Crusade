@@ -10,8 +10,8 @@
 // amorce un run, elle ne peut pas le porter.
 //
 // Elle est améliorable, et cela ne viole pas l'invariant « rien de payé en or
-// n'a d'effet transverse » : la Frappe est au héros ce qu'une Doctrine est à un
-// tier de troupe — sa propre ligne, qui ne touche que lui.
+// n'a d'effet transverse » : la Frappe est au héros ce que l'Entraînement est à une
+// troupe — sa propre ligne, qui ne touche que lui.
 
 // Calibrage contraint par le pilier idle, et il a fallu s'y reprendre : à ×1,7
 // sur 8 niveaux, la Frappe atteignait 2 793 dps et écrasait une armée de

@@ -27,6 +27,8 @@ export const ROLES = {
     cap: 25,
     unit: 'pts de critique',
     desc: '+1 pt de critique tous les 25 paysans',
+    ranks: ['Marée montante', 'Déferlante', 'Raz-de-marée'],
+    technique: { kind: 'sureCrit', values: [20, 16, 12], line: v => `1 coup sur ${v} est toujours un critique` },
   },
   soldat: {
     name: 'Discipline',
@@ -39,6 +41,8 @@ export const ROLES = {
     cap: 50,
     unit: '\u202f% dégâts',
     desc: '+1\u202f% de dégâts à toute l\'armée tous les 5 soldats',
+    ranks: ['Rangs serrés', 'Phalange', 'Légion'],
+    technique: { kind: 'volley', values: [24, 18, 12], line: v => `1 coup sur ${v} frappe deux fois` },
   },
   chevalier: {
     name: 'Charge',
@@ -51,6 +55,8 @@ export const ROLES = {
     cap: 40,
     unit: 'pts de pénétration',
     desc: "+1 pt de pénétration d'armure par chevalier",
+    ranks: ['Charge lourde', 'Charge fracassante', 'Charge du tonnerre'],
+    technique: { kind: 'opener', values: [1, 2, 3], line: v => `${v > 1 ? `Les ${v} premiers coups percent` : 'Le 1er coup perce'} toute l'armure` },
   },
   champion: {
     name: 'Étendard',
@@ -63,6 +69,8 @@ export const ROLES = {
     cap: 3,
     unit: '× sur les critiques',
     desc: '+0,25 au multiplicateur de critique par champion',
+    ranks: ['Étendard de guerre', 'Étendard de victoire', 'Étendard royal'],
+    technique: { kind: 'finish', values: [3, 5, 8], line: v => `Un ennemi sous ${v}\u202f% de vie est achevé` },
   },
   paladin: {
     name: 'Aura sacrée',
@@ -73,7 +81,19 @@ export const ROLES = {
     cap: 100,
     unit: '\u202f% dégâts',
     desc: "+2\u202f% de dégâts à toute l'armée par paladin",
+    ranks: ['Aura ardente', 'Aura solaire', 'Aura divine'],
+    technique: { kind: 'judgment', values: [30, 50, 75], line: v => `Contre un boss, toute l'armée frappe +${v}\u202f%` },
   },
+}
+
+export function roleName(troopId, rank = 0) {
+  const role = ROLES[troopId]
+  return rank > 0 ? role.ranks[rank - 1] : role.name
+}
+
+export function techniqueLine(troopId, rank) {
+  const { technique } = ROLES[troopId]
+  return rank > 0 ? technique.line(technique.values[rank - 1]) : null
 }
 
 export function roleLabel(troopId, value) {
@@ -81,9 +101,6 @@ export function roleLabel(troopId, value) {
   return `+${formatExact(value)}${unit.startsWith('\u202f') ? '' : ' '}${unit}`
 }
 
-// Apport d'un tier seul, plafonné. `mult` vient de la Doctrine (amélioration en
-// or, US 25) : elle amplifie l'apport ET le plafond, sinon la Doctrine n'aurait
-// aucun effet sur un rôle déjà au maximum.
 export function roleValue(troopId, count = 0, mult = 1) {
   const role = ROLES[troopId]
   if (!role || !(count > 0)) return 0
@@ -111,7 +128,6 @@ export function roleProgress(troopId, count = 0, mult = 1) {
 }
 
 // Effets cumulés de la composition. Un seul objet, consommé par le combat.
-// `mults` : multiplicateur de Doctrine par tier ({ paysan: 1.5, … }).
 export function roleEffects(counts = {}, mults = {}) {
   const out = { critChance: 0, armyDmgPct: 0, armorPen: 0, critMultBonus: 0 }
   for (const [id, role] of Object.entries(ROLES)) {

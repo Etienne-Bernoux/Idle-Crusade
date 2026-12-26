@@ -125,23 +125,26 @@ Non couvert : règle dans App.svelte
 - Dix recrues automatiques au plus par battement (`autoRecruit`, 1393 ; quantité dans `economy.js`).
 
 ### ameliorations
-Modules : `upgrades.js`, `frappe.js`.
+Modules : `upgrades.js`, `frappe.js`. Sonde : `ameliorer.mjs`.
 - `logique` Une troupe double sa force à 25, 100 et 400 recrues (`upgrades.js`)
-- `logique` Entraînement, Équipement et Doctrine : effet, prix et niveau maximum (`upgrades.js`)
-- `logique` Chaque niveau d'une amélioration coûte cinq fois le précédent (`upgrades.js`)
+- `logique` Une seule amélioration par troupe, douze niveaux : prix et force (`upgrades.js`)
+- `logique` Les niveaux 4, 8 et 12 changent le rôle de la troupe (`upgrades.js`)
 - `logique` Une amélioration trop chère ou au maximum est refusée (`upgrades.js`)
-- `logique` La Doctrine renforce le rôle de la troupe (`upgrades.js`)
+- `logique` Une ancienne partie garde la force qu'elle a payée (`upgrades.js`)
 - `logique` Aiguiser la Frappe : prix et dégâts des six niveaux (`frappe.js`)
-- `navigateur` Acheter un Entraînement depuis Améliorer les troupes
+- `navigateur` Entraîner une troupe depuis Améliorer les troupes
+- `navigateur` Au quatrième niveau, le rôle évolue sous les yeux du joueur
 - `navigateur` Aiguiser la Frappe jusqu'à « Affûtée à fond »
 
 Non couvert : règle dans App.svelte
 - Les améliorations payées en or partent avec la Croisade (`doPrestige`, 1053).
 
 ### roles
-Modules : `roles.js`, `composition.js`. Sonde voisine : `armee.mjs`.
+Modules : `roles.js`, `techniques.js`, `composition.js`. Sondes voisines : `armee.mjs`, `ameliorer.mjs`.
 - `logique` Les cinq rôles et ce qu'ils apportent (`roles.js`)
 - `logique` Chaque rôle a un plafond (`roles.js`)
+- `logique` Les trois rangs de chaque rôle, leur nom et leur technique (`roles.js`)
+- `logique` Ce que chaque technique fait au combat (`techniques.js`)
 - `logique` Combien de recrues manquent avant le prochain gain (`roles.js`)
 - `logique` La composition se compare à la même armée sans rôles (`composition.js`)
 - `logique` Le conseil de recrutement désigne le prochain gain visible (`composition.js`)

@@ -12,7 +12,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
     'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossFired', 'bossKills', 'bossMissed',
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
-    'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid',
+    'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oldDoctrines',
     'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
   ])
@@ -287,4 +287,37 @@ test('une sauvegarde d avant les Serments se charge sans Sceau, à la même vers
   assert.equal(relue.sceaux, undefined)
   assert.deepEqual(serialize(relue).sceaux, {})
   assert.equal(serialize(relue).serment, null)
+})
+
+const oldSave = (troopUpgrades, extra = {}) => parseSave(JSON.stringify({ version: 5, gold: 5, treeNodes: ['racine'], troopUpgrades, ...extra }))
+
+test('migration v5 : un début de partie garde sa force', () => {
+  const out = oldSave({ paysan: { entrainement: 2 }, soldat: {} })
+  assert.equal(out.version, SAVE_VERSION)
+  assert.deepEqual(out.troopUpgrades, { paysan: 3, soldat: 0 })
+  assert.equal(out.migrated, true)
+})
+
+test('migration v5 : un milieu de partie garde force et Doctrine', () => {
+  const out = oldSave({ paysan: { entrainement: 3, equipement: 2, doctrine: 1 }, chevalier: { entrainement: 1, doctrine: 2 } })
+  assert.deepEqual(out.troopUpgrades, { paysan: 7, chevalier: 8 })
+})
+
+test('migration v5 : une fin de partie arrive au sommet et ne touche à rien d autre', () => {
+  const all = { entrainement: 5, equipement: 5, doctrine: 3 }
+  const out = oldSave({ paysan: all, soldat: all, chevalier: all, champion: all, paladin: all },
+    { gold: 9e12, counts: { paysan: 800, paladin: 30 }, treeNodes: ['racine', 'guerre-tronc1'], compagnonnages: ['milice'] })
+  assert.deepEqual(out.troopUpgrades, { paysan: 12, soldat: 12, chevalier: 12, champion: 12, paladin: 12 })
+  assert.deepEqual(out.oldDoctrines, { paysan: 3, soldat: 3, chevalier: 3, champion: 3, paladin: 3 })
+  assert.equal(out.gold, 9e12)
+  assert.deepEqual(out.counts, { paysan: 800, paladin: 30 })
+  assert.deepEqual(out.treeNodes, ['racine', 'guerre-tronc1'])
+  assert.deepEqual(out.compagnonnages, ['milice'])
+})
+
+test('une save déjà convertie ne rejoue pas la migration', () => {
+  const second = parseSave(JSON.stringify(serialize(oldSave({ paysan: { entrainement: 5, doctrine: 1 } }))))
+  assert.deepEqual(second.troopUpgrades, { paysan: 6 })
+  assert.deepEqual(second.oldDoctrines, { paysan: 1 })
+  assert.equal(second.migrated, undefined)
 })

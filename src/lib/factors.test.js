@@ -23,7 +23,7 @@ function close(a, b) {
 
 function randomState(rand) {
   const counts = Object.fromEntries(ORDER.map(id => [id, rand() < 0.4 ? 0 : Math.floor(rand() * 500)]))
-  const upgrades = Object.fromEntries(ORDER.map(id => [id, { entrainement: Math.floor(rand() * 6), equipement: Math.floor(rand() * 6) }]))
+  const upgrades = Object.fromEntries(ORDER.map(id => [id, Math.floor(rand() * 13)]))
   const companions = rand() < 0.5 ? ['milice', 'ecuyers', 'lances'] : []
   const chain = factorList(ARMY_FACTORS, Object.fromEntries(ARMY_FACTORS.map(id => [id, rand() < 0.5 ? 1 : 0.2 + rand() * 4])))
   const surge = chain.find(f => f.id === 'surge').mult

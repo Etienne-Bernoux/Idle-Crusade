@@ -16,6 +16,8 @@
   import CroisadeModal from './components/CroisadeModal.svelte'
   import Herald from './components/Herald.svelte'
   import ArmyRanks from './components/ArmyRanks.svelte'
+  import EvolutionScene from './components/EvolutionScene.svelte'
+  import RankStars from './components/RankStars.svelte'
   import Sceau from './components/Sceau.svelte'
   import SermentStrip from './components/SermentStrip.svelte'
   import Compagnonnages from './components/Compagnonnages.svelte'
@@ -63,7 +65,7 @@
   import { wornReliques, haloMult, bannerMult, rageMult, blazeMult, chargeTicks, awakenedHp, reapedHp, drawGolden,
     featMult, stretchSurge, fanfareSurge } from './lib/wonders.js'
   import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT, armorMult, facedArmor, perSecond, TICK_MS, critTitle } from './lib/combat.js'
-  import { ROLES, roleEffects, roleProgress, roleLabel } from './lib/roles.js'
+  import { ROLES, roleEffects, roleName, techniqueLine, roleProgress, roleLabel } from './lib/roles.js'
   import { compositionValue, bestNextStep } from './lib/composition.js'
   import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, passiveEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
   import { BIOMES, DEFAULT_BIOME, biomeById, biomeEffects, isBiomeUnlocked, resolveBiome, nextBiome } from './lib/biomes.js'
@@ -76,7 +78,8 @@
     telegraphsFor, isCountered, bossDebuffs } from './lib/boss.js'
   import { newlyUnlocked, achievementEffects,
     progress as achievementProgress, sanitizeAchievements, achievementById } from './lib/achievements.js'
-  import { UPGRADE_KINDS, milestoneMult, nextMilestone, upgradePrice, levelOf, buyTroopUpgrade, troopDmgMult, roleUpgradeMult, sanitizeTroopUpgrades } from './lib/upgrades.js'
+  import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
+  import { techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
@@ -180,9 +183,8 @@
   let gloire = 0
   let treeNodes = []          // ids des nœuds de l'Arbre de Gloire possédés
   let echoes = {}             // niveaux d'Échos par branche (puits sans fin)
-  // Améliorations de troupes, payées en or : { paysan: { entrainement: 2 }, … }.
-  // Remises à zéro par la Croisade, comme les troupes qu'elles améliorent.
   let troopUpgrades = {}
+  let oldDoctrines = {}
   let compagnonnages = []
   let prestigeCount = 0
   // Légende : deuxième couche de prestige. Elle remet l'Arbre à zéro et paie en
@@ -283,6 +285,7 @@
   let strikes = 0
   let surplus = 0
   let chargeWait = 0
+  let techniqueBeat = 0
   let sceneFx = []
   let feats = []
   let showBarracks = false   // modale des améliorations de troupes
@@ -323,7 +326,7 @@
   // Marge sur le cleanup vs animation CSS (animation: 1s damage, 1.2s gold).
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
-  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600, rythme: 1000, pas: 1200, onde: 1300 }
+  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600, rythme: 1000, pas: 1200, onde: 1300, technique: 1300, finish: 1500 }
 
   function pushPop(kind, value, x = Math.random() * 80 - 40, duree = POP_LIFE_MS[kind]) {
     const id = nextPopId++
@@ -566,10 +569,10 @@
   // Ce que la COMPOSITION apporte, en plus du dps : chance de critique
   // (paysans), dégâts d'armée (soldats), pénétration (chevaliers),
   // multiplicateur de critique (champions).
-  $: roleFx = roleEffects(counts, doctrineMults)
-  // Multiplicateurs de Doctrine, un par tier : ils amplifient les RÔLES.
-  $: doctrineMults = TROOP_ORDER.reduce((acc, id) => ({
-    ...acc, [id]: roleUpgradeMult(troopUpgrades, id),
+  $: roleFx = roleEffects(counts, roleMults)
+  $: techniques = techniquesOf(counts, troopUpgrades)
+  $: roleMults = TROOP_ORDER.reduce((acc, id) => ({
+    ...acc, [id]: roleUpgradeMult(troopUpgrades, id, oldDoctrines),
   }), {})
   // Le dps de chaque tier passe par SON multiplicateur (paliers + améliorations),
   // les bonus globaux et l'Arbre s'appliquent ensuite sur le total.
@@ -722,11 +725,11 @@
     ignoreArmor: activeFx.ignoreArmor,
     globalMult: globalDmgMult * lasting,
   }
-  $: compo = compositionValue(counts, doctrineMults, compoCtx)
+  $: compo = compositionValue(counts, roleMults, compoCtx)
   $: compoRows = troopRows
     .filter(t => t.unlocked && compo.per[t.id])
     .map(t => ({ ...t, ...compo.per[t.id] }))
-  $: compoAdvice = bestNextStep(counts, doctrineMults, compoCtx,
+  $: compoAdvice = bestNextStep(counts, roleMults, compoCtx,
     troopRows.filter(t => t.unlocked).map(t => t.id))
   // Le chiffre qui monte doit se voir monter : c'est le seul retour visuel du
   // levier le plus profond du jeu.
@@ -824,7 +827,8 @@
       mult: troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts),
       affinity: affinityLabel(id, enemy?.type ?? null),
       role: ROLES[id],
-      roleProgress: roleProgress(id, counts[id], doctrineMults[id]),
+      rank: rankOf(troopUpgrades, id),
+      roleProgress: roleProgress(id, counts[id], roleMults[id]),
       nextAt: nextMilestone(counts[id]),
       autoBought: !!autoFlash[id],
     }
@@ -1106,8 +1110,7 @@
     pantheonSpent: legendeSpent(pantheon),
     pantheonMin: Math.min(...PANTHEON.map(v => pantheonLevel(pantheon, v.id))),
     pantheonMax: Math.max(...PANTHEON.map(v => pantheonLevel(pantheon, v.id))),
-    upgradeLevels: Object.values(troopUpgrades)
-      .reduce((s, byKind) => s + Object.values(byKind ?? {}).reduce((a, b) => a + (b ?? 0), 0), 0),
+    upgradeLevels: totalLevels(troopUpgrades),
     equippedCount: Object.values(equipped).filter(Boolean).length,
     maxForged: [...inventory, ...Object.values(equipped)].filter(Boolean)
       .some(r => (r.level ?? 0) >= maxForgeLevel(deepestEver)) ? 1 : 0,
@@ -1245,6 +1248,7 @@
     gold = 0
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     troopUpgrades = {}
+    oldDoctrines = {}
     compagnonnages = []
     resetActives()
     elan = null
@@ -1292,7 +1296,8 @@
     const orPorte = orDesReliques(effetsPortes(usableSlots, equipped, depart.relicEffectMult * legFx.relicMult * achFx.relicMult * vowFx.relicMult, maintenant))
     gold = depart.startGold + Math.floor(butinSaute(runDepart, biome) * orPorte * depart.goldMult * legFx.goldMult * achFx.goldMult)
     counts = armeeDeDepart(runDepart, depart)
-    troopUpgrades = {}   // payées en or : elles partent avec le run
+    troopUpgrades = {}
+    oldDoctrines = {}
     compagnonnages = []
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
@@ -1348,12 +1353,25 @@
     later(() => { if (my === sermentToastId) sermentToast = null }, 4500)
   }
 
-  function buyUnitUpgrade(troopId, kindId) {
-    const res = buyTroopUpgrade(troopUpgrades, troopId, kindId, gold, TROOPS[troopId].baseCost)
+  function trainUnit(troopId) {
+    const res = trainTroop(troopUpgrades, troopId, gold, TROOPS[troopId].baseCost)
     if (!res) return
     gold = res.gold
     troopUpgrades = res.troopUpgrades
-    saveNow(state())   // action utilisateur : persister tout de suite
+    army?.hop(troopId)
+    if (res.evolved) triggerEvolution(troopId, res.evolved)
+    saveNow(state())
+  }
+
+  let evolution = null
+  let evolutionId = 0
+  function triggerEvolution(id, rank) {
+    const my = ++evolutionId
+    evolution = { key: my, id, rank, troop: TROOPS[id].name, spriteUrl: TROOPS[id].spriteUrl,
+      before: roleName(id, rank - 1), name: roleName(id, rank), effect: techniqueLine(id, rank) }
+    lecteur.reveiller()
+    sonner('legendaire')
+    later(() => { if (my === evolutionId) evolution = null }, 2800)
   }
 
   function lierTroupes(id) {
@@ -1400,26 +1418,23 @@
     saveNow(state())   // action utilisateur : persister tout de suite
   }
 
-  // Lignes d'amélioration par tier débloqué, avec prix et solvabilité.
-  $: barracksRows = TROOP_ORDER.filter(id => isTroopUnlocked(id, meta.troopsUnlocked)).map(id => ({
-    id,
-    name: TROOPS[id].name,
-    spriteUrl: TROOPS[id].spriteUrl,
-    count: counts[id],
-    mult: troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts),
-    nextAt: nextMilestone(counts[id]),
-    kinds: UPGRADE_KINDS.map(k => {
-      const level = levelOf(troopUpgrades, id, k.id)
-      const price = upgradePrice(k.id, level, TROOPS[id].baseCost)
-      return {
-        ...k,
-        level,
-        price,
-        maxed: price === null,
-        affordable: price !== null && gold >= price,
-      }
-    }),
-  }))
+  $: barracksRows = TROOP_ORDER.filter(id => isTroopUnlocked(id, meta.troopsUnlocked)).map(id => {
+    const level = levelOf(troopUpgrades, id)
+    const price = trainingPrice(level, TROOPS[id].baseCost)
+    return {
+      id,
+      ...trainingView(id, level),
+      troop: TROOPS[id].name,
+      spriteUrl: TROOPS[id].spriteUrl,
+      sprite: ROLES[id].sprite,
+      desc: ROLES[id].desc,
+      count: counts[id],
+      mult: troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts),
+      nextAt: nextMilestone(counts[id]),
+      price,
+      affordable: price !== null && gold >= price,
+    }
+  })
 
   // Choix de biome offert dans l'écran de Croisade, avec ce qui reste à débloquer.
   $: biomeChoices = BIOMES.map(b => ({
@@ -1462,8 +1477,17 @@
     }
   }
 
-  function armyHit(extra) {
-    return computeHit(armyArgs({ ...extra, breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1 }))
+  function armyHit(extra, blow) {
+    const breach = breachTicksLeft > 0 ? BREACH_DMG_MULT : 1
+    return computeHit(withBlow(armyArgs({ ...extra, breach, technique: blow.mult }), blow))
+  }
+
+  function showTechniques(struck, dmg, crit) {
+    for (const id of struck) army?.strike(id)
+    const twice = struck.includes('soldat')
+    const pop = { sprites: struck.map(id => ROLES[id].sprite).join(''), dmg: twice ? Math.round(dmg / 2) : dmg, crit }
+    pushPop('technique', pop)
+    if (twice) later(() => pushPop('technique', pop), 180)
   }
 
   function chargeNow() {
@@ -1728,23 +1752,31 @@
     if (armeeDps > 0) {
       // le hasard du jeu, c'est le critique, et il est visible.
       const charge = chargeNow()
+      const blow = techniqueBlow(techniques, { beat: ++techniqueBeat, strikes, isBoss, armorPct: enemy.armor })
       const hit = armyHit({
         surge: surge.dmgMult,
         volley: volee,
         rage: rageMult(meta.ragePct, strikes),
         blaze: blazeMult(meta.blazePct, runningActives(activeState)),
         charge: charge ? 1 + meta.chargeBonus : 1,
-      })
+      }, blow)
       const dmg = hit.damage
       if (hit.crit) critCount += 1
       surplus = Math.max(0, dmg - Math.max(0, enemyHp))
       enemyHp -= dmg
       strikes += 1
+      const finish = finished(techniques, enemyHp, enemy.hpMax)
+      if (finish) enemyHp = 0
 
       if (withAnim) {
         if (charge) playScene('charge', 1300)
         if (volee > 1) lancerSalve(4, 180)
-        pushPop(charge ? 'charge' : hit.crit ? 'crit' : 'damage', dmg)
+        if (blow.struck.length && !charge) showTechniques(blow.struck, dmg, hit.crit)
+        else pushPop(charge ? 'charge' : hit.crit ? 'crit' : 'damage', dmg)
+        if (finish) {
+          army?.strike(techniques.finish.id)
+          pushPop('finish', ROLES[techniques.finish.id].sprite, 0)
+        }
         if (hit.crit) triggerCritFlash()
         if (hit.crit) sonner('critique')
         isHit = true
@@ -1932,7 +1964,7 @@
     rythmeArgs: ['rythme', 'parfait'].map(verdict => coupEnRythme(headerArgs, frappeDamage(frappeNiveau),
       poidsDuCoup({ verdict, points: verdict === 'parfait' ? pointsMax(deepestEver) : 0 }))),
     armeePart: PART_ARMEE[cransOuverts(deepestEver).length], cadenceCrit: bonusCritique(rythme.points),
-    critChance, critMult, roleFx, doctrineMults, activeFx, bossFx, bossMissed, muet,
+    critChance, critMult, roleFx, roleMults, activeFx, bossFx, bossMissed, muet,
     treeNodes, echoes, meta, pantheon, legFx, achievements, achFx, relicEffects, relicBoost, reliquesDorment,
     zonesCleared, activeState, elan, tir, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
     goldChain: goldChain(bossFx.goldMult), fervorChain: fervorChain(elanFx), relicGoldMult,
@@ -1953,7 +1985,7 @@
       ...bossSnapshot({ isBoss, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
-      zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, compagnonnages,
+      zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
       biome, voeu, serment, sceaux, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
@@ -2010,6 +2042,7 @@
     pendingVoeu = voeu
     pendingBiome = biome
     troopUpgrades = sanitizeTroopUpgrades(raw.troopUpgrades, TROOP_ORDER)
+    oldDoctrines = sanitizeDoctrines(raw.oldDoctrines, TROOP_ORDER)
     compagnonnages = sanitizeCompagnonnages(raw.compagnonnages)
     prestigeCount = raw.prestigeCount ?? 0
     buyMode = isBuyMode(raw.buyMode) ? raw.buyMode : DEFAULT_BUY_MODE
@@ -2228,8 +2261,8 @@
             {/if}
             {#if t.role}
               <div class="unit-role" title={t.role.desc}>
-                <span class="unit-role-icon">{t.role.sprite}</span>
-                <span class="unit-role-name">{t.role.name}</span>
+                <span class="unit-role-name"><span class="unit-role-icon">{t.role.sprite}</span> {roleName(t.id, t.rank)}</span>
+                {#if t.rank}<RankStars rank={t.rank} empty={false} size={11} />{/if}
                 {#if t.roleProgress.current > 0}
                   <span class="unit-role-value">{roleLabel(t.id, t.roleProgress.current)}</span>
                 {:else if t.roleProgress.next !== null}
@@ -2326,12 +2359,14 @@
           {:else if pop.kind === 'reap'}🌾 −{formatNumber(pop.value)}
           {:else if pop.kind === 'awaken'}🧿 −{formatExact(pop.value)}&#8239;%
           {:else if pop.kind === 'charge'}🐎 CHARGE ! −{formatNumber(pop.value)}
+          {:else if pop.kind === 'technique'}{pop.value.sprites} {pop.value.crit ? 'CRITIQUE ! ' : ''}−{formatNumber(pop.value.dmg)}
+          {:else if pop.kind === 'finish'}{pop.value} ACHEVÉ !
           {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
           {:else}−{formatNumber(pop.value)}{/if}
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} enflammee={tirFx > 1} {counts} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} {counts} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
@@ -2513,8 +2548,10 @@
     <BarracksModal rows={barracksRows} {gold}
       frappe={{ niveau: frappeNiveau, max: FRAPPE_MAX, degats: frappeDegats, prix: frappePrix }}
       crans={CRANS.map(c => ({ ...c, ouvert: deepestEver >= c.zone }))} part={PART_ARMEE[cransOuverts(deepestEver).length]}
-      onFrappe={ameliorerFrappe} onBuy={buyUnitUpgrade} onClose={() => showBarracks = false} />
+      onFrappe={ameliorerFrappe} onTrain={trainUnit} onClose={() => showBarracks = false} />
   {/if}
+
+  {#if evolution}{#key evolution.key}<EvolutionScene {evolution} />{/key}{/if}
 
   {#if showStats}
     <StatsModal stats={statsState} onClose={() => showStats = false} />

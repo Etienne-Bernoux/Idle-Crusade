@@ -1,9 +1,9 @@
 import { affinityMult, armorMult, averageHit, computeHit, critOverflow } from './combat.js'
-import { UPGRADE_KINDS, levelOf, milestoneMult, troopDmgMult } from './upgrades.js'
+import { milestoneMult, trainingMult, troopDmgMult } from './upgrades.js'
 import { compagnonnageMult } from './compagnonnages.js'
 
 export const BASE_FACTORS = ['skills', 'tree', 'pantheon', 'achievements', 'roles']
-export const ARMY_FACTORS = [...BASE_FACTORS, 'relics', 'halo', 'banner', 'rage', 'blaze', 'surge', 'volley', 'curse', 'breach', 'charge', 'burst']
+export const ARMY_FACTORS = [...BASE_FACTORS, 'relics', 'halo', 'banner', 'rage', 'blaze', 'surge', 'volley', 'curse', 'breach', 'charge', 'technique', 'burst']
 export const STRIKE_FACTORS = [...BASE_FACTORS, 'relics', 'curse', 'breach']
 export const GOLD_FACTORS = ['road', 'vow', 'curse', 'relics', 'tree', 'pantheon', 'achievements', 'biomeReward', 'biomeRule']
 export const FERVOR_FACTORS = ['skills', 'surge', 'golden', 'boss']
@@ -35,8 +35,7 @@ export function tierDps(order, troops, counts, upgrades, companions) {
 export function troopFactors(id, counts, upgrades, companions, enemyType) {
   return [
     { id: 'milestones', mult: milestoneMult(counts[id]) },
-    ...UPGRADE_KINDS.filter(k => k.effect === 'tierDmg')
-      .map(k => ({ id: k.id, mult: Math.pow(k.mult, levelOf(upgrades, id, k.id)) })),
+    { id: 'training', mult: trainingMult(upgrades, id) },
     { id: 'companions', mult: compagnonnageMult(companions, id, counts) },
     { id: 'affinity', mult: affinityMult(id, enemyType) },
   ]

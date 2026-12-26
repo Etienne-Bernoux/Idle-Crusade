@@ -7,7 +7,7 @@ import {
 import { unitCost } from './economy.js'
 import { TROOPS, zoneAt } from './content.js'
 import { TREE } from './tree.js'
-import { UPGRADE_KINDS } from './upgrades.js'
+import { TRAINING } from './upgrades.js'
 
 test('le catalogue dépasse 200 succès, tous présentables et sans doublon', () => {
   assert.ok(ACHIEVEMENTS.length >= 200, `${ACHIEVEMENTS.length} succès`)
@@ -144,7 +144,7 @@ const PLAFONDS = {
   profondeur: 50, boss: 2000, vagues: 30000, crit: 300000, actifs: 3000, reliques: 3000,
   legendaires: 350, forge: 100, fusion: 100, or: 1e21, croisade: 40, legende: 12,
   arbre: TREE.length, pantheon: 250,
-  ameliorations: Object.keys(TROOPS).length * UPGRADE_KINDS.reduce((s, k) => s + k.maxLevel, 0),
+  ameliorations: Object.keys(TROOPS).length * TRAINING.maxLevel,
 }
 
 const paliers = prefix => ACHIEVEMENTS.filter(a => a.family === prefix)

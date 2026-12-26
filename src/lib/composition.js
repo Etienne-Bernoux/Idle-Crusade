@@ -48,22 +48,22 @@ function dpsWith(fx, ctx) {
 // `per[tier]` est la contribution MARGINALE du tier : ce qu'on perdrait en
 // retirant son seul rôle. C'est la bonne lecture pour un joueur — « ce tier me
 // rapporte » — là où la contribution absolue dirait surtout qui est nombreux.
-export function compositionValue(counts = {}, doctrine = {}, ctx = {}) {
-  const full = roleEffects(counts, doctrine)
+export function compositionValue(counts = {}, mults = {}, ctx = {}) {
+  const full = roleEffects(counts, mults)
   const sansRoles = dpsWith(NEUTRAL_ROLES, ctx)
   const avecRoles = dpsWith(full, ctx)
   const ratio = sansRoles > 0 ? avecRoles / sansRoles : 1
 
   const per = {}
   for (const [tier, key] of Object.entries(ROLE_EFFECT_KEY)) {
-    const own = roleValue(tier, counts[tier] ?? 0, doctrine[tier] ?? 1)
+    const own = roleValue(tier, counts[tier] ?? 0, mults[tier] ?? 1)
     const ampute = { ...full, [key]: full[key] - own }
     const sansLui = dpsWith(ampute, ctx)
     per[tier] = {
       value: own,
       // Ce que ce rôle apporte à lui seul, en multiplicateur.
       gain: sansLui > 0 ? avecRoles / sansLui : 1,
-      progress: roleProgress(tier, counts[tier] ?? 0, doctrine[tier] ?? 1),
+      progress: roleProgress(tier, counts[tier] ?? 0, mults[tier] ?? 1),
     }
   }
   return { sansRoles, avecRoles, ratio, per }
@@ -75,15 +75,15 @@ export function compositionValue(counts = {}, doctrine = {}, ctx = {}) {
 //
 // Renvoie null quand aucun tier ne peut plus progresser (tous plafonnés) ou
 // qu'aucun n'est débloqué : mieux vaut ne rien dire que conseiller à vide.
-export function bestNextStep(counts = {}, doctrine = {}, ctx = {}, unlocked = null) {
-  const base = compositionValue(counts, doctrine, ctx).ratio
+export function bestNextStep(counts = {}, mults = {}, ctx = {}, unlocked = null) {
+  const base = compositionValue(counts, mults, ctx).ratio
   let best = null
   for (const tier of Object.keys(ROLE_EFFECT_KEY)) {
     if (unlocked && !unlocked.includes(tier)) continue
-    const p = roleProgress(tier, counts[tier] ?? 0, doctrine[tier] ?? 1)
+    const p = roleProgress(tier, counts[tier] ?? 0, mults[tier] ?? 1)
     if (!p || p.missing == null || p.missing <= 0) continue   // plafonné
     const projete = { ...counts, [tier]: (counts[tier] ?? 0) + p.missing }
-    const ratio = compositionValue(projete, doctrine, ctx).ratio
+    const ratio = compositionValue(projete, mults, ctx).ratio
     const gain = ratio - base
     // Sous la résolution d'affichage, le conseil promettrait un chiffre
     // identique à l'actuel — « ×1,06 → ×1,06 » ne dit rien au joueur.
