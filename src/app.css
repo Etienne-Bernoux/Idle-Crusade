@@ -1154,3 +1154,5 @@ header {
   color: var(--gold);
   opacity: 0.85;
 }
+
+.header-btn.stats { min-width: 44px; min-height: 44px; }

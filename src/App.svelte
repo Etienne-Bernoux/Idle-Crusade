@@ -27,6 +27,8 @@
   import RelicIcon from './components/RelicIcon.svelte'
   import RelicPanel from './components/RelicPanel.svelte'
   import { zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './lib/avant-garde.js'
+  import StatsModal from './components/StatsModal.svelte'
+  import { ARMY_FACTORS, BASE_FACTORS, FERVOR_FACTORS, GLORY_FACTORS, GOLD_FACTORS, factorList, product, goldEarned, gloryEarned, tierDps } from './lib/factors.js'
   import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
   import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil, estExpiree, orOrdinaire } from './lib/conseil.js'
@@ -255,6 +257,7 @@
   let sceneFx = []
   let feats = []
   let showBarracks = false   // modale des améliorations de troupes
+  let showStats = false
   let selectedNodeId = null   // nœud mis en avant dans le panneau de détail
 
   // Mode d'achat (×1 / ×10 / MAX). Persisté : c'est une préférence, la
@@ -463,7 +466,7 @@
       .map(r => {
         const e = reliqueEffect(r.defId, r.rarity, r.level)
         if (!e) return null
-        return applyRelicMult(e, patineMult(r.equippedAt, quand) * boost)
+        return { ...applyRelicMult(e, patineMult(r.equippedAt, quand) * boost), defId: r.defId }
       })
       .filter(Boolean)
   }
@@ -537,10 +540,7 @@
   // les bonus globaux et l'Arbre s'appliquent ensuite sur le total.
   // dps PAR TIER : les affinités se calculent tier par tier, une somme globale
   // ne permettrait pas de dire « tes paysans sont faibles ici ».
-  $: troopDpsByTier = TROOP_ORDER.reduce((acc, id) => ({
-    ...acc,
-    [id]: counts[id] * TROOPS[id].dps * troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts),
-  }), {})
+  $: troopDpsByTier = tierDps(TROOP_ORDER, TROOPS, counts, troopUpgrades, compagnonnages)
 
   // Multiplicateur global : tout ce qui ne dépend pas du tier ni de la cible.
   $: legFx = pantheonEffects(pantheon)
@@ -554,20 +554,24 @@
   // Frapper à la main. On n'applique QUE les dégâts : la mort de la cible et sa
   // récompense restent gérées par le tick, qui repasse dans les 800 ms. Un
   // second chemin de mort en parallèle serait une source de bugs silencieux.
+  function strikeArgs(damage, target, curse, skills, chance, power, roles, breach) {
+    return {
+      heroDps: damage,
+      troopDps: {},
+      enemyType: target.type,
+      armorPct: facedArmor(target.armor, curse.armorPts, skills.armorCut),
+      critChancePct: chance,
+      critMult: power,
+      critMultFactor: curse.critMult,
+      ignoreArmor: skills.ignoreArmor,
+      armorPen: roles.armorPen,
+      globalMult: curse.dmgTakenMult * (breach > 0 ? BREACH_DMG_MULT : 1),
+    }
+  }
+
   function frapper() {
     if (isRespawning || isTransitioning) return
-    const hit = computeHit({
-      heroDps: frappeDegats,
-      troopDps: {},
-      enemyType: enemy.type,
-      armorPct: facedArmor(enemy.armor, bossFx.armorPts, activeFx.armorCut),
-      critChancePct: critChance,
-      critMult,
-      critMultFactor: bossFx.critMult,
-      ignoreArmor: activeFx.ignoreArmor,
-      armorPen: roleFx.armorPen,
-      globalMult: bossFx.dmgTakenMult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1),
-    })
+    const hit = computeHit(strikeArgs(frappeDegats, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft))
     enemyHp -= hit.damage
     lecteur.reveiller()
     if (hit.crit) { critCount += 1; triggerCritFlash() }
@@ -661,8 +665,10 @@
   }
   // L'actif attendu se met en avant : l'appariement doit se lire sans texte.
   $: awaitedCounter = bossTelegraph ? TELEGRAPHS[bossTelegraph].counter : null
-  $: baseDmgMult = activeFx.dmgMult * meta.dmgMult * legFx.dmgMult * achFx.dmgMult
-    * (1 + roleFx.armyDmgPct / 100)
+  function baseSources(skills, tree, pantheonFx, achievementFx, roles) {
+    return { skills: skills.dmgMult, tree: tree.dmgMult, pantheon: pantheonFx.dmgMult, achievements: achievementFx.dmgMult, roles: 1 + roles.armyDmgPct / 100 }
+  }
+  $: baseDmgMult = product(factorList(BASE_FACTORS, baseSources(activeFx, meta, legFx, achFx, roleFx)))
   $: globalDmgMult = baseDmgMult * relicDmgMult
 
   // Chance de critique : base + points apportés par les reliques équipées.
@@ -681,7 +687,18 @@
   // « 183% » annoncerait une valeur que le combat n'utilise pas.
   $: critAffiche = critOverflow(critChance, critMult)
 
-  $: dps = averageHit({
+  $: armyChain = factorList(ARMY_FACTORS, {
+    ...baseSources(activeFx, meta, legFx, achFx, roleFx),
+    relics: relicDmgMult,
+    halo: haloMult(meta.haloPct, worn),
+    banner: bannerMult(meta.bannerPct, zonesCleared),
+    rage: rageMult(meta.ragePct, strikes),
+    blaze: blazeMult(meta.blazePct, runningActives(activeState)),
+    surge: elanFx.dmgMult,
+    curse: bossFx.dmgTakenMult,
+    breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1,
+  })
+  $: headerArgs = {
     heroDps: baseDps,
     troopDps: troopDpsByTier,
     enemyType: enemy?.type ?? null,
@@ -691,9 +708,9 @@
     critMultFactor: bossFx.critMult,
     ignoreArmor: activeFx.ignoreArmor,
     armorPen: roleFx.armorPen,
-    globalMult: globalDmgMult * lasting * rageMult(meta.ragePct, strikes) * blazeMult(meta.blazePct, runningActives(activeState))
-      * bossFx.dmgTakenMult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1),
-  })
+    globalMult: product(armyChain.filter(f => f.id !== 'surge')),
+  }
+  $: dps = averageHit(headerArgs)
   $: armureAffichee = Math.round(100 * (1 - armorMult(
     facedArmor(enemy?.armor, bossFx.armorPts, activeFx.armorCut), activeFx.ignoreArmor, roleFx.armorPen)))
   $: zone = zoneOf(currentZone, biome, voie)
@@ -911,6 +928,7 @@
   // les timers l'un de l'autre.
   const activeInvocations = {}
   let cooldownEnds = {}
+  let activeEnds = {}
   function startCooldown(id, ms) {
     const my = activeInvocations[id]
     cooldownEnds[id] = performance.now() + ms
@@ -923,6 +941,7 @@
     ACTIVE_IDS.forEach(id => { activeInvocations[id] = (activeInvocations[id] ?? 0) + 1 })
     activeState = freshActiveState()
     cooldownEnds = {}
+    activeEnds = {}
   }
   function resumeActives(saved) {
     const { cooldownMult } = metaSousSerment(serment?.id, treeEffects(treeNodes, echoes))
@@ -939,7 +958,7 @@
     const burstHits = ACTIVES.find(a => a.id === id)?.effect.burstHits
     if (burstHits) {
       if (isRespawning || isTransitioning || armeeDps <= 0) return
-      const dmg = armyHit(burstHits * elanFx.dmgMult).damage
+      const dmg = armyHit({ surge: elanFx.dmgMult, burst: burstHits }).damage
       enemyHp -= dmg
       pushPop('smite', dmg, 0)
       triggerSmite()
@@ -956,6 +975,7 @@
       if (my !== activeInvocations[id]) return
       activeState = { ...activeState, [id]: { ...activeState[id], active: false } }
     }, durationMs)
+    activeEnds[id] = performance.now() + durationMs
     startCooldown(id, cooldownMs)
   }
 
@@ -975,7 +995,17 @@
   $: canPrestige = croisadeOuverte(zonesCleared, runDepart)
   $: zonesJouees = zonesCleared - (runDepart - 1)
   $: avantGardeZone = pendingBiome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
-  $: pendingGloire = Math.floor(gloireGain(wavesCleared, zonesCleared) * meta.gloireMult * legFx.gloireMult * achFx.gloireMult * vowFx.gloireMult * gloireMarche(zonesForcees, zonesBattues) * featMult(meta.featPct, zonesBattues) * biomeEffects(biome).rewardMult * biomeEffects(biome).gloireMult)
+  $: gloryChain = factorList(GLORY_FACTORS, {
+    tree: meta.gloireMult,
+    pantheon: legFx.gloireMult,
+    achievements: achFx.gloireMult,
+    vow: vowFx.gloireMult,
+    march: gloireMarche(zonesForcees, zonesBattues),
+    feats: featMult(meta.featPct, zonesBattues),
+    biomeReward: biomeEffects(biome).rewardMult,
+    biomeRule: biomeEffects(biome).gloireMult,
+  })
+  $: pendingGloire = gloryEarned(gloireGain(wavesCleared, zonesCleared), gloryChain)
   $: croisadeAchats = canPrestige ? croisadeBuys(gloire, pendingGloire, treeNodes, echoes) : []
 
   // --- Succès ---
@@ -1319,7 +1349,7 @@
     echoLevel: echoes[b.id] ?? 0,
   }))
 
-  function armyArgs(mult) {
+  function armyArgs(extra = {}) {
     return {
       heroDps: baseDps,
       troopDps: troopDpsByTier,
@@ -1330,13 +1360,19 @@
       critMultFactor: bossFx.critMult,
       ignoreArmor: activeFx.ignoreArmor,
       armorPen: roleFx.armorPen,
-      globalMult: mult * baseDmgMult * lastingMult(meta, currentWorn(), zonesCleared)
-        * relicDamageMult(relicEffects, enemy.type, isBoss) * bossFx.dmgTakenMult,
+      globalMult: product(factorList(ARMY_FACTORS, {
+        ...baseSources(activeFx, meta, legFx, achFx, roleFx),
+        relics: relicDamageMult(relicEffects, enemy.type, isBoss),
+        halo: haloMult(meta.haloPct, currentWorn()),
+        banner: bannerMult(meta.bannerPct, zonesCleared),
+        curse: bossFx.dmgTakenMult,
+        ...extra,
+      })),
     }
   }
 
-  function armyHit(mult) {
-    return computeHit(armyArgs(mult * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1)))
+  function armyHit(extra) {
+    return computeHit(armyArgs({ ...extra, breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1 }))
   }
 
   function chargeNow() {
@@ -1353,7 +1389,7 @@
       current: herald,
       seconds: stallSeconds({
         hpLeft: enemyHp,
-        args: armyArgs(1),
+        args: armyArgs(),
         fx: muet ? null : activeFx,
         hasArmy: armeeDps > 0,
         tickMs,
@@ -1364,9 +1400,32 @@
     })
   }
 
-  function recompense(base, ferveur, malus = bossFx.goldMult) {
+  function goldChain(malus) {
     const bio = currentBiomeFx()
-    return Math.floor(base * routeFx.goldMult * vowFx.goldMult * malus * relicGoldMult * meta.goldMult * legFx.goldMult * achFx.goldMult * bio.rewardMult * bio.goldMult * ferveur)
+    return factorList(GOLD_FACTORS, {
+      road: routeFx.goldMult,
+      vow: vowFx.goldMult,
+      curse: malus,
+      relics: relicGoldMult,
+      tree: meta.goldMult,
+      pantheon: legFx.goldMult,
+      achievements: achFx.goldMult,
+      biomeReward: bio.rewardMult,
+      biomeRule: bio.goldMult,
+    })
+  }
+
+  function fervorChain(surge) {
+    return factorList(FERVOR_FACTORS, {
+      skills: activeFx.goldMult,
+      surge: surge.goldMult,
+      golden: golden ? meta.goldenMult : 1,
+      boss: isBoss ? meta.bossGoldMult : 1,
+    })
+  }
+
+  function recompense(base, ferveur, malus = bossFx.goldMult) {
+    return goldEarned(base, goldChain(malus), ferveur)
   }
 
   function butinsParBoss() {
@@ -1383,7 +1442,7 @@
     visiteurAttente -= 1
     const force = visiteurForce(window.__visiteur, import.meta.env.PROD, location.search)
     if (visiteur || (visiteurAttente > 0 && !force)) return
-    if (isTransitioning || showBarracks || showArbre || (showConseil && conseil.length) || showSettings
+    if (isTransitioning || showStats || showBarracks || showArbre || (showConseil && conseil.length) || showSettings
       || showAchievements || showLegendeScreen || showPrestigeScreen) return
     delete window.__visiteur
     visiteurAttente = visitorDelay()
@@ -1405,7 +1464,7 @@
       or: recompense(m.gold, ferveur, 1),
       pv: m.hpMax,
       coup: armeeDps > 0 ? averageHit({
-        ...sansActifs(armyArgs(1), muet ? null : activeFx),
+        ...sansActifs(armyArgs(), muet ? null : activeFx),
         enemyType: m.type,
         armorPct: facedArmor(m.armor, 0, activeFx.armorCut),
         critMultFactor: 1,
@@ -1529,8 +1588,12 @@
     if (armeeDps > 0) {
       // le hasard du jeu, c'est le critique, et il est visible.
       const charge = chargeNow()
-      const hit = armyHit(surge.dmgMult * rageMult(meta.ragePct, strikes)
-        * blazeMult(meta.blazePct, runningActives(activeState)) * (charge ? 1 + meta.chargeBonus : 1))
+      const hit = armyHit({
+        surge: surge.dmgMult,
+        rage: rageMult(meta.ragePct, strikes),
+        blaze: blazeMult(meta.blazePct, runningActives(activeState)),
+        charge: charge ? 1 + meta.chargeBonus : 1,
+      })
       const dmg = hit.damage
       if (hit.crit) critCount += 1
       surplus = Math.max(0, dmg - Math.max(0, enemyHp))
@@ -1549,9 +1612,7 @@
 
     if (enemyHp <= 0) {
       herald = null
-      const bio = currentBiomeFx()
-      const earned = recompense(enemy.gold, activeFx.goldMult * surge.goldMult
-        * (golden ? meta.goldenMult : 1) * (isBoss ? meta.bossGoldMult : 1))
+      const earned = recompense(enemy.gold, product(fervorChain(surge)))
       gold += earned
       goldTotal += earned
       wavesCleared += 1
@@ -1571,7 +1632,7 @@
         // ET par l'Arbre. Le Néant reste à zéro : un biome qui supprime le butin
         // ne doit pas être contourné par un nœud.
         const drops = []
-        const dropCount = bio.relicDrops > 0 ? bio.relicDrops + meta.relicDrops + vowFx.relicDrops + routeFx.relicDrops : 0
+        const dropCount = butinsParBoss()
         for (let d = 0; d < dropCount; d++) {
           const roll = rollRelique(Math.random, dropWeights)
           drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
@@ -1674,6 +1735,29 @@
       if (sceau) annoncerSerment(sceau)
     }
   }
+
+  function remaining(ends) {
+    const now = performance.now()
+    return Object.fromEntries(Object.entries(ends).map(([id, end]) => [id, Math.max(0, end - now)]))
+  }
+
+  $: statsState = showStats ? {
+    maintenant, tickMs, order: TROOP_ORDER, troops: TROOPS, relics: RELIQUES, counts, troopUpgrades, compagnonnages,
+    enemy, enemyHp, isBoss, golden, headerArgs, dps, armyChain, surge: elanFx.dmgMult,
+    strikeBase: frappeDamage(frappeNiveau, 1), frappeNiveau,
+    strikeArgs: strikeArgs(frappeDegats, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft),
+    critChance, critMult, roleFx, doctrineMults, activeFx, bossFx, bossMissed, muet,
+    treeNodes, echoes, meta, pantheon, legFx, achievements, achFx, relicEffects, relicBoost, reliquesDorment,
+    zonesCleared, activeState, elan, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
+    goldChain: goldChain(bossFx.goldMult), fervorChain: fervorChain(elanFx), relicGoldMult,
+    killGold: recompense(enemy.gold, product(fervorChain(elanFx))),
+    revenue: armeeDps > 0 && baseDmgMult && lasting ? revenuCourant() : 0,
+    wavesCleared, gloire, gloryChain, pendingGloire, canPrestige, runDepart, zonesBattues,
+    relicCount: butinsParBoss(), dropWeights, inventoryCap, inventoryLength: inventory.length,
+    zonesUnlocked, activeTiming, activeLeft: remaining(activeEnds), cooldownLeft: cooldownsLeft(cooldownEnds, activeState, performance.now()),
+    records: { wavesTotal, bossKills, critCount, activesCast, prestigeCount, legendeCount, deepestEver, goldTotal,
+      relicsFound: nextReliqueUid, legendaryFound, forgeCount, fuseCount, achievements: achievements.length },
+  } : null
 
   // Snapshot de l'état durable pour la sauvegarde (primitifs uniquement —
   // jamais les dérivés ni les transients comme enemy/pops/lastTickAt).
@@ -1863,6 +1947,10 @@
         <span class="icon">🏅</span>
         <span class="label">Succès</span>
         <span class="badge">{achievementCount.done}/{achievementCount.total}</span>
+      </button>
+      <button class="header-btn stats" on:click={() => showStats = true} title="Toutes tes statistiques en direct">
+        <span class="icon">📊</span>
+        <span class="label">Stats</span>
       </button>
       <button class="header-btn" on:click={() => showArbre = true}>
         <span class="icon">🌳</span>
@@ -2200,6 +2288,10 @@
     <BarracksModal rows={barracksRows} {gold}
       frappe={{ niveau: frappeNiveau, max: FRAPPE_MAX, degats: frappeDegats, prix: frappePrix }}
       onFrappe={ameliorerFrappe} onBuy={buyUnitUpgrade} onClose={() => showBarracks = false} />
+  {/if}
+
+  {#if showStats}
+    <StatsModal stats={statsState} onClose={() => showStats = false} />
   {/if}
 
   {#if showArbre}
