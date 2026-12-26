@@ -84,9 +84,10 @@ titre('Le chiffre affiché est celui du combat')
       avant = apres
     }
     ck('l ennemi perd a chaque battement le coup annonce', pertes.length >= 4 && pertes.every(p => coups.some(c => Math.abs(p - c) <= 1)), `${pertes.join(' ')} / ${coups.join(' ou ')}`)
-    const vies = await pv(page)
+    const ennemi = () => page.locator('section[data-stats="enemy"]').innerText()
+    const vies = await ennemi()
     await page.waitForTimeout(1700)
-    ck('les points de vie bougent sur l ecran', await page.locator('section[data-stats="enemy"]').innerText().then(t => !t.includes(`${vies} /`)), String(vies))
+    ck('les points de vie bougent sur l ecran', (await ennemi()) !== vies)
     await page.keyboard.press('Escape')
     await ouvrirStats(page)
     const depart = await lire(page, '[data-stats="dps"]')
