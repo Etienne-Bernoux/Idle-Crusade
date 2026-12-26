@@ -10,8 +10,8 @@
 // graines, une borne passait ou cassait au hasard du tirage.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stuffDeReference, paliersAtteints, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
-import { sampleCampaign, sampleCareer, sampleBossTicks, sampleSpeed, findBestGear } from './sample.mjs'
+import { stuffDeReference, paliersAtteints, runUntilZoneCleared, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
+import { sampleCampaign, sampleCareer, sampleBossTicks, sampleSpeed, sampleRhythm, findBestGear } from './sample.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
@@ -206,6 +206,26 @@ test('les visiteurs, élans compris, raccourcissent une Croisade de 15 % au plus
     const ratio = dureeMoyenne(parties) / dureeMoyenne(sans[c])
     assert.ok(ratio >= 0.85, `Croisade ${c + 1} : ×${ratio.toFixed(2)}`)
   })
+})
+
+test('le rythme se sent sans porter un run : 30 % de temps gagné au plus, parfait et sans relâche', async () => {
+  for (const { cycle, joueurs } of await sampleRhythm()) {
+    const [absent, occasionnel, parfait] = ['absent', 'occasionnel', 'parfait'].map(id => moyenne(joueurs[id].map(r => r.secondes)))
+    const gain = joueur => 1 - joueur / absent
+    const qui = `Croisade ${cycle}, ${absent.toFixed(0)} s sans clic`
+    assert.ok(gain(parfait) <= 0.3, `${qui} : parfait ${(100 * gain(parfait)).toFixed(1)} %`)
+    assert.ok(gain(parfait) >= 0.1, `${qui} : parfait ${(100 * gain(parfait)).toFixed(1)} %`)
+    assert.ok(gain(occasionnel) > 0, `${qui} : occasionnel ${(100 * gain(occasionnel)).toFixed(1)} %`)
+    assert.ok(gain(occasionnel) <= gain(parfait) * 0.6, `${qui} : occasionnel ${(100 * gain(occasionnel)).toFixed(1)} %`)
+  }
+})
+
+test('sans armée, même un clic parfait à la Frappe maximale ne remplace pas l armée', () => {
+  const duree = (recrute, joueur) => runUntilZoneCleared([], 5, recrute, {}, 'croisade',
+    { joueur, carry: { frappe: recrute ? 0 : 6 }, relics: false, actives: false, seed: 3 }).perZone.map(z => z.ticks)
+  const [seul, armee] = [duree(false, 'parfait'), duree(true, 'absent')]
+  assert.ok(seul[4] >= armee[4] * 20, `zone 5 en ${seul[4]} battements contre ${armee[4]}`)
+  assert.ok(seul[3] >= armee[3] * 5, `zone 4 en ${seul[3]} battements contre ${armee[3]}`)
 })
 
 const ARRIVEES_MIN = 0.8
