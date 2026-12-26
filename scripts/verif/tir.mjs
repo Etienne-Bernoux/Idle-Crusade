@@ -34,11 +34,14 @@ const capture = async (page, nom) => {
   if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/${nom}.png` })
 }
 const compte = (page, sel) => page.locator(sel).count()
-const etat = (page) => page.locator('.tir').getAttribute('data-etat').catch(() => null)
-const texte = async (page, sel) => ((await page.locator(sel).first().textContent()) ?? '').trim()
+const etat = (page) => page.evaluate(() => document.querySelector('.tir')?.dataset.etat ?? null)
+const texte = (page, sel) => page.evaluate(s => document.querySelector(s)?.textContent.trim() ?? '', sel)
 const nombre = (t) => Number(t.replace(/[^\d,]/g, '').replace(',', '.'))
 const dps = async (page) => nombre(await texte(page, '.dps-value'))
-const debord = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+const debord = (page) => page.evaluate((largeur) => {
+  const pieces = [...document.querySelectorAll('.game, .tir-btn, .tir-mot, .pas-de-tir, .bandeau, .tableau, .gain, .champ')]
+  return Math.max(document.documentElement.scrollWidth, ...pieces.map(p => Math.round(p.getBoundingClientRect().right))) - largeur
+}, page.viewportSize().width)
 const toucher = (page, vp, p) => vp.hasTouch ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y)
 const sansErreur = (erreurs) => ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
 
@@ -127,11 +130,14 @@ for (const vp of VUES) {
     })
     ck('le combat garde un bandeau en haut, armée et ennemi compris', cadre.haut >= 0 && cadre.bas <= cadre.champ && cadre.fin <= cadre.h && cadre.troupes > 0 && cadre.ennemi, JSON.stringify(cadre))
     ck('aucun débordement horizontal pendant la manche', await debord(page) <= 0)
+    const chrono = await texte(page, '.chrono-texte')
+    ck('la manche dure entre 10 et 15 secondes', /1[0-5] s/.test(chrono), chrono)
     let minimum = 999
     let fleches = 0
     let points = 0
     let tirs = 0
-    while (!(await compte(page, '.bilan')) && tirs < 60) {
+    const limite = Date.now() + 60000
+    while (!(await compte(page, '.bilan')) && Date.now() < limite) {
       vies.add(await vie())
       const p = await viser(page)
       if (!p) { await page.waitForTimeout(40); continue }
@@ -219,7 +225,7 @@ for (const vp of VUES) {
     ck('un tir réussi se voit dans la jauge', await jusqua(page, async () => await texte(page, '.gain') === '×1,2', { pas: 50 }))
     await page.waitForSelector('.telegraph', { timeout: 20000 }).catch(() => {})
     ck('une annonce de boss ferme le tir', await jusqua(page, async () => await compte(page, '.pas-de-tir') === 0, { pas: 60, max: 20 }))
-    ck('il reste le temps de parer', await compte(page, '.telegraph') === 1)
+    ck('il reste le temps de parer', await compte(page, '.pas-de-tir') === 0 && await compte(page, '.telegraph') === 1)
     ck('le tir attend la fin de l\'annonce', await page.locator('.tir-btn').isDisabled())
     await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
     ck('la manche est en pause, sans recharge', await etat(page) === 'pause' && (await save(page)).tir?.recharge === 0)
