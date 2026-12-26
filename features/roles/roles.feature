@@ -87,6 +87,20 @@ Fonctionnalité: Le rôle de chaque troupe
     Alors le rôle porte 10 coups de 100 dégâts à 1 300 dégâts en tout contre un boss
     Et le rôle porte 10 coups de 100 dégâts à 1 000 dégâts en tout
 
+  Plan du Scénario: La troupe change d'apparence une seule fois, quand son rôle atteint le dernier rang
+    Alors le rôle du <troupe> au rang <rang> se montre sous son apparence "<apparence>"
+
+    Exemples:
+      | troupe    | rang | apparence |
+      | Paysan    | 0    | de base   |
+      | Paysan    | 1    | de base   |
+      | Paysan    | 2    | de base   |
+      | Paysan    | 3    | finale    |
+      | Soldat    | 3    | finale    |
+      | Chevalier | 3    | finale    |
+      | Champion  | 3    | finale    |
+      | Paladin   | 3    | finale    |
+
   Plan du Scénario: Chaque rôle a un plafond
     Alors le rôle du <troupe> vaut <apport> avec <effectif> recrues
 

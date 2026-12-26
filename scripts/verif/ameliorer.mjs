@@ -109,6 +109,38 @@ for (const vp of vues) {
   await ctx.close()
 }
 
+const image = (page, selecteur) => page.locator(selecteur).first().getAttribute('src')
+const finale = (src) => /_final-[^/]*\.webp$/.test(src)
+const TOUTES = ['paysan', 'soldat', 'chevalier', 'champion', 'paladin']
+
+for (const vp of vues) {
+  titre(`Au dernier rang, la troupe change d'apparence — ${vp.width}px`)
+  const { ctx, page, erreurs } = await ouvrir(nav, partie({
+    gold: 1e7, counts: troupes({ paysan: 450, soldat: 260, chevalier: 120, champion: 30, paladin: 20 }),
+    treeNodes: ['racine', 'champion', 'paladin'],
+    troopUpgrades: { paysan: TRAINING.maxLevel - 1, soldat: RANK_LEVELS[1], chevalier: TRAINING.maxLevel, champion: TRAINING.maxLevel, paladin: TRAINING.maxLevel },
+  }), vp)
+  const enFenetre = (id) => image(page, `.barracks-troop[data-troop="${id}"] .barracks-sprite`)
+  const auCombat = (id) => image(page, `.army-rank[data-troop="${id}"] .army-figure`)
+  const etat = async (lire) => (await Promise.all(TOUTES.map(lire))).map(finale).join(' ')
+  await ouvrirFenetre(page)
+  ck('avant le niveau 12, le Paysan garde son image, le Soldat au rang 2 aussi', await etat(enFenetre) === 'false false true true true')
+  await fiche(page, 'paysan').locator('.barracks-train').click()
+  await page.locator('.evolution[data-rang="3"]').waitFor()
+  ck('la scene devoile la nouvelle image', finale(await image(page, '.evolution-figure img')))
+  await page.waitForTimeout(1000)
+  if (captures) await page.screenshot({ path: `${captures}/apparence-evolution-${vp.width}.png` })
+  await jusqua(page, async () => await page.locator('.evolution').count() === 0)
+  ck('la fenetre la montre', await etat(enFenetre) === 'true false true true true')
+  if (captures) await page.screenshot({ path: `${captures}/apparence-fenetre-${vp.width}.png` })
+  await page.locator('.modal-btn', { hasText: 'Fermer' }).click()
+  await page.waitForSelector('.modal', { state: 'detached' })
+  ck('le combat aussi', await etat(auCombat) === 'true false true true true')
+  if (captures) await page.screenshot({ path: `${captures}/apparence-combat-${vp.width}.png` })
+  ck('sans erreur', erreurs.length === 0, erreurs.join(' | '))
+  await ctx.close()
+}
+
 titre('Le Soldat frappe deux fois')
 {
   const periode = valeur('soldat', 1)

@@ -281,6 +281,41 @@ Le script :
 - Efface un coin 200×200 px en bas-droite (watermark Gemini)
 - Sort un PNG avec vrai canal alpha
 
+## Troupes au rang final
+
+Une image par troupe, `<id>_final`, montrée quand son rôle atteint le rang 3. **Nano Banana 3** (Higgsfield
+CLI, `nano_banana_3`, `--aspect_ratio 1:1 --resolution 1k`, 0,5 crédit l'image) : il accepte une image de
+référence et respecte le fond magenta. La référence est le sprite de base de la troupe, posé sur un fond
+`#FF00FF` en 1024×1024. Détourage par `chroma_key.py`, puis `npm run sprites`.
+
+```
+Redraw the character of the reference image as his final, most glorious evolution. It must clearly
+be THE SAME <nom> character, promoted to a legendary rank. <sujet>. The new equipment must be big,
+simple and readable at 32 pixels. Full body, feet visible, 3/4 view facing RIGHT exactly like the
+reference, same body size and same feet position in the picture as the reference, nothing cropped by
+the edges. EXACT SAME ART STYLE as the reference image: pixel art 16-bit sprite, same chunky pixel
+size, same chibi proportions, same thick black contour line, same palette family, top-left lighting.
+SOLID FLAT MAGENTA BACKGROUND (#FF00FF, pure RGB 255 0 255, fill the entire background, no gradient,
+no glow on the background), no magenta, pink or purple on the character, no text, no UI, no ground
+shadow, no signature, no watermark, no logo
+```
+
+| Fichier | `<nom>` | `<sujet>` | Essais |
+|---|---|---|---|
+| `paysan_final` | peasant | Keep the tousled brown hair, the same bare determined face, the off-white cream linen tunic, the brown trousers and boots, the same pose with the fork held in both hands pointing forward to the right. Upgrade: the wooden fork becomes a big heroic war fork with large thick shining GOLD prongs, a flowing bright OCEAN BLUE cape behind his back shaped like a breaking wave with a white foam edge, a bright blue headband with its knot flying behind, a shiny steel shoulder plate and a wide golden belt buckle | 1 |
+| `soldat_final` | foot soldier | Keep the same face, the chainmail, the short steel sword and the round shield, the brown boots, the same pose. Upgrade: the iron helmet gets a tall bright CRIMSON RED legionary horsehair crest running front to back and golden trim, the round shield becomes bigger, bright red with a thick golden rim and a golden eagle boss in its centre, golden shoulder plates, a bright red cape behind his back | 1 |
+| `chevalier_final` | armored knight | Keep the closed great helm, the silver plate armor, the crimson red tabard with the white cross, the longsword resting over his shoulder, the same pose. Upgrade: the sword blade becomes a big solid bright YELLOW blade shaped like a jagged lightning bolt with a thick black outline, a tall ELECTRIC BLUE feather plume on top of the helm, a flowing electric blue cape behind his back, polished silver armor with golden edges and big golden shoulder plates | 2 |
+| `champion_final` | black armored champion | Keep the obsidian black plate armor with gold trim, the open black helmet with the same fierce face, the crimson red cape, the greatsword resting over his shoulder, the same pose. Upgrade: a VERY LARGE rectangular royal BANNER in bright vivid scarlet red with a very thick bright golden border and one simple big golden lion, flying behind him to the left on a tall golden pole fixed on his back and rising well above his head, a big bright pointed GOLDEN CROWN on the helmet, big bright solid GOLD shoulder plates and a bright GOLD breastplate over the black armor, a thick white fur collar on the crimson cape | 2 |
+| `paladin_final` | holy paladin | Keep the white and gold plate armor, the winged golden helmet with the same face, the golden war hammer held upright, the blue shield with the golden sun, the blue cape, the same pose. Upgrade: two big wide open white angel WINGS with golden feather tips spread behind his back, a large thick solid GOLDEN HALO ring with a black outline behind his head, a bigger bright golden hammer head with a white sun engraved on it, more gold on the armor | 2 |
+
+Deux pièges :
+
+- **Un objet « glowing » déborde sur le magenta** et laisse une frange rose au détourage. Pour le chevalier et
+  le paladin, la phrase suivante est ajoutée à la fin du prompt :
+  `NO GLOW, NO AURA, NO LIGHT HAZE, NO TRANSPARENCY anywhere: every element is opaque with hard pixel edges and a thick black outline, directly against the flat magenta`.
+- **Le paladin a un grain plus fin que les autres** : à 512 px il pèse 65 Ko. Son profil dans
+  `optimize-sprites.mjs` le sort en 384 px q75.
+
 ## Bestiaire et décors de l'Abîme Écarlate
 
 35 images Z Image (Higgsfield CLI), mêmes gabarits que la section 7. Après détourage, les sprites sortis tournés vers la droite ont été retournés en miroir (`ecarlate_nageur`, `ecarlate_filet`, `ecarlate_trident`, `ecarlate_apprenti`, `ecarlate_braise`, `ecarlate_forgeron`, `ecarlate_champion`), et les petites ombres au sol de `ecarlate_artere`, `ecarlate_veine` et `ecarlate_instinct` effacées.
