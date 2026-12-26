@@ -173,6 +173,8 @@ d'offrir un choix.
 - [x] **La Route** — un carrefour à chaque entrée de zone, trois voies sur cinq (US 41)
 - [x] **Conseil du retour** — l'absence produit des décisions, pas du butin (US 37)
 - [x] **La Frappe** — sans armée, on frappe à la main, et ça s'améliore (US 38)
+- [x] **La Frappe en rythme** : un anneau bat sur l'ennemi, le clic au bon moment suit la force de l'armée, et
+  les quatre crans du Tambour de guerre s'ouvrent aux zones 3, 8 et 13
 - [x] **La Patine** — une relique portée mûrit ; la jeter coûte sa maturation (US 40)
 - [x] **Serments de Croisade** : Arbre fini, on jure une contrainte et une zone ; trois Serments, trois
   niveaux chacun, et un Sceau en bannière sur l'armée qui survit à la Légende
@@ -222,7 +224,7 @@ d'offrir un choix.
 - [x] **Sondes navigateur versionnées** dans `scripts/verif/` — 14 sondes. Elles avaient déjà été
       perdues une fois en vivant dans un répertoire temporaire.
 - [ ] **Équilibrage de bout en bout** — le simulateur modélise reliques, actifs, voies et Patine,
-      mais ni les places d'inventaire, ni l'or de fonte, ni les clics de Frappe.
+      les clics en rythme (`--rythme`), mais ni les places d'inventaire, ni l'or de fonte.
 - [ ] **Session de test joueur externe** — jamais faite.
 
 ## L'écran des statistiques (V5-12)

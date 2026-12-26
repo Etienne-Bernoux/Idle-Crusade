@@ -60,6 +60,13 @@ Cinq tiers, débloqués progressivement. Chaque achat fait monter le coût (×1.
 - Stats agrégées de l'armée (DPS total) vs PV de la cible.
 - Une vague = un ennemi ; la dernière vague de la zone est le boss.
 - Sans armée, seul le clic sur l'ennemi fait des dégâts (la Frappe).
+- La Frappe se joue **en rythme** : un anneau se referme sur l'ennemi à chaque battement de 800 ms. Un clic
+  au bon moment porte ×3, plus une part du coup de l'armée, et fait monter une cadence qui retombe peu à peu.
+  Marteler rapporte moins que tenir le rythme, et garder le doigt appuyé ne fait rien.
+- Le **Tambour de guerre** a quatre crans, ouverts par les boss des zones 3, 8 et 13 (le premier est acquis) :
+  la frappe grandit avec l'armée, l'armée charge un coup de plus, une onde de choc traverse l'armure, puis
+  la Transe donne 10 points de critique à toute l'armée. Ne jamais cliquer ne coûte rien.
+  L'écran des statistiques donne les deux valeurs du clic, hors du rythme et en rythme.
 - Vague morte → vague suivante (fade out / respawn).
 - Boss mort → zone débloquée + drop de Relique aléatoire.
 - L'armée n'a pas de PV (on simplifie). Mort possible uniquement dans les modes futurs.

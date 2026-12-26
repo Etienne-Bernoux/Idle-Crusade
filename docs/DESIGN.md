@@ -732,8 +732,9 @@ armée vide, il grignotait l'ennemi tout seul et rendait le clic facultatif. Le 
 coup quand l'armée est à zéro… **sans sauter la suite** : c'est elle qui encaisse la mort de la
 cible, y compris quand c'est le clic du joueur qui l'a tuée.
 
-> Le simulateur ne modélise pas les clics : `heroDps` y tient lieu de « joueur présent qui frappe de
-> temps en temps ». Ses durées de début de run sont donc un **plancher**.
+> Par défaut, le simulateur garde `heroDps` à la place des clics : un « joueur présent qui frappe de
+> temps en temps ». Les bornes historiques du banc se lisent donc sans rythme. Les clics en rythme se
+> mesurent à part, avec `--rythme` (voir la section suivante).
 
 ### Où elle vit (US 43)
 
@@ -748,6 +749,74 @@ seul moyen d'avancer.
 > Mensonge d'affichage corrigé au passage : `averageHit` plancher à 1, donc sans armée l'écran
 > annonçait « ton armée frappe à 1 dps ». Le combat, lui, était juste — il est gardé par
 > `if (armeeDps > 0)`. C'est ce même `armeeDps` qui décide maintenant de l'affichage.
+
+## La Frappe en rythme et le Tambour de guerre
+
+La Frappe mourait à la zone 4 du premier run. Part des dégâts d'un clic par seconde, mesurée sur 20 graines :
+
+| Moment | Part de la Frappe avant |
+|---|---|
+| premier run, zone 1 | 36 % |
+| premier run, zones 2 et 3 | 4 à 6 % |
+| premier run, zone 4 | 0,8 % |
+| Croisade 3 | 0,0004 % |
+| Croisade 10 | 0,000008 % |
+
+Un anneau se referme sur l'ennemi à chaque battement (800 ms, le tick du combat). Le clic se juge à
+l'horodatage du geste, pas au moment où le navigateur le livre : un ralenti ne vole pas un coup juste.
+
+| | |
+|---|---|
+| Parfait | à 70 ms du battement au plus : ×3,75 et 2 points de cadence |
+| En rythme | à 180 ms au plus : ×3 et 1 point |
+| Raté | hors fenêtre, second clic du même battement, ou moins de 300 ms après le précédent |
+| Force d'un clic | temps écoulé depuis le clic précédent / 650 ms, plafonnée à 1 |
+
+Dégâts d'un clic en rythme : `(3 × Frappe + part × coup de l'armée) × 1,25 si parfait`. Un clic raté vaut
+`Frappe × force`, soit exactement l'ancien clic s'il n'est pas martelé. Critique, armure, faille et bonus de
+reliques s'appliquent ; l'élan d'un Présage, non.
+
+| Cran | Ouvert par | Part du coup de l'armée | Effet à ce cran |
+|---|---|---|---|
+| aucun | | 5 % | |
+| 1 Le Tambour | dès le départ | 8 % | la Frappe grandit avec l'armée |
+| 2 Le Pas de l'armée | boss de la zone 3 | 12 % | tous les 4 coups de suite, l'armée charge à 30 % de sa force |
+| 3 L'Onde de choc | boss de la zone 8 | 16 % | tous les 8 coups, une onde à 60 % qui ignore l'armure |
+| 4 La Transe | boss de la zone 13 | 20 % | +10 points de critique pour toute l'armée |
+
+Quand la charge et l'onde tombent sur le même battement, leurs dégâts s'affichent en un seul nombre.
+
+Un cran demande 4 points. Un raté coûte autant de points que le cran atteint (1 au moins). Un silence laisse
+deux battements, puis un point part à chaque battement. Le rattrapage d'un onglet endormi ne donne rien. Les crans
+suivent le record de zone, déjà sauvegardé : aucun champ de sauvegarde ne s'ajoute.
+
+### Le banc du rythme
+
+`node scripts/simulate.mjs --rythme --seeds=200`. Même départ et même zone à vaincre pour les trois joueurs.
+L'occasionnel joue 30 battements puis souffle 90, à 120 ms de gigue et un oubli sur dix. Le parfait ne
+s'arrête jamais.
+
+| | jamais de clic | occasionnel | parfait sans relâche |
+|---|---|---|---|
+| Croisade 1 | 689 s | 616 s (−10,5 %) | 519 s (−24,7 %) |
+| Croisade 3 | 420 s | 404 s (−3,9 %) | 335 s (−20,3 %) |
+| Croisade 10 | 363 s | 353 s (−2,9 %) | 304 s (−16,2 %) |
+| Part des dégâts, Croisade 3 | 0 | 4,0 % | 23,9 % |
+
+Deux bornes verrouillées dans `scripts/simulate.test.js` : le clic parfait et sans relâche fait gagner
+**entre 10 et 30 %** de la durée d'un run, l'occasionnel moins de 60 % de ce gain ; et sans armée, même un
+clic parfait à la Frappe maximale met au moins 5 fois plus de temps que l'armée en zone 4, 20 fois en zone 5.
+
+**Pourquoi 650 ms de recharge.** À 600 ms, un double clic régulier toutes les 400 ms rapportait plus que
+le rythme : un clic sur deux tombait juste, et l'autre ne coûtait presque rien.
+
+**Limite connue, au tout début.** Un coup vaut toujours 1 dégât au moins. Sans armée et à la Frappe 0, marteler
+12 fois par seconde fait donc 138 dégâts en 9,6 s contre 204 en tenant le rythme, hors critiques. L'écart est de
+×1,5, et il faudrait environ 21 clics par seconde pour l'annuler. Il se creuse dès que la Frappe ou l'armée grandit.
+
+**L'horloge du combat** ne passe plus par `setInterval`, dont la phase est indépendante du repère des
+battements (après un import, par exemple). Chaque tick programme le suivant à la date du battement, pour que
+le coup de l'armée tombe avec l'anneau.
 
 ## La Patine des reliques (US 40)
 

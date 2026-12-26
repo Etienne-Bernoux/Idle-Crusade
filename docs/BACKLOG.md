@@ -43,6 +43,15 @@ Conventions :
 - **ARB-05** · `[P1/S/ui]` Valider au doigt l'Arbre du téléphone (ordre des onglets, taille des nœuds, sens de pousse,
   hauteur de la fiche, Écho à la cime de sa branche plutôt qu'en sixième onglet), choisi sans le joueur.
 
+### La Frappe en rythme
+
+**Livrée** : l'anneau, la cadence et le Tambour de guerre (DESIGN.md § La Frappe en rythme). Restent ouverts :
+
+- **RYT-01** · `[P0/S/ui]` Valider au doigt, avec le petit, la largeur des fenêtres (180 et 70 ms), l'allure de
+  l'anneau, le son du tambour et la chute de la cadence, choisis sans le joueur.
+- **RYT-02** · `[P1/S/balance]` Valider à l'usage le gain (jusqu'à 25 % de temps) et le moment des crans (zones 3, 8, 13).
+- **RYT-03** · `[P2/S/audio]` Latence des casques sans fil : le son du tambour suit le clic, seul l'anneau donne le temps.
+
 ### Serments de Croisade
 
 **Livrés** : trois Serments, trois niveaux de Sceau, bannières sur l'armée (DESIGN.md § Serments de
@@ -234,6 +243,7 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 - **V5-10** · `[P1/S/deploy]` Icône d'onglet et application installable, jouable hors ligne → **livré**
   - La page, le manifeste, les icônes, toutes les images et tous les sons du build sont mis en cache dès la première visite, et les fichiers d'un ancien build sont purgés
 - **V5-11** · `[P0/L/prestige]` Les Merveilles de l'Arbre : seize nœuds qui changent une règle et se voient, un arbre qui se découvre → **livré** (reliquats ARB-01 à ARB-04 plus haut)
+- **V5-12** · `[P0/M/combat]` La Frappe en rythme et le Tambour de guerre : un geste joué à chaque battement, utile toute la partie → **livré** (reliquats RYT-01 à RYT-03 plus haut)
 
 - **V5-12** · `[P1/M/ui]` L'écran des statistiques : toutes les stats en direct et le calcul des dégâts → **livré**
 
