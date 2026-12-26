@@ -110,7 +110,10 @@ Then('le tir garde un record de {nombre} points', function (points) {
 })
 
 Given('le tir attend un camp de {int} paysans', function (paysans) {
-  this.partie = { ...this.partie, gold: 0, counts: { paysan: paysans } }
+  this.partie = {
+    ...this.partie, gold: 0, counts: { paysan: paysans },
+    currentZone: 3, zonesUnlocked: 3, zonesCleared: 2, wave: 2,
+  }
 })
 
 Given('le tir est ouvert face à un boss qui va annoncer', function () {
