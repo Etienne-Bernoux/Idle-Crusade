@@ -40,8 +40,8 @@ Fonctionnalité: Lire les grands nombres
 
     Exemples:
       | valeur                                    | affichage |
-      | 1 000 000 000 000 000 000 000 000 000     | 1,0×10^27 |
-      | 1 200 000 000 000 000 000 000 000 000 000 | 1,2×10^30 |
+      | 1 000 000 000 000 000 000 000 000 000     | 1,0 e27   |
+      | 1 200 000 000 000 000 000 000 000 000 000 | 1,2 e30   |
 
   Plan du Scénario: Un petit multiplicateur garde une décimale, un grand aucune
     Alors le multiplicateur <valeur> s'écrit "<affichage>"

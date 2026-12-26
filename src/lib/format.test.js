@@ -25,7 +25,7 @@ test('formatNumber abrège au-delà du million (zones sans fin)', () => {
 test('formatNumber passe à l unité suivante plutôt que d arrondir à 1000', () => {
   assert.equal(formatNumber(999.95e6), '1,0 Md')
   assert.equal(formatNumber(999.4e6), '999 M')
-  assert.equal(formatNumber(999.6e24), '1,0×10^27')
+  assert.equal(formatNumber(999.6e24), '1,0\u202fe27')
 })
 
 test('formatExact et formatBonus gardent les décimales qui portent le gain', () => {
@@ -37,8 +37,9 @@ test('formatExact et formatBonus gardent les décimales qui portent le gain', ()
 })
 
 test('formatNumber passe en exponentielle quand les suffixes sont épuisés', () => {
-  assert.equal(formatNumber(1.2e30), '1,2×10^30')
-  assert.match(formatNumber(5e45), /×10\^45$/)
+  assert.equal(formatNumber(1.2e30), '1,2\u202fe30')
+  assert.equal(formatNumber(4.7e31), '4,7\u202fe31')
+  assert.equal(formatNumber(5e45), '5,0\u202fe45')
 })
 
 test('formatNumber reste lisible sur toute la trajectoire d un run très long', () => {
