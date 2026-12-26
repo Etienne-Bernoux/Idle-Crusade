@@ -28,6 +28,7 @@
   import Annonce from './components/Annonce.svelte'
   import ZonePuces from './components/ZonePuces.svelte'
   import Tambour from './components/Tambour.svelte'
+  import Recharge from './components/Recharge.svelte'
   import WonderFoe from './components/WonderFoe.svelte'
   import WonderScene from './components/WonderScene.svelte'
   import { ELANS, elanNeuf, elanEffets, elanSuivant, elanRepris } from './lib/elan.js'
@@ -121,6 +122,7 @@
   const BUTIN_ANNONCE_MS = 4500
   const autosaveMs = 10000
   const BASE_INVENTORY_CAP = 30
+  const PREMIERES_RECRUES = 3
 
   // Déclaré AVANT le reste du state : zoneOf() lit `biome` pour choisir le
   // bestiaire, et il est appelé dès l'initialisation de `enemy` ci-dessous.
@@ -800,6 +802,11 @@
     return !t.requiresMeta || troopsUnlocked.includes(t.requiresMeta)
   }
 
+  $: effectifTotal = TROOP_ORDER.reduce((s, id) => s + counts[id], 0)
+  $: premiersPas = prestigeCount === 0 && legendeCount === 0 && effectifTotal < PREMIERES_RECRUES && troopRows[0].buyCount > 0
+  $: fenetreOuverte = showBarracks || showArbre || showSettings || showAchievements || showLegendeScreen
+    || showPrestigeScreen || (showConseil && conseil.length > 0)
+
   $: troopRows = TROOP_ORDER.map(id => {
     const plan = purchaseOf(id, buyMode, meta.costMult)
     return {
@@ -1111,7 +1118,6 @@
   $: annonce = pops.findLast(p => p.kind === 'visiteur')
   $: quests = pickQuests(achievementSnapshot, achievements)
 
-  let achievementToastId = 0
   // Première passe après un chargement : on crédite SANS toast. Sinon une save
   // existante — ou l'arrivée de nouveaux succès au catalogue — déclencherait
   // cent notifications d'affilée au démarrage.
@@ -1137,10 +1143,8 @@
       saveNow(state())
       return
     }
-    const my = ++achievementToastId
     achievementToast = achievementById(gained[gained.length - 1])
     sonner('succes')
-    later(() => { if (my === achievementToastId) achievementToast = null }, 3200)
     saveNow(state())
   }
 
@@ -2247,8 +2251,16 @@
   <!-- CENTER — COMBAT -->
   <section class="combat" class:shake={isShaking} class:surging={elan} style:--zone-bg={zone.bg}>
     {#if elan}<Elan {elan} {tickMs} surgePct={meta.surgePct} />{/if}
-    <div class="zone-header" class:annoncee={annonce}>
+    <div class="zone-header" class:annoncee={annonce || showVictoryToast || (achievementToast && !fenetreOuverte)}>
+      {#if achievementToast && !fenetreOuverte && !annonce && !showVictoryToast}
+        {#key achievementToast.id}
+          <AchievementToast achievement={achievementToast} onDone={() => achievementToast = null} />
+        {/key}
+      {/if}
       {#if annonce}{#key annonce.id}<Annonce texte={annonce.value} duree={annonce.duree} />{/key}{/if}
+      {#if showVictoryToast}
+        <div class="victory-toast" transition:fade={{ duration: 300 }}>{victoryMessage}</div>
+      {/if}
       <div class="zone-name display">{zone.name}</div>
       <ZonePuces voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
       <div class="zone-progress">
@@ -2361,7 +2373,15 @@
 
       <!-- Le levier le plus profond du jeu, enfin lisible : ce que les rôles
            rapportent RÉELLEMENT contre cet ennemi, et quoi recruter ensuite. -->
-      <CompositionReadout ratio={compo.ratio} rows={compoRows} advice={compoAdvice} up={isCompoUp} />
+      {#if premiersPas}
+        <button class="premiere-recrue" on:click={() => recruit('paysan')}>
+          <img src={TROOPS.paysan.spriteUrl} alt="" />
+          Recruter un {TROOPS.paysan.name} · 🪙 {formatNumber(troopRows[0].cost)}
+        </button>
+      {/if}
+      {#if effectifTotal > 0}
+        <CompositionReadout ratio={compo.ratio} rows={compoRows} advice={compoAdvice} up={isCompoUp} />
+      {/if}
     </div>
 
     {#if tirDebloque(deepestEver)}<BoutonTir {tir} {manche} bloque={!!bossTelegraph} {tickMs} onOuvrir={ouvrirTir} />{/if}
@@ -2387,17 +2407,9 @@
     {#if isFlashing}
       <div class="victory-flash"></div>
     {/if}
-    {#if showVictoryToast}
-      <div
-        class="victory-toast"
-        transition:fade={{ duration: 300 }}
-      >
-        {victoryMessage}
-      </div>
-    {/if}
     {#if isTransitioning}
       <div class="zone-transition" transition:fade={{ duration: 350 }}>
-        <div class="zone-transition-label" class:avec-sceau={transitionSceau}>⚔ {transitionZoneName.toUpperCase()} ⚔</div>
+        <div class="zone-transition-label" class:avec-sceau={transitionSceau}><span class="lame">{'⚔ '}</span>{transitionZoneName.toUpperCase()}<span class="lame">{' ⚔'}</span></div>
         {#if transitionSceau}
           <div class="zone-transition-sceau" data-serment={transitionSceau.id}>
             <Sceau id={transitionSceau.id} niveau={transitionSceau.niveau} etoiles={transitionSceau.etoiles} taille={76} />
@@ -2464,17 +2476,29 @@
         class="active-btn"
         class:active={a.active}
         class:awaited={!muet && awaitedCounter === a.id}
-        class:cooling={!a.ready}
+        class:cooling={!a.ready && !muet}
+        class:muted={muet}
         disabled={!a.ready || muet}
         style:--cd-duration="{a.cdMs}ms"
         style:--cd-delay="-{a.elapsedMs}ms"
-        title={a.desc}
+        title={muet ? 'Ton Vœu de Silence la rend muette' : a.desc}
         on:click={() => castActive(a.id)}
       >
         <span class="icon">{a.sprite}</span>
         <span class="label">{a.name}</span>
         <span class="sub">{a.desc}{#if a.durSec} · {a.durSec}&#8239;s{/if}</span>
-        {#if !a.ready}<div class="cooldown-overlay"></div>{/if}
+        <span class="brief">
+          {#if muet}
+            <span>🤫 muet</span>
+          {:else}
+            <span>{a.short}</span>
+            {#if a.durSec}<span>{a.durSec}&#8239;s</span>{/if}
+          {/if}
+        </span>
+        {#if !a.ready && !muet}
+          <div class="cooldown-overlay"></div>
+          <Recharge ms={a.cdMs - a.elapsedMs} />
+        {/if}
       </button>
     {/each}
   </div>
@@ -2527,9 +2551,6 @@
     </div>
   {/if}
 
-  {#if achievementToast}
-    <AchievementToast achievement={achievementToast} />
-  {/if}
 
   {#if showAchievements}
     <AchievementsModal

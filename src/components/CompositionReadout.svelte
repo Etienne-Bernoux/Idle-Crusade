@@ -60,7 +60,7 @@
     transition: transform 0.2s ease;
   }
   .compo.up .compo-ratio { transform: scale(1.25); }
-  .compo-hint { font-size: 0.74rem; opacity: 0.6; }
+  .compo-hint { font-size: 0.75rem; opacity: 0.6; }
   .compo-rows { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; }
   .compo-row {
     display: inline-flex;

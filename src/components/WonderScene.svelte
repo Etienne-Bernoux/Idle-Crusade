@@ -105,7 +105,8 @@
     100% { transform: translateY(60vh) rotate(300deg); opacity: 0; }
   }
   @media (max-width: 600px) {
-    .flags { right: auto; left: 10px; top: 215px; bottom: auto; }
+    :global(.combat:has(.flags)) { padding-bottom: 44px; }
+    .flags { right: 10px; bottom: 6px; }
     .flag { width: 9px; height: 26px; border-left-width: 2px; }
     .flag::after { width: 9px; height: 11px; }
   }
