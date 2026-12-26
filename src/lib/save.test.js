@@ -13,7 +13,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid',
-    'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'sceaux', 'serment', 'treeNodes', 'troopUpgrades',
+    'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
   ])
   assert.equal(out.version, SAVE_VERSION)
@@ -29,6 +29,7 @@ test('serialize applique des défauts pour les champs absents (forward-compat)',
   assert.deepEqual(out.inventory, [])
   assert.deepEqual(out.equipped, { arme: null, armure: null, banniere: null, amulette: null })
   assert.equal(out.nextReliqueUid, 0)
+  assert.equal(out.tir, null)
   assert.equal(out.zonesCleared, 0)
   assert.equal(out.gloire, 0)
   assert.deepEqual(out.treeNodes, [])

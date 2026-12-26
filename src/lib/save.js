@@ -186,6 +186,7 @@ export function serialize(state) {
     // rechargement — l'or serait dépensé pour rien.
     frappeNiveau: state.frappeNiveau ?? 0,
     elan: state.elan ?? null,
+    tir: state.tir ?? null,
     buyMode: state.buyMode ?? 'x1',
     autoRecruitOn: state.autoRecruitOn ?? true,
   }

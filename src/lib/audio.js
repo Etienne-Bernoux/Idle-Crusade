@@ -30,6 +30,9 @@ export const SONS = {
   telegraphe:  { type: 'square',   from: 300, to: 300,  dur: 0.18, gain: 0.45 },
   faille:      { type: 'sawtooth', from: 900, to: 300,  dur: 0.3,  gain: 0.5 },
   prestige:    { type: 'sine',     from: 300, to: 900,  dur: 0.9,  gain: 0.6 },
+  arc:         { type: 'triangle', from: 190, to: 90,   dur: 0.09, gain: 0.34 },
+  cible:       { type: 'square',   from: 140, to: 70,   dur: 0.1,  gain: 0.4 },
+  mouche:      { type: 'sine',     from: 900, to: 1500, dur: 0.22, gain: 0.45 },
 }
 
 export const SON_IDS = Object.keys(SONS)

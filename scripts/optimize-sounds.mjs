@@ -28,6 +28,9 @@ const MAX_SECONDS = {
   faille: 0.8,
   prestige: 2.6,
   marteau: 0.4,
+  arc: 0.2,
+  cible: 0.24,
+  mouche: 0.5,
 }
 const PEAK = 0.89
 const SILENCE_RATIO = 0.02
