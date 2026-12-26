@@ -33,7 +33,7 @@
   aria-label={LABELS[target]}
   title={LABELS[target]}
   in:fly|global={{ x: -14, duration: 500 }}
->💂🎺</span>
+><span class="garde">💂</span>🎺</span>
 {#if bulle}
   <span class="herald-bulle" aria-hidden="true" use:contenir out:fade={{ duration: 250 }}>{CRIS[target]}</span>
 {/if}
@@ -53,9 +53,6 @@
     border-radius: 10px;
     pointer-events: none;
   }
-  @media (max-width: 900px) {
-    .herald { top: auto; bottom: -9px; }
-  }
   .herald-bulle {
     position: absolute;
     top: calc(100% + 8px);
@@ -73,5 +70,9 @@
     border-radius: 12px;
     box-shadow: 0 4px 10px var(--shadow);
     pointer-events: none;
+  }
+  @media (max-width: 900px) {
+    .herald { top: -7px; left: -6px; padding: 0 1px; }
+    .garde { display: none; }
   }
 </style>

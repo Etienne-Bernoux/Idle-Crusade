@@ -201,6 +201,8 @@ for (const vp of [tel(), tel(320, 640)]) {
     (await page.locator('.active-btn .recharge').count()) === 1
     && /^\d+ s$/.test((await page.textContent('.active-btn .recharge')).trim()), { pas: 100, max: 10 }))
   ck(`${w} · aucun débordement horizontal`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  const noms = await croisements(page, '.quest', '.enemy-name')
+  ck(`${w} · les quêtes laissent lire le nom de l'ennemi`, court(noms), noms.join(', '))
   const tombes = await croisements(page, '.flags', '.enemy-name, .quests, .hp-bar, .dps-readout, .telegraph, .compo, .enemy-sprite, .army')
   ck(`${w} · les étendards ne couvrent rien`, court(tombes) && (await page.locator('.flags').count()) === 1, tombes.join(', '))
   const petits = await petitsTextes(page)
@@ -302,6 +304,8 @@ for (const vp of [tel(), BUREAU]) {
   const dit = await page.locator('.herald-bulle').boundingBox().catch(() => null)
   ck(`${w} · il dit quoi faire, sans sortir de l'écran`, !!dit && dit.x >= 0 && dit.x + dit.width <= vp.width
     && (await page.textContent('.herald-bulle')).trim() === 'Pars en Croisade !')
+  const masques = await croisements(page, '.herald', '.header-btn .label')
+  ck(`${w} · il ne masque aucun libellé`, court(masques), masques.join(', '))
   const apres = await page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().height))
   ck(`${w} · l'en-tête ne bouge pas`, apres === avant, `${avant} → ${apres}`)
   ck(`${w} · la bulle s'en va`, await jusqua(page, async () => (await page.locator('.herald-bulle').count()) === 0, { pas: 500, max: 20 }))
