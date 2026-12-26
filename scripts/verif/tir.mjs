@@ -73,7 +73,7 @@ const viser = (page) => page.evaluate(() => {
 async function coupSimple(page) {
   const coups = new Set()
   for (let i = 0; i < 35; i++) {
-    for (const t of await page.locator('.pop').allTextContents()) if (t.trim().startsWith('-')) coups.add(nombre(t))
+    for (const t of await page.locator('.pop').allTextContents()) if (/^[-−]/.test(t.trim())) coups.add(nombre(t))
     await page.waitForTimeout(100)
   }
   return Math.min(...coups)
