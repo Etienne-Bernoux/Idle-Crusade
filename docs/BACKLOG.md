@@ -227,6 +227,8 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
   - Toutes les images et tous les sons du build sont mis en cache dès la première visite, et les fichiers d'un ancien build sont purgés
 - **V5-11** · `[P0/L/prestige]` Les Merveilles de l'Arbre : seize nœuds qui changent une règle et se voient, un arbre qui se découvre → **livré** (reliquats ARB-01 à ARB-04 plus haut)
 
+- **V5-12** · `[P1/M/ui]` L'écran des statistiques : toutes les stats en direct et le calcul des dégâts → **livré**
+
 Écartés : La Chronique enluminée (casse l'invariant « rien de payé en or n'a d'effet global »),
 Les Lauriers (un par jour, trop lent pour un enfant).
 

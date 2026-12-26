@@ -46,3 +46,8 @@ export function formatBonus(mult) {
   if (mult >= 10 || Number.isInteger(mult)) return formatMult(mult)
   return mult.toFixed(3).replace('.', ',')
 }
+
+export function formatFactor(mult) {
+  if (mult >= ABBREV_FROM) return formatNumber(mult)
+  return mult.toLocaleString('fr-FR', { maximumFractionDigits: mult < 2 ? 3 : 2 })
+}

@@ -224,3 +224,10 @@ d'offrir un choix.
 - [ ] **Équilibrage de bout en bout** — le simulateur modélise reliques, actifs, voies et Patine,
       mais ni les places d'inventaire, ni l'or de fonte, ni les clics de Frappe.
 - [ ] **Session de test joueur externe** — jamais faite.
+
+## L'écran des statistiques (V5-12)
+
+Bouton « Stats » dans l'en-tête. Les facteurs des dégâts, de l'or et de la Gloire sont des listes
+dans `src/lib/factors.js`, lues à la fois par le combat et par l'écran : ajouter un bonus, c'est
+l'ajouter à la liste et lui donner un nom dans `StatsModal.svelte`. Non compté dans les dégâts/s,
+comme dans le combat affiché : le coup périodique de la Grande Charge.
