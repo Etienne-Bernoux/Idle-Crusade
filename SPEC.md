@@ -71,6 +71,14 @@ Cinq tiers, débloqués progressivement. Chaque achat fait monter le coût (×1.
 - Boss mort → zone débloquée + drop de Relique aléatoire.
 - L'armée n'a pas de PV (on simplifie). Mort possible uniquement dans les modes futurs.
 
+### Améliorer les troupes
+
+En or, pendant un run : chaque troupe a **un seul** entraînement, en douze niveaux. Chaque niveau la
+renforce. Aux niveaux 4, 8 et 12, son **rôle évolue** : il change de nom, rapporte davantage à l'armée et
+gagne une technique visible au combat (critique assuré, double frappe, armure percée, ennemi achevé,
+jugement des boss). La fiche annonce toujours la prochaine évolution, et une scène la célèbre.
+L'entraînement part avec la Croisade ou la Légende.
+
 ### Compagnonnages
 
 En or, pendant un run : un Compagnonnage lie deux troupes. Il s'ouvre quand les deux sont débloquées
