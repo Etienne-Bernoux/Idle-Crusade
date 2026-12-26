@@ -1,23 +1,17 @@
-<!--
-  Les améliorations de troupes : payées en or, propres à un tier, perdues à la
-  Croisade. Le bandeau de portée en tête n'est pas décoratif — c'est lui qui
-  distingue cet écran de l'Arbre, qui lui est permanent.
--->
 <script>
   import { fade } from 'svelte/transition'
   import { fermable } from '../lib/modal.js'
   import { formatNumber, formatExact } from '../lib/format.js'
   import { FORCE_RYTHME } from '../lib/rythme.js'
+  import RankStars from './RankStars.svelte'
 
   export let rows = []
   export let gold = 0
-  // Le héros n'est pas une troupe : il n'a ni compte, ni paliers, ni rôle. Il
-  // vit donc en tête de cet écran, pas dans la liste.
   export let frappe = { niveau: 0, max: 0, degats: 0, prix: null }
   export let crans = []
   export let part = 0
   export let onFrappe = () => {}
-  export let onBuy = () => {}
+  export let onTrain = () => {}
   export let onClose = () => {}
 </script>
 
@@ -25,7 +19,7 @@
   <div class="modal wide">
     <div class="modal-title display">⚒ Améliorer les troupes</div>
     <div class="scope-note">
-      Payé en <strong>or</strong> · chaque troupe a les siennes, <strong>remis à zéro par la Croisade</strong>
+      Payé en <strong>or</strong> · entraînement <strong>remis à zéro par la Croisade</strong>
     </div>
     <div class="forge-gloire">🪙 {formatNumber(gold)} disponible</div>
 
@@ -49,6 +43,43 @@
       {/if}
     </div>
 
+    <div class="barracks-list">
+      {#each rows as t (t.id)}
+        <div class="barracks-troop" data-troop={t.id} data-rang={t.rank}>
+          <img src={t.spriteUrl} alt="" class="barracks-sprite" />
+          <div class="barracks-head">
+            <span class="barracks-name">{t.troop}</span>
+            <span class="barracks-mult" title="Force de la troupe : entraînement, paliers et compagnonnage">×{formatExact(t.mult)}</span>
+            <span class="barracks-count">{formatNumber(t.count)} recruté{t.count > 1 ? 's' : ''}{#if t.nextAt}&nbsp;· ×2 à {formatNumber(t.nextAt)}{/if}</span>
+          </div>
+          <div class="barracks-role">
+            <span class="barracks-role-name">{t.sprite} {t.name}</span>
+            <RankStars rank={t.rank} size={13} />
+          </div>
+          <div class="barracks-effect">{t.effect ?? t.desc}</div>
+          <div class="barracks-pips" role="img" aria-label="Entraînement {t.level} sur {t.pips.length}">
+            {#each t.pips as pip}<span class="pip" class:done={pip.done} class:star={pip.star}></span>{/each}
+          </div>
+          <div class="barracks-next">
+            {#if t.next}
+              ★ dans <strong>{t.next.missing}</strong> : <strong>{t.next.name}</strong>. {t.next.effect}, et son rôle rapporte +{t.next.roleGain}&#8239;%
+            {:else}
+              Rôle au sommet
+            {/if}
+          </div>
+          <button class="barracks-buy barracks-train" class:evolves={t.next?.missing === 1} disabled={!t.affordable} on:click={() => onTrain(t.id)}>
+            {#if t.price === null}
+              <span class="barracks-kind-name">Entraînement au maximum</span>
+            {:else}
+              <span class="barracks-kind-name">{t.next.missing === 1 ? '★ Faire évoluer' : '⚒ Entraîner'}</span>
+              <span class="barracks-kind-price">🪙 {formatNumber(t.price)}</span>
+              <span class="barracks-gain">Force +{t.gain}&#8239;%</span>
+            {/if}
+          </button>
+        </div>
+      {/each}
+    </div>
+
     <div class="tambour-carte">
       <div class="tambour-titre"><span class="barracks-name">🥁 Tambour de guerre</span>
         <span class="barracks-frappe-degats">En rythme : ×{FORCE_RYTHME}, et jusqu'à {part}&#8239;% du coup de ton armée</span></div>
@@ -63,36 +94,6 @@
       </div>
     </div>
 
-    <div class="barracks-list">
-      {#each rows as t (t.id)}
-        <div class="barracks-troop">
-          <div class="barracks-head">
-            <img src={t.spriteUrl} alt={t.name} class="barracks-sprite" />
-            <span class="barracks-name">{t.name}</span>
-            <span class="barracks-mult">×{formatExact(t.mult)}</span>
-            <span class="barracks-count">{formatNumber(t.count)} recruté{t.count > 1 ? 's' : ''}{#if t.nextAt}&nbsp;· ×2 à {formatNumber(t.nextAt)}{/if}</span>
-          </div>
-          <div class="barracks-kinds">
-            {#each t.kinds as k (k.id)}
-              <button
-                class="barracks-buy"
-                class:maxed={k.maxed}
-                disabled={!k.affordable}
-                on:click={() => onBuy(t.id, k.id)}
-              >
-                <span class="barracks-kind-icon">{k.sprite}</span>
-                <span class="barracks-kind-name">{k.name}</span>
-                <span class="barracks-kind-level">{k.level}/{k.maxLevel}</span>
-                <span class="barracks-kind-price">
-                  {#if k.maxed}max{:else}🪙 {formatNumber(k.price)}{/if}
-                </span>
-              </button>
-            {/each}
-          </div>
-        </div>
-      {/each}
-    </div>
-
     <div class="modal-actions">
       <button class="modal-btn ghost" on:click={() => onClose()}>Fermer</button>
     </div>
@@ -100,7 +101,6 @@
 </div>
 
 <style>
-  /* ---------- MODALE D'AMÉLIORATION DES TROUPES ---------- */
   .barracks-frappe {
     display: flex;
     align-items: center;
@@ -114,19 +114,10 @@
   }
   .barracks-frappe-icone { font-size: 1.6rem; }
   .barracks-frappe-corps { display: flex; flex-direction: column; gap: 2px; }
-  .barracks-frappe-degats { font-size: 0.78rem; color: var(--parchment-dim); }
+  .barracks-frappe-degats { font-size: 0.8rem; color: var(--parchment-dim); }
   .barracks-frappe-max { margin-left: auto; font-size: 0.8rem; color: var(--gold); }
-  /* Le socle `.barracks-buy` est une colonne haute, calibrée pour une grille de
-     quatre. Ici c'est un bouton unique en bout de ligne : on le remet à plat. */
-  .barracks-frappe-buy {
-    margin-left: auto;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    min-width: 170px;
-  }
-  .tambour-carte { margin-bottom: 14px; padding: 10px; text-align: left; border: 1px solid var(--gold); border-radius: 4px; background: rgba(212, 175, 55, 0.08); }
+  .barracks-frappe-buy { margin-left: auto; min-width: 170px; }
+  .tambour-carte { margin-top: 14px; padding: 10px; text-align: left; border: 1px solid var(--gold); border-radius: 4px; background: rgba(212, 175, 55, 0.08); }
   .tambour-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; }
   .tambour-crans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .tambour-cran { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 5px; text-align: center; border: 1px solid var(--gold); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
@@ -134,15 +125,26 @@
   .tambour-sprite { font-size: 1.3rem; }
   .tambour-nom { font-family: 'Cinzel', serif; font-size: 0.76rem; }
   .tambour-desc { font-size: 0.76rem; line-height: 1.2; color: var(--parchment-dim); }
-  .barracks-list { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+  .barracks-list { display: flex; flex-direction: column; gap: 10px; text-align: left; }
   .barracks-troop {
-    padding: 10px;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) 190px;
+    grid-template-areas:
+      'sprite head buy'
+      'sprite role buy'
+      'sprite effect buy'
+      'pips pips pips'
+      'next next next';
+    column-gap: 12px;
+    row-gap: 3px;
+    padding: 10px 12px;
     background: rgba(0, 0, 0, 0.25);
     border: 1px solid var(--leather);
     border-radius: 3px;
   }
-  .barracks-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .barracks-sprite { width: 32px; height: 32px; image-rendering: pixelated; }
+  .barracks-troop[data-rang='3'] { border-color: var(--gold); }
+  .barracks-sprite { grid-area: sprite; align-self: center; width: 56px; height: 56px; image-rendering: pixelated; }
+  .barracks-head { grid-area: head; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
   .barracks-name { font-family: 'Cinzel', serif; font-size: 0.95rem; }
   .barracks-mult {
     font-family: 'Cinzel', serif;
@@ -150,14 +152,30 @@
     color: var(--gold);
     text-shadow: 0 0 8px rgba(212, 175, 55, 0.5);
   }
-  .barracks-count { margin-left: auto; font-size: 0.78rem; color: var(--parchment-dim); }
-  .barracks-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .barracks-count { font-size: 0.8rem; color: var(--parchment-dim); }
+  .barracks-role { grid-area: role; display: flex; align-items: center; gap: 8px; }
+  .barracks-role-name { font-family: 'Cinzel', serif; font-size: 0.9rem; color: var(--gold); }
+  .barracks-effect { grid-area: effect; font-size: 0.9rem; line-height: 1.25; }
+  .barracks-pips { grid-area: pips; display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+  .pip { flex: 1; height: 7px; border-radius: 2px; background: rgba(232, 217, 184, 0.16); }
+  .pip.done { background: var(--gold); }
+  .pip.star {
+    flex: 0 0 17px;
+    height: 17px;
+    border-radius: 0;
+    background: rgba(232, 217, 184, 0.35);
+    clip-path: polygon(50% 0, 63% 34%, 100% 38%, 72% 62%, 81% 100%, 50% 79%, 19% 100%, 28% 62%, 0 38%, 37% 34%);
+  }
+  .pip.star.done { background: var(--gold); }
+  .barracks-next { grid-area: next; font-size: 0.85rem; line-height: 1.3; color: var(--parchment-dim); }
+  .barracks-next strong { color: var(--parchment); }
   .barracks-buy {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 7px 4px;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
     font-family: 'EB Garamond', Georgia, serif;
     color: var(--parchment);
     background: linear-gradient(to bottom, var(--leather-light), var(--leather));
@@ -165,13 +183,14 @@
     border-radius: 3px;
     cursor: pointer;
   }
+  .barracks-train { grid-area: buy; align-self: center; flex-wrap: wrap; gap: 2px 8px; }
+  .barracks-train.evolves:not(:disabled) { box-shadow: 0 0 14px rgba(255, 215, 90, 0.65); }
   .barracks-buy:hover:not(:disabled) { filter: brightness(1.25); }
-  .barracks-buy:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--leather-light); }
-  .barracks-buy.maxed { opacity: 0.6; border-color: var(--parchment-dim); }
+  .barracks-buy:disabled { opacity: 0.55; cursor: not-allowed; border-color: var(--leather-light); }
   .barracks-kind-icon { font-size: 1.1rem; }
-  .barracks-kind-name { font-family: 'Cinzel', serif; font-size: 0.75rem; text-align: center; }
-  .barracks-kind-level { font-size: 0.75rem; color: var(--parchment-dim); }
-  .barracks-kind-price { font-size: 0.75rem; color: var(--gold); white-space: nowrap; }
+  .barracks-kind-name { font-family: 'Cinzel', serif; font-size: 0.85rem; text-align: center; }
+  .barracks-gain { flex-basis: 100%; font-size: 0.8rem; text-align: center; }
+  .barracks-kind-price { font-size: 0.9rem; color: var(--gold); white-space: nowrap; }
 
   .modal-actions {
     position: sticky;
@@ -187,14 +206,22 @@
   }
 
   @media (max-width: 640px) {
-    /* Le bouton à 170 px comprimait le libellé à trois lignes : sur téléphone
-       il passe dessous, pleine largeur. */
     .barracks-frappe { flex-wrap: wrap; }
-    .barracks-frappe-buy { margin-left: 0; flex-basis: 100%; justify-content: center; }
-  }
-
-  @media (max-width: 900px) {
-    .barracks-kinds, .tambour-crans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .barracks-count { font-size: 0.75rem; }
+    .barracks-frappe-buy { margin-left: 0; flex-basis: 100%; }
+    .tambour-crans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .barracks-troop {
+      grid-template-columns: 44px minmax(0, 1fr);
+      grid-template-areas:
+        'sprite head'
+        'sprite role'
+        'effect effect'
+        'pips pips'
+        'next next'
+        'buy buy';
+      column-gap: 10px;
+      padding: 9px 10px;
+    }
+    .barracks-sprite { width: 44px; height: 44px; }
+    .barracks-train { align-self: stretch; margin-top: 5px; }
   }
 </style>

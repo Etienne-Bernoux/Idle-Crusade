@@ -152,6 +152,9 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
       (voir [DESIGN.md](DESIGN.md) § Le Pas de tir)
 - [x] **Compagnonnages** : six liens payés en or entre deux troupes, fanion commun sur le champ de
       bataille (voir [DESIGN.md](DESIGN.md) § Compagnonnages)
+- [x] **Les rôles évoluent** : un seul entraînement par troupe au lieu de trois lignes, et trois rangs
+      qui donnent au rôle une technique visible au combat
+      (voir [DESIGN.md](DESIGN.md) § Entraînement et évolution des rôles)
 
 **Definition of Done**
 - [ ] Au moins une session de tests joueurs externe

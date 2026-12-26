@@ -30,7 +30,7 @@ export function bilan() {
 // Une save complète et cohérente. Chaque sonde n'écrase que ce qui l'intéresse,
 // pour que l'ajout d'un champ au jeu ne casse pas six fichiers.
 export const SAVE = (o = {}) => ({
-  version: 5,
+  version: 6,
   gold: 5000, counts: { paysan: 20, soldat: 0, chevalier: 0, champion: 0 },
   currentZone: 1, wave: 1, zonesUnlocked: 1,
   inventory: [], equipped: { arme: null, armure: null, banniere: null, amulette: null },

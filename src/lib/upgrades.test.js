@@ -2,8 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   MILESTONES, MILESTONE_MULT, milestoneMult, nextMilestone,
-  UPGRADE_KINDS, upgradePrice, levelOf, buyTroopUpgrade,
-  troopDmgMult, roleUpgradeMult, sanitizeTroopUpgrades, emptyTroopUpgrades,
+  TRAINING, RANK_LEVELS, RANK_ROLE_MULT, trainingPrice, levelOf, totalLevels, rankAt, rankOf, nextRankLevel,
+  trainTroop, trainingMult, trainingMultAt, troopDmgMult, roleUpgradeMult, sanitizeTroopUpgrades,
+  trainingFromOldLines, migrateTroopUpgrades, doctrinesFromOldLines, sanitizeDoctrines,
 } from './upgrades.js'
 
 const TROOPS = ['paysan', 'soldat', 'chevalier', 'champion']
@@ -33,119 +34,114 @@ test('nextMilestone annonce le prochain palier, puis null', () => {
   assert.equal(nextMilestone(400), null)
 })
 
-test('le catalogue est ENTIÈREMENT tier-spécifique (US 25)', () => {
-  // Les anciennes lignes « Bannière » (dégâts globaux) et « Pillage » (or)
-  // faisaient doublon avec l'Arbre de Gloire : deux systèmes qui se
-  // recouvraient, l'un temporaire, l'autre permanent. Elles sont retirées.
-  const effects = new Set(UPGRADE_KINDS.map(k => k.effect))
-  assert.deepEqual([...effects].sort(), ['roleMult', 'tierDmg'])
-  assert.ok(!UPGRADE_KINDS.some(k => k.effect === 'globalDmg'), 'un bonus global traîne encore')
-  assert.ok(!UPGRADE_KINDS.some(k => k.effect === 'gold'), "un bonus d'or traîne encore")
-  for (const k of UPGRADE_KINDS) {
-    assert.ok(k.name && k.sprite, `${k.id} pas présentable`)
-    assert.ok(k.maxLevel >= 1 && k.costFactor > 0, `${k.id} mal borné`)
+test('les rangs tombent à intervalle régulier et le dernier clôt l entraînement', () => {
+  assert.deepEqual(RANK_LEVELS, [4, 8, 12])
+  assert.equal(RANK_LEVELS.at(-1), TRAINING.maxLevel)
+  assert.deepEqual([0, 3, 4, 7, 8, 11, 12].map(rankAt), [0, 0, 1, 1, 2, 2, 3])
+  assert.deepEqual([0, 3, 4, 11, 12].map(nextRankLevel), [4, 4, 8, 12, null])
+  assert.equal(rankOf({ paysan: 9 }, 'paysan'), 2)
+  assert.equal(rankOf({}, 'paysan'), 0)
+})
+
+test('le prix grimpe à chaque niveau et dépend de la troupe', () => {
+  assert.equal(trainingPrice(0, 10), 1500)
+  assert.equal(trainingPrice(0, 1000), 150000)
+  for (let l = 1; l < TRAINING.maxLevel; l++) {
+    assert.ok(trainingPrice(l, 10) > 2 * trainingPrice(l - 1, 10), `niveau ${l}`)
   }
+  assert.equal(trainingPrice(TRAINING.maxLevel, 10), null)
 })
 
-test('la Doctrine amplifie le rôle du tier, et lui seul', () => {
-  const up = { paysan: { doctrine: 2 } }
-  assert.equal(roleUpgradeMult(up, 'paysan'), 1.5 ** 2)
-  assert.equal(roleUpgradeMult(up, 'soldat'), 1, 'un autre tier ne doit rien recevoir')
-  assert.equal(roleUpgradeMult({}, 'paysan'), 1)
+test('entraîner débite l or, monte d un niveau et ne mute rien', () => {
+  const before = { soldat: 2 }
+  const res = trainTroop(before, 'paysan', 2000, 10)
+  assert.deepEqual(res, { gold: 500, troopUpgrades: { soldat: 2, paysan: 1 }, evolved: null })
+  assert.deepEqual(before, { soldat: 2 })
+  assert.equal(totalLevels(res.troopUpgrades), 3)
 })
 
-test('le prix monte ×5 par niveau et dépend du tier', () => {
-  // Paysan (base 10) : 10 × 150 = 1 500, puis 7 500, 37 500…
-  assert.equal(upgradePrice('entrainement', 0, 10), 1500)
-  assert.equal(upgradePrice('entrainement', 1, 10), 7500)
-  assert.equal(upgradePrice('entrainement', 2, 10), 37500)
-  // Chevalier (base 1000) : cent fois plus cher au même niveau.
-  assert.equal(upgradePrice('entrainement', 0, 1000), 150000)
+test('entraîner annonce le rang atteint, et seulement au jalon', () => {
+  const evolved = Array.from({ length: TRAINING.maxLevel }, (_, l) => trainTroop({ paysan: l }, 'paysan', 1e15, 10).evolved)
+  assert.deepEqual(evolved, [null, null, null, 1, null, null, null, 2, null, null, null, 3])
 })
 
-test('upgradePrice → null au max et pour une ligne inconnue', () => {
-  assert.equal(upgradePrice('entrainement', 5, 10), null)
-  assert.equal(upgradePrice('banniere', 3, 10), null)
-  assert.equal(upgradePrice('nawak', 0, 10), null)
+test('entraîner est refusé sans or, ou au sommet', () => {
+  assert.equal(trainTroop({}, 'paysan', 1499, 10), null)
+  assert.equal(trainTroop({ paysan: TRAINING.maxLevel }, 'paysan', 1e15, 10), null)
 })
 
-test('buyTroopUpgrade débite l or et monte le niveau', () => {
-  const res = buyTroopUpgrade(emptyTroopUpgrades(TROOPS), 'paysan', 'entrainement', 2000, 10)
-  assert.equal(res.gold, 500)
-  assert.equal(levelOf(res.troopUpgrades, 'paysan', 'entrainement'), 1)
+test('chaque niveau renforce, et le niveau qui fait évoluer renforce davantage', () => {
+  for (let l = 1; l <= TRAINING.maxLevel; l++) {
+    const step = trainingMultAt(l) / trainingMultAt(l - 1)
+    const expected = RANK_LEVELS.includes(l) ? TRAINING.rankMult : TRAINING.mult
+    assert.ok(Math.abs(step - expected) < 1e-9, `niveau ${l} : ×${step}`)
+  }
+  assert.ok(TRAINING.rankMult > TRAINING.mult)
 })
 
-test('buyTroopUpgrade est pur : la structure passée n est pas mutée', () => {
-  const before = emptyTroopUpgrades(TROOPS)
-  buyTroopUpgrade(before, 'paysan', 'entrainement', 2000, 10)
-  assert.equal(levelOf(before, 'paysan', 'entrainement'), 0)
-})
-
-test('buyTroopUpgrade refuse sans or, ou au niveau max', () => {
-  assert.equal(buyTroopUpgrade({}, 'paysan', 'entrainement', 1499, 10), null)
-  assert.equal(buyTroopUpgrade({ paysan: { entrainement: 5 } }, 'paysan', 'entrainement', 1e9, 10), null)
-})
-
-test('buyTroopUpgrade n abîme pas les autres tiers', () => {
-  const start = { soldat: { equipement: 2 } }
-  const res = buyTroopUpgrade(start, 'paysan', 'entrainement', 2000, 10)
-  assert.equal(levelOf(res.troopUpgrades, 'soldat', 'equipement'), 2)
-})
-
-test('troopDmgMult combine paliers et améliorations du tier', () => {
-  // 25 unités = ×2 de paliers ; Entraînement 1 = ×1.3 → ×2.6
-  const up = { paysan: { entrainement: 1 } }
-  assert.equal(troopDmgMult(up, 'paysan', 25).toFixed(2), '2.60')
-  // Entraînement 1 (×1.3) + Équipement 1 (×1.4) = ×1.82, sans palier
-  const both = { paysan: { entrainement: 1, equipement: 1 } }
-  assert.equal(troopDmgMult(both, 'paysan', 0).toFixed(2), '1.82')
-})
-
-test('troopDmgMult ignore la Doctrine (elle touche le rôle, pas le dps)', () => {
-  const up = { paysan: { doctrine: 3 } }
-  assert.equal(troopDmgMult(up, 'paysan', 0), 1)
-})
-
-test('troopDmgMult d un tier non amélioré vaut ses seuls paliers', () => {
-  const up = { paysan: { entrainement: 5 } }
+test('la force combine paliers de recrues et entraînement, pour cette troupe seulement', () => {
+  const up = { paysan: 3 }
+  assert.equal(troopDmgMult(up, 'paysan', 25), 2 * TRAINING.mult ** 3)
   assert.equal(troopDmgMult(up, 'soldat', 25), 2)
+  assert.equal(roleUpgradeMult({ paysan: 12 }, 'paysan'), RANK_ROLE_MULT ** 3)
+  assert.equal(roleUpgradeMult({ paysan: 12 }, 'soldat'), 1)
 })
 
-test('aucune amélioration en or n a plus d effet transverse', () => {
-  // Invariant de la séparation : ce qui est payé en or ne touche qu'un tier.
-  const heavy = { paysan: { entrainement: 5, equipement: 5, doctrine: 3 } }
-  assert.equal(troopDmgMult(heavy, 'soldat', 100), milestoneMult(100),
-    'les améliorations du paysan ne doivent rien donner au soldat')
-  assert.equal(roleUpgradeMult(heavy, 'soldat'), 1)
+test('le gain maximal par troupe reste borné et connu', () => {
+  const mult = troopDmgMult({ paysan: TRAINING.maxLevel }, 'paysan', 999)
+  assert.ok(mult > 100 && mult < 200, `×${mult}`)
 })
 
-test('le gain maximal par tier reste borné et connu', () => {
-  // Garde-fou : paliers (×8) × Entraînement (1.3^5) × Équipement (1.4^5) ≈ ×160.
-  // Calibré au simulateur : au-delà, les améliorations écrasaient le reste du jeu
-  // (premier run divisé par deux). Voir le plan d'US 17 § Calibrage.
-  const maxed = { paysan: { entrainement: 5, equipement: 5 } }
-  const mult = troopDmgMult(maxed, 'paysan', 999)
-  assert.ok(mult > 100, `mult=${mult} : le levier doit rester spectaculaire`)
-  assert.ok(mult < 500, `mult=${mult} : mais pas écraser le recrutement`)
-})
-
-test('sanitize écarte tiers inconnus, valeurs absurdes, et clampe au max', () => {
-  const raw = {
-    paysan: { entrainement: 3, nawak: 9 },
-    inconnu: { entrainement: 2 },
-    // `banniere` et `pillage` sont d'anciennes lignes retirées en US 25 : une
-    // save antérieure les contient, elles doivent être écartées silencieusement.
-    soldat: { equipement: 99, banniere: 3, pillage: 2, doctrine: 1.7 },
-    chevalier: 'pas un objet',
-  }
-  const clean = sanitizeTroopUpgrades(raw, TROOPS)
-  assert.deepEqual(clean.paysan, { entrainement: 3 })
-  assert.equal(clean.inconnu, undefined)
-  assert.deepEqual(clean.soldat, { equipement: 5, doctrine: 1 })
-  assert.equal(clean.chevalier, undefined)
-})
-
-test('sanitize d une save vide donne une structure vide, pas un plantage', () => {
+test('sanitize écarte troupes inconnues et valeurs absurdes, et borne au sommet', () => {
+  const raw = { paysan: 3.7, inconnu: 2, soldat: 99, chevalier: 'douze', champion: { doctrine: 2 } }
+  assert.deepEqual(sanitizeTroopUpgrades(raw, TROOPS), { paysan: 3, soldat: TRAINING.maxLevel })
+  assert.deepEqual(sanitizeTroopUpgrades({ paysan: -1 }, TROOPS), {})
   assert.deepEqual(sanitizeTroopUpgrades(undefined, TROOPS), {})
-  assert.deepEqual(sanitizeTroopUpgrades({}, TROOPS), {})
+})
+
+const oldLines = []
+for (let entrainement = 0; entrainement <= 5; entrainement++) {
+  for (let equipement = 0; equipement <= 5; equipement++) {
+    for (let doctrine = 0; doctrine <= 3; doctrine++) oldLines.push({ entrainement, equipement, doctrine })
+  }
+}
+
+test('aucune ancienne combinaison ne perd de force, de rang ni de rôle en migrant', () => {
+  for (const lines of oldLines) {
+    const up = { paysan: trainingFromOldLines(lines) }
+    const old = 1.3 ** lines.entrainement * 1.4 ** lines.equipement
+    assert.ok(trainingMult(up, 'paysan') >= old - 1e-9, JSON.stringify(lines))
+    assert.ok(rankOf(up, 'paysan') >= lines.doctrine, JSON.stringify(lines))
+    assert.ok(roleUpgradeMult(up, 'paysan', doctrinesFromOldLines({ paysan: lines })) >= 1.5 ** lines.doctrine - 1e-9, JSON.stringify(lines))
+  }
+})
+
+test('une Doctrine héritée laisse chaque évolution suivante rapporter le même gain', () => {
+  const inherited = { paysan: 1 }
+  const at = level => roleUpgradeMult({ paysan: level }, 'paysan', inherited)
+  assert.ok(Math.abs(at(4) - 1.5) < 1e-9)
+  assert.ok(Math.abs(at(8) / at(4) - RANK_ROLE_MULT) < 1e-9)
+  assert.equal(roleUpgradeMult({ soldat: 4 }, 'soldat', inherited), RANK_ROLE_MULT)
+})
+
+test('sanitizeDoctrines borne et écarte ce qui n est pas une Doctrine', () => {
+  assert.deepEqual(sanitizeDoctrines({ paysan: 9, soldat: -1, inconnu: 2, champion: 'x' }, TROOPS), { paysan: 3 })
+  assert.deepEqual(sanitizeDoctrines(undefined, TROOPS), {})
+})
+
+test('la migration donne le plus petit niveau qui suffit', () => {
+  for (const lines of oldLines) {
+    const level = trainingFromOldLines(lines)
+    if (level === 0) continue
+    const old = 1.3 ** lines.entrainement * 1.4 ** lines.equipement
+    const less = { paysan: level - 1 }
+    assert.ok(trainingMult(less, 'paysan') < old || rankOf(less, 'paysan') < lines.doctrine, JSON.stringify(lines))
+  }
+})
+
+test('la migration laisse passer un entraînement déjà converti et les saves vides', () => {
+  assert.deepEqual(migrateTroopUpgrades({ paysan: 7, soldat: { equipement: 5, entrainement: 5, doctrine: 3 } }), { paysan: 7, soldat: 12 })
+  assert.deepEqual(migrateTroopUpgrades(undefined), {})
+  assert.equal(trainingFromOldLines(null), 0)
+  assert.equal(trainingFromOldLines({ banniere: 3, pillage: 2, doctrine: 1.7 }), 4)
 })

@@ -1,8 +1,9 @@
 # language: fr
 Fonctionnalité: Le rôle de chaque troupe
   En plus de ses dégâts, chaque troupe apporte quelque chose à toute l'armée.
-  Le panneau Composition dit ce que ces rôles rapportent et quoi recruter
-  ensuite.
+  Quand la troupe s'entraîne, son rôle gagne trois rangs : un nouveau nom, et une
+  technique que l'on voit au combat. Le panneau Composition dit ce que ces rôles
+  rapportent et quoi recruter ensuite.
 
   Plan du Scénario: Chaque troupe a son rôle
     Alors le rôle du <troupe> s'appelle "<rôle>" et promet "<promesse>"
@@ -15,6 +16,76 @@ Fonctionnalité: Le rôle de chaque troupe
       | Chevalier | Charge        | +1 pt de pénétration d'armure par chevalier      | 12       | +12 pts de pénétration |
       | Champion  | Étendard      | +0,25 au multiplicateur de critique par champion | 8        | +2 × sur les critiques |
       | Paladin   | Aura sacrée   | +2 % de dégâts à toute l'armée par paladin        | 6        | +12 % dégâts           |
+
+  Plan du Scénario: À chaque rang, le rôle change de nom et gagne une technique
+    Alors le rôle du <troupe> au rang <rang> s'appelle "<nom>" : "<effet>"
+
+    Exemples:
+      | troupe    | rang | nom                  | effet                                       |
+      | Paysan    | 1    | Marée montante       | 1 coup sur 20 est toujours un critique      |
+      | Paysan    | 2    | Déferlante           | 1 coup sur 16 est toujours un critique      |
+      | Paysan    | 3    | Raz-de-marée         | 1 coup sur 12 est toujours un critique      |
+      | Soldat    | 1    | Rangs serrés         | 1 coup sur 24 frappe deux fois              |
+      | Soldat    | 2    | Phalange             | 1 coup sur 18 frappe deux fois              |
+      | Soldat    | 3    | Légion               | 1 coup sur 12 frappe deux fois              |
+      | Chevalier | 1    | Charge lourde        | Le 1er coup perce toute l'armure            |
+      | Chevalier | 2    | Charge fracassante   | Les 2 premiers coups percent toute l'armure |
+      | Chevalier | 3    | Charge du tonnerre   | Les 3 premiers coups percent toute l'armure |
+      | Champion  | 1    | Étendard de guerre   | Un ennemi sous 3 % de vie est achevé        |
+      | Champion  | 2    | Étendard de victoire | Un ennemi sous 5 % de vie est achevé        |
+      | Champion  | 3    | Étendard royal       | Un ennemi sous 8 % de vie est achevé        |
+      | Paladin   | 1    | Aura ardente         | Contre un boss, toute l'armée frappe +30 %  |
+      | Paladin   | 2    | Aura solaire         | Contre un boss, toute l'armée frappe +50 %  |
+      | Paladin   | 3    | Aura divine          | Contre un boss, toute l'armée frappe +75 %  |
+
+  Plan du Scénario: Le rôle évolue aux niveaux 4, 8 et 12 de l'entraînement
+    Alors le rôle du Paysan entraîné au niveau <niveau> est au rang <rang>
+
+    Exemples:
+      | niveau | rang |
+      | 0      | 0    |
+      | 3      | 0    |
+      | 4      | 1    |
+      | 7      | 1    |
+      | 8      | 2    |
+      | 11     | 2    |
+      | 12     | 3    |
+
+  Plan du Scénario: Chaque rang renforce aussi ce que le rôle apporte
+    Étant donné le rôle du Paysan au rang <rang>
+    Alors le rôle apporte <apport> avec 100 recrues
+
+    Exemples:
+      | rang | apport |
+      | 0    | 4      |
+      | 1    | 5,52   |
+      | 2    | 7,62   |
+      | 3    | 10,51  |
+
+  Scénario: La Marée montante assure un critique tous les vingt coups
+    Étant donné le rôle du Paysan au rang 1
+    Alors le rôle rend critiques 3 coups sur 60
+
+  Scénario: Sans évolution, aucun critique n'est assuré
+    Étant donné le rôle du Paysan au rang 0
+    Alors le rôle rend critiques 0 coups sur 60
+
+  Scénario: La Légion frappe deux fois tous les douze coups
+    Étant donné le rôle du Soldat au rang 3
+    Alors le rôle porte 24 coups de 100 dégâts à 2 600 dégâts en tout
+
+  Scénario: La Charge du tonnerre ignore l'armure sur ses trois premiers coups
+    Étant donné le rôle du Chevalier au rang 3
+    Alors le rôle laisse passer entiers les 3 premiers coups contre 55 % d'armure
+
+  Scénario: L'Étendard de guerre achève un ennemi presque mort
+    Étant donné le rôle du Champion au rang 1
+    Alors le rôle achève un ennemi à 3 % de vie mais pas à 4 %
+
+  Scénario: L'Aura ardente ne renforce l'armée que contre un boss
+    Étant donné le rôle du Paladin au rang 1
+    Alors le rôle porte 10 coups de 100 dégâts à 1 300 dégâts en tout contre un boss
+    Et le rôle porte 10 coups de 100 dégâts à 1 000 dégâts en tout
 
   Plan du Scénario: Chaque rôle a un plafond
     Alors le rôle du <troupe> vaut <apport> avec <effectif> recrues

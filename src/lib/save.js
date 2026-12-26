@@ -3,6 +3,7 @@
 // états transients). Le format est pensé extensible : `version` + champs
 // additifs lus avec défaut, pour qu'une save plus ancienne ne casse pas.
 import { migrateFromMetaLevels, migrateFromLinearTree, migrateFromConvergentTree, migrateFromTwoLimbTree } from './tree.js'
+import { doctrinesFromOldLines, migrateTroopUpgrades } from './upgrades.js'
 
 const SAVE_KEY = 'croisade.save'
 const SLOT_KEY = 'croisade.slot'
@@ -109,7 +110,7 @@ function parseObject(raw) {
     return null
   }
 }
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 6
 
 const emptyEquipped = () => ({ arme: null, armure: null, banniere: null, amulette: null })
 
@@ -153,6 +154,7 @@ export function serialize(state) {
     zonesForcees: state.zonesForcees ?? 0,
     deepestEver: state.deepestEver ?? 0,
     troopUpgrades: state.troopUpgrades ?? {},
+    oldDoctrines: state.oldDoctrines ?? {},
     compagnonnages: state.compagnonnages ?? [],
     prestigeCount: state.prestigeCount ?? 0,
     // Préférence d'UI, pas de la progression — mais persistée quand même : la
@@ -240,7 +242,7 @@ const NUMBERS = [
   'deepestNoTree', 'savedAt', 'frappeNiveau',
 ]
 const LISTS = ['inventory', 'treeNodes', 'achievements', 'biomesSeen', 'conseil', 'compagnonnages', 'bossFired', 'bossMissed']
-const MAPS = ['counts', 'cooldowns', 'equipped', 'sceaux', 'troopUpgrades', 'pantheon']
+const MAPS = ['counts', 'cooldowns', 'equipped', 'sceaux', 'troopUpgrades', 'oldDoctrines', 'pantheon']
 
 const isMap = v => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -333,12 +335,21 @@ export function loadSave() {
 function migrate(data) {
   const version = data.version ?? 1
   if (version >= SAVE_VERSION) return data
+  return { ...data, version: SAVE_VERSION, ...migrateTree(data, version), ...migrateTraining(data) }
+}
+
+function migrateTree(data, version) {
   if (version < 2 && data.metaLevels) {
     const { owned, gloire } = migrateFromMetaLevels(data.metaLevels, data.gloire ?? 0)
-    return { ...data, version: SAVE_VERSION, treeNodes: owned, gloire, metaLevels: undefined, migrated: true }
+    return { treeNodes: owned, gloire, metaLevels: undefined, migrated: true }
   }
   const convert = { 2: migrateFromLinearTree, 3: migrateFromConvergentTree, 4: migrateFromTwoLimbTree }[version]
-  if (!convert || !Array.isArray(data.treeNodes) || !data.treeNodes.length) return { ...data, version: SAVE_VERSION }
+  if (!convert || !Array.isArray(data.treeNodes) || !data.treeNodes.length) return {}
   const { owned, gloire } = convert(data.treeNodes, data.gloire ?? 0)
-  return { ...data, version: SAVE_VERSION, treeNodes: owned, gloire, migrated: true }
+  return { treeNodes: owned, gloire, migrated: true }
+}
+
+function migrateTraining({ troopUpgrades }) {
+  if (typeof troopUpgrades !== 'object' || !troopUpgrades || !Object.keys(troopUpgrades).length) return {}
+  return { troopUpgrades: migrateTroopUpgrades(troopUpgrades), oldDoctrines: doctrinesFromOldLines(troopUpgrades), migrated: true }
 }

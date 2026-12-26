@@ -138,7 +138,7 @@ tenues par le branchement :
 
 ```
 dps_tier(n)  = baseDps_tier × n × mult_tier(n)
-mult_tier(n) = paliers(n) × 1.3^entraînement × 1.4^équipement
+mult_tier(n) = paliers(n) × 1.22^(niveau − rang) × 1.5^rang        (rang = évolutions atteintes, 0 à 3)
 dps_total    = (dps_héros + Σ dps_tier) × reliques × arbre × bannières × cri
 ```
 
@@ -155,15 +155,10 @@ de plus coûtent ×35 700. Il pesait vraiment avec les 400 paysans que le rameau
 voir « Le ralliement de l'Héritage ». Resserrer les seuils (25/50/100/200/400,
 25/75/150/250, 30/60/90/120/150) ne crée pas de cycle de plus.
 
-**Améliorations achetables en or** (US 17), prix proportionnel au `baseCost` du tier, ×5 par niveau :
+**Entraînement, payé en or** : une seule ligne par troupe, douze niveaux, et une évolution du rôle aux
+niveaux 4, 8 et 12. Voir § Entraînement et évolution des rôles.
 
-| Ligne | Effet | Niveaux | Base (Paysan) |
-|---|---|---|---|
-| 🎯 Entraînement | ×1,3 dps du tier / niveau | 5 | 1 500 |
-| 🛠️ Équipement | ×1,4 dps du tier / niveau | 5 | 7 500 |
-| 📖 Doctrine | ×1,5 sur le **rôle** du tier / niveau | 3 | 24 000 |
-
-Gain maximal par tier ≈ **×160** (paliers ×8 × 1,3⁵ × 1,4⁵), borne verrouillée par un test.
+Gain maximal par troupe ≈ **×161** (paliers ×8 × 1,22⁹ × 1,5³), borne verrouillée par un test.
 
 > ⚠️ **Calibrage mesuré, pas deviné.** Le premier jet (seuils 10/25/50/100/200, multiplicateurs
 > 1,6/1,8) **divisait par deux** la durée du premier run : 15:50 contre 31:10. Les améliorations
@@ -735,7 +730,7 @@ qu'un joueur peut utiliser, là où une part absolue dirait surtout qui est le p
 
 ### Deux détails qui décident de l'utilité
 
-**Le contexte est passé en argument** (`compositionValue(counts, doctrine, ctx)`), jamais lu dans la
+**Le contexte est passé en argument** (`compositionValue(counts, mults, ctx)`), jamais lu dans la
 fonction : c'est le piège de réactivité documenté du projet, et il aurait figé le chiffre au premier
 ennemi. Vérifié au navigateur — sur 11 ennemis, le ratio prend bien trois valeurs distinctes
 (×1,61 · ×2,05 · ×1,68), ce qui montre au passage que **l'affinité de type se lit enfin**.
@@ -1699,6 +1694,61 @@ La **pénétration** retire des points d'armure avant calcul (jamais négative) 
 Le gain va à la composition, pas à l'empilement — d'où l'absence de recalibrage malgré un premier run
 qui passe de 25:56 à 22:18 : un joueur qui empile un seul tier reste au niveau d'avant.
 
+## Entraînement et évolution des rôles
+
+Avant, chaque troupe avait trois lignes en parallèle (Entraînement, Équipement, Doctrine) : 15 boutons
+et 65 achats pour cinq troupes. Le joueur les montait toutes à tour de rôle, ce n'était pas un choix.
+Il reste **un bouton par troupe**. La décision est de savoir **quelle troupe faire évoluer ensuite**.
+
+```
+prix(niveau)  = baseCost × 150 × 2,1^niveau
+force(niveau) = 1,22^(niveau − rang) × 1,5^rang
+rôle(rang)    = apport et plafond × 1,38^rang
+```
+
+Un niveau ordinaire donne +22 % de force. Un niveau d'évolution (4, 8, 12) donne +50 %, renforce le
+rôle de 38 % et lui apporte une **technique**, qui se voit au combat :
+
+| Troupe | Rang 1 (niveau 4) | Rang 2 (niveau 8) | Rang 3 (niveau 12) | Technique |
+|---|---|---|---|---|
+| Paysan | Marée montante : 20 | Déferlante : 16 | Raz-de-marée : 12 | un coup sur N est un critique assuré |
+| Soldat | Rangs serrés : 24 | Phalange : 18 | Légion : 12 | un coup sur N frappe deux fois |
+| Chevalier | Charge lourde : 1 | Charge fracassante : 2 | Charge du tonnerre : 3 | les N premiers coups percent toute l'armure |
+| Champion | Étendard de guerre : 3 % | Étendard de victoire : 5 % | Étendard royal : 8 % | un ennemi sous ce seuil de vie est achevé |
+| Paladin | Aura ardente : +30 % | Aura solaire : +50 % | Aura divine : +75 % | dégâts de toute l'armée contre un boss |
+
+Les cadences sont comptées, pas tirées au sort : l'enfant peut attendre le coup. Une troupe sans recrue
+ne prête pas sa technique. L'entraînement part avec la Croisade et la Légende.
+
+**Où tombent les évolutions.** Au premier run, la première arrive en zone 5, la plus lente avec la zone 3,
+et les suivantes en zones 6 et 7. À la Croisade 3, le rang 3 arrive entre les zones 8 et 11.
+
+**Mesuré au banc**, 40 graines, `node scripts/simulate.mjs 6 6 --courbe [--epargnant] --seeds=40` :
+
+| Croisade | Impatient, avant | après | Épargnant, avant | après |
+|---|---|---|---|---|
+| 1 | 15:35 | 14:40 | 14:47 | 14:18 |
+| 2 | 14:13 | 13:46 | 13:15 | 13:22 |
+| 3 | 12:11 | 12:11 | 11:47 | 12:02 |
+| 4 | 10:58 | 11:04 | 10:27 | 10:38 |
+| 5 | 10:21 | 9:59 | 10:02 | 10:19 |
+| 6 | 10:04 | 10:29 | 10:24 | 10:33 |
+
+**Le saut au niveau d'évolution n'est pas décoratif.** Avec une hausse égale à chaque niveau (×1,285),
+la forge déplaçait le front de 1,0 à 1,8 zone à la Croisade 6, pour une zone permise. Un réglage passait
+sur les graines verrouillées et échouait sur deux jeux neufs. Avec le saut, elle reste sous une zone
+sur quatre jeux de 200 graines. Deux écarts restent hors des graines verrouillées, là où la version
+précédente n'en avait aucun : sur `SEED_SET=2`, les Compagnonnages allongent la Croisade 2 de 5,03 %
+pour 5 % permis ; sur `SEED_SET=3`, au moins une partie sous le Serment de la Solde n'atteint pas la
+zone intermédiaire, ce qui rend sa moyenne infinie.
+
+**Reprise des anciennes parties.** Chaque troupe reçoit le plus petit niveau qui lui rend au moins ses
+dégâts et son rang de Doctrine. L'ancienne Doctrine renforçait le rôle davantage (×3,375 au maximum
+contre ×2,63) : l'excédent déjà payé reste acquis jusqu'à la prochaine Croisade (`oldDoctrines`).
+
+Le simulateur compte les techniques dans les dégâts réels, mais les **estime** quand il choisit un achat
+(part d'armure 5 %, part des boss 25 %).
+
 ## Deux niveaux de progression, deux rôles (US 25)
 
 | | Payé en | Portée | Survie au prestige |
@@ -1711,8 +1761,8 @@ globaux, « Pillage » +15% or) qui faisaient doublon avec l'Arbre : deux systè
 lecture, aux mêmes effets, l'un temporaire et l'autre permanent. Retirées. **Un test verrouille
 l'invariant** : plus aucune ligne payée en or n'a d'effet transverse.
 
-À leur place : **📖 Doctrine** (3 niveaux, ×1,5) qui amplifie le **rôle** du tier — seul levier du jeu
-sur les rôles. Elle amplifie l'apport *et le plafond*, sinon elle serait inutile sur un rôle déjà maxé.
+À leur place, la Doctrine (3 niveaux, ×1,5) amplifiait le **rôle** du tier. Elle s'est fondue dans
+l'entraînement : ce sont désormais les évolutions qui renforcent l'apport *et le plafond* du rôle.
 
 ### Critiques dans l'Arbre
 

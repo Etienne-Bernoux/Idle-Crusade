@@ -4,9 +4,9 @@
   import { BASE_CRIT_CHANCE, BASE_CRIT_MULT, ENEMY_TYPES, armorMult, critOverflow, perSecond } from '../lib/combat.js'
   import { FERVOR_FACTORS, damageChain, factorList, hitPreview, product, troopFactors } from '../lib/factors.js'
   import { ACTIVES } from '../lib/actives.js'
-  import { ROLES, roleValue } from '../lib/roles.js'
+  import { ROLES, roleName, roleValue, techniqueLine } from '../lib/roles.js'
   import { ELANS } from '../lib/elan.js'
-  import { UPGRADE_KINDS } from '../lib/upgrades.js'
+  import { rankOf } from '../lib/upgrades.js'
   import { TREE } from '../lib/tree.js'
   import { PANTHEON } from '../lib/legende.js'
   import { TELEGRAPHS } from '../lib/boss.js'
@@ -61,12 +61,14 @@
     return PANTHEON.filter(v => v.effect === effect).map(v => `${v.name} (niveau ${formatNumber(s.pantheon[v.id] ?? 0)})`).join(', ')
   }
 
+  const currentRole = (s, id) => roleName(id, rankOf(s.troopUpgrades, id))
+
   function rolesSource(s) {
     return Object.entries(ROLES)
       .filter(([, r]) => r.effect === 'armyDmgPct')
-      .map(([id, r]) => ({ r, value: roleValue(id, s.counts[id], s.doctrineMults[id]) }))
+      .map(([id]) => ({ id, value: roleValue(id, s.counts[id], s.roleMults[id]) }))
       .filter(x => x.value > 0)
-      .map(x => `${x.r.name} +${percent(x.value)}`).join(' · ')
+      .map(x => `${currentRole(s, x.id)} +${percent(x.value)}`).join(' · ')
   }
 
   function relicSource(s, type) {
@@ -135,7 +137,7 @@
     milestones: ['🎖️', 'Paliers'],
     companions: ['🤝', 'Compagnonnage'],
     affinity: ['🎯', 'Point faible'],
-    ...Object.fromEntries(UPGRADE_KINDS.map(k => [k.id, [k.sprite, k.name]])),
+    training: ['⚒', 'Entraînement'],
   }
 
   function troopRows(s) {
@@ -161,6 +163,8 @@
   $: s = stats
   $: tickSeconds = formatExact(s.tickMs / 1000)
   $: troops = troopRows(s)
+  $: techniqueRows = s.order.filter(id => s.counts[id] > 0 && rankOf(s.troopUpgrades, id))
+    .map(id => ({ id, icon: ROLES[id].sprite, name: currentRole(s, id), effect: techniqueLine(id, rankOf(s.troopUpgrades, id)) }))
   $: chain = damageChain(s.headerArgs, s.armyChain, s.surge)
   $: steps = chain.steps.map(f => describe(SOURCES, s, f))
   $: weight = f => Math.min(100, Math.max(6, 100 * Math.abs(Math.log(f.mult || 0.01)) / Math.log(4)))
@@ -175,13 +179,13 @@
     { icon: '⚔️', name: 'Chance de départ', value: `${percent(BASE_CRIT_CHANCE)}` },
     { icon: '💎', name: 'Reliques portées', value: sum(s.relicEffects.filter(e => e.type === 'crit').map(e => e.pct), 'pts') },
     { icon: '📯', name: 'Compétence', value: sum([s.activeFx.critBonus], 'pts') },
-    { icon: '🌾', name: ROLES.paysan.name, value: sum([s.roleFx.critChance], 'pts') },
+    { icon: '🌾', name: currentRole(s, 'paysan'), value: sum([s.roleFx.critChance], 'pts') },
     { icon: '🌳', name: 'Arbre de Gloire', value: sum([s.meta.critChanceBonus], 'pts') },
     { icon: '🥁', name: 'La Transe du Tambour', value: sum([s.cadenceCrit], 'pts') },
   ].filter(x => x.value)
   $: critPower = [
     { icon: '⚔️', name: 'Puissance de départ', value: times(BASE_CRIT_MULT) },
-    { icon: '🛡️', name: ROLES.champion.name, value: bonus(s.roleFx.critMultBonus) },
+    { icon: '🛡️', name: currentRole(s, 'champion'), value: bonus(s.roleFx.critMultBonus) },
     { icon: '🌳', name: 'Arbre de Gloire', value: bonus(s.meta.critMultBonus) },
     { icon: '🔻', name: curseSource(s, 'critMult') || 'Annonce ratée', value: s.bossFx.critMult !== 1 ? times(s.bossFx.critMult) : '' },
     { icon: '✨', name: 'Chance au-delà de 100 %', value: bonus(critOverflow(s.critChance, s.critMult).mult - Math.max(1, s.critMult)) },
@@ -297,6 +301,9 @@
           {#if s.meta.chargeBonus}
             <p class="note">🐎 {treeSource(s, 'chargeBonus')} : dans {seconds(s.chargeWait * s.tickMs)}, un coup frappe {times(1 + s.meta.chargeBonus)} plus fort. Ce coup-là n'est pas compté dans les dégâts/s.</p>
           {/if}
+          {#each techniqueRows as t (t.id)}
+            <p class="note" data-stats="technique">{t.icon} {t.name} : {t.effect}. En plus des dégâts/s affichés.</p>
+          {/each}
         {:else}
           <p class="note">Aucune troupe pour l'instant : recrute ton premier paysan et le calcul apparaîtra ici.</p>
         {/if}
@@ -361,7 +368,7 @@
           {#if s.bossFx.armorPts}<li><span>🔻 {curseSource(s, 'armorPts')}</span><strong>+{formatExact(s.bossFx.armorPts)} pts</strong></li>{/if}
           {#if s.activeFx.armorCut}<li><span>📯 Compétence</span><strong>−{percent(100 * s.activeFx.armorCut)}</strong></li>{/if}
           {#if s.activeFx.ignoreArmor}<li><span>🗡️ {skillSource(s, 'ignoreArmor')}</span><strong>armure ignorée</strong></li>{/if}
-          {#if s.roleFx.armorPen}<li><span>🐎 {ROLES.chevalier.name} (chevaliers)</span><strong>perce {formatExact(s.roleFx.armorPen)} pts</strong></li>{/if}
+          {#if s.roleFx.armorPen}<li><span>🐎 {currentRole(s, 'chevalier')} (chevaliers)</span><strong>perce {formatExact(s.roleFx.armorPen)} pts</strong></li>{/if}
         </ul>
       </section>
 

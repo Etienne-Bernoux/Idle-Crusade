@@ -2,7 +2,9 @@
   import { onDestroy } from 'svelte'
   import { fly } from 'svelte/transition'
   import { armyRanks } from '../lib/army.js'
+  import { rankOf } from '../lib/upgrades.js'
   import Sceau from './Sceau.svelte'
+  import RankStars from './RankStars.svelte'
 
   export let counts
   export let troops
@@ -10,6 +12,8 @@
   export let sceaux = []
   export let liens = []
   export let enflammee = false
+  export let trained = {}
+  export let judging = false
 
   const rankEls = {}
   let army
@@ -43,6 +47,19 @@
     rankEls[id]?.animate(
       [{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }],
       { duration: 260, easing: 'ease-out' },
+    )
+  }
+
+  export function strike(id) {
+    if (still()) return
+    rankEls[id]?.animate(
+      [
+        { transform: 'translateX(0) scale(1)' },
+        { transform: 'translate(-6px, 0) scale(1)', offset: 0.2 },
+        { transform: 'translate(34px, -10px) scale(1.35)', offset: 0.5 },
+        { transform: 'translateX(0) scale(1)' },
+      ],
+      { duration: 480, easing: 'ease-in-out' },
     )
   }
 
@@ -89,7 +106,7 @@
     {/if}
     <div class="army" class:enflammee bind:this={army}>
       {#each ranks as rank (rank.id)}
-        <div class="army-rank" class:lie={liens.some(l => l.troupes.includes(rank.id) && ranks.some(r => r.id === l.troupes.find(t => t !== rank.id)))} data-troop={rank.id} bind:this={rankEls[rank.id]}>
+        <div class="army-rank" class:lie={liens.some(l => l.troupes.includes(rank.id) && ranks.some(r => r.id === l.troupes.find(t => t !== rank.id)))} class:juge={judging && rank.id === 'paladin'} data-troop={rank.id} data-rang={rankOf(trained, rank.id)} bind:this={rankEls[rank.id]}>
           {#if rank.banners}
             <div class="army-banners">
               {#each Array(rank.banners) as _}
@@ -100,6 +117,9 @@
           {#each Array(rank.figures) as _, i (i)}
             <img class="army-figure" src={troops[rank.id].spriteUrl} alt="" in:enter|global />
           {/each}
+          {#if rankOf(trained, rank.id)}
+            <span class="army-stars"><RankStars rank={rankOf(trained, rank.id)} empty={false} size={8} /></span>
+          {/if}
         </div>
       {/each}
       {#each cordes as c, etage (c.id)}
@@ -184,6 +204,38 @@
     filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.8));
   }
   .army-figure + .army-figure { margin-top: calc(var(--figure) * -0.55); }
+  .army-rank { position: relative; }
+  .army-rank[data-rang='1'] .army-figure { filter: drop-shadow(0 0 3px #ffd75a); }
+  .army-rank[data-rang='2'] .army-figure { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffc12e); }
+  .army-rank[data-rang='3'] .army-figure { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffb000) drop-shadow(0 0 9px #ff8a00); }
+  .army-stars {
+    position: absolute;
+    bottom: -7px;
+    left: 50%;
+    z-index: 1;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    line-height: 0;
+    filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+  }
+  .army-rank.juge::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 96px;
+    height: 96px;
+    margin-left: -48px;
+    background: radial-gradient(circle, rgba(255, 236, 150, 0.85) 0%, rgba(255, 200, 60, 0.35) 40%, transparent 70%);
+    animation: juge 1.1s ease-in-out infinite;
+  }
+  .army-rank.juge .army-figure { position: relative; }
+  @keyframes juge {
+    50% { transform: scale(1.25); opacity: 0.65; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .army-rank.juge::before { animation: none; }
+  }
   .army-banners {
     display: flex;
     gap: 1px;
