@@ -171,9 +171,14 @@
         {#if selected.state === 'owned'}
           <div class="tree-detail-state acquired">✓ Acquis</div>
         {:else}
-          <button class="modal-btn primary buy" disabled={!selected.affordable} aria-label="Acquérir · 🏆 {formatNumber(selected.cost)}"
+          <button class="modal-btn primary buy" disabled={!selected.affordable}
+            aria-label={selected.affordable ? `Acquérir · 🏆 ${formatNumber(selected.cost)}` : `Il te manque ${formatNumber(selected.cost - gloire)} Gloire`}
             on:click={() => acquire(() => selected.echo ? onEcho(selected.branch) : onBuy(selected.id))}>
-            <span>Acquérir</span> <strong>🏆 {formatNumber(selected.cost)}</strong>
+            {#if selected.affordable}
+              <span>Acquérir</span> <strong>🏆 {formatNumber(selected.cost)}</strong>
+            {:else}
+              <span>Il te manque</span> <strong>{formatNumber(selected.cost - gloire)} Gloire</strong>
+            {/if}
           </button>
         {/if}
       {/if}
@@ -232,8 +237,8 @@
       conic-gradient(var(--branch-color) calc(var(--part) * 1turn), rgba(150, 105, 62, 0.35) 0);
   }
   .tab-icon { font-size: 1.05rem; line-height: 1; }
-  .tab-name { margin-top: 3px; font-family: 'Cinzel', serif; font-size: 0.66rem; color: var(--parchment); }
-  .tab-depth { font-size: 0.68rem; }
+  .tab-name { margin-top: 3px; font-family: 'Cinzel', serif; font-size: 0.75rem; color: var(--parchment); }
+  .tab-depth { font-size: 0.75rem; }
   .tab.ready::after {
     content: '';
     position: absolute;
@@ -263,7 +268,7 @@
     flex: none;
     margin: 0;
     padding: 5px 10px 7px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     color: var(--parchment-dim);
     border-top: 3px solid var(--leather);
   }
@@ -383,12 +388,12 @@
   .next-node-sprite { font-size: 1.6rem; line-height: 1; }
   .next-node-body { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
   .next-node-name { font-family: 'Cinzel', serif; font-size: 0.82rem; line-height: 1.15; }
-  .next-node-name small { display: block; font-size: 0.68rem; color: var(--gold); }
+  .next-node-name small { display: block; font-size: 0.75rem; color: var(--gold); }
   .next-node-gauge { height: 6px; overflow: hidden; background: #0a0805; border-radius: 3px; }
   .next-node-gauge span { display: block; height: 100%; background: var(--gold); transition: width 0.3s; }
 
   .tree-buy-all, .buy { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
-  .tree-buy-all { width: 84px; padding: 4px; font-size: 0.72rem; }
+  .tree-buy-all { width: 84px; padding: 4px; font-size: 0.75rem; }
   .tree-buy-all strong { font-size: 0.95rem; }
 
   .tree-detail {

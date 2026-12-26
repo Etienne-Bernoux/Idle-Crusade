@@ -1,6 +1,7 @@
 <script>
   import { afterUpdate, onMount, tick } from 'svelte'
   import { fade } from 'svelte/transition'
+  import { fermable } from '../lib/modal.js'
   import { formatNumber } from '../lib/format.js'
   import { NODE_R } from '../lib/tree-view.js'
   import ArbreTelephone from './ArbreTelephone.svelte'
@@ -84,7 +85,7 @@
   $: nextPart = next ? Math.min(1, gloire / next.cost) : 0
 </script>
 
-<div class="modal-backdrop" class:phone transition:fade={{ duration: 200 }}>
+<div class="modal-backdrop" class:phone transition:fade={{ duration: 200 }} use:fermable={onClose}>
   {#if phone}
     <ArbreTelephone {gloire} {columns} {view} {next} {selected} {onSelect} {onBuy} {onEcho} {buyable} {onBuyAll} {onClose} {dort} />
   {:else}
@@ -182,7 +183,11 @@
             {:else}
               <button class="modal-btn primary" disabled={!selected.affordable}
                 on:click={() => selected.echo ? onEcho(selected.branch) : onBuy(selected.id)}>
-                Acquérir · 🏆 {formatNumber(selected.cost)}
+                {#if selected.affordable}
+                  Acquérir · 🏆 {formatNumber(selected.cost)}
+                {:else}
+                  Il te manque {formatNumber(selected.cost - gloire)} Gloire
+                {/if}
               </button>
             {/if}
           {/if}
