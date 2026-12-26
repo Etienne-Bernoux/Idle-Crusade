@@ -79,7 +79,7 @@
   import { newlyUnlocked, achievementEffects,
     progress as achievementProgress, sanitizeAchievements, achievementById } from './lib/achievements.js'
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
-  import { techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
+  import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
@@ -1477,7 +1477,7 @@
     }
   }
 
-  function armyHit(extra, blow) {
+  function armyHit(extra, blow = NO_BLOW) {
     const breach = breachTicksLeft > 0 ? BREACH_DMG_MULT : 1
     return computeHit(withBlow(armyArgs({ ...extra, breach, technique: blow.mult }), blow))
   }
