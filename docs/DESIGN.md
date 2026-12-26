@@ -150,8 +150,9 @@ total). C'est ce qui donne du sens au recrutement en masse.
 
 Le palier du Paysan ne rend pas le jeu trop simple quand on **achète** ses paysans : le supprimer
 change la sortie zone 5 de 1 % et la zone 8 de 4 % au plus. Le coût en ×1,15ⁿ s'en charge, 75 unités
-de plus coûtent ×35 700. Il pèse vraiment avec les 400 paysans **offerts** par le rameau Héritage : ×1,6 sur la
-sortie zone 5 quand la branche Croisade est complète. Resserrer les seuils (25/50/100/200/400,
+de plus coûtent ×35 700. Il pesait vraiment avec les 400 paysans que le rameau Héritage **offrait** au départ :
+×1,6 sur la sortie zone 5 quand la branche Croisade était complète. Ils arrivent désormais boss après boss,
+voir « Le ralliement de l'Héritage ». Resserrer les seuils (25/50/100/200/400,
 25/75/150/250, 30/60/90/120/150) ne crée pas de cycle de plus.
 
 **Améliorations achetables en or** (US 17), prix proportionnel au `baseCost` du tier, ×5 par niveau :
@@ -270,8 +271,9 @@ recruter coûte encore quelque chose.
 > ⚠️ **Ne pas offrir de zone déjà conquise.** Le design initial de la branche Croisade donnait un
 > départ en zone 2 puis 3. Mesuré au simulateur : le cycle **rallonge** (×1.12). Les premières zones
 > sont un tutoriel économique rentable — les sauter prive le joueur des revenus qui financent la
-> suite, et fait baisser son gain de Gloire (calculé sur les vagues). Remplacé par de gros paquets de
-> paysans, qui font retraverser le début vite **en récoltant l'or**.
+> suite, et fait baisser son gain de Gloire (calculé sur les vagues). Remplacé par des troupes offertes, qui
+> font retraverser le début plus vite **en récoltant l'or** : d'abord 400 paysans d'un coup, trop fort,
+> puis un ralliement étalé sur les zones (voir « Le ralliement de l'Héritage »).
 
 ### Courbe de prestige avec l'Arbre
 
@@ -531,7 +533,50 @@ La **Croisade Sanglante** passe à ×2,2 et l'**Élu du Ciel** de ×2 à ×1,6 :
 place que ces deux nœuds laissent. L'Arbre complet multiplie l'effet des reliques par 3,52 au lieu de 4,4.
 Quatre nœuds disparaissent : `guerre-lame4`, `fortune-pillage4`, `reliques-reliquaire4`, `croisade-heritage4`
 (190 Gloire chacun). Le dernier donnait 25 paysans de départ : des troupes offertes trop tôt
-aplatissent le premier cercle. L'Héritage complet offre désormais 400 paysans au lieu de 425.
+aplatissent le premier cercle. Les 400 paysans qui restaient ont suivi le même chemin, voir plus bas.
+
+### Le ralliement de l'Héritage
+
+Règle dans `src/lib/ralliement.js`. Mêmes identifiants et mêmes prix qu'avant, donc aucune migration : une
+Croisade en cours garde ses paysans, la suivante part avec la nouvelle règle.
+
+| Nœud | Gloire | Avant | Maintenant |
+|---|---|---|---|
+| Départ Armé | 45 | 10 paysans au départ | inchangé |
+| Garnison | 75 | +40 paysans au départ | 20 soldats à l'ouverture de la zone 2 |
+| Chevaliers Vassaux (était Armée Permanente) | 120 | +150 paysans au départ | 20 chevaliers à l'ouverture de la zone 4 |
+| Armée de Légende (clé) | 300 | +200 paysans au départ | 30 paysans libérés par boss vaincu |
+
+**Le défaut.** 400 paysans d'emblée, c'est trois paliers franchis (×8) sans un achat, et un prochain paysan à
+10 × 1,15⁴⁰⁰ : le joueur n'en recrute plus jamais un seul. Coups par ennemi, zone par zone, racine et quatre
+troncs acquis plus le rameau, 40 graines :
+
+| Rameau complet (540 Gloire) | Sortie zone 8 | z1 | z2 | z3 | z4 | z5 | z6 | z7 | z8 |
+|---|---|---|---|---|---|---|---|---|---|
+| Héritage avant | 104 s (×0,24) | 1,0 | 1,0 | 1,0 | 1,1 | 1,1 | 1,0 | 1,2 | 2,3 |
+| Héritage maintenant | 222 s (×0,51) | 1,6 | 1,3 | 2,6 | 1,5 | 3,0 | 1,3 | 2,3 | 6,4 |
+
+Le rapport compare à la même partie sans rameau, 436 s. Au même prix, la Lame donne ×0,40 et le Pillage ×0,50.
+Sans la clé (240 Gloire), l'Héritage passe de ×0,43 à ×0,89, contre ×0,76 pour la Lame et ×0,75 pour le
+Pillage ; en zone 5 les trois se valent (×0,78). En zone 11, clé comprise, il passe de ×0,38 à ×0,61.
+
+**Pourquoi des lots de 20.** Le premier palier est à 25 : il reste cinq recrues à payer pour doubler. À 25
+soldats et 25 chevaliers, le palier tombe tout seul et la Solde ne ralentit plus assez la zone 10
+(×1,26 pour ×1,3 exigé).
+
+**Avant-garde.** Partir en zone 2 ou plus donne d'emblée les corps des zones sautées, mais pas les paysans
+libérés : ces boss n'ont pas été vaincus.
+
+Verrouillé par « l Héritage complet garde des zones dures entre deux déblocages » dans
+`scripts/simulate.test.js`. Avec les 400 paysans, ce test échoue dès la zone 1.
+
+**Écartés, mesurés en sortie de zone 8 avec la clé :**
+
+- **L'escorte** (les paysans rentrent chez eux après quelques zones) : ×0,75, mais les zones 1 à 5 restent plates.
+- **Les conscrits en recrues à payer moins cher** : ×0,68, zones 1 et 2 plates.
+- **Des paysans qui ne comptent pas pour les paliers** : ×0,59, départ plat, et une règle cachée à expliquer.
+- **La relève** (chaque corps grossit de 20 à 25 % à chaque boss) : effet boule de neige, ×0,28 en zone 11.
+- **Dix recrues de chaque troupe par boss** : casse deux bornes, la forge et les Serments.
 
 ### Bonus ou déblocage
 

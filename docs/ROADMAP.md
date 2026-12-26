@@ -232,6 +232,12 @@ d'offrir un choix.
       les clics en rythme (`--rythme`), mais ni les places d'inventaire, ni l'or de fonte.
 - [ ] **Session de test joueur externe** — jamais faite.
 
+## Le ralliement de l'Héritage
+
+- [x] Les 400 paysans offerts au départ deviennent des renforts qui arrivent en route : 10 paysans au départ,
+  20 soldats en zone 2, 20 chevaliers en zone 4, puis 30 paysans libérés par boss vaincu. L'écran de victoire
+  annonce qui arrive. Mesures et pistes écartées dans [DESIGN.md](DESIGN.md).
+
 ## L'écran des statistiques (V5-12)
 
 Bouton « Stats » dans l'en-tête. Les facteurs des dégâts, de l'or et de la Gloire sont des listes
