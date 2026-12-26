@@ -107,6 +107,7 @@ Given('un serment {string} en cours, son Sceau en argent, devant la Légende', f
 })
 
 When('le serment {string} est choisi', async function (nom) {
+  await this.page.locator('.section-serments summary').click()
   await this.page.getByRole('button', { name: nom }).click()
 })
 

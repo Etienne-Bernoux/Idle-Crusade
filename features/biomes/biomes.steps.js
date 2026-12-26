@@ -113,10 +113,12 @@ Given('le biome des Terres Maudites arrive à son premier boss', function () {
 })
 
 When('le biome {string} est choisi', async function (nom) {
+  await ouvrirSection(this)
   await this.page.locator('.biome-option', { hasText: nom }).click()
 })
 
 Then('le biome {string} reste verrouillé avec {string}', async function (nom, message) {
+  await ouvrirSection(this)
   const option = this.page.locator('.biome-option', { hasText: nom })
   assert.ok(await option.isDisabled())
   assert.ok((await option.textContent()).includes(message), `« ${message} » manque`)
@@ -133,3 +135,8 @@ Then('le biome a laissé {int} reliques à l\'inventaire', async function (nombr
     s + Number(carte.querySelector('.relic-item-count')?.textContent.replace('×', '') ?? 1), 0))
   await attendre(this, async () => (await compter()) === nombre, `l'inventaire ne compte pas ${nombre} reliques`)
 })
+
+async function ouvrirSection(monde) {
+  const section = monde.page.locator('.section-biomes')
+  if (!(await section.evaluate(d => d.open))) await section.locator('summary').click()
+}

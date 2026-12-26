@@ -9,7 +9,7 @@ const X_SPAN = 4
 const MIN_RING = 3
 
 const COMMON_COLOR = '#d4af37'
-const ECHO_DESC = {
+export const ECHO_DESC = {
   guerre: `+${ECHO_PCT}\u202f% dégâts`,
   fortune: `+${ECHO_PCT}\u202f% d'or`,
   reliques: `+${ECHO_PCT}\u202f% aux effets des reliques`,

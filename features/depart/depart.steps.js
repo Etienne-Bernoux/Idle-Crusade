@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { nextHerald, stallSeconds, croisadeBuys } from '../../src/lib/depart.js'
 import { zoneDeDepart, butinSaute, croisadeOuverte } from '../../src/lib/avant-garde.js'
 import { ACTIVE_IDS, activeById, activeEffects } from '../../src/lib/actives.js'
-import { TREE, BRANCHES, branchNodes } from '../../src/lib/tree.js'
+import { TREE } from '../../src/lib/tree.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const reaction = (cible) => cible ? 'sonne' : 'se tait'
@@ -42,7 +42,7 @@ Given('un héraut face à une armée calée depuis {int} secondes', function (se
 function annoncer(monde, gain, legendePoints, reserve = 0) {
   monde.heraut = nextHerald({
     seconds: monde.calee,
-    croisadeCount: croisadeBuys(reserve, gain).length,
+    croisadeCount: croisadeBuys(reserve, gain).filter(a => a.nouveau).length,
     bankedCount: croisadeBuys(0, reserve).length,
     legendePoints,
   })
@@ -76,13 +76,18 @@ Given('un départ avec le Cierge de Croisade déjà acquis', function () {
   this.acquis = [TREE.find(n => n.name === 'Cierge de Croisade').id]
 })
 
-Given('un départ avec la branche {string} complète', function (nom) {
-  this.acquis = branchNodes(BRANCHES.find(b => b.name === nom).id).map(n => n.id)
+Given('un départ avec l\'Arbre entier déjà acquis', function () {
+  this.acquis = TREE.map(n => n.id)
 })
 
+const liste = texte => texte.split(',').map(n => n.trim()).filter(Boolean)
+
 Then('au départ, avec {int} Gloire en poche et {int} à gagner, sont mis à portée {string}', function (gloire, gain, attendu) {
-  const noms = croisadeBuys(gloire, gain, this.acquis).map(a => a.name)
-  assert.deepEqual(noms, attendu.split(',').map(n => n.trim()).filter(Boolean))
+  assert.deepEqual(croisadeBuys(gloire, gain, this.acquis).map(a => a.name), liste(attendu))
+})
+
+Then('au départ, avec {int} Gloire en poche et {int} à gagner, sont neufs {string}', function (gloire, gain, attendu) {
+  assert.deepEqual(croisadeBuys(gloire, gain, this.acquis).filter(a => a.nouveau).map(a => a.name), liste(attendu))
 })
 
 Then('l\'Avant-garde part de la zone {int} quand la zone {int} est la plus profonde atteinte', function (depart, profondeur) {
@@ -109,6 +114,10 @@ Given('le départ d\'une partie calée en zone {int}, où la Croisade rapporte d
 Then('le héraut du départ désigne le bouton {string} avec {string}', async function (bouton, message) {
   const heraut = this.page.locator('.header-btn', { hasText: bouton }).getByRole('img', { name: message })
   await attendre(this, () => heraut.isVisible(), 'le héraut n\'est pas sorti')
+})
+
+When('les choix de départ sont dépliés', async function () {
+  await this.page.locator('.section-biomes summary').click()
 })
 
 Then('le départ se fait à {string} avec au moins {nombre} or', async function (zone, or) {

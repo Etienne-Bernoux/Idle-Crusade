@@ -1403,7 +1403,7 @@
         hasArmy: armeeDps > 0,
         tickMs,
       }),
-      croisadeCount: croisadeAchats.length,
+      croisadeCount: croisadeAchats.filter(a => a.nouveau).length,
       bankedCount: croisadeBuys(0, gloire, treeNodes, echoes).length,
       legendePoints: canLegende ? pendingLegende : 0,
     })

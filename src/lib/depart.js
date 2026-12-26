@@ -1,4 +1,5 @@
-import { TREE, BRANCHES, isUnlockable, isBranchComplete, echoCost } from './tree.js'
+import { BRANCHES, nodeById, buyAllAffordable, isBranchComplete, echoCost } from './tree.js'
+import { ECHO_DESC } from './tree-view.js'
 import { averageHit } from './combat.js'
 
 export const STALL_SECONDS = 300
@@ -22,33 +23,52 @@ export function stallSeconds({ hpLeft, args, fx, hasArmy, tickMs }) {
   return secondsToKill(hpLeft, hasArmy ? averageHit(sansActifs(args, fx)) : 0, tickMs)
 }
 
+function spend(gloire, owned, echoes) {
+  const tree = buyAllAffordable(owned, gloire)
+  let rest = tree.gloire
+  const echoBranches = BRANCHES
+    .filter(b => isBranchComplete(b.id, tree.owned))
+    .map(b => ({ branch: b, cost: echoCost(echoes[b.id] ?? 0) }))
+    .sort((a, b) => a.cost - b.cost)
+    .filter(({ cost }) => {
+      if (cost > rest) return false
+      rest -= cost
+      return true
+    })
+  return { nodeIds: tree.bought, echoBranches }
+}
+
 export function croisadeBuys(gloire, pending, owned = [], echoes = {}) {
-  const gained = (cost) => cost > gloire && cost <= gloire + pending
+  const banked = spend(gloire, owned, echoes)
+  const total = spend(gloire + pending, owned, echoes)
   const branchOf = (id) => BRANCHES.find(b => b.id === id)
 
-  const nodes = TREE
-    .filter(n => isUnlockable(n.id, owned) && gained(n.cost))
-    .map(n => ({
-      id: n.id,
+  const nodes = total.nodeIds.map(id => {
+    const n = nodeById(id)
+    return {
+      id,
       name: n.name,
+      desc: n.desc,
       sprite: n.sprite ?? branchOf(n.branch)?.sprite ?? '★',
       color: branchOf(n.branch)?.color ?? '#d4af37',
       cost: n.cost,
       echo: false,
-    }))
+      nouveau: !banked.nodeIds.includes(id),
+    }
+  })
 
-  const echos = BRANCHES
-    .filter(b => isBranchComplete(b.id, owned) && gained(echoCost(echoes[b.id] ?? 0)))
-    .map(b => ({
-      id: `echo-${b.id}`,
-      name: `Écho ${b.name}`,
-      sprite: b.sprite,
-      color: b.color,
-      cost: echoCost(echoes[b.id] ?? 0),
-      echo: true,
-    }))
+  const echos = total.echoBranches.map(({ branch, cost }) => ({
+    id: `echo-${branch.id}`,
+    name: `Écho ${branch.name}`,
+    desc: `${ECHO_DESC[branch.id]}, sans fin`,
+    sprite: branch.sprite,
+    color: branch.color,
+    cost,
+    echo: true,
+    nouveau: !banked.echoBranches.some(e => e.branch.id === branch.id),
+  }))
 
-  return [...nodes, ...echos].sort((a, b) => b.cost - a.cost)
+  return [...nodes, ...echos]
 }
 
 export function nextHerald({ current = null, seconds = 0, croisadeCount = 0, bankedCount = 0, legendePoints = 0 }) {

@@ -38,6 +38,7 @@ Fonctionnalité: L'Avant-garde
     Étant donné le départ d'une partie calée en zone 12, où la Croisade rapporte de quoi acheter
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Croisade"
+    Et les choix de départ sont dépliés
     Alors l'écran affiche "Avant-garde : zone 6, Forêt Sombre II"
     Et l'écran affiche "Tu sautes 5 zones et tu gardes leur or."
     Quand je clique sur "Avant-garde : zone 6"
@@ -51,6 +52,7 @@ Fonctionnalité: L'Avant-garde
     Étant donné le départ d'une partie calée en zone 12, où la Croisade rapporte de quoi acheter
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Croisade"
+    Et les choix de départ sont dépliés
     Alors l'écran affiche "D'où repartir ?"
     Quand je clique sur "Terres Maudites"
     Alors le départ n'offre plus d'Avant-garde

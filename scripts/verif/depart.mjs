@@ -40,6 +40,7 @@ for (const vp of ecrans) {
   ck('pas de débordement horizontal', !(await debordement(page)))
   await page.click(heraut('legende'))
   await page.waitForSelector('.niveaux')
+  ck('la Légende annonce la perte des compagnonnages', (await page.textContent('.modal')).includes('Tes compagnonnages'))
   ck('les niveaux de Panthéon sont annoncés', ((await page.textContent('.niveaux')) ?? '').includes('niveaux de Panthéon'))
   if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/depart-legende-${vp.width}.png` })
   await page.locator('.modal-btn.primary', { hasText: 'Légende' }).click()
@@ -87,6 +88,24 @@ titre('6. Un boss presque mort n\'appelle pas le héraut')
   }))
   await page.waitForTimeout(1200)
   ck('aucun héraut', (await page.locator('.herald').count()) === 0)
+  await ctx.close()
+}
+
+for (const vp of ecrans) {
+  titre(`7. ${vp.width} : la fenêtre de Croisade montre la décision dès l'ouverture`)
+  const { ctx, page, erreurs } = await ouvrir(nav, bloque({ zonesCleared: 11, wavesCleared: 400, legendeDeepest: 12 }), vp)
+  await page.locator('.header-btn', { hasText: 'Croisade' }).click()
+  await page.waitForSelector('.modal')
+  await page.waitForTimeout(500)
+  const partir = await page.locator('.modal-btn.primary', { hasText: 'Partir' }).boundingBox()
+  ck('« Partir en Croisade » est à l\'écran sans défiler', partir.y + partir.height <= vp.height, `${Math.round(partir.y)} sur ${vp.height}`)
+  const effets = await page.locator('.achat-effet').allTextContents()
+  ck('plusieurs achats, chacun avec son effet', effets.length >= 3 && effets.every(t => t.trim()), String(effets.length))
+  const sections = page.locator('details.croisade-section')
+  ck('les options sont repliées et disent le choix', await sections.count() >= 1
+    && await sections.evaluateAll(ds => ds.every(d => !d.open && d.querySelector('.section-choix')?.textContent.trim())))
+  ck('pas de débordement horizontal', !(await debordement(page)))
+  ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
   await ctx.close()
 }
 
