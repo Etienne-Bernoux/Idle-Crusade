@@ -13,6 +13,7 @@ export function pickQuests(snapshot, earned = []) {
       id: a.id,
       sprite: a.sprite,
       label: a.short,
+      target,
       desc: a.desc,
       passive: a.passive,
       ratio: Math.min(1, Math.max(0, current / target)) || 0,

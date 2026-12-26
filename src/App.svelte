@@ -4,6 +4,8 @@
   import SettingsModal from './components/SettingsModal.svelte'
   import AchievementToast from './components/AchievementToast.svelte'
   import AchievementsModal from './components/AchievementsModal.svelte'
+  import AbsenceBanner from './components/AbsenceBanner.svelte'
+  import { ABSENCE_MIN_MS, resumeAbsence } from './lib/absence.js'
   import QuestStrip from './components/QuestStrip.svelte'
   import { pickQuests } from './lib/quests.js'
   import CompositionReadout from './components/CompositionReadout.svelte'
@@ -20,12 +22,21 @@
   import { COMPAGNONNAGES, compagnonnageById, compagnonnageMult, buyCompagnonnage, sanitizeCompagnonnages } from './lib/compagnonnages.js'
   import Visiteur from './components/Visiteur.svelte'
   import Elan from './components/Elan.svelte'
+  import BoutonTir from './components/BoutonTir.svelte'
+  import PasDeTir from './components/PasDeTir.svelte'
+  import PluieDeFleches from './components/PluieDeFleches.svelte'
   import Annonce from './components/Annonce.svelte'
+  import ZonePuces from './components/ZonePuces.svelte'
+  import Tambour from './components/Tambour.svelte'
+  import Recharge from './components/Recharge.svelte'
   import WonderFoe from './components/WonderFoe.svelte'
   import WonderScene from './components/WonderScene.svelte'
   import { ELANS, elanNeuf, elanEffets, elanSuivant, elanRepris } from './lib/elan.js'
+  import { TIR_ZONE, tirNeuf, tirDebloque, tirGagne, tirMult, tirSuivant, tirSansBonus, tirRecharge, tirPret, tirRepris, mancheNeuve, mancheReprise } from './lib/tir.js'
   import RelicIcon from './components/RelicIcon.svelte'
   import RelicPanel from './components/RelicPanel.svelte'
+  import RelicBagModal from './components/RelicBagModal.svelte'
+  import { upgradeSlots } from './lib/relique-compare.js'
   import { zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './lib/avant-garde.js'
   import StatsModal from './components/StatsModal.svelte'
   import { ARMY_FACTORS, BASE_FACTORS, FERVOR_FACTORS, GLORY_FACTORS, GOLD_FACTORS, factorList, product, goldEarned, gloryEarned, tierDps } from './lib/factors.js'
@@ -33,11 +44,13 @@
   import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil, estExpiree, orOrdinaire } from './lib/conseil.js'
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
+  import { CRANS, PART_ARMEE, RYTHME_NEUF, bonusCritique, coupEnRythme, cranDe, cransGagnes, cransOuverts, instantDuGeste, jugerFrappe, laisserFiler, pointsMax, poidsDuCoup, suspendre } from './lib/rythme.js'
+  import { gesteDeFrappe } from './lib/gestes.js'
   import { creerLecteur, clampVolume, urlsDesSons } from './lib/audio.js'
   import { patineMult, patinePalier, prochainPalier, horodater } from './lib/patine.js'
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
-  import { loadSave, saveNow, switchSlot, slotSummaries, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
+  import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
   import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
@@ -48,7 +61,7 @@
   import { treeView, nextNode } from './lib/tree-view.js'
   import { wornReliques, haloMult, bannerMult, rageMult, blazeMult, chargeTicks, awakenedHp, reapedHp, drawGolden,
     featMult, stretchSurge, fanfareSurge } from './lib/wonders.js'
-  import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT, armorMult, facedArmor, perSecond, TICK_MS } from './lib/combat.js'
+  import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT, armorMult, facedArmor, perSecond, TICK_MS, critTitle } from './lib/combat.js'
   import { ROLES, roleEffects, roleProgress, roleLabel } from './lib/roles.js'
   import { compositionValue, bestNextStep } from './lib/composition.js'
   import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, passiveEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
@@ -60,7 +73,7 @@
     sermentTenu, noterZone, sceauxGagnes, sceauAmeliore } from './lib/serments.js'
   import { TELEGRAPHS, TELEGRAPH_THRESHOLDS, TELEGRAPH_TICKS, BREACH_DMG_MULT, BREACH_TICKS,
     telegraphsFor, isCountered, bossDebuffs } from './lib/boss.js'
-  import { ACHIEVEMENTS, ACHIEVEMENT_RARITIES, newlyUnlocked, achievementEffects,
+  import { newlyUnlocked, achievementEffects,
     progress as achievementProgress, sanitizeAchievements, achievementById } from './lib/achievements.js'
   import { UPGRADE_KINDS, milestoneMult, nextMilestone, upgradePrice, levelOf, buyTroopUpgrade, troopDmgMult, roleUpgradeMult, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
@@ -105,8 +118,11 @@
   // tickMs DOIT rester entier constant. lastTickAt += n * tickMs reste exact
   // tant que c'est entier ; un buff qui modifierait tickMs corromprait l'horloge.
   const tickMs = TICK_MS
+  const CARREFOUR_MS = 12000
+  const BUTIN_ANNONCE_MS = 4500
   const autosaveMs = 10000
   const BASE_INVENTORY_CAP = 30
+  const PREMIERES_RECRUES = 3
 
   // Déclaré AVANT le reste du state : zoneOf() lit `biome` pour choisir le
   // bestiaire, et il est appelé dès l'initialisation de `enemy` ci-dessous.
@@ -200,7 +216,11 @@
   // des décisions qui attendent.
   let conseil = []
   let showConseil = false
-  let frappePop = 0   // compteur de clics, sert au rebond visuel du sprite
+  let conseilBilan = null
+  let rythme = RYTHME_NEUF
+  let coupDeTambour = null
+  let coupsEnAttente = []
+  let ondes = 0
   let maintenant = Date.now()   // avancé par le tick : la Patine mûrit à l'horloge murale
   // Route : la voie empruntée pour la zone courante. « directe » = aucun pari.
   let voie = 'directe'
@@ -215,13 +235,15 @@
     urls: urlsDesSons(import.meta.glob('./assets/sounds/*.m4a', { eager: true, query: '?url', import: 'default' })),
     chercher: (url) => fetch(url),
   })
-  const sonner = (id) => lecteur.jouer(id, { soundOn, volume })
+  const FOND_SONORE = 0.25
+  const sonner = (id, ton) => lecteur.jouer(id, { soundOn, volume: tirOuvert ? volume * FOND_SONORE : volume, ton })
+  const sonnerTir = (id) => lecteur.jouer(id, { soundOn, volume })
 
   // Un aperçu à chaque réglage : sans retour immédiat, on règle à l'aveugle.
   function reglerSon() {
     lecteur.reveiller()
     sonner('recrutement')
-    saveNow(state())
+    saveSound({ soundOn, volume })
   }
   // Réglages : pour l'instant l'export/import de save, seul filet contre la
   // perte d'un localStorage. Deux couches de prestige et 200 succès ne se
@@ -248,6 +270,12 @@
   let visiteurAttente = null
   let premierVisiteur = false
   let elan = null
+  let tir = tirNeuf()
+  let tirOuvert = false
+  let manche = null
+  let salves = []
+  let salveId = 0
+  let voleeDue = false
   let golden = false
   let mined = false
   let vein = 0
@@ -258,6 +286,7 @@
   let feats = []
   let showBarracks = false   // modale des améliorations de troupes
   let showStats = false
+  let showBag = false
   let selectedNodeId = null   // nœud mis en avant dans le panneau de détail
 
   // Mode d'achat (×1 / ×10 / MAX). Persisté : c'est une préférence, la
@@ -273,6 +302,9 @@
   // Machinerie interne du catch-up. Initialisé dans onMount (performance.now()
   // n'a de sens qu'au mount).
   let lastTickAt = 0
+  let departAbsence = null
+  let bilanAbsence = null
+  let bilanId = 0
 
   let pops = []
   let nextPopId = 0
@@ -290,12 +322,12 @@
   // Marge sur le cleanup vs animation CSS (animation: 1s damage, 1.2s gold).
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
-  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600 }
+  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600, rythme: 1000, pas: 1200, onde: 1300 }
 
-  function pushPop(kind, value, x = Math.random() * 80 - 40) {
+  function pushPop(kind, value, x = Math.random() * 80 - 40, duree = POP_LIFE_MS[kind]) {
     const id = nextPopId++
-    pops = [...pops, { id, kind, value, x }]
-    later(() => pops = pops.filter(p => p.id !== id), POP_LIFE_MS[kind])
+    pops = [...pops, { id, kind, value, x, duree }]
+    later(() => pops = pops.filter(p => p.id !== id), duree)
   }
 
   // Coût recalculé depuis le primitif (convention US 3 : ne pas lire la dérivée —
@@ -438,6 +470,8 @@
 
   $: inventoryRows = stackInventory(inventory).map(s => ({ ...s, def: RELIQUES[s.relic.defId], effect: applyRelicMult(s.effect, relicBoost) }))
 
+  $: bagUpgrades = upgradeSlots(equippedRows, inventoryRows)
+
   // Groupes fusionnables de l'inventaire.
   $: fusionRows = fusableGroups(inventory).map(g => ({ ...g, def: RELIQUES[g.defId] }))
 
@@ -569,15 +603,48 @@
     }
   }
 
-  function frapper() {
-    if (isRespawning || isTransitioning) return
-    const hit = computeHit(strikeArgs(frappeDegats, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft))
-    enemyHp -= hit.damage
+  function frapper(horodatage) {
+    if (isTransitioning) return
     lecteur.reveiller()
+    const coup = jugerFrappe(rythme, instantDuGeste(horodatage, performance.now()), lastTickAt, deepestEver)
+    rythme = coup.rythme
+    coupDeTambour = { cle: (coupDeTambour?.cle ?? 0) + 1, verdict: coup.verdict }
+    if (coup.verdict !== 'rate') sonner('tambour', 1 + cranDe(rythme.points) * 0.08)
+    const poids = poidsDuCoup({ ...coup, points: rythme.points })
+    if (isRespawning) coupsEnAttente = [...coupsEnAttente, { coup, poids }]
+    else porterFrappe(coup, poids)
+  }
+
+  function porterFrappe(coup, poids) {
+    if (coup.verdict === 'rate') {
+      const hit = computeHit(strikeArgs(frappeDegats * poids.base, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft))
+      infliger(hit)
+      sonner(hit.crit ? 'critique' : 'frappe')
+      pushPop(hit.crit ? 'crit' : 'damage', hit.damage)
+      return
+    }
+    const args = armyArgs({ breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1 })
+    const hit = computeHit(coupEnRythme(args, frappeDamage(frappeNiveau), poids))
+    infliger(hit)
+    pushPop('rythme', { damage: hit.damage, crit: hit.crit, parfait: coup.verdict === 'parfait' }, 0)
+    if (armeeDps > 0 && coup.effets.length) porterEffets(coup.effets)
+  }
+
+  function porterEffets(effets) {
+    const coups = effets.map(({ id, armeePct }) => {
+      const args = armyArgs({ breach: armeePct / 100 * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1) })
+      return computeHit({ ...args, ignoreArmor: args.ignoreArmor || id === 'onde' })
+    })
+    coups.forEach(infliger)
+    const onde = effets.some(e => e.id === 'onde')
+    pushPop(onde ? 'onde' : 'pas', coups.reduce((somme, hit) => somme + hit.damage, 0), 0)
+    army?.lunge()
+    if (onde) { ondes += 1; triggerShake(); sonner('faille') }
+  }
+
+  function infliger(hit) {
+    enemyHp -= hit.damage
     if (hit.crit) { critCount += 1; triggerCritFlash() }
-    sonner(hit.crit ? 'critique' : 'frappe')
-    pushPop(hit.crit ? 'crit' : 'damage', hit.damage)
-    frappePop += 1
   }
 
   function ameliorerFrappe() {
@@ -606,8 +673,8 @@
     }
     if (effet.gloire) gloire += effet.gloire
     if (effet.paysans) counts = { ...counts, paysan: (counts.paysan ?? 0) + effet.paysans }
+    const drops = []
     if (effet.relique) {
-      const drops = []
       for (let i = 0; i < effet.relique; i++) {
         const roll = rollRelique(Math.random, dropWeights)
         drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
@@ -616,8 +683,16 @@
       addToInventory(drops, true)
     }
     conseil = conseil.filter(c => c.id !== carteId)
-    if (!conseil.length) showConseil = false
+    conseilBilan = { carteId, cote, effet, reliques: drops.map(r => ({ ...r, def: RELIQUES[r.defId] })) }
     saveNow(state())
+  }
+  function fermerBilan() {
+    conseilBilan = null
+    if (!conseil.length) showConseil = false
+  }
+  function fermerConseil() {
+    conseilBilan = null
+    showConseil = false
   }
   $: bossFx = bossDebuffs(bossMissed)
   // Le Vœu de Silence coupe les actifs — donc aussi les annonces de boss : il
@@ -677,10 +752,12 @@
     + activeFx.critBonus
     + roleFx.critChance
     + meta.critChanceBonus
+    + bonusCritique(rythme.points)
 
   // Le dps AFFICHÉ est une moyenne (crit et armure compris) et pas le dernier
   // tirage : un joueur veut une valeur stable pour comparer ses achats.
   $: elanFx = elanEffets(elan)
+  $: tirFx = tirMult(tir)
   $: critMult = BASE_CRIT_MULT + roleFx.critMultBonus + meta.critMultBonus
   // Ce que le joueur voit doit être ce qui s'applique : au-delà de 100 points,
   // la chance plafonne et le surplus est déjà passé en puissance. Afficher
@@ -695,6 +772,7 @@
     rage: rageMult(meta.ragePct, strikes),
     blaze: blazeMult(meta.blazePct, runningActives(activeState)),
     surge: elanFx.dmgMult,
+    volley: tirFx,
     curse: bossFx.dmgTakenMult,
     breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1,
   })
@@ -723,6 +801,11 @@
     if (zonesUnlocked < t.unlockZone) return false
     return !t.requiresMeta || troopsUnlocked.includes(t.requiresMeta)
   }
+
+  $: effectifTotal = TROOP_ORDER.reduce((s, id) => s + counts[id], 0)
+  $: premiersPas = prestigeCount === 0 && legendeCount === 0 && effectifTotal < PREMIERES_RECRUES && troopRows[0].buyCount > 0
+  $: fenetreOuverte = showBarracks || showArbre || showSettings || showAchievements || showLegendeScreen
+    || showPrestigeScreen || (showConseil && conseil.length > 0)
 
   $: troopRows = TROOP_ORDER.map(id => {
     const plan = purchaseOf(id, buyMode, meta.costMult)
@@ -862,6 +945,7 @@
     // pause. Ne pas choisir n'immobilise rien — la voie directe s'applique.
     voie = 'directe'
     carrefour = voiesPour(next)
+    rendreLaMain()
     if (cycleOf(next) > cycleOf(next - 1)) triggerDepthMilestone(cycleOf(next))
     // Avance la zone DURABLEMENT tout de suite (l'écran la couvre) : un saveNow
     // ou un reload pendant les 2 s reflète la nouvelle zone, pas l'ancien boss
@@ -874,7 +958,8 @@
       isTransitioning = false
       carrefour = null
       spawnNextEnemy(true)    // lève isRespawning
-    }, 6000)
+      pushPop('visiteur', `⏳ Temps écoulé : ${VOIES[voie].nom}`, 0)
+    }, CARREFOUR_MS)
   }
 
   // Juice visuel (live only), invocationId-gardé comme les overlays.
@@ -958,7 +1043,7 @@
     const burstHits = ACTIVES.find(a => a.id === id)?.effect.burstHits
     if (burstHits) {
       if (isRespawning || isTransitioning || armeeDps <= 0) return
-      const dmg = armyHit({ surge: elanFx.dmgMult, burst: burstHits }).damage
+      const dmg = armyHit({ surge: elanFx.dmgMult, volley: tirFx, burst: burstHits }).damage
       enemyHp -= dmg
       pushPop('smite', dmg, 0)
       triggerSmite()
@@ -1029,19 +1114,10 @@
   // Les succès majorent les mêmes quatre stats que le Panthéon — pas un
   // cinquième vocabulaire à apprendre.
   $: achFx = achievementEffects(achievements)
-  $: checkAchievements(achievementSnapshot)
-  $: achievementRows = ACHIEVEMENTS.map(a => ({ ...a, done: achievements.includes(a.id) }))
-  $: achievementBonus = [
-    { label: 'dégâts', v: achFx.dmgMult },
-    { label: 'or', v: achFx.goldMult },
-    { label: 'reliques', v: achFx.relicMult },
-    { label: 'Gloire', v: achFx.gloireMult },
-  ].filter(x => x.v > 1)
   $: achievementCount = achievementProgress(achievements)
   $: annonce = pops.findLast(p => p.kind === 'visiteur')
   $: quests = pickQuests(achievementSnapshot, achievements)
 
-  let achievementToastId = 0
   // Première passe après un chargement : on crédite SANS toast. Sinon une save
   // existante — ou l'arrivée de nouveaux succès au catalogue — déclencherait
   // cent notifications d'affilée au démarrage.
@@ -1051,20 +1127,24 @@
   // vide et la vraie fournée — celle de la save — sort en rafale.
   let hydrated = false
   let achievementsSettled = false
-  function checkAchievements(snapshot) {
-    if (!hydrated) return
-    const gained = newlyUnlocked(snapshot, achievements)
-    if (!gained.length) { achievementsSettled = true; return }
-    achievements = [...achievements, ...gained]
+  $: if (hydrated) {
+    const gained = newlyUnlocked(achievementSnapshot, achievements)
+    if (gained.length) {
+      achievements = [...achievements, ...gained]
+      announceAchievements(gained)
+    } else {
+      achievementsSettled = true
+    }
+  }
+
+  function announceAchievements(gained) {
     if (!achievementsSettled) {
       achievementsSettled = true
       saveNow(state())
       return
     }
-    const my = ++achievementToastId
     achievementToast = achievementById(gained[gained.length - 1])
     sonner('succes')
-    later(() => { if (my === achievementToastId) achievementToast = null }, 3200)
     saveNow(state())
   }
 
@@ -1110,6 +1190,12 @@
   function changerPartie(n) {
     saveNow(state())
     if (switchSlot(n)) location.reload()
+  }
+
+  function effacerPartie(partie) {
+    if (!eraseSlot(partie.slot)) return
+    if (partie.active) location.reload()
+    else parties = slotSummaries()
   }
 
   function confirmImport() {
@@ -1161,6 +1247,8 @@
     compagnonnages = []
     resetActives()
     elan = null
+    tir = tirSansBonus(tir)
+    manche = null
     currentZone = 1
     wave = 1
     zonesUnlocked = 1
@@ -1208,6 +1296,8 @@
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
     elan = null
+    tir = tirSansBonus(tir)
+    manche = null
     currentZone = runDepart
     wave = 1
     zonesUnlocked = runDepart
@@ -1394,7 +1484,7 @@
         hasArmy: armeeDps > 0,
         tickMs,
       }),
-      croisadeCount: croisadeAchats.length,
+      croisadeCount: croisadeAchats.filter(a => a.nouveau).length,
       bankedCount: croisadeBuys(0, gloire, treeNodes, echoes).length,
       legendePoints: canLegende ? pendingLegende : 0,
     })
@@ -1442,8 +1532,8 @@
     visiteurAttente -= 1
     const force = visiteurForce(window.__visiteur, import.meta.env.PROD, location.search)
     if (visiteur || (visiteurAttente > 0 && !force)) return
-    if (isTransitioning || showStats || showBarracks || showArbre || (showConseil && conseil.length) || showSettings
-      || showAchievements || showLegendeScreen || showPrestigeScreen) return
+    if (tirOuvert || isTransitioning || showStats || showBarracks || showArbre || (showConseil && (conseil.length || conseilBilan)) || showSettings
+      || showAchievements || showLegendeScreen || showPrestigeScreen || showBag) return
     delete window.__visiteur
     visiteurAttente = visitorDelay()
     const exclus = [muet && 'corbeau', butinsParBoss() <= 0 && 'heron', armeeDps <= 0 && 'aigle']
@@ -1499,7 +1589,7 @@
       sonner('succes')
     } else if (id === 'corbeau') {
       activeState = actifsPrets(activeState)
-      pushPop('visiteur', '✉️ Tous tes pouvoirs sont prêts !', 0)
+      pushPop('visiteur', '✉️ Toutes tes compétences sont prêtes !', 0)
       sonner('succes')
     } else {
       const relic = { uid: nextReliqueUid++, ...rollRelique(Math.random, dropWeights) }
@@ -1510,6 +1600,7 @@
       }
       sonner(legendaire ? 'legendaire' : 'relique')
       pushPop('relic', relic, 0)
+      pushPop('visiteur', `${VISITEURS[id].sprite} ${RELIQUES[relic.defId].name} !`, 0, BUTIN_ANNONCE_MS)
       addToInventory([relic], true)
     }
     saveNow(state())
@@ -1535,6 +1626,51 @@
     later(() => { if (my === autoFlashId) autoFlash = {} }, 400)
   }
 
+  function ouvrirTir() {
+    if (tirOuvert || bossTelegraph || !tirPret(tir)) return
+    lecteur.reveiller()
+    manche = manche ? mancheReprise(manche) : mancheNeuve(Math.floor(Math.random() * 2 ** 32))
+    tirOuvert = true
+  }
+
+  function rendreLaMain() {
+    tirOuvert = false
+    if (!voleeDue) return
+    voleeDue = false
+    grandeVolee()
+  }
+
+  function garderManche(etat) {
+    manche = etat.finie ? null : etat
+  }
+
+  function finirManche({ score }) {
+    voleeDue = score > 0
+    tir = tirGagne(tir, score, tickMs)
+    saveNow(state())
+  }
+
+  function lancerSalve(nombre, etalement) {
+    const id = salveId++
+    const fleches = Array.from({ length: nombre }, () => ({
+      x: 22 + Math.random() * 56,
+      y: 30 + Math.random() * 58,
+      delai: Math.random() * etalement,
+      angle: 38 + Math.random() * 24,
+    }))
+    salves = [...salves, { id, fleches }]
+    later(() => salves = salves.filter(s => s.id !== id), etalement + 800)
+  }
+
+  function grandeVolee() {
+    later(() => {
+      sonner('arc')
+      army?.lunge()
+      lancerSalve(26, 650)
+      later(() => { sonner('cible'); triggerShake() }, 420)
+    }, 350)
+  }
+
   function applyOneTick(withAnim) {
     if (meta.autoRecruit && autoRecruitOn) autoRecruit(withAnim)
     // Guard du path live uniquement : le catch-up ne lève jamais isRespawning.
@@ -1542,6 +1678,8 @@
     if (breachTicksLeft > 0) breachTicksLeft -= 1
     const surge = elanEffets(elan)
     elan = elanSuivant(elan)
+    const volee = tirOuvert ? 1 : tirMult(tir)
+    if (!tirOuvert) tir = tirSuivant(tir)
 
     // dps peut être flottant (multiplicateur reliques) → arrondir le coup pour
     // ne jamais afficher de décimales (pop dégâts).
@@ -1571,6 +1709,7 @@
         if (idx !== -1) {
           bossFired = [...bossFired, idx]
           bossTelegraph = bossPlan[idx]
+          rendreLaMain()
           if (withAnim) sonner('telegraphe')
           bossTicksLeft = TELEGRAPH_TICKS
         }
@@ -1590,6 +1729,7 @@
       const charge = chargeNow()
       const hit = armyHit({
         surge: surge.dmgMult,
+        volley: volee,
         rage: rageMult(meta.ragePct, strikes),
         blaze: blazeMult(meta.blazePct, runningActives(activeState)),
         charge: charge ? 1 + meta.chargeBonus : 1,
@@ -1602,6 +1742,7 @@
 
       if (withAnim) {
         if (charge) playScene('charge', 1300)
+        if (volee > 1) lancerSalve(4, 180)
         pushPop(charge ? 'charge' : hit.crit ? 'crit' : 'damage', dmg)
         if (hit.crit) triggerCritFlash()
         if (hit.crit) sonner('critique')
@@ -1656,18 +1797,21 @@
         if (recharged) activeState = actifsPrets(activeState)
         if (withAnim) {
           feats = [
+            currentZone >= TIR_ZONE && !tirDebloque(deepestEver) && { sprite: '🏹', text: 'Le Pas de tir est ouvert !' },
             meta.bossGoldMult > 1 && { sprite: '🎁', text: `+${formatNumber(earned)} or` },
             elan !== elanBefore && { sprite: '🎺', text: 'Ban de guerre !' },
-            recharged && { sprite: '🌠', text: 'Tes pouvoirs sont prêts !' },
-            meta.featPct > 0 && { sprite: '🏆', text: `+${formatExact(meta.featPct * zonesBattues)} % de Gloire` },
+            recharged && { sprite: '🌠', text: 'Tes compétences sont prêtes !' },
+            meta.featPct > 0 && { sprite: '🏆', text: `+${formatExact(meta.featPct * zonesBattues)}\u202f% de Gloire` },
           ].filter(Boolean)
         }
         if (voie === 'sanglante') zonesForcees += 1
         bossKills += 1
         sonner('bossMort')
+        const recordAvant = deepestEver
         const capBefore = maxForgeLevel(deepestEver)
         deepestEver = Math.max(deepestEver, currentZone)   // record permanent
         const capAfter = maxForgeLevel(deepestEver)
+        if (withAnim) feats = [...feats, ...cransGagnes(recordAvant, deepestEver).map(c => ({ sprite: c.sprite, text: `Tambour : ${c.name} !` }))]
         legendeDeepest = Math.max(legendeDeepest, currentZone)
         if (treeNodes.length === 0) deepestNoTree = Math.max(deepestNoTree, currentZone)
         if (!biomesSeen.includes(biome)) biomesSeen = [...biomesSeen, biome]
@@ -1695,13 +1839,42 @@
 
       if (withAnim) {
         isRespawning = true
+        coupsEnAttente = []
         const my = respawnId
-        later(() => { if (my === respawnId) spawnNextEnemy(true) }, 250)
+        later(() => {
+          if (my !== respawnId) return
+          spawnNextEnemy(true)
+          coupsEnAttente.forEach(({ coup, poids }) => porterFrappe(coup, poids))
+          coupsEnAttente = []
+        }, 250)
       } else {
         // Catch-up : spawn instantané, pas de popup, pas de flash/toast.
         spawnNextEnemy()
       }
     }
+  }
+
+  function releveAbsence(at) {
+    return { at, or: goldTotal, ennemis: wavesTotal, zones: bossKills }
+  }
+
+  function cloreAbsence() {
+    const bilan = resumeAbsence(departAbsence, releveAbsence(Date.now()))
+    departAbsence = null
+    if (!bilan) return false
+    bilanAbsence = bilan
+    const my = ++bilanId
+    later(() => { if (my === bilanId) bilanAbsence = null }, 12000)
+    return true
+  }
+
+  function suivreAbsence() {
+    if (document.hidden) {
+      departAbsence ??= releveAbsence(Date.now())
+      return
+    }
+    tick()
+    cloreAbsence()
   }
 
   // Catch-up : applique tous les ticks dus depuis lastTickAt.
@@ -1717,6 +1890,8 @@
     const n = Math.floor(elapsed / tickMs)
     if (n <= 0) return
     lastTickAt += n * tickMs
+    rythme = isTransitioning ? suspendre(rythme, lastTickAt) : laisserFiler(rythme, lastTickAt, n)
+    tir = tirRecharge(tir, n)
 
     if (n === 1) {
       applyOneTick(true)
@@ -1728,9 +1903,11 @@
       // (5 ans) prend ça pour un bug.
       const goldBefore = gold
       const sceauxAvant = sceaux
+      if (elapsed >= ABSENCE_MIN_MS) departAbsence ??= releveAbsence(Date.now() - elapsed)
       for (let i = 0; i < n; i++) applyOneTick(false)
       const gained = gold - goldBefore
-      if (gained > 0) pushPop('gold', gained, 0)
+      const resume = !document.hidden && cloreAbsence()
+      if (gained > 0 && !resume) pushPop('gold', gained, 0)
       const sceau = serment && sceauAmeliore(sceauxAvant, sceaux, serment.id)
       if (sceau) annoncerSerment(sceau)
     }
@@ -1746,9 +1923,12 @@
     enemy, enemyHp, isBoss, golden, headerArgs, dps, armyChain, surge: elanFx.dmgMult,
     strikeBase: frappeDamage(frappeNiveau, 1), frappeNiveau,
     strikeArgs: strikeArgs(frappeDegats, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft),
+    rythmeArgs: ['rythme', 'parfait'].map(verdict => coupEnRythme(headerArgs, frappeDamage(frappeNiveau),
+      poidsDuCoup({ verdict, points: verdict === 'parfait' ? pointsMax(deepestEver) : 0 }))),
+    armeePart: PART_ARMEE[cransOuverts(deepestEver).length], cadenceCrit: bonusCritique(rythme.points),
     critChance, critMult, roleFx, doctrineMults, activeFx, bossFx, bossMissed, muet,
     treeNodes, echoes, meta, pantheon, legFx, achievements, achFx, relicEffects, relicBoost, reliquesDorment,
-    zonesCleared, activeState, elan, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
+    zonesCleared, activeState, elan, tir, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
     goldChain: goldChain(bossFx.goldMult), fervorChain: fervorChain(elanFx), relicGoldMult,
     killGold: recompense(enemy.gold, product(fervorChain(elanFx))),
     revenue: armeeDps > 0 && baseDmgMult && lasting ? revenuCourant() : 0,
@@ -1769,9 +1949,9 @@
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, compagnonnages,
       biome, voeu, serment, sceaux, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
-      conseil, savedAt: Date.now(), frappeNiveau, soundOn, volume,
+      conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
-      forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, golden, vein,
+      forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, tir, golden, vein,
     }
   }
 
@@ -1807,8 +1987,6 @@
     achievements = sanitizeAchievements(raw.achievements)
     conseil = sanitizeConseil(raw.conseil, Date.now())
     frappeNiveau = clampFrappe(raw.frappeNiveau)
-    soundOn = raw.soundOn !== false
-    volume = clampVolume(raw.volume)
     bossKills = Math.max(0, Math.floor(raw.bossKills ?? 0))
     legendaryFound = Math.max(0, Math.floor(raw.legendaryFound ?? 0))
     const nb = v => Math.max(0, Math.floor(v ?? 0))
@@ -1820,6 +1998,7 @@
     sceaux = sanitizeSceaux(raw.sceaux)
     serment = resolveSerment(raw.serment, sceaux)
     elan = elanRepris(raw.elan, tickMs, currentMeta().surgePct)
+    tir = tirRepris(raw.tir, tickMs, Date.now() - raw.savedAt)
     pendingSerment = null
     voeu = serment ? null : resolveVoeu(raw.voeu, Array.isArray(raw.treeNodes) ? raw.treeNodes : [])
     pendingVoeu = voeu
@@ -1842,6 +2021,9 @@
   onMount(() => {
     // Ordre critique : charger AVANT de démarrer le moteur, sinon le premier
     // tick s'applique sur l'état par défaut (flash d'or à 0, mauvais mob).
+    const son = loadSound()
+    soundOn = son.soundOn
+    volume = clampVolume(son.volume)
     const saved = loadSave()
     if (saved) hydrate(saved)
     // Ce que l'absence a produit : des arbitrages, pas des ressources. On les
@@ -1854,11 +2036,6 @@
         showConseil = true
       }
     }
-    // On lève seulement le drapeau : appeler checkAchievements() ici lirait le
-    // dérivé AVANT que Svelte ne l'ait recalculé sur l'état hydraté, et la passe
-    // silencieuse se consommerait à vide — la vraie fournée sortirait en rafale.
-    // hydrate() a réassigné l'état, donc une passe réactive suit forcément :
-    // c'est elle qui sera silencieuse.
     hydrated = true
     resumeActives(saved)
     resumeEnemy(saved)
@@ -1866,14 +2043,22 @@
     // format traîne en localStorage, un rechargement rejouerait la migration.
     if (saved?.migrated) saveNow(state())
     lastTickAt = performance.now()   // après hydrate (pas d'offline-progress : voulu)
-    const intervalId = setInterval(tick, tickMs)
+    let battement
+    const battre = () => {
+      battement = setTimeout(() => {
+        try { tick() } finally { battre() }
+      }, Math.max(1, lastTickAt + tickMs - performance.now()))
+    }
+    battre()
     const autosaveId = setInterval(() => saveNow(state()), autosaveMs)
     const onUnload = () => saveNow(state())
     window.addEventListener('beforeunload', onUnload)
+    document.addEventListener('visibilitychange', suivreAbsence)
     return () => {
-      clearInterval(intervalId)
+      clearTimeout(battement)
       clearInterval(autosaveId)
       window.removeEventListener('beforeunload', onUnload)
+      document.removeEventListener('visibilitychange', suivreAbsence)
       pendingTimeouts.forEach(clearTimeout)
       pendingTimeouts.clear()
     }
@@ -1889,13 +2074,11 @@
         <span class="display">Or</span>
         <span class="value">{formatNumber(gold)}</span>
       </div>
-      <div class="resource crit" title={critChance > 100
-        ? `Un critique ignore l'armure. Au-delà de 100 points, le surplus (${Math.round(critChance - 100)}) passe en puissance.`
-        : "Un critique triple les dégâts et ignore l'armure"}>
+      <div class="resource crit" title={critTitle(critChance, critAffiche.mult)}>
         <span class="icon">💥</span>
         <span class="display">Critique</span>
         <span class="value">
-          {Math.round(critAffiche.chance)}% ×{formatMult(critAffiche.mult)}
+          {Math.round(critAffiche.chance)}&#8239;% ×{formatMult(critAffiche.mult)}
           {#if critChance > 100}<span class="crit-surplus">+{Math.round(critChance - 100)}</span>{/if}
         </span>
       </div>
@@ -1955,6 +2138,7 @@
       <button class="header-btn" on:click={() => showArbre = true}>
         <span class="icon">🌳</span>
         <span class="label">Arbre</span>
+        {#if treeRender.nodes.some(n => n.affordable)}<span class="header-dot" role="img" aria-label="Un nœud est à ta portée"></span>{/if}
       </button>
       <button
         class="header-btn crusade"
@@ -1964,7 +2148,7 @@
         {#if herald === 'croisade'}<Herald target="croisade" />{/if}
         <span class="icon">⚔</span>
         <span class="label">Croisade</span>
-        {#if canPrestige}<span class="badge">+{pendingGloire}</span>{/if}
+        {#if canPrestige}<span class="badge">+{formatNumber(pendingGloire)}</span>{/if}
       </button>
       {#if legendeCount > 0 || legendeDeepest >= LEGENDE_MIN_ZONE - 2}
         <button
@@ -1975,10 +2159,13 @@
           {#if herald === 'legende'}<Herald target="legende" />{/if}
           <span class="icon">✨</span>
           <span class="label">Légende</span>
-          {#if canLegende}<span class="badge">+{pendingLegende}</span>{/if}
+          {#if canLegende}<span class="badge">+{formatNumber(pendingLegende)}</span>{/if}
         </button>
       {/if}
     </div>
+    {#if bilanAbsence}
+      <AbsenceBanner bilan={bilanAbsence} onClose={() => bilanAbsence = null} />
+    {/if}
   </header>
 
   <!-- LEFT — CASERNE -->
@@ -2022,16 +2209,16 @@
           <div class="unit-name">{t.name}</div>
           {#if t.unlocked}
             <div class="unit-stats">
-              +{formatMult(perSecond(t.dps * t.mult, tickMs))} dps
+              +{formatMult(perSecond(t.dps * t.mult, tickMs))} dégâts/s
               {#if t.mult > 1}<span class="unit-mult">×{formatExact(t.mult)}</span>{/if}
               {#if t.affinity === 'strong'}
-                <span class="unit-affinity strong" title="Fort contre cet ennemi">⚔️ +50%</span>
+                <span class="unit-affinity strong" title="Fort contre cet ennemi">▲ +50&#8239;% contre {ENEMY_TYPES[enemy.type].plural}</span>
               {:else if t.affinity === 'faible'}
-                <span class="unit-affinity faible" title="Faible contre cet ennemi">🛡️ −30%</span>
+                <span class="unit-affinity faible" title="Faible contre cet ennemi">▼ −30&#8239;% contre {ENEMY_TYPES[enemy.type].plural}</span>
               {/if}
             </div>
             {#if t.nextAt}
-              <div class="unit-milestone">encore {t.nextAt - t.count} pour ×2</div>
+              <div class="unit-milestone">encore {formatNumber(t.nextAt - t.count)} pour dégâts ×2</div>
             {/if}
             {#if t.role}
               <div class="unit-role" title={t.role.desc}>
@@ -2040,12 +2227,12 @@
                 {#if t.roleProgress.current > 0}
                   <span class="unit-role-value">{roleLabel(t.id, t.roleProgress.current)}</span>
                 {:else if t.roleProgress.next !== null}
-                  <span class="unit-role-next">encore {t.roleProgress.missing}</span>
+                  <span class="unit-role-next">encore {formatNumber(t.roleProgress.missing)} recrue{t.roleProgress.missing > 1 ? 's' : ''}</span>
                 {/if}
               </div>
             {/if}
             <div class="unit-cost">
-              {#if t.buyQty > 1}<span class="unit-qty">×{t.buyQty}</span>{/if}
+              {#if t.buyQty > 1}<span class="unit-qty">×{formatNumber(t.buyQty)}</span>{/if}
               🪙 {formatNumber(t.cost)}
             </div>
           {:else}
@@ -2053,7 +2240,7 @@
             <div class="unit-cost">🔒 verrouillé</div>
           {/if}
         </div>
-        <div class="unit-count">{t.unlocked ? t.count : '—'}</div>
+        <div class="unit-count">{t.unlocked ? formatNumber(t.count) : '—'}</div>
       </div>
     {/each}
 
@@ -2064,9 +2251,18 @@
   <!-- CENTER — COMBAT -->
   <section class="combat" class:shake={isShaking} class:surging={elan} style:--zone-bg={zone.bg}>
     {#if elan}<Elan {elan} {tickMs} surgePct={meta.surgePct} />{/if}
-    <div class="zone-header" class:annoncee={annonce}>
-      {#if annonce}{#key annonce.id}<Annonce texte={annonce.value} />{/key}{/if}
+    <div class="zone-header" class:annoncee={annonce || showVictoryToast || (achievementToast && !fenetreOuverte)}>
+      {#if achievementToast && !fenetreOuverte && !annonce && !showVictoryToast}
+        {#key achievementToast.id}
+          <AchievementToast achievement={achievementToast} onDone={() => achievementToast = null} />
+        {/key}
+      {/if}
+      {#if annonce}{#key annonce.id}<Annonce texte={annonce.value} duree={annonce.duree} />{/key}{/if}
+      {#if showVictoryToast}
+        <div class="victory-toast" transition:fade={{ duration: 300 }}>{victoryMessage}</div>
+      {/if}
       <div class="zone-name display">{zone.name}</div>
+      <ZonePuces voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
       <div class="zone-progress">
         {#if isBoss}
           👑 <span class="display" style="color: var(--blood-bright)">BOSS · {enemy.name}</span>
@@ -2086,13 +2282,15 @@
 
     <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length}>
       <div class="enemy-stage">
+      <Tambour repere={lastTickAt} points={rythme.points} ouverts={cransOuverts(deepestEver).length}
+        coup={coupDeTambour} onde={ondes} boss={isBoss} away={isRespawning} discret={armeeDps > 0} />
       <button
         class="enemy-sprite"
         class:hit={isHit}
         class:golden
         class:boss={isBoss}
         style="opacity: {isRespawning ? 0 : 1}"
-        on:click={frapper}
+        use:gesteDeFrappe={{ frapper, reveiller: lecteur.reveiller }}
         aria-label="Frapper {enemy.name}"
       >
         <span class="foe-look" data-wear={wear}>
@@ -2103,26 +2301,31 @@
           {/if}
         </span>
       </button>
+      <PluieDeFleches {salves} />
       <WonderFoe {rage} {golden} {mined} goldenMult={meta.goldenMult} {orbit} fx={sceneFx} away={isRespawning} />
       {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
         <div
           class="pop {pop.kind}-pop"
+          class:parfait={pop.value?.parfait}
           style:left="calc(50% + {pop.x}px)"
           style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
         >
-          {#if pop.kind === 'crit'}CRITIQUE ! -{formatNumber(pop.value)}
-          {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! -{formatNumber(pop.value)}
+          {#if pop.kind === 'crit'}CRITIQUE ! −{formatNumber(pop.value)}
+          {:else if pop.kind === 'rythme'}🥁 −{formatNumber(pop.value.damage)}{#if pop.value.crit}&nbsp;💥{/if}
+          {:else if pop.kind === 'pas'}⚔️ −{formatNumber(pop.value)}
+          {:else if pop.kind === 'onde'}💥 ONDE ! −{formatNumber(pop.value)}
+          {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! −{formatNumber(pop.value)}
           {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
-          {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
-          {:else if pop.kind === 'reap'}🌾 -{formatNumber(pop.value)}
-          {:else if pop.kind === 'awaken'}🧿 -{formatExact(pop.value)} %
-          {:else if pop.kind === 'charge'}🐎 CHARGE ! -{formatNumber(pop.value)}
+          {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} />
+          {:else if pop.kind === 'reap'}🌾 −{formatNumber(pop.value)}
+          {:else if pop.kind === 'awaken'}🧿 −{formatExact(pop.value)}&#8239;%
+          {:else if pop.kind === 'charge'}🐎 CHARGE ! −{formatNumber(pop.value)}
           {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
-          {:else}-{formatNumber(pop.value)}{/if}
+          {:else}−{formatNumber(pop.value)}{/if}
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} {counts} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} {counts} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
@@ -2130,7 +2333,7 @@
         </div>
       {/if}
       {#if breachTicksLeft > 0}
-        <div class="breach" transition:fade={{ duration: 150 }}>💥 FAILLE OUVERTE
+        <div class="breach" transition:fade={{ duration: 150 }}>💥 FAILLE OUVERTE · dégâts ×{formatExact(BREACH_DMG_MULT)}
           <span class="breach-beats" aria-hidden="true">{#each Array(breachTicksLeft) as _}<i></i>{/each}</span>
         </div>
       {/if}
@@ -2141,9 +2344,9 @@
         {/if}
         {#if enemy.armor > 0}
           <span class="enemy-armor" title="Réduit les dégâts non critiques">
-            🛡️ {armureAffichee}%
+            🛡️ {armureAffichee}&#8239;%
             {#if roleFx.armorPen > 0}
-              <span class="enemy-armor-pen">(−{roleFx.armorPen} percés)</span>
+              <span class="enemy-armor-pen">(−{formatExact(roleFx.armorPen)} par les chevaliers)</span>
             {/if}
           </span>
         {/if}
@@ -2162,17 +2365,26 @@
              afficherait « 1 dps ». Le signal honnête est armeeDps, celui-là
              même qui garde l'application des dégâts. -->
         {#if armeeDps > 0}
-          Ton armée frappe à <span class="dps-value" class:dps-elan={elanFx.dmgMult > 1}>{formatMult(perSecond(dps * elanFx.dmgMult, tickMs))} dps</span>
+          Ton armée frappe à <span class="dps-value" class:dps-elan={elanFx.dmgMult * tirFx > 1}>{formatMult(perSecond(dps * elanFx.dmgMult, tickMs))} dégâts/s</span>
         {:else}
-          <span class="dps-frappe">👆 Clique sur l'ennemi pour frapper</span>
+          <span class="dps-frappe">👆 Frappe quand l'anneau se referme</span>
         {/if}
       </div>
 
       <!-- Le levier le plus profond du jeu, enfin lisible : ce que les rôles
            rapportent RÉELLEMENT contre cet ennemi, et quoi recruter ensuite. -->
-      <CompositionReadout ratio={compo.ratio} rows={compoRows} advice={compoAdvice} up={isCompoUp} />
+      {#if premiersPas}
+        <button class="premiere-recrue" on:click={() => recruit('paysan')}>
+          <img src={TROOPS.paysan.spriteUrl} alt="" />
+          Recruter un {TROOPS.paysan.name} · 🪙 {formatNumber(troopRows[0].cost)}
+        </button>
+      {/if}
+      {#if effectifTotal > 0}
+        <CompositionReadout ratio={compo.ratio} rows={compoRows} advice={compoAdvice} up={isCompoUp} />
+      {/if}
     </div>
 
+    {#if tirDebloque(deepestEver)}<BoutonTir {tir} {manche} bloque={!!bossTelegraph} {tickMs} onOuvrir={ouvrirTir} />{/if}
     <WonderScene {blazing} flags={meta.bannerPct ? zonesCleared : 0} fx={sceneFx} />
 
     {#if visiteur}
@@ -2195,17 +2407,9 @@
     {#if isFlashing}
       <div class="victory-flash"></div>
     {/if}
-    {#if showVictoryToast}
-      <div
-        class="victory-toast"
-        transition:fade={{ duration: 300 }}
-      >
-        {victoryMessage}
-      </div>
-    {/if}
     {#if isTransitioning}
       <div class="zone-transition" transition:fade={{ duration: 350 }}>
-        <div class="zone-transition-label" class:avec-sceau={transitionSceau}>⚔ {transitionZoneName.toUpperCase()} ⚔</div>
+        <div class="zone-transition-label" class:avec-sceau={transitionSceau}><span class="lame">{'⚔ '}</span>{transitionZoneName.toUpperCase()}<span class="lame">{' ⚔'}</span></div>
         {#if transitionSceau}
           <div class="zone-transition-sceau" data-serment={transitionSceau.id}>
             <Sceau id={transitionSceau.id} niveau={transitionSceau.niveau} etoiles={transitionSceau.etoiles} taille={76} />
@@ -2242,6 +2446,7 @@
         {#if carrefourRows.length}
           <div class="carrefour">
             <div class="carrefour-titre">Quel chemin prends-tu ?</div>
+            <div class="carrefour-temps" style:--carrefour-ms="{CARREFOUR_MS}ms"><span></span></div>
             <div class="carrefour-voies">
               {#each carrefourRows as v (v.id)}
                 <button class="carrefour-voie" on:click={() => choisirVoie(v.id)}>
@@ -2257,10 +2462,12 @@
     {/if}
   </section>
 
-  <RelicPanel dorment={reliquesDorment} rows={equippedRows} totals={relicTotals} fusions={fusionRows} items={inventoryRows}
+  <RelicPanel dorment={reliquesDorment} rows={equippedRows} totals={relicTotals}
     capNext={forgeCapNext} capNextName={forgeCapNext ? zoneOf(forgeCapNext.zone, biome).name : ''}
-    fx={forgeFx} {tierOpened}
-    onForge={forgeSlot} onSacrifice={sacrifice} onFuse={fuse} onEquip={equip} />
+    fx={forgeFx} {tierOpened} closed={RELIQUE_SLOTS.slice(usableSlots.length).map(s => SLOT_LABELS[s])}
+    bagCount={inventory.length} upgrades={bagUpgrades}
+    waiting={equippedRows.filter(r => !r.relic && bagUpgrades.includes(r.slot)).map(r => r.slot)}
+    onForge={forgeSlot} onOpenBag={() => showBag = true} />
 
   <!-- BOTTOM — ACTIVES -->
   <div class="actives" bind:clientHeight={activesHeight}>
@@ -2269,17 +2476,29 @@
         class="active-btn"
         class:active={a.active}
         class:awaited={!muet && awaitedCounter === a.id}
-        class:cooling={!a.ready}
+        class:cooling={!a.ready && !muet}
+        class:muted={muet}
         disabled={!a.ready || muet}
         style:--cd-duration="{a.cdMs}ms"
         style:--cd-delay="-{a.elapsedMs}ms"
-        title={a.desc}
+        title={muet ? 'Ton Vœu de Silence la rend muette' : a.desc}
         on:click={() => castActive(a.id)}
       >
         <span class="icon">{a.sprite}</span>
         <span class="label">{a.name}</span>
-        <span class="sub">{a.desc}{#if a.durSec} · {a.durSec}s{/if}</span>
-        {#if !a.ready}<div class="cooldown-overlay"></div>{/if}
+        <span class="sub">{a.desc}{#if a.durSec} · {a.durSec}&#8239;s{/if}</span>
+        <span class="brief">
+          {#if muet}
+            <span>🤫 muet</span>
+          {:else}
+            <span>{a.short}</span>
+            {#if a.durSec}<span>{a.durSec}&#8239;s</span>{/if}
+          {/if}
+        </span>
+        {#if !a.ready && !muet}
+          <div class="cooldown-overlay"></div>
+          <Recharge ms={a.cdMs - a.elapsedMs} />
+        {/if}
       </button>
     {/each}
   </div>
@@ -2287,23 +2506,29 @@
   {#if showBarracks}
     <BarracksModal rows={barracksRows} {gold}
       frappe={{ niveau: frappeNiveau, max: FRAPPE_MAX, degats: frappeDegats, prix: frappePrix }}
+      crans={CRANS.map(c => ({ ...c, ouvert: deepestEver >= c.zone }))} part={PART_ARMEE[cransOuverts(deepestEver).length]}
       onFrappe={ameliorerFrappe} onBuy={buyUnitUpgrade} onClose={() => showBarracks = false} />
   {/if}
 
   {#if showStats}
     <StatsModal stats={statsState} onClose={() => showStats = false} />
   {/if}
+  {#if showBag}
+    <RelicBagModal dorment={reliquesDorment} rows={equippedRows} items={inventoryRows} fusions={fusionRows}
+      fx={forgeFx} onSacrifice={sacrifice} onFuse={fuse} onEquip={equip} onClose={() => showBag = false} />
+  {/if}
 
   {#if showArbre}
     <ArbreModal {gloire} columns={treeColumns} view={treeRender} next={treeNext} selected={treeSelected}
       onSelect={id => selectedNodeId = id} onBuy={buyTreeNode} onEcho={buyBranchEcho}
       buyable={treeAchetables} onBuyAll={buyAllTreeNodes}
+      dort={sermentEffects(serment?.id).sansArbre}
       onClose={() => showArbre = false} />
   {/if}
 
-  {#if showConseil && conseil.length}
-    <ConseilModal cartes={conseil} ctx={conseilCtx}
-      onChoisir={choisirConseil} onClose={() => showConseil = false} />
+  {#if showConseil && (conseil.length || conseilBilan)}
+    <ConseilModal cartes={conseil} ctx={conseilCtx} bilan={conseilBilan}
+      onChoisir={choisirConseil} onContinuer={fermerBilan} onClose={fermerConseil} />
   {/if}
 
   {#if showSettings}
@@ -2311,7 +2536,7 @@
       {exportCode} bind:importText {importError} {importPreview} {copied}
       bind:soundOn bind:volume onSound={reglerSon}
       onCopy={copyExport} onCheck={checkImport} onConfirm={confirmImport}
-      {parties} onPartie={changerPartie}
+      {parties} onPartie={changerPartie} onEfface={effacerPartie}
       onClose={() => showSettings = false}
     />
   {/if}
@@ -2326,13 +2551,10 @@
     </div>
   {/if}
 
-  {#if achievementToast}
-    <AchievementToast achievement={achievementToast} />
-  {/if}
 
   {#if showAchievements}
     <AchievementsModal
-      rows={achievementRows} count={achievementCount} bonus={achievementBonus}
+      snapshot={achievementSnapshot} earned={achievements}
       onClose={() => showAchievements = false}
     />
   {/if}
@@ -2353,6 +2575,12 @@
       seuil={PRESTIGE_MIN_ZONES} zoneSeuil={zoneOf(runDepart - 1 + PRESTIGE_MIN_ZONES, biome).name}
       achats={croisadeAchats}
       onPrestige={doPrestige} onClose={() => showPrestigeScreen = false} />
+  {/if}
+
+  {#if tirOuvert}
+    <PasDeTir depart={manche} record={tir.record} {enemy} {hpPercent} touche={isHit} decor={zone.bg}
+      {counts} troops={TROOPS} order={TROOP_ORDER} montures={zone.mobs.map(m => m.spriteUrl)}
+      onSon={sonnerTir} onPause={garderManche} onFini={finirManche} onRetour={rendreLaMain} />
   {/if}
 
 </div>

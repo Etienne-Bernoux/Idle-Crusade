@@ -17,7 +17,7 @@ const FAMILLES = {
   Boss: ['boss', (n) => ({ bossKills: n })],
   Vagues: ['vagues', (n) => ({ wavesTotal: n })],
   Critiques: ['crit', (n) => ({ critCount: n })],
-  Invocations: ['actifs', (n) => ({ activesCast: n })],
+  'Compétences': ['actifs', (n) => ({ activesCast: n })],
   Reliques: ['reliques', (n) => ({ relicsFound: n })],
   'Légendaires': ['legendaires', (n) => ({ legendaryFound: n })],
   Forges: ['forge', (n) => ({ forgeCount: n })],
@@ -162,6 +162,14 @@ Then('le succès annoncé à l\'écran est {string}', async function (nom) {
   const annonce = this.page.locator('.achievement-toast-title')
   await attendre(this, async () => (await annonce.count()) === 1 && (await annonce.textContent()) === nom,
     `le succès « ${nom} » n'est pas annoncé`)
+})
+
+Then('la fenêtre des succès annonce {string}', async function (texte) {
+  await this.page.locator('.header-btn', { hasText: 'Succès' }).click()
+  const fenetre = this.page.locator('.modal')
+  await attendre(this, async () => espaces(await fenetre.textContent()).includes(texte),
+    `la fenêtre des succès ne dit pas « ${texte} »`)
+  await this.page.locator('.modal .modal-btn', { hasText: 'Fermer' }).click()
 })
 
 Then('aucun succès n\'est annoncé à l\'écran', async function () {

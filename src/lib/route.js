@@ -15,6 +15,12 @@
 //     appliqués à la zone, comme une règle de biome — donc rien ne peut dériver
 //     accidentellement hors des ordres de grandeur mesurés.
 
+import { formatExact } from './format.js'
+
+const RICHE = { goldMult: 1.8, hpMult: 1.7 }
+const HANTEE = { bossArmorPts: 25, goldMult: 0.75, relicDrops: 1 }
+const SANGLANTE = { hpMult: 1.6, gloireMult: 1.5 }
+
 export const VOIES = {
   directe: {
     id: 'directe', sprite: '🛣️', nom: 'La voie directe',
@@ -27,8 +33,8 @@ export const VOIES = {
   // n'en coûtaient. À 1,7, c'est un vrai troc : +4 à +12% de temps.
   riche: {
     id: 'riche', sprite: '💰', nom: 'La route marchande',
-    desc: 'Bien plus d\'or, mais des ennemis bien nourris',
-    fx: { goldMult: 1.8, hpMult: 1.7 },
+    desc: `Bien plus d'or (×${formatExact(RICHE.goldMult)}), mais des ennemis bien nourris (PV ×${formatExact(RICHE.hpMult)})`,
+    fx: RICHE,
   },
   // Elle promettait la vitesse et livrait l'inverse : à goldMult 0,55 le run
   // était 47% PLUS LENT, parce que l'armée mourait de faim. Le sentier ne
@@ -45,13 +51,13 @@ export const VOIES = {
   // en or : mesuré +14 à +35% de temps et -13 à -21% de butin.
   hantee: {
     id: 'hantee', sprite: '👻', nom: 'Les terres hantées',
-    desc: 'Des poches vides et un boss blindé, mais une relique de plus',
-    fx: { bossArmorPts: 25, goldMult: 0.75, relicDrops: 1 },
+    desc: `Des poches vides (or ×${formatExact(HANTEE.goldMult)}) et un boss blindé (+${HANTEE.bossArmorPts} points d'armure), mais ${HANTEE.relicDrops} relique de plus`,
+    fx: HANTEE,
   },
   sanglante: {
     id: 'sanglante', sprite: '🩸', nom: 'La marche forcée',
-    desc: 'Ennemis coriaces, mais la Gloire paie chaque zone franchie en marche forcée',
-    fx: { hpMult: 1.6, gloireMult: 1.5 },
+    desc: `Ennemis coriaces (PV ×${formatExact(SANGLANTE.hpMult)}), mais chaque zone franchie ainsi rapporte sa Gloire ×${formatExact(SANGLANTE.gloireMult)}`,
+    fx: SANGLANTE,
   },
 }
 

@@ -13,8 +13,8 @@ test('serialize ne garde que les primitifs durables + version', () => {
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid',
-    'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'sceaux', 'serment', 'soundOn', 'treeNodes', 'troopUpgrades',
-    'version', 'voeu', 'voie', 'volume', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
+    'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
+    'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
   ])
   assert.equal(out.version, SAVE_VERSION)
   assert.equal(out.gold, 42)
@@ -29,6 +29,7 @@ test('serialize applique des défauts pour les champs absents (forward-compat)',
   assert.deepEqual(out.inventory, [])
   assert.deepEqual(out.equipped, { arme: null, armure: null, banniere: null, amulette: null })
   assert.equal(out.nextReliqueUid, 0)
+  assert.equal(out.tir, null)
   assert.equal(out.zonesCleared, 0)
   assert.equal(out.gloire, 0)
   assert.deepEqual(out.treeNodes, [])
@@ -213,14 +214,6 @@ test('la save est horodatée — sans ça, aucune absence n est mesurable', () =
 test('le niveau de Frappe est persisté — sinon aiguiser dépense l or pour rien', () => {
   assert.equal(serialize({ gold: 1 }).frappeNiveau, 0)
   assert.equal(serialize({ frappeNiveau: 4 }).frappeNiveau, 4)
-})
-
-test('les réglages de son sont persistés — la DoD de V4 l exige', () => {
-  const defaut = serialize({ gold: 1 })
-  assert.equal(defaut.soundOn, true, 'le son est actif par défaut')
-  assert.equal(defaut.volume, 0.5)
-  assert.equal(serialize({ soundOn: false }).soundOn, false, 'couper le son doit survivre au rechargement')
-  assert.equal(serialize({ volume: 0.2 }).volume, 0.2)
 })
 
 test('la voie empruntée est persistée, et neutre par défaut', () => {

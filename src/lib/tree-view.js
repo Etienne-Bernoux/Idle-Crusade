@@ -9,11 +9,11 @@ const X_SPAN = 4
 const MIN_RING = 3
 
 const COMMON_COLOR = '#d4af37'
-const ECHO_DESC = {
-  guerre: `+${ECHO_PCT}% dégâts`,
-  fortune: `+${ECHO_PCT}% d'or`,
-  reliques: `+${ECHO_PCT}% aux effets des reliques`,
-  croisade: `+${ECHO_PCT}% de Gloire gagnée`,
+export const ECHO_DESC = {
+  guerre: `+${ECHO_PCT}\u202f% dégâts`,
+  fortune: `+${ECHO_PCT}\u202f% d'or`,
+  reliques: `+${ECHO_PCT}\u202f% aux effets des reliques`,
+  croisade: `+${ECHO_PCT}\u202f% de Gloire gagnée`,
 }
 
 const radiusOf = y => (y <= 0 ? 0 : RING_MIN + (y - 1) * RING)

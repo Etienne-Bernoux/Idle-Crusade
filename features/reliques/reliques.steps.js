@@ -6,11 +6,12 @@ import {
   sacrificeCandidates, sacrificeRelique, fusableGroups, fuseRelique,
   stackInventory, capInventory, equipRelique, meltValue, RELIC_TIER_LEVELS,
 } from '../../src/lib/reliques.js'
+import { VERDICTS, compareRelic } from '../../src/lib/relique-compare.js'
 import { horodater, patineMult, patinePalier, PATINE_HEURE_MS } from '../../src/lib/patine.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
 import { ENEMY_TYPES } from '../../src/lib/combat.js'
 import { formatMult } from '../../src/lib/format.js'
-import { attendre } from '../_commun/navigateur.js'
+import { attendre, ouvrirLeSac } from '../_commun/navigateur.js'
 
 const MAINTENANT = Date.UTC(2026, 0, 1)
 const PORTEE = 1000
@@ -216,10 +217,73 @@ Given('la fusion attend trois {string} rares à l\'inventaire', function (nom) {
 })
 
 When('la fusion proposée est lancée à l\'écran', async function () {
+  await ouvrirLeSac(this)
   await this.page.click('.relic-fuse')
 })
 
 Then('la fusion a porté au compte des succès {int} reliques trouvées et {int} relique légendaire', async function (trouvees, legendaires) {
   const sauvee = await this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
   assert.deepEqual([sauvee.nextReliqueUid, sauvee.legendaryFound], [trouvees, legendaires])
+})
+
+Then('la relique {string} {rarete} face à {string} {rarete} se lit {string}', function (nom, rarete, portee, raretePortee, verdict) {
+  const effet = (n, r) => reliqueEffect(definition(n), r, 0)
+  assert.equal(VERDICTS[compareRelic(effet(nom, rarete), effet(portee, raretePortee))].texte, verdict)
+})
+
+Then('la relique {string} {rarete} face à un emplacement vide se lit {string}', function (nom, rarete, verdict) {
+  assert.equal(VERDICTS[compareRelic(reliqueEffect(definition(nom), rarete, 0), null)].texte, verdict)
+})
+
+Given('la relique {string} {rarete} attend dans le sac', function (nom, rarity) {
+  this.partie = { ...this.partie, inventory: [{ uid: PORTEE + 1, defId: definition(nom), rarity, level: 0 }], nextReliqueUid: PORTEE + 2 }
+})
+
+When('la relique du sac {string} est touchée', async function (nom) {
+  await ouvrirLeSac(this)
+  await this.page.locator('.relic-item', { hasText: nom }).click()
+})
+
+const portee = async (monde, nom) => {
+  const lu = async () => (await monde.page.locator('.relic-line', { hasText: nom }).count()) === 1
+  await attendre(monde, lu, `« ${nom} » n'est pas portée`)
+}
+
+Then('la relique portée à l\'écran reste {string}', async function (nom) {
+  await this.page.waitForTimeout(500)
+  await portee(this, nom)
+})
+
+Then('la relique portée à l\'écran devient {string}', async function (nom) {
+  await portee(this, nom)
+})
+
+When('le sac de reliques est ouvert', async function () {
+  await ouvrirLeSac(this)
+})
+
+When('le sac de reliques est refermé', async function () {
+  await this.page.locator('.bag-screen .modal-btn', { hasText: 'Fermer' }).click()
+  await attendre(this, async () => (await this.page.locator('.bag-screen').count()) === 0, 'le sac est resté ouvert')
+})
+
+Then('aucune relique du sac n\'est sur l\'écran principal', async function () {
+  assert.equal(await this.page.locator('.relic-item, .relic-fuse, .relic-sacrifice').count(), 0)
+  assert.equal(await this.page.locator('.bag-open').count(), 1)
+})
+
+Then('la relique du sac {string} est proposée face à la relique portée', async function (nom) {
+  const carte = this.page.locator('.relic-item', { hasText: nom })
+  await attendre(this, async () => (await carte.count()) === 1, `« ${nom} » n'est pas dans le sac`)
+  assert.match(await carte.textContent(), /porté : \+/)
+})
+
+Then('le sac de reliques invite à équiper {int} emplacement(s)', async function (nombre) {
+  const lu = async () => (await this.page.locator('.bag-badge').allTextContents()).join('').trim() === `▲ ${nombre} à équiper`
+  await attendre(this, lu, `le bouton du sac n'invite pas à équiper ${nombre} emplacement`)
+})
+
+Then('le sac de reliques n\'invite pas', async function () {
+  assert.equal(await this.page.locator('.bag-open').count(), 1)
+  await attendre(this, async () => (await this.page.locator('.bag-badge').count()) === 0, 'le bouton du sac invite encore')
 })

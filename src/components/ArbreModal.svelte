@@ -1,6 +1,7 @@
 <script>
   import { afterUpdate, onMount, tick } from 'svelte'
   import { fade } from 'svelte/transition'
+  import { fermable } from '../lib/modal.js'
   import { formatNumber } from '../lib/format.js'
   import { NODE_R } from '../lib/tree-view.js'
   import ArbreTelephone from './ArbreTelephone.svelte'
@@ -16,13 +17,29 @@
   export let buyable = 0
   export let onBuyAll = () => {}
   export let onClose = () => {}
+  export let dort = false
 
+  const PRICE_PX = 11.3
+  const PRICE_UNITS = 11.52
   const MYSTERY = '?'
   const desktop = window.matchMedia('(min-width: 901px)')
 
   let phone = !desktop.matches
   let canvasEl
   let shownHalf = 0
+  let priceSize = PRICE_UNITS
+
+  function fitPrices() {
+    if (!canvasEl) return
+    const scale = canvasEl.querySelector('svg').clientWidth / (view.half * 2)
+    if (scale) priceSize = Math.max(PRICE_UNITS, PRICE_PX / scale)
+  }
+
+  function watchSize(node) {
+    const observer = new ResizeObserver(fitPrices)
+    observer.observe(node)
+    return { destroy: () => observer.disconnect() }
+  }
 
   function centreOn(node = { cx: 0, cy: 0 }, behavior = 'auto') {
     if (!canvasEl) return
@@ -68,9 +85,9 @@
   $: nextPart = next ? Math.min(1, gloire / next.cost) : 0
 </script>
 
-<div class="modal-backdrop" class:phone transition:fade={{ duration: 200 }}>
+<div class="modal-backdrop" class:phone transition:fade={{ duration: 200 }} use:fermable={onClose}>
   {#if phone}
-    <ArbreTelephone {gloire} {columns} {view} {next} {selected} {onSelect} {onBuy} {onEcho} {buyable} {onBuyAll} {onClose} />
+    <ArbreTelephone {gloire} {columns} {view} {next} {selected} {onSelect} {onBuy} {onEcho} {buyable} {onBuyAll} {onClose} {dort} />
   {:else}
     <div class="modal tree-modal">
       <div class="modal-title display">🌳 Arbre de Gloire</div>
@@ -78,6 +95,9 @@
         Payé en <strong>Gloire</strong> · effets globaux · <strong>conservé d'une Croisade à l'autre, perdu en entrant dans la Légende</strong>
       </div>
       <div class="forge-gloire">🏆 {formatNumber(gloire)} à dépenser</div>
+      {#if dort}
+        <div class="tree-asleep" role="status">💤 Ton Serment endort l'Arbre : aucun bonus jusqu'à la fin de ce Serment. Tes achats restent.</div>
+      {/if}
 
       <div class="branch-legend">
         {#each columns as col (col.id)}
@@ -101,7 +121,7 @@
           </button>
         {/if}
 
-        <div class="tree-canvas" bind:this={canvasEl}>
+        <div class="tree-canvas" bind:this={canvasEl} use:watchSize style:--price-size="{priceSize}px">
           <svg viewBox="{-view.half} {-view.half} {view.half * 2} {view.half * 2}" width={view.half * 2} height={view.half * 2}
             role="group" aria-label="Arbre de Gloire">
             {#if view.echoRing}
@@ -131,7 +151,7 @@
                 <circle class="tree-node-halo" r={NODE_R + 5} />
                 <circle class="tree-node-circle" r={n.state === 'mystery' ? NODE_R - 6 : NODE_R} />
                 <text class="tree-node-glyph" text-anchor="middle" dominant-baseline="central">{n.state === 'mystery' ? MYSTERY : n.sprite}</text>
-                {#if n.echo && n.state === 'open'}
+                {#if n.echo && n.level && n.state === 'open'}
                   <text class="tree-node-price" text-anchor="middle" y={NODE_R + 14}>∞ {n.level}</text>
                 {:else if n.state === 'open'}
                   <text class="tree-node-price" text-anchor="middle" y={NODE_R + 14}>{formatNumber(n.cost)}</text>
@@ -163,7 +183,11 @@
             {:else}
               <button class="modal-btn primary" disabled={!selected.affordable}
                 on:click={() => selected.echo ? onEcho(selected.branch) : onBuy(selected.id)}>
-                Acquérir · 🏆 {formatNumber(selected.cost)}
+                {#if selected.affordable}
+                  Acquérir · 🏆 {formatNumber(selected.cost)}
+                {:else}
+                  Il te manque {formatNumber(selected.cost - gloire)} Gloire
+                {/if}
               </button>
             {/if}
           {/if}
@@ -185,6 +209,7 @@
 <style>
   .modal-backdrop.phone { align-items: stretch; padding: 0; }
   .tree-modal { max-width: 1000px; }
+  .tree-asleep { margin-bottom: 8px; padding: 6px 12px; font-size: 0.9rem; color: var(--parchment); background: rgba(47, 111, 196, 0.25); border-radius: 4px; }
 
   .branch-legend { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
   .branch-chip {
@@ -257,7 +282,7 @@
   .tree-node-glyph { font-size: 1.35rem; fill: var(--parchment); pointer-events: none; }
   .tree-node-price {
     font-family: 'Cinzel', serif;
-    font-size: 0.72rem;
+    font-size: var(--price-size);
     fill: var(--parchment);
     pointer-events: none;
     paint-order: stroke;

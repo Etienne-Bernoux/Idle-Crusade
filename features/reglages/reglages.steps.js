@@ -1,12 +1,13 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import { SON_IDS, clampVolume, creerLecteur } from '../../src/lib/audio.js'
-import { saveNow, loadSave } from '../../src/lib/save.js'
+import { saveSound, loadSound } from '../../src/lib/save.js'
 import { lireNombre } from '../_commun/monde.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const EFFETS = {
   frappe: 'frappe',
+  'frappe en rythme': 'tambour',
   'coup critique': 'critique',
   'mort d\'un ennemi': 'mobMort',
   'mort d\'un boss': 'bossMort',
@@ -101,8 +102,8 @@ Given('un réglage sonore {string} au volume de {int} %', function (coche, pourc
 })
 
 When('le réglage est sauvegardé puis relu', function () {
-  saveNow(this.reglages)
-  this.relu = loadSave()
+  saveSound(this.reglages)
+  this.relu = loadSound()
 })
 
 Then('le réglage relu est {string} au volume de {int} %', function (coche, pourcent) {
@@ -199,4 +200,12 @@ Then('le volume affiché est {string}', async function (texte) {
 
 Then('le volume est grisé', async function () {
   assert.equal(await this.page.locator('.settings-ligne input[type=range]').isDisabled(), true)
+})
+
+When('le réglage ouvert est quitté à la touche Échap', async function () {
+  await this.page.keyboard.press('Escape')
+})
+
+Then('le réglage n\'est plus à l\'écran', async function () {
+  await attendre(this, async () => (await this.page.locator('.modal').count()) === 0, 'la fenêtre reste ouverte')
 })

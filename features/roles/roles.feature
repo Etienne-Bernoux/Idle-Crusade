@@ -11,10 +11,10 @@ Fonctionnalité: Le rôle de chaque troupe
     Exemples:
       | troupe    | rôle          | promesse                                         | effectif | apport                 |
       | Paysan    | Marée humaine | +1 pt de critique tous les 25 paysans            | 100      | +4 pts de critique     |
-      | Soldat    | Discipline    | +1% de dégâts à toute l'armée tous les 5 soldats | 20       | +4 % dégâts            |
+      | Soldat    | Discipline    | +1 % de dégâts à toute l'armée tous les 5 soldats | 20       | +4 % dégâts            |
       | Chevalier | Charge        | +1 pt de pénétration d'armure par chevalier      | 12       | +12 pts de pénétration |
       | Champion  | Étendard      | +0,25 au multiplicateur de critique par champion | 8        | +2 × sur les critiques |
-      | Paladin   | Aura sacrée   | +2% de dégâts à toute l'armée par paladin        | 6        | +12 % dégâts           |
+      | Paladin   | Aura sacrée   | +2 % de dégâts à toute l'armée par paladin        | 6        | +12 % dégâts           |
 
   Plan du Scénario: Chaque rôle a un plafond
     Alors le rôle du <troupe> vaut <apport> avec <effectif> recrues

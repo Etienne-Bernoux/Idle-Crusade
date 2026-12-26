@@ -1,4 +1,5 @@
 import { chromium, ouvrir, ck, titre, bilan, jusqua, save, SAVE } from './_socle.mjs'
+import { RELIQUES } from '../../src/lib/reliques.js'
 import { zoneAt } from '../../src/lib/content.js'
 
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
@@ -80,7 +81,12 @@ for (const vp of VUES) {
     const { ctx, page } = await ouvrirForce(sansArmee(), vp)
     await forcer(page, 'heron')
     await attraper(page)
-    ck('une relique en plus', await jusqua(page, async () => (await save(page)).inventory?.length === 1, { max: 10 }))
+    ck('son nom ne passe pas sous les dégâts', (await page.locator('.relic-pop').allTextContents()).join('').trim() === '')
+    ck('une relique en plus',await jusqua(page, async () => (await save(page)).inventory?.length === 1, { max: 10 }))
+    const nom = RELIQUES[(await save(page)).inventory?.[0]?.defId]?.name
+    await page.waitForTimeout(3000)
+    const bandeaux = (await page.locator('.visiteur-pop').allTextContents()).join(' ')
+    ck('un bandeau nomme la relique et reste lisible', !!nom && bandeaux.includes(nom), bandeaux)
     await ctx.close()
   }
 }

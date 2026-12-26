@@ -11,10 +11,10 @@ Fonctionnalité: Les attaques annoncées par les boss
 
     Exemples:
       | annonce  | message                      | parade         | autre          |
-      | Carapace | Le boss se blinde !          | Percée         | Cri de Guerre  |
-      | Fureur   | Le boss entre en fureur !    | Cri de Guerre  | Potion de Rage |
-      | Voile    | Un voile brouille ta visée ! | Potion de Rage | Ferveur        |
-      | Rapine   | Le boss cache son butin !    | Ferveur        | Percée         |
+      | Carapace | Le boss se blinde ! Lance Percée          | Percée         | Cri de Guerre  |
+      | Fureur   | Le boss entre en fureur ! Lance Cri de Guerre    | Cri de Guerre  | Potion de Rage |
+      | Voile    | Un voile brouille ta visée ! Lance Potion de Rage | Potion de Rage | Ferveur        |
+      | Rapine   | Le boss cache son butin ! Lance Ferveur    | Ferveur        | Percée         |
 
   Scénario: Carapace manquée ajoute 35 points d'armure
     Quand l'annonce "Carapace" est manquée

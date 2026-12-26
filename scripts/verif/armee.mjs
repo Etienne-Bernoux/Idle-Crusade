@@ -68,6 +68,7 @@ for (const [nom, troupes] of CAS) {
       const libre = [0.15, 0.5, 0.85].every(x =>
         cible.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height * 0.6)))
       const lire = () => document.querySelector('.hp-label').textContent + document.querySelectorAll('.pop').length
+      while (cible.style.opacity !== '1') await new Promise(requestAnimationFrame)
       const avant = lire()
       cible.click()
       await Promise.resolve()

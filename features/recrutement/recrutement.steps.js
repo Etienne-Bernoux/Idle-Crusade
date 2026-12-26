@@ -114,3 +114,26 @@ When('la troupe verrouillée {troupe} est cliquée', async function (troupe) {
 Given('la troupe Paysan forme seule l\'armée, avec {int} recrue(s)', function (nombre) {
   this.partie = { counts: { paysan: nombre } }
 })
+
+Given('la troupe attend sa première recrue, avec {int} or en bourse', function (or) {
+  this.partie = { gold: or, counts: {} }
+})
+
+Given('la troupe se recrute sur un téléphone', async function () {
+  await this.page.setViewportSize({ width: 375, height: 740 })
+})
+
+Then('la troupe propose sa première recrue à l\'écran', async function () {
+  const appel = this.page.locator('.premiere-recrue')
+  await attendre(this, () => appel.isVisible(), 'aucun appel à recruter')
+  const boite = await appel.boundingBox()
+  assert.ok(boite.y + boite.height <= 740, 'l\'appel est sous le bas de l\'écran')
+})
+
+When('la troupe est recrutée {int} fois depuis cet appel', async function (fois) {
+  for (let i = 0; i < fois; i++) await this.page.locator('.premiere-recrue').click()
+})
+
+Then('la troupe ne propose plus de première recrue', async function () {
+  await attendre(this, async () => (await this.page.locator('.premiere-recrue').count()) === 0, 'l\'appel reste')
+})

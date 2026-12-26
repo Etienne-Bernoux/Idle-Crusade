@@ -106,7 +106,10 @@ const LECTURES = {
   or: (page) => chiffres(page.locator('.resource.gold .value')),
   Gloire: (page) => chiffres(page.locator('.resource.gloire .value')),
   paysans: (page) => chiffres(page.locator('.unit', { hasText: 'Paysan' }).locator('.unit-count')),
-  reliques: (page) => page.locator('.relic-item').count(),
+  reliques: async (page) => {
+    const sauvee = await page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+    return sauvee.inventory.length
+  },
 }
 
 Then('le Conseil fait passer {string} à {nombre}', async function (ressource, total) {
@@ -137,4 +140,10 @@ Given('le Conseil attend avec la carte {string}, qui expire dans {int} secondes'
 Then('le Conseil n\'est plus proposé en haut de l\'écran', async function () {
   const bouton = this.page.locator('.header-btn', { hasText: 'Conseil' })
   await attendre(this, async () => (await bouton.count()) === 0, 'la carte expirée est restée')
+})
+
+Then('le Conseil montre le gain {string}', async function (gain) {
+  const lu = async () => (await this.page.locator('.conseil-bilan').count()) === 1
+    && espaces(await this.page.locator('.conseil-bilan').innerText()).includes(gain)
+  await attendre(this, lu, `le Conseil ne montre pas « ${gain} »`)
 })

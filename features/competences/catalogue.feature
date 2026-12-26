@@ -15,7 +15,7 @@ Fonctionnalité: Les cinq compétences et leur rythme
       | Ferveur        | ×3 or                  | 15    | 60       |
 
   Scénario: Le Châtiment est un coup unique, à recharger longtemps
-    Alors la compétence "Châtiment" annonce "15 coups d'armée d'un seul coup"
+    Alors la compétence "Châtiment" annonce "L'équivalent de 15 coups d'armée, instantanément"
     Et la compétence "Châtiment" dure 0,8 secondes et se recharge en 75 secondes
 
   Plan du Scénario: Les compétences s'ouvrent au fil des zones

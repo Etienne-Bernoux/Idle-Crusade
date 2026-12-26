@@ -19,3 +19,12 @@ Fonctionnalité: Lancer une compétence
     Et j'ouvre l'écran "Croisade"
     Et je clique sur "Partir en Croisade"
     Alors la compétence "Cri de Guerre" est de nouveau prête
+
+  @navigateur
+  Scénario: Au téléphone, la compétence écrit son effet puis compte sa recharge
+    Étant donné la compétence sera lancée par une armée de 30 paysans
+    Et le jeu est ouvert
+    Et la compétence se joue sur un téléphone
+    Alors la compétence "Cri de Guerre" écrit "×2" et "10 s" sous son icône
+    Quand la compétence "Cri de Guerre" est lancée
+    Alors la compétence "Cri de Guerre" compte sa recharge en secondes

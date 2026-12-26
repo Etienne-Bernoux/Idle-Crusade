@@ -12,7 +12,7 @@
 // les mêmes dégâts sans eux. C'est un fait, pas une opinion.
 
 import { averageHit } from './combat.js'
-import { roleEffects, roleProgress, ROLES } from './roles.js'
+import { roleEffects, roleProgress, roleValue, ROLES } from './roles.js'
 
 // Quel rôle porte quel effet. DÉRIVÉ du catalogue plutôt que recopié : une
 // seconde table serait une seconde source de vérité, qui dériverait au premier
@@ -56,10 +56,11 @@ export function compositionValue(counts = {}, doctrine = {}, ctx = {}) {
 
   const per = {}
   for (const [tier, key] of Object.entries(ROLE_EFFECT_KEY)) {
-    const ampute = { ...full, [key]: NEUTRAL_ROLES[key] }
+    const own = roleValue(tier, counts[tier] ?? 0, doctrine[tier] ?? 1)
+    const ampute = { ...full, [key]: full[key] - own }
     const sansLui = dpsWith(ampute, ctx)
     per[tier] = {
-      value: full[key],
+      value: own,
       // Ce que ce rôle apporte à lui seul, en multiplicateur.
       gain: sansLui > 0 ? avecRoles / sansLui : 1,
       progress: roleProgress(tier, counts[tier] ?? 0, doctrine[tier] ?? 1),

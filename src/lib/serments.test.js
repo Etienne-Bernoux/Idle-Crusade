@@ -132,3 +132,9 @@ test('seuls les Sceaux gagnés sont plantés, et chaque progrès se fête', () =
   assert.equal(sceauAmeliore({ pelerin: 15 }, { pelerin: 16 }, 'pelerin').etoiles, 1)
   assert.deepEqual(sceauDe({}, 'mains'), { id: 'mains', record: 0, niveau: 0, etoiles: 0 })
 })
+
+test('the Serment du Pèlerin lists everything the sleeping Arbre still gives', () => {
+  for (const kept of ['troupes', 'compétences', 'recrutement automatique', 'places de reliques']) {
+    assert.ok(SERMENTS.pelerin.regle.includes(kept), kept)
+  }
+})

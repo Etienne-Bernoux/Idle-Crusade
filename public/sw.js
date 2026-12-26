@@ -37,7 +37,8 @@ async function precache() {
   await Promise.all(stale.map(key => cache.delete(key)))
   const have = new Set(keys.map(key => key.url))
   for (const url of wanted) {
-    if (!have.has(url)) await cache.add(url).catch(() => {})
+    const hashed = new URL(url).pathname.includes('/assets/')
+    if (!hashed || !have.has(url)) await cache.add(url).catch(() => {})
   }
 }
 

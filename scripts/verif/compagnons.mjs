@@ -41,6 +41,12 @@ for (const vp of vues) {
   ck('une ligne par paire a sceller', lignes.every(h => h <= 64), lignes.join(', '))
   const coupes = await page.locator('.lien-nom').evaluateAll(els => els.filter(e => e.scrollWidth > e.clientWidth).length)
   ck('aucun nom de lien coupe', coupes === 0, String(coupes))
+  const promesses = await page.locator('.lien-gain').allTextContents()
+  ck('le gain se lit comme une promesse', promesses.length === 3 && promesses.every(t => t.trim().startsWith('→')), promesses.join(' / '))
+  const actions = await page.locator('.lien-achat').allTextContents()
+  ck('le bouton nomme son action', actions.every(t => t.includes('Sceller')), actions.join(' / '))
+  const tailles = await page.locator('.lien img').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)))
+  ck('les troupes font au moins 28 px', tailles.length > 0 && tailles.every(h => h >= 28), tailles.join(', '))
   if (captures) {
     await page.locator('.liens').screenshot({ path: `${captures}/caserne-ouverte-${vp.width}.png` })
   }
@@ -59,6 +65,8 @@ for (const vp of vues) {
   }
   const bloc = await page.locator('.liens').evaluate(e => Math.round(e.getBoundingClientRect().height))
   ck('les liens scelles tiennent en une bande', bloc <= 90, String(bloc))
+  const noms = await page.locator('.lien-nom-scelle').allTextContents()
+  ck('un lien scellé garde son nom', noms.length === 3 && await page.locator('.lien-nom-scelle').first().isVisible(), noms.join(' / '))
   const genes = await genesDesFanions(page)
   ck('les fanions ne couvrent rien et restent a l ecran', genes.length === 0, [...new Set(genes)].join(', '))
   const debord = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
@@ -101,6 +109,8 @@ titre('Prix, seuil et Croisade')
 {
   const { ctx, page } = await ouvrir(nav, SAVE({ gold: prix.milice - 1, counts: { ...armee, soldat: 9, chevalier: 0 }, zonesUnlocked: 2 }))
   ck('sous le seuil le bouton est inactif', await page.locator('.lien[data-lien="milice"] .lien-achat').isDisabled())
+  ck('le seuil est expliqué en toutes lettres', await page.locator('.lien-regle').count() === 1
+    && (await page.textContent('.lien-regle')).includes('10 de chaque troupe'))
   await ctx.close()
 }
 {

@@ -193,6 +193,10 @@ When('le code collé est {string}', function (texte) {
   this.lecture = parseImport(texte)
 })
 
+When('le code collé a été retouché avec de l\'or écrit en lettres', function () {
+  this.lecture = parseImport(exportSave({ gold: 'abc', inventory: 5, currentZone: 2 }))
+})
+
 Then('le code est refusé avec {string}', function (message) {
   assert.deepEqual(this.lecture, { ok: false, reason: message })
 })
@@ -224,6 +228,15 @@ Given('la partie en cours est en zone {int} avec {nombre} or et {int} paysans', 
   this.partie = {
     currentZone: zone, zonesUnlocked: zone, zonesCleared: zone - 1, deepestEver: zone, gold: or, counts: { paysan: paysans },
   }
+})
+
+When('la partie {int} est effacée', async function (numero) {
+  (await lancerLeJeu()).eraseSlot(numero)
+})
+
+When('la partie {int} est effacée après confirmation', async function (numero) {
+  await this.page.click(`.partie-effacer[aria-label="Effacer la partie ${numero}"]`)
+  await apresRechargement(this, () => this.page.click(`.partie-confirmation button:has-text("Effacer la partie ${numero}")`))
 })
 
 When('la partie {int} est ouverte depuis les Réglages', async function (numero) {

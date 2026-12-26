@@ -90,3 +90,10 @@ test('voeuById et unlockedVoeux répondent sur le catalogue et rien d autre', ()
   assert.deepEqual(unlockedVoeux([]), [])
   assert.ok(unlockedVoeux(TREE.map(n => n.id)).length === VOEU_IDS.length)
 })
+
+test('the Vœu de Pauvreté announces what it actually adds', () => {
+  const { contrepartie, renoncement, effects } = VOEUX.pauvrete
+  assert.equal(effects.relicDrops, 1)
+  assert.equal(contrepartie, 'Les boss lâchent 1 relique de plus, et elles sont 2 crans plus rares')
+  assert.equal(renoncement, 'Ton or est divisé par 5')
+})

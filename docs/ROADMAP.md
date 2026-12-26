@@ -147,6 +147,9 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
       (voir [DESIGN.md](DESIGN.md) § Les Merveilles de l'Arbre)
 - [x] **L'Arbre au téléphone** : une branche à la fois, qui pousse vers le haut avec ses noms et ses
       prix ; l'étoile reste sur ordinateur
+- [x] **Le Pas de tir** : douze secondes de tir sur cibles mobiles dans un écran à part, le combat
+      continuant au-dessus ; le score renforce l'armée de ×1,2 à ×2 pendant 30 s
+      (voir [DESIGN.md](DESIGN.md) § Le Pas de tir)
 - [x] **Compagnonnages** : six liens payés en or entre deux troupes, fanion commun sur le champ de
       bataille (voir [DESIGN.md](DESIGN.md) § Compagnonnages)
 
@@ -173,10 +176,14 @@ d'offrir un choix.
 - [x] **La Route** — un carrefour à chaque entrée de zone, trois voies sur cinq (US 41)
 - [x] **Conseil du retour** — l'absence produit des décisions, pas du butin (US 37)
 - [x] **La Frappe** — sans armée, on frappe à la main, et ça s'améliore (US 38)
+- [x] **La Frappe en rythme** : un anneau bat sur l'ennemi, le clic au bon moment suit la force de l'armée, et
+  les quatre crans du Tambour de guerre s'ouvrent aux zones 3, 8 et 13
 - [x] **La Patine** — une relique portée mûrit ; la jeter coûte sa maturation (US 40)
 - [x] **Serments de Croisade** : Arbre fini, on jure une contrainte et une zone ; trois Serments, trois
   niveaux chacun, et un Sceau en bannière sur l'armée qui survit à la Légende
 - [x] **Application installable** : icône d'onglet, manifeste et service worker ; le jeu s'installe sur l'écran d'accueil et se relance sans réseau
+- [x] **Sac de reliques** : la gestion des reliques non portées a son écran, avec une invitation à
+  l'ouvrir seulement quand il y a mieux à équiper
 
 **Definition of Done**
 - [ ] Aucun système du jeu dont la politique optimale soit un automatisme
@@ -222,7 +229,7 @@ d'offrir un choix.
 - [x] **Sondes navigateur versionnées** dans `scripts/verif/` — 14 sondes. Elles avaient déjà été
       perdues une fois en vivant dans un répertoire temporaire.
 - [ ] **Équilibrage de bout en bout** — le simulateur modélise reliques, actifs, voies et Patine,
-      mais ni les places d'inventaire, ni l'or de fonte, ni les clics de Frappe.
+      les clics en rythme (`--rythme`), mais ni les places d'inventaire, ni l'or de fonte.
 - [ ] **Session de test joueur externe** — jamais faite.
 
 ## L'écran des statistiques (V5-12)

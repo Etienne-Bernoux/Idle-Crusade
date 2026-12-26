@@ -48,6 +48,7 @@ titre('3. Changer d avis coûte la maturation')
     reste: { inventory: [{ uid: 2, defId: 'lame_rouillee', rarity: 'commun', level: 0 }] },
   }))
   const avant = await effet(page)
+  await page.click('.bag-open')
   await page.click('.relic-item')
   ck('équiper horodate la nouvelle', await jusqua(page, async () => {
     const s = await save(page)

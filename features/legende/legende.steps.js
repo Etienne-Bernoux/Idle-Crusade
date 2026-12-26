@@ -46,7 +46,7 @@ Given('une Légende encore fermée, la zone {int} étant la plus profonde attein
   this.partie = partieEnLegende(zone)
 })
 
-Given('une Légende prête, la zone {int} étant la plus profonde atteinte, avec {int} Gloire et le Vœu de Croisade acquis', function (zone, gloire) {
+Given('une Légende prête, la zone {int} étant la plus profonde atteinte, avec {int} Gloire et le Cierge de Croisade acquis', function (zone, gloire) {
   this.partie = { ...partieEnLegende(zone), gloire, treeNodes: ['racine'] }
 })
 

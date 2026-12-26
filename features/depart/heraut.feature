@@ -52,3 +52,9 @@ Fonctionnalité: Le héraut dit quand repartir
     Alors le héraut du départ désigne le bouton "Croisade" avec "Le héraut sonne : il est temps de partir en Croisade"
     Quand j'ouvre l'écran "Croisade"
     Alors l'écran affiche "Maintenant à ta portée"
+
+  @navigateur
+  Scénario: En arrivant, le héraut crie ce qu'il faut faire
+    Étant donné le départ d'une partie calée en zone 12, où la Croisade rapporte de quoi acheter
+    Et le jeu est ouvert
+    Alors le héraut du départ crie "Pars en Croisade !"

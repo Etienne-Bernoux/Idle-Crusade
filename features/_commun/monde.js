@@ -47,5 +47,6 @@ Before({ tags: 'not @navigateur' }, () => {
   globalThis.localStorage = {
     getItem: (cle) => rangement.get(cle) ?? null,
     setItem: (cle, valeur) => { rangement.set(cle, String(valeur)) },
+    removeItem: (cle) => { rangement.delete(cle) },
   }
 })

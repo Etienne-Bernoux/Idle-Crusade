@@ -45,7 +45,7 @@ Fonctionnalité: Ce que donne chaque visiteur attrapé
     Alors le visiteur attendu voit "Cri de Guerre" indisponible
     Quand le visiteur "corbeau" se présente
     Et le visiteur est attrapé
-    Alors l'écran affiche "✉️ Tous tes pouvoirs sont prêts !"
+    Alors l'écran affiche "✉️ Toutes tes compétences sont prêtes !"
     Et le visiteur a rendu "Cri de Guerre" disponible
 
   @navigateur
@@ -55,3 +55,4 @@ Fonctionnalité: Ce que donne chaque visiteur attrapé
     Quand le visiteur "héron" se présente
     Et le visiteur est attrapé
     Alors le visiteur a laissé 1 relique à l'inventaire
+    Et le visiteur nomme cette relique dans un bandeau

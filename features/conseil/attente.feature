@@ -48,6 +48,7 @@ Fonctionnalité: Les cartes du Conseil attendent le retour du joueur
     Alors l'écran affiche "Pendant ton absence, ton camp a dû attendre tes ordres."
     Et le Conseil montre 2 cartes à l'écran
     Quand le premier choix de la première carte est pris
+    Et je clique sur "Continuer"
     Alors le Conseil montre 1 carte à l'écran
     Quand je clique sur "Plus tard"
     Alors le Conseil signale 1 carte en haut de l'écran

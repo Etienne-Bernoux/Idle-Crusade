@@ -6,6 +6,7 @@
   export let treeNodes = []
   export let choix = null
   export let jurable = true
+  export let titre = true
 
   $: ouverts = sermentsOuverts(treeNodes)
   $: manquants = noeudsManquants(treeNodes)
@@ -16,7 +17,7 @@
 
 {#if sermentsEnVue(treeNodes, sceaux)}
   <div class="serments">
-    <div class="serments-titre">Serments de Croisade</div>
+    {#if titre}<div class="serments-titre">Serments de Croisade</div>{/if}
     <div class="serments-intro">
       {#if ouverts}
         Jure une règle et une zone à atteindre. Si tu réussis, ton armée porte un Sceau pour toujours.

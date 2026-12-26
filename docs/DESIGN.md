@@ -283,7 +283,7 @@ recruter coûte encore quelque chose.
 | Ratio | — | ×0.66 | ×0.92 | ×0.73 | ×1.00 | ×0.37 | ×0.79 | ×1.00 |
 | Gloire gagnée | 83 | 91 | 107 | 107 | 132 | 132 | 174 | 174 |
 
-Les gros décrochages correspondent aux keystones (le Serment du Champion au cycle 9 débloque le 4ᵉ
+Les gros décrochages correspondent aux keystones (le Adoubement du Champion au cycle 9 débloque le 4ᵉ
 tier de troupe). Les cycles à ×1.00 sont ceux où la Gloire part dans une branche qui n'accélère pas le
 run (Reliques, ou un palier de Gloire) — c'est attendu, pas un plateau.
 
@@ -427,7 +427,7 @@ Désormais : racine → 4 branches → 2 voies → **une clé de voûte par voie
 Un test l'énonce : aucun nœud n'a plus d'un prérequis. Le sommet est le palier 7 (les paliers 8 et 9
 servaient l'apex de branche et la couronne).
 
-Le **Serment du Champion** quitte la branche Guerre et pend à la racine : un tier de troupe est du
+Le **Adoubement du Champion** quitte la branche Guerre et pend à la racine : un tier de troupe est du
 contenu, pas la récompense d'une spécialisation — derrière une clé de branche il était inatteignable
 pour trois joueurs sur quatre.
 
@@ -438,12 +438,12 @@ est retiré et remboursé lui aussi : le garder laisserait un acquis ni utilisab
 
 La sauvegarde d'une vraie joueuse (2 Croisades, 14 nœuds sur 50, Champion jamais pris) a montré que
 du contenu posé au sommet de l'Arbre ne serait vu de presque personne. Les trois nœuds sont donc
-communs (hors branche, comme le Serment du Champion) et étalés :
+communs (hors branche, comme le Adoubement du Champion) et étalés :
 
 | Nœud | Palier | Coût | Prérequis | Débloque |
 |---|---|---|---|---|
 | 📯 Intendant de l'Ost | 3 | 45 | racine | le recrutement automatique (bouton « Auto » de la Caserne) |
-| ⚡ Foudre du Ciel | 5 | 120 | Serment du Champion | la compétence Châtiment |
+| ⚡ Foudre du Ciel | 5 | 120 | Adoubement du Champion | la compétence Châtiment |
 | 🌟 Ordre des Paladins | 8 | 480 | Foudre du Ciel | le tier Paladin |
 
 - **Recrutement automatique** : à chaque tick, jusqu'à 10 achats à l'unité, en prenant à chaque fois
@@ -466,7 +466,7 @@ invariants est inchangé.
 
 L'arbre partait du bas et montait en éventail. Il **rayonne désormais depuis son centre** : la
 racine occupe le point central, les quatre branches se répartissent à 90° l'une de l'autre, et le
-Serment du Champion — le seul nœud commun — coiffe l'ensemble au nord.
+Adoubement du Champion — le seul nœud commun — coiffe l'ensemble au nord.
 
 Le catalogue n'a pas bougé : il décrit toujours une grille (`x` = position dans l'éventail,
 `y` = profondeur). C'est la **projection** qui est passée en polaire — angle depuis `x`, rayon
@@ -732,8 +732,9 @@ armée vide, il grignotait l'ennemi tout seul et rendait le clic facultatif. Le 
 coup quand l'armée est à zéro… **sans sauter la suite** : c'est elle qui encaisse la mort de la
 cible, y compris quand c'est le clic du joueur qui l'a tuée.
 
-> Le simulateur ne modélise pas les clics : `heroDps` y tient lieu de « joueur présent qui frappe de
-> temps en temps ». Ses durées de début de run sont donc un **plancher**.
+> Par défaut, le simulateur garde `heroDps` à la place des clics : un « joueur présent qui frappe de
+> temps en temps ». Les bornes historiques du banc se lisent donc sans rythme. Les clics en rythme se
+> mesurent à part, avec `--rythme` (voir la section suivante).
 
 ### Où elle vit (US 43)
 
@@ -748,6 +749,74 @@ seul moyen d'avancer.
 > Mensonge d'affichage corrigé au passage : `averageHit` plancher à 1, donc sans armée l'écran
 > annonçait « ton armée frappe à 1 dps ». Le combat, lui, était juste — il est gardé par
 > `if (armeeDps > 0)`. C'est ce même `armeeDps` qui décide maintenant de l'affichage.
+
+## La Frappe en rythme et le Tambour de guerre
+
+La Frappe mourait à la zone 4 du premier run. Part des dégâts d'un clic par seconde, mesurée sur 20 graines :
+
+| Moment | Part de la Frappe avant |
+|---|---|
+| premier run, zone 1 | 36 % |
+| premier run, zones 2 et 3 | 4 à 6 % |
+| premier run, zone 4 | 0,8 % |
+| Croisade 3 | 0,0004 % |
+| Croisade 10 | 0,000008 % |
+
+Un anneau se referme sur l'ennemi à chaque battement (800 ms, le tick du combat). Le clic se juge à
+l'horodatage du geste, pas au moment où le navigateur le livre : un ralenti ne vole pas un coup juste.
+
+| | |
+|---|---|
+| Parfait | à 70 ms du battement au plus : ×3,75 et 2 points de cadence |
+| En rythme | à 180 ms au plus : ×3 et 1 point |
+| Raté | hors fenêtre, second clic du même battement, ou moins de 300 ms après le précédent |
+| Force d'un clic | temps écoulé depuis le clic précédent / 650 ms, plafonnée à 1 |
+
+Dégâts d'un clic en rythme : `(3 × Frappe + part × coup de l'armée) × 1,25 si parfait`. Un clic raté vaut
+`Frappe × force`, soit exactement l'ancien clic s'il n'est pas martelé. Critique, armure, faille et bonus de
+reliques s'appliquent ; l'élan d'un Présage, non.
+
+| Cran | Ouvert par | Part du coup de l'armée | Effet à ce cran |
+|---|---|---|---|
+| aucun | | 5 % | |
+| 1 Le Tambour | dès le départ | 8 % | la Frappe grandit avec l'armée |
+| 2 Le Pas de l'armée | boss de la zone 3 | 12 % | tous les 4 coups de suite, l'armée charge à 30 % de sa force |
+| 3 L'Onde de choc | boss de la zone 8 | 16 % | tous les 8 coups, une onde à 60 % qui ignore l'armure |
+| 4 La Transe | boss de la zone 13 | 20 % | +10 points de critique pour toute l'armée |
+
+Quand la charge et l'onde tombent sur le même battement, leurs dégâts s'affichent en un seul nombre.
+
+Un cran demande 4 points. Un raté coûte autant de points que le cran atteint (1 au moins). Un silence laisse
+deux battements, puis un point part à chaque battement. Le rattrapage d'un onglet endormi ne donne rien. Les crans
+suivent le record de zone, déjà sauvegardé : aucun champ de sauvegarde ne s'ajoute.
+
+### Le banc du rythme
+
+`node scripts/simulate.mjs --rythme --seeds=200`. Même départ et même zone à vaincre pour les trois joueurs.
+L'occasionnel joue 30 battements puis souffle 90, à 120 ms de gigue et un oubli sur dix. Le parfait ne
+s'arrête jamais.
+
+| | jamais de clic | occasionnel | parfait sans relâche |
+|---|---|---|---|
+| Croisade 1 | 689 s | 616 s (−10,5 %) | 519 s (−24,7 %) |
+| Croisade 3 | 420 s | 404 s (−3,9 %) | 335 s (−20,3 %) |
+| Croisade 10 | 363 s | 353 s (−2,9 %) | 304 s (−16,2 %) |
+| Part des dégâts, Croisade 3 | 0 | 4,0 % | 23,9 % |
+
+Deux bornes verrouillées dans `scripts/simulate.test.js` : le clic parfait et sans relâche fait gagner
+**entre 10 et 30 %** de la durée d'un run, l'occasionnel moins de 60 % de ce gain ; et sans armée, même un
+clic parfait à la Frappe maximale met au moins 5 fois plus de temps que l'armée en zone 4, 20 fois en zone 5.
+
+**Pourquoi 650 ms de recharge.** À 600 ms, un double clic régulier toutes les 400 ms rapportait plus que
+le rythme : un clic sur deux tombait juste, et l'autre ne coûtait presque rien.
+
+**Limite connue, au tout début.** Un coup vaut toujours 1 dégât au moins. Sans armée et à la Frappe 0, marteler
+12 fois par seconde fait donc 138 dégâts en 9,6 s contre 204 en tenant le rythme, hors critiques. L'écart est de
+×1,5, et il faudrait environ 21 clics par seconde pour l'annuler. Il se creuse dès que la Frappe ou l'armée grandit.
+
+**L'horloge du combat** ne passe plus par `setInterval`, dont la phase est indépendante du repère des
+battements (après un import, par exemple). Chaque tick programme le suivant à la date du battement, pour que
+le coup de l'armée tombe avec l'anneau.
 
 ## La Patine des reliques (US 40)
 
@@ -1040,8 +1109,10 @@ menu où une ligne domine n'est pas un menu.
 - **Un pari se prend en jouant.** Le rattrapage hors ligne franchit les zones sans carrefour et
   remet la voie à `directe` : on ne veut pas qu'une marche forcée choisie hier plombe huit heures
   de sommeil.
-- **Ne pas choisir n'immobilise pas.** La transition se lève seule au bout de 6 s sur la voie
-  directe ; choisir la referme immédiatement. Le joueur qui ne regarde pas ne perd que le pari.
+- **Ne pas choisir n'immobilise pas.** La transition se lève seule au bout de 12 s sur la voie
+  directe, une barre montre le temps qui reste et une annonce dit la route prise ; choisir la
+  referme immédiatement. Le joueur qui ne regarde pas ne perd que le pari. Six secondes ne
+  laissaient pas le temps de lire trois voies.
 
 > Régression de cascade attrapée au navigateur : `.zone-transition` portait `pointer-events: none`
 > — légitime pour un fondu décoratif, fatal dès qu'il porte des boutons. Et sur mobile, le
@@ -1162,6 +1233,41 @@ Mesuré au banc (`--banc --seeds=8`, joueur qui attrape tout : un plafond) :
 Les élans pèsent 1,5 % des dégâts d'un run en moyenne (13 % au pire) et 2,4 % de l'or (38 % au
 pire, un run court). `scripts/simulate.test.js` borne les moyennes à 20 %, le raccourcissement d'une
 Croisade à 15 %, et exige que le premier run garde ses dents de scie.
+
+## Le Pas de tir
+
+Règles dans `src/lib/tir.js`. Une manche dure 12 s, après 1,5 s de décompte.
+
+| Touche | Points |
+|---|---|
+| bord | 10 |
+| anneau | 25 |
+| centre | 50 |
+| cible dorée, où que ce soit | 150 |
+
+Trois touches de suite doublent les points, six les triplent, une flèche perdue remet la série à zéro.
+
+`multiplicateur = 1,2 + 0,8 × min(1, score / 2000)`, tronqué au dixième. Étoiles à ×1,2, ×1,5 et ×1,8.
+Un score nul ne donne rien et ne lance pas la recharge.
+
+- **Volée** : 30 s, comptées en battements. Elle multiplie les coups de l'armée et le Châtiment, jamais
+  la Frappe. Elle ne s'use pas pendant que l'écran de tir est ouvert ni quand le jeu est fermé.
+- **Recharge** : 120 s dès le score affiché. Elle avance aussi jeu fermé.
+- **Ouverture** : boss de la zone 2, lu sur le record de zone, donc acquise pour toujours.
+
+Mesuré au banc (`node scripts/simulate.mjs --tir --seeds=200`), une manche à chaque recharge :
+
+| | ne joue jamais | score moyen (×1,6) | score plein (×2) |
+|---|---|---|---|
+| premier run, sortie zone 5 | 402 s | 373 s | 347 s |
+| premier run, sortie zone 6 | 460 s | 427 s | 393 s |
+| Croisade 3 | 721 s, zone 12,3 | 703 s, zone 12,5 | 687 s, zone 12,7 |
+| Croisade 6 | 612 s, zone 14,9 | 618 s, zone 15,8 | 621 s, zone 16,5 |
+| dégâts dus au tir, premier run | 0 % | 11,1 % | 17,2 % |
+
+Le banc arrête une Croisade après 300 s sans avancer : plus tard dans la partie, le gain se lit donc
+en zones plutôt qu'en secondes. `scripts/simulate.test.js` borne ces effets, y compris le cumul d'un tireur parfait
+qui attrape aussi chaque passant (sortie de la zone 5 en 240 s au moins).
 
 ## Serments de Croisade
 
@@ -1340,7 +1446,7 @@ par boss).
 | 🧪 Potion de Rage | +40 pts de critique | 8 s | 40 s | zone 2 |
 | 🗡️ Percée | ignore l'armure | 12 s | 50 s | zone 3 |
 | 💰 Ferveur | ×3 or | 15 s | 60 s | zone 4 |
-| ⚡ Châtiment | 15 coups d'armée d'un seul coup | instantané | 75 s | nœud de l'Arbre (US 48) |
+| ⚡ Châtiment | L'équivalent de 15 coups d'armée, instantanément | instantané | 75 s | nœud de l'Arbre (US 48) |
 
 Garde-fous testés : **durée < cooldown** pour chacun (un actif reste un acte, pas un état), paliers de
 déblocage **distincts**, et chaque actif exploite un levier différent — aucun n'est la variante d'un

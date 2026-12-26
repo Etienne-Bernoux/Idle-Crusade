@@ -14,7 +14,7 @@
 // temps et du butin. Le pilier « on ne peut pas perdre » reste intact, et c'est
 // ce qui autorise cette tactique dans un idle.
 
-import { isActiveUnlocked } from './actives.js'
+import { activeById, isActiveUnlocked } from './actives.js'
 
 // Paliers de PV auxquels le boss annonce. Trois : assez pour rythmer un combat,
 // assez peu pour ne pas transformer un idle en jeu de rythme.
@@ -30,22 +30,24 @@ export const TELEGRAPH_TICKS = 6
 
 // Chaque annonce nomme son contre. Le malus s'applique jusqu'à la mort du boss
 // si le contre est raté ; le bonus est une fenêtre courte s'il est réussi.
+const lance = id => `Lance ${activeById(id).name}`
+
 export const TELEGRAPHS = {
   carapace: {
     id: 'carapace', sprite: '🛡️', name: 'Carapace',
-    tell: 'Le boss se blinde !', counter: 'percee',
+    tell: `Le boss se blinde ! ${lance('percee')}`, counter: 'percee',
     // Non contré : +35 points d'armure jusqu'à la fin du combat.
     malus: { armorPts: 35 },
   },
   fureur: {
     id: 'fureur', sprite: '🔥', name: 'Fureur',
-    tell: 'Le boss entre en fureur !', counter: 'warcry',
+    tell: `Le boss entre en fureur ! ${lance('warcry')}`, counter: 'warcry',
     // Non contré : il encaisse 35% de dégâts en moins.
     malus: { dmgTakenMult: 0.65 },
   },
   voile: {
     id: 'voile', sprite: '🌫️', name: 'Voile',
-    tell: 'Un voile brouille ta visée !', counter: 'rage',
+    tell: `Un voile brouille ta visée ! ${lance('rage')}`, counter: 'rage',
     // Non contré : les critiques ne passent presque plus.
     //
     // Ce facteur était à 0, et il rendait le plancher ci-dessous FAUX. À chance
@@ -58,7 +60,7 @@ export const TELEGRAPHS = {
   },
   rapine: {
     id: 'rapine', sprite: '💰', name: 'Rapine',
-    tell: 'Le boss cache son butin !', counter: 'ferveur',
+    tell: `Le boss cache son butin ! ${lance('ferveur')}`, counter: 'ferveur',
     // Non contré : moitié moins d'or. Le seul malus qui ne touche pas au combat.
     malus: { goldMult: 0.5 },
   },

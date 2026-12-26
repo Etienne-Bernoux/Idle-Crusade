@@ -11,9 +11,9 @@ Fonctionnalité: Ranger et équiper ses reliques
       | Oriflamme | Rare   | 0      | 1      |
     Alors l'inventaire se lit ainsi :
       | ligne        | bonus    | copies |
-      | Oriflamme    | +25% or  | ×1     |
-      | Oriflamme +1 | +11% or  | ×1     |
-      | Oriflamme    | +10% or  | ×3     |
+      | Oriflamme    | +25 % or  | ×1     |
+      | Oriflamme +1 | +11 % or  | ×1     |
+      | Oriflamme    | +10 % or  | ×3     |
 
   Scénario: L'inventaire suit l'ordre des emplacements
     Étant donné un inventaire de reliques :
@@ -24,10 +24,10 @@ Fonctionnalité: Ranger et équiper ses reliques
       | Lame Rouillée    | Commun | 0      | 1      |
     Alors l'inventaire se lit ainsi :
       | ligne            | bonus      | copies |
-      | Lame Rouillée    | +5% dégâts | ×1     |
-      | Cotte de Mailles | +4% dégâts | ×1     |
-      | Oriflamme        | +10% or    | ×1     |
-      | Amulette d'Os    | +7% or     | ×1     |
+      | Lame Rouillée    | +5 % dégâts | ×1     |
+      | Cotte de Mailles | +4 % dégâts | ×1     |
+      | Oriflamme        | +10 % or    | ×1     |
+      | Amulette d'Os    | +7 % or     | ×1     |
 
   Scénario: Équiper une relique rend la précédente à l'inventaire
     Étant donné la relique "Lame Rouillée" en version commune
@@ -81,3 +81,75 @@ Fonctionnalité: Ranger et équiper ses reliques
       | légendaire | 1      | 230 |
       | légendaire | 2      | 260 |
       | légendaire | 5      | 350 |
+
+  Plan du Scénario: Une relique du sac se compare à celle portée dans son emplacement
+    Alors la relique "<trouvée>" <rareté> face à "<portée>" <rareté portée> se lit "<verdict>"
+
+    Exemples:
+      | trouvée       | rareté | portée              | rareté portée | verdict     |
+      | Lame Rouillée | rare   | Lame Rouillée       | commune       | mieux       |
+      | Lame Rouillée | commune | Lame Rouillée      | rare          | moins bien  |
+      | Lame Rouillée | rare   | Lame Rouillée       | rare          | pareil      |
+      | Lame Rouillée | rare   | Épée Pourfendeuse   | rare          | autre effet |
+
+  Scénario: Une relique du sac qui trouve son emplacement vide est dite libre
+    Alors la relique "Lame Rouillée" commune face à un emplacement vide se lit "emplacement libre"
+
+  @navigateur
+  Scénario: Il faut toucher deux fois pour ranger une relique forgée
+    Étant donné la relique "Lame Rouillée" rare à +3 est équipée
+    Et la relique "Épée Pourfendeuse" rare attend dans le sac
+    Et le jeu est ouvert
+    Quand la relique du sac "Épée Pourfendeuse" est touchée
+    Alors la relique portée à l'écran reste "Lame Rouillée"
+    Quand la relique du sac "Épée Pourfendeuse" est touchée
+    Alors la relique portée à l'écran devient "Épée Pourfendeuse"
+
+  @navigateur
+  Scénario: Le sac n'est plus sur l'écran principal
+    Étant donné la relique "Lame Rouillée" rare à +3 est équipée
+    Et la relique "Lame Rouillée" commune attend dans le sac
+    Et le jeu est ouvert
+    Alors aucune relique du sac n'est sur l'écran principal
+    Quand le sac de reliques est ouvert
+    Alors la relique du sac "Lame Rouillée" est proposée face à la relique portée
+
+  @navigateur
+  Scénario: Le bouton du sac invite quand une relique y est meilleure que celle portée
+    Étant donné la relique "Lame Rouillée" commune à +0 est équipée
+    Et la relique "Lame Rouillée" rare attend dans le sac
+    Et le jeu est ouvert
+    Alors le sac de reliques invite à équiper 1 emplacement
+    Quand le sac de reliques est ouvert
+    Et la relique du sac "Lame Rouillée" est touchée
+    Alors le sac de reliques n'invite pas
+
+  @navigateur
+  Scénario: Le bouton du sac n'invite pas pour un doublon moins bon
+    Étant donné la relique "Lame Rouillée" rare à +0 est équipée
+    Et la relique "Lame Rouillée" commune attend dans le sac
+    Et le jeu est ouvert
+    Alors le sac de reliques n'invite pas
+
+  @navigateur
+  Scénario: Ouvrir le sac ne suffit pas à faire taire l'invitation
+    Étant donné la relique "Lame Rouillée" commune à +0 est équipée
+    Et la relique "Lame Rouillée" rare attend dans le sac
+    Et le jeu est ouvert
+    Quand le sac de reliques est ouvert
+    Et le sac de reliques est refermé
+    Alors le sac de reliques invite à équiper 1 emplacement
+
+  @navigateur
+  Scénario: Le bouton du sac invite quand une relique attend un emplacement vide
+    Étant donné la relique "Lame Rouillée" commune attend dans le sac
+    Et le jeu est ouvert
+    Alors le sac de reliques invite à équiper 1 emplacement
+
+  @navigateur
+  Scénario: La relique portée se forge toujours depuis l'écran principal
+    Étant donné j'ai 1 000 000 or
+    Et la relique "Lame Rouillée" commune à +0 est équipée
+    Et le jeu est ouvert
+    Quand la relique équipée reçoit un coup de marteau
+    Alors la relique équipée porte le niveau "+1"

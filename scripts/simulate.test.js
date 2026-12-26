@@ -10,8 +10,8 @@
 // graines, une borne passait ou cassait au hasard du tirage.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stuffDeReference, paliersAtteints, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
-import { sampleCampaign, sampleCareer, sampleBossTicks, sampleSpeed, findBestGear } from './sample.mjs'
+import { stuffDeReference, paliersAtteints, runUntilZoneCleared, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
+import { sampleCampaign, sampleCareer, sampleBossTicks, sampleSpeed, sampleRhythm, findBestGear } from './sample.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
@@ -34,6 +34,10 @@ const sansForge = sampleCampaign({ cycles: 10, forge: false })
 const avecAvantGarde = sampleCampaign({ cycles: 9, avantGarde: true })
 const avecVisiteurs = sampleCampaign({ cycles: 6, visiteurs: 'tous' })
 const sansCompagnonnages = sampleCampaign({ cycles: 7, compagnonnages: false })
+const TIR_PARFAIT = 2000
+const premiersRunsAuTir = parPolitique({ ...PREMIER_RUN, tir: TIR_PARFAIT })
+const premiersRunsAuTirVisites = parPolitique({ ...PREMIER_RUN, tir: TIR_PARFAIT, visiteurs: 'tous' })
+const avecTir = sampleCampaign({ cycles: 6, tir: TIR_PARFAIT })
 
 test('le stuff de référence, forgé au plafond de la zone 11 et patiné à fond, ne dépasse pas le plafond de butin', async () => {
   const v = await sampleSpeed({ equipped: stuffDeReference('legendaire', NIVEAU_ZONE_11), patine: 1.5 })
@@ -205,6 +209,61 @@ test('les visiteurs, élans compris, raccourcissent une Croisade de 15 % au plus
   avec.forEach((parties, c) => {
     const ratio = dureeMoyenne(parties) / dureeMoyenne(sans[c])
     assert.ok(ratio >= 0.85, `Croisade ${c + 1} : ×${ratio.toFixed(2)}`)
+  })
+})
+
+test('le rythme se sent sans porter un run : 30 % de temps gagné au plus, parfait et sans relâche', async () => {
+  for (const { cycle, joueurs } of await sampleRhythm()) {
+    const [absent, occasionnel, parfait] = ['absent', 'occasionnel', 'parfait'].map(id => moyenne(joueurs[id].map(r => r.secondes)))
+    const gain = joueur => 1 - joueur / absent
+    const qui = `Croisade ${cycle}, ${absent.toFixed(0)} s sans clic`
+    assert.ok(gain(parfait) <= 0.3, `${qui} : parfait ${(100 * gain(parfait)).toFixed(1)} %`)
+    assert.ok(gain(parfait) >= 0.1, `${qui} : parfait ${(100 * gain(parfait)).toFixed(1)} %`)
+    assert.ok(gain(occasionnel) > 0, `${qui} : occasionnel ${(100 * gain(occasionnel)).toFixed(1)} %`)
+    assert.ok(gain(occasionnel) <= gain(parfait) * 0.6, `${qui} : occasionnel ${(100 * gain(occasionnel)).toFixed(1)} %`)
+  }
+})
+
+test('sans armée, même un clic parfait à la Frappe maximale ne remplace pas l armée', () => {
+  const duree = (recrute, joueur) => runUntilZoneCleared([], 5, recrute, {}, 'croisade',
+    { joueur, carry: { frappe: recrute ? 0 : 6 }, relics: false, actives: false, seed: 3 }).perZone.map(z => z.ticks)
+  const [seul, armee] = [duree(false, 'parfait'), duree(true, 'absent')]
+  assert.ok(seul[4] >= armee[4] * 20, `zone 5 en ${seul[4]} battements contre ${armee[4]}`)
+  assert.ok(seul[3] >= armee[3] * 5, `zone 4 en ${seul[3]} battements contre ${armee[3]}`)
+})
+
+test('un tireur parfait à chaque recharge garde un premier run en dents de scie', async () => {
+  for (const [i, politique] of POLITIQUES.entries()) {
+    const qui = politique ?? 'impatient'
+    const [premier] = await premiersRunsAuTir[i]
+    const pas = zone => ticksParVague(premier, zone) / ticksParVague(premier, zone - 1)
+    assert.ok(pas(3) >= 1.5, `zone 2 → 3 : ×${pas(3).toFixed(2)} (${qui})`)
+    assert.ok(pas(4) <= 0.75, `zone 3 → 4 : ×${pas(4).toFixed(2)} (${qui})`)
+    assert.ok(pas(5) >= 1.5, `zone 4 → 5 : ×${pas(5).toFixed(2)} (${qui})`)
+    assert.ok(pas(6) <= 0.85, `zone 5 → 6 : ×${pas(6).toFixed(2)} (${qui})`)
+  }
+})
+
+test('le tir pousse un joueur bloqué sans rendre le premier run trivial', async () => {
+  const jusqua5 = parties => moyenne(parties.map(p => p.run.perZone[4].cumulative)) * TICK_MS / 1000
+  for (const i of POLITIQUES.keys()) {
+    const [[sans], [avec], [cumul]] = await Promise.all([premiersRuns[i], premiersRunsAuTir[i], premiersRunsAuTirVisites[i]])
+    const gain = jusqua5(avec) / jusqua5(sans)
+    assert.ok(gain <= 0.95 && gain >= 0.8, `cinq zones en ×${gain.toFixed(2)} du temps`)
+    assert.ok(jusqua5(avec) >= 300, `cinq zones en ${jusqua5(avec).toFixed(0)} s`)
+    assert.ok(jusqua5(cumul) >= 240, `cinq zones en ${jusqua5(cumul).toFixed(0)} s, visiteurs compris`)
+  }
+})
+
+test('le tir ne porte pas un run : moins d un cinquième des dégâts, deux zones de front au plus', async () => {
+  const [sans, avec] = [(await carriere).croisades, await avecTir]
+  const etats = avec.flat().map(p => p.run.state)
+  const part = 100 * moyenne(etats.map(e => e.degatsTir / e.degats))
+  assert.ok(part > 5 && part <= 20, `${part.toFixed(1)} % des dégâts`)
+  const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
+  avec.forEach((parties, c) => {
+    const ecart = front(parties) - front(sans[c])
+    assert.ok(ecart >= 0 && ecart <= 2, `Croisade ${c + 1} : ${front(sans[c]).toFixed(1)} → ${front(parties).toFixed(1)}`)
   })
 })
 

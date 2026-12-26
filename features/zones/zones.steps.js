@@ -158,6 +158,7 @@ Then('le boss a rapporté {nombre} or', async function (or) {
 })
 
 Then('la zone derrière le boss est {string}', async function (nom) {
+  await this.page.locator('.zone-transition').waitFor({ state: 'detached', timeout: 20000 })
   const lu = async () => (await this.page.textContent('.zone-name')).trim() === nom
     && (await this.page.locator('.zone-transition').count()) === 0
   await attendre(this, lu, `la zone affichée n'est pas « ${nom} »`)
@@ -204,7 +205,7 @@ Given('{int} paysans devant le boss de la zone {int}, à {int} points de vie, an
 })
 
 Then('le boss montre {int} % d\'armure', async function (armure) {
-  assert.equal((await this.page.locator('.enemy-armor').textContent()).trim(), `🛡️ ${armure}%`)
+  assert.equal((await this.page.locator('.enemy-armor').textContent()).trim(), `🛡️ ${armure}\u202f%`)
 })
 
 Then('le boss subit une armée annoncée à {string}', async function (puissance) {

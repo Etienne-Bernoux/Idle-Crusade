@@ -35,6 +35,10 @@ Fonctionnalité: Emporter sa partie avec un code
       | IDLECRUSADE1:???      | Code illisible — il a sans doute été tronqué à la copie.      |
       | IDLECRUSADE1:e30=     | Ce code ne contient aucune progression.                       |
 
+  Scénario: Un code retouché à la main est refusé avant tout remplacement
+    Quand le code collé a été retouché avec de l'or écrit en lettres
+    Alors le code est refusé avec "Code illisible — il a sans doute été tronqué à la copie."
+
   Scénario: Un code coupé à la copie est refusé
     Étant donné une partie où j'ai :
       | Or | 12345 |

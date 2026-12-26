@@ -10,12 +10,15 @@
 // compte : le Cri pour les gros paquets de PV, la Rage et la Percée contre les
 // boss blindés, la Ferveur quand on veut financer un palier.
 
+const CHATIMENT_HITS = 15
+
 export const ACTIVES = [
   {
     id: 'warcry',
     name: 'Cri de Guerre',
     sprite: '📯',
     desc: '×2 dégâts',
+    short: '×2',
     effect: { dmgMult: 2 },
     durationMs: 10000,
     cooldownMs: 25000,
@@ -26,6 +29,7 @@ export const ACTIVES = [
     name: 'Potion de Rage',
     sprite: '🧪',
     desc: '+40 points de critique',
+    short: '+40 💥',
     effect: { critBonus: 40 },
     durationMs: 8000,
     cooldownMs: 40000,
@@ -36,6 +40,7 @@ export const ACTIVES = [
     name: 'Percée',
     sprite: '🗡️',
     desc: 'Ignore l\'armure',
+    short: '🛡️ 0',
     effect: { ignoreArmor: true },
     durationMs: 12000,
     cooldownMs: 50000,
@@ -46,6 +51,7 @@ export const ACTIVES = [
     name: 'Ferveur',
     sprite: '💰',
     desc: '×3 or',
+    short: '×3 or',
     effect: { goldMult: 3 },
     durationMs: 15000,
     cooldownMs: 60000,
@@ -55,8 +61,9 @@ export const ACTIVES = [
     id: 'chatiment',
     name: 'Châtiment',
     sprite: '⚡',
-    desc: '15 coups d\'armée d\'un seul coup',
-    effect: { burstHits: 15 },
+    desc: `L'équivalent de ${CHATIMENT_HITS} coups d'armée, instantanément`,
+    short: `×${CHATIMENT_HITS}`,
+    effect: { burstHits: CHATIMENT_HITS },
     durationMs: 800,
     cooldownMs: 75000,
     unlockZone: 1,

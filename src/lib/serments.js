@@ -6,7 +6,7 @@ export const SERMENTS = {
     name: 'Serment du Pèlerin',
     sceau: 'Sceau du Pèlerin',
     couleur: '#2f8a4e',
-    regle: 'L\'Arbre de Gloire ne donne plus aucun bonus. Tu gardes les troupes et les compétences qu\'il t\'a ouvertes.',
+    regle: 'L\'Arbre de Gloire ne donne plus aucun bonus. Tu gardes ce qu\'il t\'a ouvert : les troupes, les compétences, le recrutement automatique et les places de reliques.',
     rappel: 'L\'Arbre dort',
     cibles: [13, 14, 15],
     effects: { sansArbre: true },

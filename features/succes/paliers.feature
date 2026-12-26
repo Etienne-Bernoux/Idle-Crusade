@@ -16,7 +16,7 @@ Fonctionnalité: Les succès à paliers
       | Boss               | 1 ; 3 ; 6 ; 12 ; 25 ; 50 ; 100 ; 200 ; 400 ; 700 ; 1 200 ; 2 000                                                    |
       | Vagues             | 10 ; 30 ; 100 ; 250 ; 600 ; 1 200 ; 2 500 ; 4 500 ; 8 000 ; 13 000 ; 20 000 ; 30 000                                |
       | Critiques          | 10 ; 50 ; 200 ; 600 ; 1 500 ; 4 000 ; 10 000 ; 25 000 ; 50 000 ; 100 000 ; 180 000 ; 300 000                        |
-      | Invocations        | 5 ; 15 ; 30 ; 60 ; 120 ; 220 ; 350 ; 550 ; 850 ; 1 300 ; 2 000 ; 3 000                                              |
+      | Compétences        | 5 ; 15 ; 30 ; 60 ; 120 ; 220 ; 350 ; 550 ; 850 ; 1 300 ; 2 000 ; 3 000                                              |
       | Reliques           | 1 ; 5 ; 15 ; 30 ; 60 ; 120 ; 250 ; 500 ; 900 ; 1 500 ; 2 200 ; 3 000                                                |
       | Légendaires        | 1 ; 3 ; 8 ; 20 ; 45 ; 90 ; 180 ; 350                                                                                |
       | Forges             | 1 ; 3 ; 6 ; 10 ; 20 ; 35 ; 60 ; 100                                                                                  |
@@ -43,7 +43,7 @@ Fonctionnalité: Les succès à paliers
       | 25 boss             | Boss               | 24    | 25     |
       | 1 200 vagues        | Vagues             | 1199  | 1200   |
       | 50 critiques        | Critiques          | 49    | 50     |
-      | 120 invocations     | Invocations        | 119   | 120    |
+      | 120 compétences lancées | Compétences        | 119   | 120    |
       | 5 reliques          | Reliques           | 4     | 5      |
       | 3 légendaires       | Légendaires        | 2     | 3      |
       | 10 forges           | Forges             | 9     | 10     |

@@ -5,23 +5,27 @@
 -->
 <script>
   import { fade } from 'svelte/transition'
+  import { fermable } from '../lib/modal.js'
   import { formatNumber, formatExact } from '../lib/format.js'
+  import { FORCE_RYTHME } from '../lib/rythme.js'
 
   export let rows = []
   export let gold = 0
   // Le héros n'est pas une troupe : il n'a ni compte, ni paliers, ni rôle. Il
   // vit donc en tête de cet écran, pas dans la liste.
   export let frappe = { niveau: 0, max: 0, degats: 0, prix: null }
+  export let crans = []
+  export let part = 0
   export let onFrappe = () => {}
   export let onBuy = () => {}
   export let onClose = () => {}
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={onClose}>
   <div class="modal wide">
     <div class="modal-title display">⚒ Améliorer les troupes</div>
     <div class="scope-note">
-      Payé en <strong>or</strong> · troupes : propre à chaque tier, <strong>remis à zéro par la Croisade</strong>
+      Payé en <strong>or</strong> · chaque troupe a les siennes, <strong>remis à zéro par la Croisade</strong>
     </div>
     <div class="forge-gloire">🪙 {formatNumber(gold)} disponible</div>
 
@@ -45,6 +49,20 @@
       {/if}
     </div>
 
+    <div class="tambour-carte">
+      <div class="tambour-titre"><span class="barracks-name">🥁 Tambour de guerre</span>
+        <span class="barracks-frappe-degats">En rythme : ×{FORCE_RYTHME}, et jusqu'à {part}&#8239;% du coup de ton armée</span></div>
+      <div class="tambour-crans">
+        {#each crans as c (c.id)}
+          <div class="tambour-cran" class:ferme={!c.ouvert} data-cran={c.id}>
+            <span class="tambour-sprite">{c.ouvert ? c.sprite : '🔒'}</span>
+            <span class="tambour-nom">{c.name}</span>
+            <span class="tambour-desc">{c.ouvert ? c.desc : `Bats le boss de la zone ${c.zone}`}</span>
+          </div>
+        {/each}
+      </div>
+    </div>
+
     <div class="barracks-list">
       {#each rows as t (t.id)}
         <div class="barracks-troop">
@@ -52,7 +70,7 @@
             <img src={t.spriteUrl} alt={t.name} class="barracks-sprite" />
             <span class="barracks-name">{t.name}</span>
             <span class="barracks-mult">×{formatExact(t.mult)}</span>
-            <span class="barracks-count">{t.count} recrutés{#if t.nextAt}&nbsp;· ×2 à {t.nextAt}{/if}</span>
+            <span class="barracks-count">{formatNumber(t.count)} recruté{t.count > 1 ? 's' : ''}{#if t.nextAt}&nbsp;· ×2 à {formatNumber(t.nextAt)}{/if}</span>
           </div>
           <div class="barracks-kinds">
             {#each t.kinds as k (k.id)}
@@ -108,6 +126,14 @@
     padding: 8px 14px;
     min-width: 170px;
   }
+  .tambour-carte { margin-bottom: 14px; padding: 10px; text-align: left; border: 1px solid var(--gold); border-radius: 4px; background: rgba(212, 175, 55, 0.08); }
+  .tambour-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; }
+  .tambour-crans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .tambour-cran { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 5px; text-align: center; border: 1px solid var(--gold); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
+  .tambour-cran.ferme { opacity: 0.65; border-color: var(--leather-light); border-style: dashed; }
+  .tambour-sprite { font-size: 1.3rem; }
+  .tambour-nom { font-family: 'Cinzel', serif; font-size: 0.76rem; }
+  .tambour-desc { font-size: 0.76rem; line-height: 1.2; color: var(--parchment-dim); }
   .barracks-list { display: flex; flex-direction: column; gap: 12px; text-align: left; }
   .barracks-troop {
     padding: 10px;
@@ -143,9 +169,22 @@
   .barracks-buy:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--leather-light); }
   .barracks-buy.maxed { opacity: 0.6; border-color: var(--parchment-dim); }
   .barracks-kind-icon { font-size: 1.1rem; }
-  .barracks-kind-name { font-family: 'Cinzel', serif; font-size: 0.72rem; text-align: center; }
-  .barracks-kind-level { font-size: 0.72rem; color: var(--parchment-dim); }
+  .barracks-kind-name { font-family: 'Cinzel', serif; font-size: 0.75rem; text-align: center; }
+  .barracks-kind-level { font-size: 0.75rem; color: var(--parchment-dim); }
   .barracks-kind-price { font-size: 0.75rem; color: var(--gold); white-space: nowrap; }
+
+  .modal-actions {
+    position: sticky;
+    bottom: -24px;
+    margin: 22px -24px -24px;
+    padding: 12px 24px;
+    background: var(--bg);
+    border-top: 1px solid var(--leather-light);
+  }
+
+  @media (max-width: 560px) {
+    .modal-actions { bottom: -16px; margin: 16px -14px -16px; padding: 10px 14px; }
+  }
 
   @media (max-width: 640px) {
     /* Le bouton à 170 px comprimait le libellé à trois lignes : sur téléphone
@@ -155,7 +194,7 @@
   }
 
   @media (max-width: 900px) {
-    .barracks-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .barracks-count { font-size: 0.72rem; }
+    .barracks-kinds, .tambour-crans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .barracks-count { font-size: 0.75rem; }
   }
 </style>

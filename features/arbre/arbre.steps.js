@@ -238,3 +238,18 @@ Then('l\'Arbre répond {string} à un boss vaincu en {int} secondes', function (
   const elan = fanfareSurge(null, this.arbre.meta, secondes, 1000)
   assert.equal(elan?.id === 'ban' ? 'un Ban' : 'rien', reponse)
 })
+
+Given('un Arbre endormi par le Serment du Pèlerin', function () {
+  this.partie = { treeNodes: ['racine'], serment: { id: 'pelerin', cible: 13 } }
+})
+
+const point = (monde) => monde.page.locator('.header-btn', { hasText: 'Arbre' }).locator('.header-dot')
+
+Then('l\'Arbre signale un nœud à portée', async function () {
+  await attendre(this, async () => (await point(this).count()) === 1, 'aucun point sur le bouton')
+})
+
+Then('l\'Arbre ne signale aucun nœud à portée', async function () {
+  await this.page.waitForTimeout(500)
+  assert.equal(await point(this).count(), 0)
+})

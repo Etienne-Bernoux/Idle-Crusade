@@ -43,6 +43,15 @@ Conventions :
 - **ARB-05** · `[P1/S/ui]` Valider au doigt l'Arbre du téléphone (ordre des onglets, taille des nœuds, sens de pousse,
   hauteur de la fiche, Écho à la cime de sa branche plutôt qu'en sixième onglet), choisi sans le joueur.
 
+### La Frappe en rythme
+
+**Livrée** : l'anneau, la cadence et le Tambour de guerre (DESIGN.md § La Frappe en rythme). Restent ouverts :
+
+- **RYT-01** · `[P0/S/ui]` Valider au doigt, avec le petit, la largeur des fenêtres (180 et 70 ms), l'allure de
+  l'anneau, le son du tambour et la chute de la cadence, choisis sans le joueur.
+- **RYT-02** · `[P1/S/balance]` Valider à l'usage le gain (jusqu'à 25 % de temps) et le moment des crans (zones 3, 8, 13).
+- **RYT-03** · `[P2/S/audio]` Latence des casques sans fil : le son du tambour suit le clic, seul l'anneau donne le temps.
+
 ### Serments de Croisade
 
 **Livrés** : trois Serments, trois niveaux de Sceau, bannières sur l'armée (DESIGN.md § Serments de
@@ -59,6 +68,17 @@ Croisade). Restent ouverts :
   avec les liens : ils relancent surtout la Croisade 3.
 - **COMP-03** · `[P2/S/tests]` La rupture des liens à la Légende n'est pas vérifiée au navigateur (la Croisade l'est).
 - **COMP-04** · `[P2/S/ui]` Vérifier avec l'enfant que les fanions se voient : ils restent petits sur téléphone.
+
+---
+
+### Fenêtres et systèmes autour du combat
+
+- **UI-01** · `[P1/S/ui]` Valider à l'usage, choisis sans le joueur : sections de la Croisade repliées, quatre
+  achats visibles avant « et N autres », double toucher (4 s) pour ranger une relique forgée, route
+  affichée seulement hors voie directe, bandeau du héron 4,5 s.
+- **UI-02** · `[P1/S/ui]` Valider à l'usage, choisis sans le joueur : nom « Sac de reliques », bouton en tête
+  du panneau, ordre par emplacement puis meilleures d'abord, « meilleure » = même effet en plus fort.
+  Une meilleure relique qu'on refuse laisse l'invitation allumée.
 
 ---
 
@@ -197,11 +217,11 @@ Croisade). Restent ouverts :
 - **V4-05** · `[P1/M/anim]` Particules sur les boss à la mort
 - **V4-06** · `[P0/L/achievements]` Système d'achievements
   - 15-20 jalons, sauvegarde dans le save, popup à l'unlock
-  - **Livré** (US 29) : 207 succès
+  - **Livré** (US 29) : 207 succès, rangés par famille avec le prochain palier et sa progression ; leur bonus compte dès qu'ils sont obtenus
 - **V4-07** · `[P0/M/balance]` Pass d'équilibrage final basé sur retours
 - **V4-08** · `[P0/M/ui]` Page d'accueil / pause / settings
   - Volume, reset hard (avec confirmation), version, crédits
-  - **Partiel** : son, volume et export / import livrés ; reset, version et crédits absents
+  - **Partiel** : son et volume (par appareil), export / import et effacement d'une partie livrés ; version et crédits absents
 
 ---
 
@@ -215,17 +235,22 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 - **V5-03** · `[P0/M/economy]` Les Compagnonnages : des améliorations en or qui lient deux troupes → **livré** (reliquats COMP-01 à COMP-04 plus haut)
 - **V5-04** · `[P1/L/content]` Troupes spéciales nées d'un Compagnonnage, avec figurine et rôle propres
   - Dépend de V5-03
+- **V5-13** · `[P0/M/ui]` Le Pas de tir : un premier moment joué, seul, avant tout bâtiment ou nouvelle troupe → **livré**
+  - À faire essayer avant de construire autour : la question est « est-ce qu'on a envie d'y rejouer ? »
+  - TIR-01 · Le clavier ouvre et quitte le Pas de tir mais ne vise pas
+  - TIR-02 · Recharger la page pendant une manche la perd, sans coûter la recharge
 - **V5-05** · `[P1/L/ui]` Mini-jeux de troupe dans un écran à part, le combat continuant derrière
   - Bande de combat réduite en haut de l'écran, retour en un geste pour parer une annonce de boss
   - Le bonus ne touche que la troupe concernée ; recharge par troupe
-  - Dépend de V5-03
+  - Dépend de V5-03, et de l'essai de V5-13
 - **V5-06** · `[P1/M/anim]` Effet visible sur les figurines pour chaque bonus actif (halo, fanion, traînée)
 - **V5-07** · `[P2/M/content]` La Lune de sang : un risque choisi en plein run, payé à retardement
 - **V5-08** · `[P2/L/content]` La Bête de l'armée : un compagnon qui grandit (budget d'images)
 - **V5-09** · `[P2/M/content]` Le Monstre dessiné par le petit : attend le dessin scanné
 - **V5-10** · `[P1/S/deploy]` Icône d'onglet et application installable, jouable hors ligne → **livré**
-  - Toutes les images et tous les sons du build sont mis en cache dès la première visite, et les fichiers d'un ancien build sont purgés
+  - La page, le manifeste, les icônes, toutes les images et tous les sons du build sont mis en cache dès la première visite, et les fichiers d'un ancien build sont purgés
 - **V5-11** · `[P0/L/prestige]` Les Merveilles de l'Arbre : seize nœuds qui changent une règle et se voient, un arbre qui se découvre → **livré** (reliquats ARB-01 à ARB-04 plus haut)
+- **V5-12** · `[P0/M/combat]` La Frappe en rythme et le Tambour de guerre : un geste joué à chaque battement, utile toute la partie → **livré** (reliquats RYT-01 à RYT-03 plus haut)
 
 - **V5-12** · `[P1/M/ui]` L'écran des statistiques : toutes les stats en direct et le calcul des dégâts → **livré**
 

@@ -5,12 +5,17 @@
 -->
 <script>
   import { fade } from 'svelte/transition'
+  import RelicIcon from './RelicIcon.svelte'
+  import { fermable } from '../lib/modal.js'
   import { CARTES, montants } from '../lib/conseil.js'
+  import { RARITIES } from '../lib/reliques.js'
   import { formatNumber } from '../lib/format.js'
 
   export let cartes = []
   export let ctx = {}
+  export let bilan = null
   export let onChoisir = () => {}
+  export let onContinuer = () => {}
   export let onClose = () => {}
 
   const libelle = (gain) => ({
@@ -26,46 +31,72 @@
   }
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={onClose}>
   <div class="modal">
     <div class="modal-title display">🕯 Le Conseil</div>
-    <p class="conseil-intro">
-      Pendant ton absence, ton camp a dû attendre tes ordres.
-    </p>
 
-    {#each cartes as carte (carte.id)}
-      {@const def = CARTES[carte.id]}
-      {@const m = montants(carte.id, ctx)}
-      <div class="conseil-carte">
+    {#if bilan}
+      {@const def = CARTES[bilan.carteId]}
+      <div class="conseil-bilan" role="status">
         <div class="conseil-tete">
-          <span class="conseil-sprite">{def.sprite}</span>
-          <span class="conseil-titre">{def.titre}</span>
+          <span class="conseil-sprite">{def[bilan.cote].sprite}</span>
+          <span class="conseil-titre">{def[bilan.cote].label}</span>
         </div>
-        <p class="conseil-texte">{def.texte}</p>
-        <div class="conseil-choix">
-          <button class="modal-btn primary" on:click={() => onChoisir(carte.id, 'a')}>
-            {def.a.sprite} {def.a.label}
-            <span class="conseil-gain">{texteGain(m.a)}</span>
-          </button>
-          <button class="modal-btn primary" on:click={() => onChoisir(carte.id, 'b')}>
-            {def.b.sprite} {def.b.label}
-            <span class="conseil-gain">{texteGain(m.b)}</span>
-          </button>
-        </div>
+        <div class="bilan-titre">Tu as obtenu</div>
+        {#if bilan.reliques.length}
+          {#each bilan.reliques as r (r.uid)}
+            <div class="bilan-relique" style:--rarity={RARITIES[r.rarity].color}>
+              <RelicIcon def={r.def} rarity={r.rarity} size={56} />
+              <span class="bilan-nom">{r.def.name}</span>
+              <span class="bilan-rarete">{RARITIES[r.rarity].label}</span>
+            </div>
+          {/each}
+        {:else}
+          <div class="bilan-montant">+{texteGain(bilan.effet)}</div>
+        {/if}
       </div>
-    {/each}
+      <div class="modal-actions">
+        <button class="modal-btn primary" on:click={onContinuer}>Continuer</button>
+      </div>
+    {:else}
+      <p class="conseil-intro">
+        Pendant ton absence, ton camp a dû attendre tes ordres.
+      </p>
 
-    <div class="modal-actions">
-      <!-- On peut partir sans trancher : les cartes attendent 24 h. Forcer un
-           choix ferait du retour une corvée. -->
-      <button class="modal-btn ghost" on:click={onClose}>Plus tard</button>
-    </div>
+      {#each cartes as carte (carte.id)}
+        {@const def = CARTES[carte.id]}
+        {@const m = montants(carte.id, ctx)}
+        <div class="conseil-carte">
+          <div class="conseil-tete">
+            <span class="conseil-sprite">{def.sprite}</span>
+            <span class="conseil-titre">{def.titre}</span>
+          </div>
+          <p class="conseil-texte">{def.texte}</p>
+          <div class="conseil-choix">
+            <button class="modal-btn primary" on:click={() => onChoisir(carte.id, 'a')}>
+              {def.a.sprite} {def.a.label}
+              <span class="conseil-gain">{texteGain(m.a)}</span>
+            </button>
+            <button class="modal-btn primary" on:click={() => onChoisir(carte.id, 'b')}>
+              {def.b.sprite} {def.b.label}
+              <span class="conseil-gain">{texteGain(m.b)}</span>
+            </button>
+          </div>
+        </div>
+      {/each}
+
+      <div class="modal-actions">
+        <!-- On peut partir sans trancher : les cartes attendent 24 h. Forcer un
+             choix ferait du retour une corvée. -->
+        <button class="modal-btn ghost" on:click={onClose}>Plus tard</button>
+      </div>
+    {/if}
   </div>
 </div>
 
 <style>
   .conseil-intro { margin-bottom: 14px; font-size: 0.85rem; opacity: 0.8; }
-  .conseil-carte {
+  .conseil-carte, .conseil-bilan {
     margin-bottom: 14px;
     padding: 12px;
     text-align: left;
@@ -73,6 +104,12 @@
     border-radius: 4px;
     background: rgba(0, 0, 0, 0.22);
   }
+  .conseil-bilan { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; border-color: var(--gold); }
+  .bilan-titre { font-size: 0.85rem; opacity: 0.8; }
+  .bilan-relique { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .bilan-nom { font-family: 'Cinzel', serif; color: var(--rarity); font-size: 1.05rem; }
+  .bilan-rarete { font-size: 0.8rem; opacity: 0.8; }
+  .bilan-montant { font-family: 'Cinzel', serif; font-size: 1.6rem; color: var(--gold); }
   .conseil-tete { display: flex; align-items: center; gap: 0.5rem; }
   .conseil-sprite { font-size: 1.6rem; }
   .conseil-titre { font-family: 'Cinzel', serif; color: var(--gold); }
@@ -85,7 +122,7 @@
     gap: 2px;
     min-height: 52px;
   }
-  .conseil-gain { font-size: 0.74rem; opacity: 0.85; }
+  .conseil-gain { font-size: 0.75rem; opacity: 0.85; }
 
   @media (max-width: 560px) {
     .conseil-choix { flex-direction: column; }

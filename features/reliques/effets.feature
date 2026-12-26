@@ -10,31 +10,31 @@ Fonctionnalité: Ce que rapporte une relique
 
     Exemples: Des dégâts
       | relique          | emplacement | bonus      |
-      | Lame Rouillée    | Arme        | +5% dégâts |
-      | Hache Brisée     | Arme        | +6% dégâts |
-      | Cotte de Mailles | Armure      | +4% dégâts |
-      | Heaume Terni     | Armure      | +4% dégâts |
+      | Lame Rouillée    | Arme        | +5 % dégâts |
+      | Hache Brisée     | Arme        | +6 % dégâts |
+      | Cotte de Mailles | Armure      | +4 % dégâts |
+      | Heaume Terni     | Armure      | +4 % dégâts |
 
     Exemples: De l'or
       | relique           | emplacement | bonus   |
-      | Bannière du Loup  | Bannière    | +8% or  |
-      | Oriflamme         | Bannière    | +10% or |
-      | Amulette d'Os     | Amulette    | +7% or  |
-      | Anneau du Corbeau | Amulette    | +9% or  |
+      | Bannière du Loup  | Bannière    | +8 % or  |
+      | Oriflamme         | Bannière    | +10 % or |
+      | Amulette d'Os     | Amulette    | +7 % or  |
+      | Anneau du Corbeau | Amulette    | +9 % or  |
 
     Exemples: Des points de critique
       | relique          | emplacement | bonus       |
-      | Dague du Traître | Arme        | +3 pts crit |
-      | Œil du Faucon    | Amulette    | +2 pts crit |
-      | Gantelet Brisé   | Armure      | +2 pts crit |
+      | Dague du Traître | Arme        | +3 pts de critique |
+      | Œil du Faucon    | Amulette    | +2 pts de critique |
+      | Gantelet Brisé   | Armure      | +2 pts de critique |
 
     Exemples: Un usage précis
       | relique                 | emplacement | bonus                            |
-      | Épée Pourfendeuse       | Arme        | +15% dégâts contre les démons    |
-      | Masse du Briseur        | Arme        | +15% dégâts contre les constructs |
-      | Heaume du Tueur de Rois | Armure      | +10% dégâts contre les boss      |
-      | Lanterne du Veilleur    | Amulette    | +12% dégâts contre les ombres    |
-      | Cor du Héraut           | Bannière    | +14% durée du Cri de guerre      |
+      | Épée Pourfendeuse       | Arme        | +15 % dégâts contre les démons    |
+      | Masse du Briseur        | Arme        | +15 % dégâts contre les automates |
+      | Heaume du Tueur de Rois | Armure      | +10 % dégâts contre les boss      |
+      | Lanterne du Veilleur    | Amulette    | +12 % dégâts contre les ombres    |
+      | Cor du Héraut           | Bannière    | +14 % durée du Cri de Guerre      |
 
   Plan du Scénario: Plus une relique est rare, plus son bonus est fort
     Étant donné la relique "Lame Rouillée" en version <rareté>
@@ -42,9 +42,9 @@ Fonctionnalité: Ce que rapporte une relique
 
     Exemples:
       | rareté     | bonus       |
-      | commune    | +5% dégâts  |
-      | rare       | +12% dégâts |
-      | légendaire | +30% dégâts |
+      | commune    | +5 % dégâts  |
+      | rare       | +12 % dégâts |
+      | légendaire | +30 % dégâts |
 
   Plan du Scénario: Une relique spécialisée ne sert que contre sa cible
     Étant donné la relique "<relique>" en version commune
@@ -54,7 +54,7 @@ Fonctionnalité: Ce que rapporte une relique
     Exemples:
       | relique                 | cible     | sur sa cible |
       | Épée Pourfendeuse       | Démon     | 1,15         |
-      | Masse du Briseur        | Construct | 1,15         |
+      | Masse du Briseur        | Automate | 1,15         |
       | Lanterne du Veilleur    | Ombre     | 1,12         |
       | Heaume du Tueur de Rois | Boss      | 1,1          |
 

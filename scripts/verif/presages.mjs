@@ -1,4 +1,4 @@
-import { chromium, ouvrir, ck, titre, bilan, jusqua, save, SAVE, URL_JEU } from './_socle.mjs'
+import { chromium, ouvrir, ck, titre, bilan, jusqua, save, SAVE, URL_JEU, viser } from './_socle.mjs'
 
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
 const VUES = [{ width: 1280, height: 900 }, { width: 375, height: 740 }]
@@ -19,10 +19,10 @@ const attraper = async (page) => {
 const dps = async (page) => Number((await page.textContent('.dps-value')).replace(/[^\d,]/g, '').replace(',', '.'))
 const frappeSimple = async (page) => {
   const coups = []
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 4; i++) {
+    await viser(page, 400)
     await page.locator('.enemy-sprite').click({ force: true })
-    coups.push(...await page.locator('.pop').allTextContents())
-    await page.waitForTimeout(60)
+    coups.push(...await page.locator('.damage-pop, .crit-pop').allTextContents())
   }
   const degats = coups.map(t => t.trim()).filter(t => t.startsWith('-')).map(t => Number(t.replace(/\D/g, '')))
   return Math.min(...degats)
@@ -89,7 +89,8 @@ for (const vp of VUES) {
     ck('le compte à rebours descend', Number(await page.locator('[data-elan] .reste').textContent()) < reste)
     await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
     ck('l\'élan est sauvegardé', (await save(page)).elan?.id === 'ban')
-    ck('l\'élan s\'éteint', await jusqua(page, async () => await page.locator('[data-elan]').count() === 0, { max: 70 }))
+    let carrefours = 0
+    ck('l\'élan s\'éteint', await jusqua(page, async () => { if (await page.locator('.carrefour').count()) carrefours++; return await page.locator('[data-elan]').count() === 0 }, { max: 140 }), `carrefour vu ${carrefours} fois`)
     ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
     await ctx.close()
   }

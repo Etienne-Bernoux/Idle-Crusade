@@ -347,7 +347,7 @@ for (const [vp, taille] of [[BUREAU, 1280], [TELEPHONE, 375]]) {
     cooldowns: { cri: 40000 },
   }), vp)
   await surveilleLeNom(page)
-  ck(`${taille} Eveil : deux reliques, 2 % de moins`, await jusqua(page, async () => ((await page.locator('.awaken-pop').allTextContents())[0] ?? '').includes('2 %'), { pas: 60, max: 400 }))
+  ck(`${taille} Eveil : deux reliques, 2 % de moins`, await jusqua(page, async () => ((await page.locator('.awaken-pop').allTextContents())[0] ?? '').includes('2\u202f%'), { pas: 60, max: 400 }))
   await photo(page, `boss-${taille}`)
   const victoire = await jusqua(page, () => page.isVisible('.zone-feats'), { pas: 200, max: 400 })
   await nomLibre(page, `${taille} face au boss`)
@@ -387,6 +387,37 @@ titre('9. Une ancienne partie : la Gloire des noeuds disparus revient')
   ck('190 Gloire rendue, sept noeuds gardes', lue.version === 5 && lue.gloire === 197 && lue.treeNodes.length === 7, `${lue.gloire} ${lue.treeNodes}`)
   ck('elle s affiche', (await page.textContent('.resource.gloire .value')) === formatNumber(197))
   await ctx.close()
+}
+
+titre('10. Le point sur le bouton, le sommeil sous Serment, les prix lisibles')
+{
+  const bouton = (p) => p.locator('.header-btn').filter({ hasText: '🌳' })
+  const vide = await ouvrir(nav, SAVE({ gloire: 0, treeNodes: ['racine'] }))
+  ck('sans rien à acheter, pas de point', await vide.page.locator('.header-dot').count() === 0)
+  await vide.ctx.close()
+  const riche = await ouvrir(nav, SAVE({ gloire: 100, treeNodes: ['racine'] }))
+  ck('un nœud à portée allume un point sur l Arbre', await bouton(riche.page).locator('.header-dot').count() === 1)
+  await bouton(riche.page).click()
+  ck('sans Serment, pas de bandeau de sommeil', await riche.page.locator('.tree-asleep').count() === 0)
+  await riche.ctx.close()
+
+  for (const vp of [{ width: 1280, height: 900 }, { width: 375, height: 740 }]) {
+    const { ctx, page, erreurs } = await ouvrir(nav, SAVE({
+      gloire: 1500, treeNodes: TREE.map(n => n.id), serment: { id: 'pelerin', cible: 15 },
+    }), vp)
+    await bouton(page).click()
+    await page.waitForTimeout(900)
+    ck(`${vp.width} : l Arbre dit qu il dort`, await page.locator('.tree-asleep').count() === 1 && await page.isVisible('.tree-asleep'))
+    if (vp.width === 1280) {
+      const prix = await page.locator('.tree-node-price').evaluateAll(els => els.map(e => ({
+        px: e.getScreenCTM().a * parseFloat(getComputedStyle(e).fontSize), t: e.textContent.trim(),
+      })))
+      ck('arbre complet : les prix font au moins 11 px', prix.length > 0 && prix.every(p => p.px >= 11), prix.map(p => p.px.toFixed(1)).join(', '))
+      ck('aucun « ∞ 0 »', prix.every(p => !/∞\s*0$/.test(p.t)), prix.map(p => p.t).join(' / '))
+    }
+    ck(`${vp.width} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+    await ctx.close()
+  }
 }
 
 await nav.close()

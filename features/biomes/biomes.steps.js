@@ -5,7 +5,7 @@ import { zoneAt, TROOPS } from '../../src/lib/content.js'
 import { activeTimings, ACTIVES } from '../../src/lib/actives.js'
 import { plannedPurchase } from '../../src/lib/economy.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
-import { attendre } from '../_commun/navigateur.js'
+import { attendre, ouvrirLeSac } from '../_commun/navigateur.js'
 
 const biome = (nom) => {
   const trouve = BIOMES.find(b => b.name === nom)
@@ -113,10 +113,12 @@ Given('le biome des Terres Maudites arrive à son premier boss', function () {
 })
 
 When('le biome {string} est choisi', async function (nom) {
+  await ouvrirSection(this)
   await this.page.locator('.biome-option', { hasText: nom }).click()
 })
 
 Then('le biome {string} reste verrouillé avec {string}', async function (nom, message) {
+  await ouvrirSection(this)
   const option = this.page.locator('.biome-option', { hasText: nom })
   assert.ok(await option.isDisabled())
   assert.ok((await option.textContent()).includes(message), `« ${message} » manque`)
@@ -129,7 +131,13 @@ Then('le biome mène à {string}, vague {int} sur {int}', async function (lieu, 
 })
 
 Then('le biome a laissé {int} reliques à l\'inventaire', async function (nombre) {
+  await ouvrirLeSac(this)
   const compter = () => this.page.$$eval('.relic-item', cartes => cartes.reduce((s, carte) =>
     s + Number(carte.querySelector('.relic-item-count')?.textContent.replace('×', '') ?? 1), 0))
   await attendre(this, async () => (await compter()) === nombre, `l'inventaire ne compte pas ${nombre} reliques`)
 })
+
+async function ouvrirSection(monde) {
+  const section = monde.page.locator('.section-biomes')
+  if (!(await section.evaluate(d => d.open))) await section.locator('summary').click()
+}

@@ -58,8 +58,11 @@ import { wornReliques, haloMult, bannerMult, rageMult, blazeMult, chargeTicks, a
 import { zoneDeDepart, butinSaute } from '../src/lib/avant-garde.js'
 import { patineMult } from '../src/lib/patine.js'
 import { elanNeuf, elanEffets, elanSuivant } from '../src/lib/elan.js'
+import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
 import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
 import { COMPAGNONNAGES, compagnonnageMult, compagnonnageReuni, buyCompagnonnage } from '../src/lib/compagnonnages.js'
+import { frappeDamage, frappePrice, FRAPPE_MAX } from '../src/lib/frappe.js'
+import { RYTHME_NEUF, BATTEMENT_MS, jugerFrappe, laisserFiler, degatsDuClic, bonusCritique } from '../src/lib/rythme.js'
 import { TELEGRAPHS, TELEGRAPH_THRESHOLDS, BREACH_TICKS, BREACH_DMG_MULT, bossDebuffs } from '../src/lib/boss.js'
 
 export const TICK_MS = 800
@@ -228,6 +231,7 @@ function transmettre({ state }) {
     inventory: state.inventory.filter(r => r.rarity === 'legendaire'),
     nextUid: state.nextUid,
     record: state.record,
+    frappe: state.frappe,
   }
 }
 
@@ -427,8 +431,8 @@ function dpsOf(state, eff, enemy = null, bonus = NO_BONUS) {
   for (const id of ORDER) doctrine[id] = roleUpgradeMult(state.upgrades, id)
   const roles = roleEffects(state.counts, doctrine)
   return averageHit({
-    heroDps: BASE_DPS,
-    troopDps,
+    heroDps: bonus.hero ?? BASE_DPS,
+    troopDps: bonus.sansTroupes ? {} : troopDps,
     enemyType: enemy?.type ?? null,
     armorPct: bonus.act.ignoreArmor ? 0 : (enemy?.armor ?? 0),
     critChancePct: BASE_CRIT_CHANCE + roles.critChance + (eff.critChanceBonus ?? 0)
@@ -446,10 +450,44 @@ function tirerVisiteur(alea, visiteurs, exclus) {
   return choisirVisiteur(alea, exclus)
 }
 
+export const JOUEURS = {
+  absent: { nom: 'ne clique jamais' },
+  avant: { nom: 'un clic par seconde, avant le rythme', clicsParSeconde: 1 },
+  occasionnel: { nom: 'en rythme de temps en temps', gigueMs: 120, oubli: 0.1, joue: 30, pause: 90 },
+  parfait: { nom: 'parfait sans relâche', gigueMs: 0, oubli: 0, joue: 1, pause: 0 },
+}
+const PART_OR_FRAPPE = 0.2
+
+function gigue(alea) {
+  return Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(2 * Math.PI * alea())
+}
+
+function joueurDeRythme(joueur, seed) {
+  const alea = mulberry32(seed * 71 + 5)
+  let rythme = RYTHME_NEUF
+  return {
+    seul: Boolean(joueur.joue),
+    points: () => rythme.points,
+    battre(tick, record, coups) {
+      const repere = tick * BATTEMENT_MS
+      rythme = laisserFiler(rythme, repere)
+      if (joueur.clicsParSeconde) return coups.clic * joueur.clicsParSeconde * BATTEMENT_MS / 1000
+      const pause = coups.armee > 0 && tick % (joueur.joue + joueur.pause) >= joueur.joue
+      if (!joueur.joue || pause || alea() < joueur.oubli) return 0
+      const verdict = jugerFrappe(rythme, repere + BATTEMENT_MS + joueur.gigueMs * gigue(alea), repere, record)
+      rythme = verdict.rythme
+      return degatsDuClic({ ...verdict, points: rythme.points, base: coups.clic, armee: coups.armee })
+        + verdict.effets.reduce((s, e) => s + coups[e.id] * e.armeePct / 100, 0)
+    },
+  }
+}
+
 // Joue un run jusqu'à avoir clear `targetZone`. Renvoie les ticks écoulés et
 // le détail par zone. `buy` à false = mesure la boucle de combat seule (calibration).
 // Échos courants du run simulé (le déversoir de fin de partie).
 let ECHOES = {}
+const RETOUR_MS = 3500
+const MANCHE_TICKS = Math.round((DECOMPTE_MS + MANCHE_MS + RETOUR_MS) / TICK_MS)
 export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, echoes = {}, biomeId = 'croisade', opts = {}) {
   const { relics = true, actives = true, seed = 1, pantheon = {}, maxTicks = MAX_TICKS } = opts
   // La Légende multiplie PAR-DESSUS l'Arbre : c'est une couche au-dessus,
@@ -532,10 +570,16 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     tick: 0,
     elan: null,
     degats: 0,
+    degatsClic: 0,
+    frappe: opts.carry?.frappe ?? 0,
     degatsElan: 0,
+    tir: tirNeuf(),
+    manches: 0,
+    degatsTir: 0,
     orElan: 0,
     orVisiteur: 0,
   }
+  const frappeur = opts.joueur ? joueurDeRythme(JOUEURS[opts.joueur], seed) : null
   const visiteurs = opts.visiteurs ?? null
   const vrng = mulberry32(seed * 31 + 7)
   const mrng = mulberry32(seed * 53 + 11)
@@ -548,6 +592,18 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   let premier = visiteurs === 'tous' && !opts.carry && !treeNodes.length
   let attente = premier ? premierDelaiTicks(TICK_MS) : delaiVisite(vrng())
   const act = freshActives()
+  let manche = 0
+  function viser() {
+    if (manche > 0) {
+      manche -= 1
+      if (manche > 0) return
+      state.tir = tirGagne(state.tir, opts.tir, TICK_MS)
+      state.manches += 1
+      return
+    }
+    state.tir = tirRecharge(state.tir, 1)
+    if (tirPret(state.tir)) manche = MANCHE_TICKS
+  }
   state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, 0)
   const perZone = []
   let ticks = 0
@@ -636,6 +692,9 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         }
         const surge = elanEffets(state.elan)
         state.elan = elanSuivant(state.elan)
+        const tir = tirMult(state.tir)
+        state.tir = tirSuivant(state.tir)
+        if (opts.tir && state.record >= TIR_ZONE) viser()
         goldFx = a.goldMult * surge.goldMult
         elanOr = surge.goldMult
         let elanArbre = haloMult(eff.haloPct, portees()) * bannerMult(eff.bannerPct, state.zonesCleared)
@@ -645,17 +704,28 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           elanArbre *= 1 + eff.chargeBonus
           derniereCharge = ticks
         }
-        const bonus = { relicDmg: (relicDamageMult(state.relicFx.effects, enemy.type, isBoss) - 1) * 100, relicCrit: state.relicFx.crit, critMultFactor: rates.critMult,
+        const armeeVide = !TROOP_ORDER.some(id => state.counts[id] > 0)
+        const bonus = { hero: frappeur && !armeeVide ? 0 : BASE_DPS, relicDmg: (relicDamageMult(state.relicFx.effects, enemy.type, isBoss) - 1) * 100, relicCrit: state.relicFx.crit + (frappeur ? bonusCritique(frappeur.points()) : 0), critMultFactor: rates.critMult,
                         act: { ...a, dmgMult: a.dmgMult * leg.dmgMult * elanArbre } }
         const cible = { ...enemy, armor: armure * (1 - (a.armorCut ?? 0)) }
-        const sobre = Math.round(dpsOf(state, eff, cible, bonus) * rates.dmgTakenMult)
-        const dmg = surge.dmgMult === 1 ? sobre
-          : Math.round(dpsOf(state, eff, cible, { ...bonus, surge: surge.dmgMult }) * rates.dmgTakenMult)
-        state.degats += Math.min(dmg, hp)
-        state.degatsElan += Math.max(0, Math.min(dmg, hp) - sobre)
-        if (seuils.some(p => hp > p && hp - dmg <= p)) faille = BREACH_TICKS + eff.breachTicks
-        hp -= dmg
-        surplus = Math.max(0, -hp)
+        const seul = armeeVide && frappeur?.seul
+        const pousse = facteur => Math.round(dpsOf(state, eff, cible, { ...bonus, surge: facteur }) * rates.dmgTakenMult)
+        const sobre = seul ? 0 : Math.round(dpsOf(state, eff, cible, bonus) * rates.dmgTakenMult)
+        const elance = seul || surge.dmgMult === 1 ? sobre : pousse(surge.dmgMult)
+        const dmg = seul || tir === 1 ? elance : pousse(surge.dmgMult * tir)
+        const clic = frappeur && (seul || !armeeVide) ? Math.round(frappeur.battre(ticks, state.record, {
+          clic: dpsOf(state, eff, cible, { ...bonus, hero: frappeDamage(state.frappe), sansTroupes: true }) * rates.dmgTakenMult,
+          armee: sobre,
+          pas: sobre,
+          onde: seul ? 0 : dpsOf(state, eff, { ...cible, armor: 0 }, bonus) * rates.dmgTakenMult,
+        })) : 0
+        state.degatsClic += Math.min(clic, Math.max(0, hp - dmg))
+        state.degats += Math.min(dmg + clic, hp)
+        state.degatsElan += Math.max(0, Math.min(elance, hp) - sobre)
+        state.degatsTir += Math.max(0, Math.min(dmg, hp) - elance)
+        if (seuils.some(p => hp > p && hp - dmg - clic <= p)) faille = BREACH_TICKS + eff.breachTicks
+        surplus = Math.max(0, dmg - Math.max(0, hp))
+        hp -= dmg + clic
         ticks += 1
         if (ticks > maxTicks) throw new Error(`hors budget : zone ${zone} vague ${wave}`)
         if (visiteurs && --attente <= 0) {
@@ -671,6 +741,10 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
                                 * (dore ? eff.goldenMult : 1) * (isBoss ? eff.bossGoldMult : 1))
       state.gold += earned
       state.goldEarned += earned
+      if (frappeur && frappePrice(state.frappe) <= Math.min(state.gold, state.goldEarned * PART_OR_FRAPPE) && frappePrice(state.frappe) !== null) {
+        state.gold -= frappePrice(state.frappe)
+        state.frappe += 1
+      }
       state.orElan += earned - earned / elanOr
       state.wavesCleared += 1
       if (trace) trace.waves.push({ zone, wave, boss: isBoss, ticks: ticks - waveStartTick, counts: { ...state.counts } })
@@ -1124,6 +1198,26 @@ function compareCompagnonnages(seeds) {
   })
 }
 
+export const TIREURS = [['ne joue jamais', null], ['score moyen (1 000)', 1000], ['score plein (2 000)', 2000]]
+
+function bancTir(seeds) {
+  const secondes = parties => Math.round(mean(parties.map(p => p.run.ticks)) * TICK_MS / 1000)
+  const front = parties => mean(parties.map(p => p.run.state.zonesCleared)).toFixed(1)
+  console.log(`\n=== Le Pas de tir, joué à chaque recharge, ${seeds} graines ===`)
+  console.log('| joueur | premier run, zone 5 | zone 6 | pas de zone 2 à 6 | Croisade 3 | Croisade 6 | manches (premier run) | dégâts dus au tir |')
+  console.log('|---|---|---|---|---|---|---|---|')
+  for (const [nom, tir] of TIREURS) {
+    const [premier] = campagne({ cycles: 1, seeds, target: 6, patienceSec: 3600, tir })
+    const suite = campagne({ cycles: 6, seeds, tir })
+    const sortie = zone => Math.round(mean(premier.map(p => p.run.perZone[zone - 1].cumulative)) * TICK_MS / 1000)
+    const parVague = zone => mean(premier.map(p => p.run.perZone[zone - 1].ticks / p.run.perZone[zone - 1].waves))
+    const pas = [2, 3, 4, 5, 6].map(z => (parVague(z) / parVague(z - 1)).toFixed(2)).join(' · ')
+    const etats = suite.flat().map(p => p.run.state)
+    console.log(`| ${nom} | ${sortie(5)} s | ${sortie(6)} s | ${pas} | ${secondes(suite[2])} s (z${front(suite[2])}) | ${secondes(suite[5])} s (z${front(suite[5])}) | ` +
+      `${mean(premier.map(p => p.run.state.manches)).toFixed(1)} | ${(100 * mean(etats.map(e => e.degatsTir / e.degats))).toFixed(1)} % |`)
+  }
+}
+
 export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, avantGarde = false, premiere = 0, ...opts } = {}) {
   const patience = patienceSec * 1000 / TICK_MS
   const croisades = Array.from({ length: cycles }, () => [])
@@ -1143,6 +1237,49 @@ export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300
     }
   }
   return croisades
+}
+
+export const MOMENTS_DU_RYTHME = [1, 3, 10]
+
+export function mesurerRythme({ seeds = 4, premiere = 0, moments = MOMENTS_DU_RYTHME, joueurs = Object.keys(JOUEURS) } = {}) {
+  const mesures = moments.map(cycle => ({ cycle, zones: [], joueurs: Object.fromEntries(joueurs.map(id => [id, []])) }))
+  for (let s = premiere; s < premiere + seeds; s++) {
+    let nodes = [], echoes = {}, purse = 0, carry = null
+    for (let cycle = 1; cycle <= Math.max(...moments); cycle++) {
+      const partir = (joueur, target, patience) => runUntilZoneCleared(nodes, target, true, echoes, 'croisade',
+        { joueur, patience, carry: carry && { ...carry, frappe: FRAPPE_MAX }, seed: 2 + s * 1000 + cycle })
+      const temoin = partir('absent', 60, 300000 / TICK_MS)
+      const mesure = mesures.find(m => m.cycle === cycle)
+      if (mesure) {
+        const zone = temoin.state.zonesCleared
+        mesure.zones.push(zone)
+        for (const id of joueurs) {
+          const { ticks, state } = partir(id, zone)
+          mesure.joueurs[id].push({ secondes: ticks * TICK_MS / 1000, partClic: state.degatsClic / state.degats })
+        }
+      }
+      carry = transmettre(temoin)
+      const spend = spendGloire(nodes, purse + temoin.gloire, echoes)
+      nodes = spend.owned
+      echoes = spend.echoes
+      purse = spend.remaining
+    }
+  }
+  return mesures
+}
+
+function tableRythme(seeds) {
+  console.log(`\n=== La Frappe et le rythme, ${seeds} graines, même départ, même zone à vaincre ===`)
+  console.log('| moment | zone | joueur | durée | gain | part du clic dans les dégâts |')
+  console.log('|---|---|---|---|---|---|')
+  for (const { cycle, zones, joueurs } of mesurerRythme({ seeds })) {
+    const temoin = mean(joueurs.absent.map(r => r.secondes))
+    for (const [id, runs] of Object.entries(joueurs)) {
+      const duree = mean(runs.map(r => r.secondes))
+      console.log(`| Croisade ${cycle} | ${mean(zones).toFixed(1)} | ${JOUEURS[id].nom} | ${duree.toFixed(0)} s | ` +
+        `${(100 * (1 - duree / temoin)).toFixed(1)} % | ${(100 * mean(runs.map(r => r.partClic))).toFixed(2)} % |`)
+    }
+  }
 }
 
 export function mesurerSerments({ seeds = 4, cycles = 10, patienceSec = 1200, depuis = 'arbre', premiere = 0,
@@ -1242,6 +1379,8 @@ function main() {
   }
   if (flags.has('--banc')) { banc(target, seeds); return }
   if (flags.has('--serments')) { tableSerments(seeds); return }
+  if (flags.has('--rythme')) { tableRythme(seeds); return }
+  if (flags.has('--tir')) { bancTir(seeds); return }
   if (flags.has('--compagnonnages')) { compareCompagnonnages(seeds); return }
   if (flags.has('--or')) { goldPressure(seeds, target, opts); return }
   if (flags.has('--voies')) { compareVoies(seeds, target, opts); return }

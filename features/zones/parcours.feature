@@ -40,11 +40,11 @@ Fonctionnalité: Affronter un boss
     Exemples:
       | vie | passées | message                      |
       | 526 | 0       |                              |
-      | 525 | 0       | Le boss entre en fureur !    |
+      | 525 | 0       | Le boss entre en fureur ! Lance Cri de Guerre    |
       | 351 | 1       |                              |
-      | 350 | 1       | Un voile brouille ta visée ! |
+      | 350 | 1       | Un voile brouille ta visée ! Lance Potion de Rage |
       | 176 | 2       |                              |
-      | 175 | 2       | Le boss cache son butin !    |
+      | 175 | 2       | Le boss cache son butin ! Lance Ferveur    |
 
   @navigateur
   Scénario: Une annonce laisse six battements pour réagir
@@ -53,9 +53,9 @@ Fonctionnalité: Affronter un boss
     Et le boss attend que le temps reprenne
     Quand au boss, je porte un coup
     Et devant le boss, 1 battement passe
-    Alors le boss affiche "Le boss entre en fureur !"
+    Alors le boss affiche "Le boss entre en fureur ! Lance Cri de Guerre"
     Quand devant le boss, 5 battements passent
-    Alors le boss affiche "Le boss entre en fureur !"
+    Alors le boss affiche "Le boss entre en fureur ! Lance Cri de Guerre"
     Quand devant le boss, 1 battement passe
     Alors le boss affiche ""
 
@@ -81,10 +81,10 @@ Fonctionnalité: Affronter un boss
 
     Exemples:
       | manquées | armure | puissance |
-      |          | 15     | 1 662 dps |
-      | Carapace | 50     | 1 200 dps |
-      | Fureur   | 15     | 1 080 dps |
-      | Voile    | 15     | 1 311 dps |
+      |          | 15     | 1 680 dégâts/s |
+      | Carapace | 50     | 1 213 dégâts/s |
+      | Fureur   | 15     | 1 092 dégâts/s |
+      | Voile    | 15     | 1 325 dégâts/s |
 
   @navigateur
   Scénario: La faille majore six coups d'armée

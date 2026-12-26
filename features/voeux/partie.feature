@@ -17,6 +17,8 @@ Fonctionnalité: Jouer sous un Vœu
     Étant donné le vœu de Fer est en cours
     Et le jeu est ouvert
     Alors le vœu ne laisse que l'emplacement "Arme"
+    Et le vœu explique la fermeture de 3 emplacements
+    Et le vœu "Vœu de Fer" est nommé près de la zone
 
   @navigateur
   Scénario: Sous le Vœu de Silence, la Percée entame l'armure du boss

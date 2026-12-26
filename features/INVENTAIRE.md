@@ -23,8 +23,10 @@ Chaque lot ne crée que des fichiers dans ses propres dossiers.
 | B. Armée | `recrutement/`, `ameliorations/`, `roles/`, `nombres/`, `compagnonnages/` |
 | C. Pouvoirs et terrains | `competences/`, `biomes/`, `carrefour/`, `voeux/`, `serments/` |
 | D. Prestige | `croisade/`, `arbre/`, `legende/`, `depart/` |
+| G. Rythme | `rythme/` |
 | E. Objectifs et réglages | `quetes/`, `succes/`, `reglages/` |
 | F. Retour et surprises | `conseil/`, `visiteur/`, `absence/` |
+| G. Moments joués | `tir/` |
 
 `_commun/`, `vocabulaire.json`, `conventions.test.js`, `README.md`, ce fichier et `cucumber.js`
 n'appartiennent à aucun lot : un besoin de changement se signale, il ne se fait pas.
@@ -33,7 +35,11 @@ n'appartiennent à aucun lot : un besoin de changement se signale, il ne se fait
 
 ### reliques
 Fichiers : `effets`, `butin`, `forge`, `fusion`, `sacrifice`, `inventaire`, `patine`.
-Modules : `reliques.js`, `patine.js`, `prestige.js` (chances de rareté).
+Modules : `reliques.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chances de rareté).
+- `logique` Une relique du sac se compare à celle portée dans son emplacement (`relique-compare.js`)
+- `navigateur` Il faut toucher deux fois pour ranger une relique forgée
+- `navigateur` Le sac a son écran, l'écran principal garde les reliques portées et leur forge
+- `navigateur` Le bouton du sac invite pour une relique meilleure que la portée ou un emplacement vide, jamais pour un doublon moins bon, et ouvrir le sac ne l'acquitte pas (`upgradeSlots`, `relique-compare.js`)
 
 Non couvert : règle dans App.svelte
 - L'inventaire compte 30 places, plus celles de l'Arbre (`addToInventory`, 292 ; constante, 94).
@@ -43,6 +49,9 @@ Non couvert : règle dans App.svelte
 ### sauvegarde
 Fichiers : `sauvegarde`, `anciennes-versions`, `code`, `parties`.
 Modules : `save.js`, `resume.js`, `tree.js` (remboursements).
+
+- `logique` Effacer une partie laisse les autres ; `navigateur` effacer la partie en cours la fait repartir de zéro
+- `logique` Un code retouché à la main est refusé
 
 Non couvert : règle dans App.svelte
 - Sauvegarde automatique toutes les 10 s (`onMount`, 1654 ; constante, 93). La sauvegarde à la
@@ -58,7 +67,7 @@ Modules : `combat.js`, `wear.js`, `army.js`, `frappe.js` (dégâts du clic seule
 - `logique` Tableau des forces et faiblesses des cinq troupes contre les cinq types (`combat.js`)
 - `logique` L'armure retire sa part des dégâts, 80 % au plus (`combat.js`)
 - `logique` La perce d'armure réduit l'armure sans passer sous zéro (`combat.js`)
-- `logique` Un critique triple les dégâts et ignore l'armure (`combat.js`)
+- `logique` Un critique multiplie les dégâts (×3 sans bonus) et ignore l'armure (`combat.js`)
 - `logique` Au-delà de 100 points de critique, le surplus passe en puissance (`combat.js`)
 - `logique` Une armée frappe toujours au moins 1 dégât (`combat.js`)
 - `logique` L'ennemi change d'allure aux trois quarts, à la moitié et au quart de sa vie (`wear.js`)
@@ -102,6 +111,7 @@ Modules : `economy.js`, `content.js`.
 - `logique` Par 10, rien n'est acheté si l'or manque pour les dix (`economy.js`)
 - `logique` Au maximum, tout l'or possible y passe (`economy.js`)
 - `logique` Le recrutement automatique prend la troupe la plus rentable (`economy.js`)
+- `navigateur` Au téléphone, la première recrue se prend sans défiler, l'appel part après trois recrues
 - `logique` Le recrutement automatique ne prend rien sans or suffisant (`economy.js`)
 - `navigateur` Recruter un paysan dépense l'or et fait grandir l'armée
 - `navigateur` Une troupe verrouillée dit comment l'obtenir
@@ -144,7 +154,7 @@ Modules : `compagnonnages.js`. Sonde : `compagnons.mjs`.
 - `logique` Scellé une seule fois, jamais à crédit (`compagnonnages.js`)
 - `logique` La troupe ancienne gagne beaucoup, la récente un peu, le reste de l'armée rien (`compagnonnages.js`)
 - `logique` Le lien reste dans la sauvegarde (`save.js`)
-- `navigateur` Sceller la Milice depuis la Caserne fait flotter son fanion, encore là après relance
+- `navigateur` Sceller la Milice depuis la Caserne fait flotter son fanion, encore là après relance ; avant l'achat le gain se lit comme une promesse
 
 Non couvert : règle dans App.svelte
 - Les liens partent avec la Croisade et la Légende (`doPrestige`, `doLegende`), vérifié par la sonde pour la Croisade seule.
@@ -153,7 +163,7 @@ Non couvert : règle dans App.svelte
 Module : `format.js`.
 - `logique` Les milliers sont séparés par une espace (`format.js`)
 - `logique` À partir du million, les grands nombres s'abrègent (`format.js`)
-- `logique` Au-delà des abréviations, le nombre s'écrit en puissance de dix (`format.js`)
+- `logique` Au-delà des abréviations, le nombre s'écrit avec un exposant court, « 4,7 e31 » (`format.js`)
 - `logique` Un petit multiplicateur garde une décimale, un grand aucune (`format.js`)
 
 ## Lot C. Pouvoirs et terrains
@@ -176,6 +186,7 @@ Module : `actives.js`.
 - `logique` Deux compétences lancées ensemble cumulent leurs effets (`actives.js`)
 - `logique` La recharge ne descend jamais sous une seconde (`actives.js`)
 - `logique` Cor de Guerre n'allonge que le Cri de Guerre (`actives.js`)
+- `navigateur` Au téléphone, chaque compétence écrit son effet puis compte sa recharge en secondes
 - `navigateur` Lancer le Cri de Guerre l'active, puis il se recharge
 
 Non couvert : règle dans App.svelte
@@ -201,9 +212,10 @@ Module : `route.js`. Sonde voisine : `route.mjs`.
 - `logique` Ce que chaque voie donne et ce qu'elle coûte (`route.js`)
 - `logique` Une voie inconnue ramène à la voie directe (`route.js`)
 - `navigateur` Après un boss, choisir une voie change la zone suivante
+- `navigateur` Une barre montre le temps du choix, et la route prise par défaut est annoncée
 
 Non couvert : règle dans App.svelte
-- Sans choix, la voie directe est prise au bout de 6 s (`startZoneTransition`, 739 ; `choisirVoie`, 1125).
+- Sans choix, la voie directe est prise au bout de 12 s (`CARREFOUR_MS`, `startZoneTransition`).
 
 ### voeux
 Module : `voeux.js`.
@@ -213,6 +225,8 @@ Module : `voeux.js`.
 - `logique` La branche Croisade n'a pas de Vœu (`voeux.js`)
 - `logique` Un Vœu non ouvert est ignoré (`voeux.js`)
 - `navigateur` Partir avec le Vœu de Silence coupe les compétences
+- `navigateur` Le Vœu en cours est nommé près de la zone, et le Vœu de Fer dit quels emplacements il ferme
+- `navigateur` Sous le Vœu de Silence, les boutons sont grisés et écrivent « muet »
 
 Non couvert : règle dans App.svelte
 - Sous Silence, les boss n'annoncent rien (`muet`, 555).
@@ -247,6 +261,7 @@ Module : `prestige.js`. Sondes voisines : `jeu.mjs`, `fin.mjs`.
 - `logique` Aucune Gloire avant la cinquième zone (`prestige.js`)
 - `logique` La profondeur compte plus que la durée (`prestige.js`)
 - `navigateur` L'écran de Croisade dit ce qu'on perd et ce qu'on garde
+- Sonde `depart.mjs` : « Partir en Croisade » est à l'écran dès l'ouverture, les options sont repliées
 - `navigateur` Partir en Croisade ramène en zone 1 avec la Gloire promise et les reliques
 
 Non couvert : règle dans App.svelte
@@ -261,6 +276,7 @@ navigateur). Sonde : `arbre.mjs`.
 - `logique` Quatre branches, chacune partagée en deux voies (`tree.js`)
 - `logique` Ce que coûte le chemin jusqu'à un nœud verrouillé (`tree.js`)
 - `logique` Les nœuds communs et ce qu'ils débloquent (`tree.js`)
+- `navigateur` Un nœud trop cher dit la Gloire qui manque
 - `logique` Tout acquérir prend les moins chers d'abord et ne dépasse pas la Gloire (`tree.js`)
 - `logique` Tout acquérir ouvre les nœuds rendus accessibles en chemin (`tree.js`)
 - `logique` Un Écho demande une branche complète (`tree.js`)
@@ -278,6 +294,8 @@ navigateur). Sonde : `arbre.mjs`.
 - `navigateur` Un nœud lointain reste un mystère jusqu'à son voisin
 - `navigateur` Au téléphone, l'Arbre s'ouvre sur la branche du prochain nœud, l'achat allume sa ligne
 - `navigateur` Au téléphone, on passe d'une branche à l'autre
+- `navigateur` Un point sur le bouton de l'Arbre dit qu'un nœud est à portée
+- `navigateur` Sous le Serment du Pèlerin, l'Arbre dit qu'il dort
 
 Non couvert : règle dans App.svelte
 - Achat et son (`buyTreeNode`, 1163 ; `buyAllTreeNodes`, 1155 ; `buyBranchEcho`, 1147).
@@ -300,8 +318,9 @@ Modules : `depart.js`, `avant-garde.js`. Sondes voisines : `depart.mjs`, `avantg
 - `logique` Le héraut se tait seulement sous deux minutes et demie (`depart.js`)
 - `logique` Le héraut se tait si la Croisade n'achète rien de nouveau (`depart.js`)
 - `logique` Le héraut annonce la Légende quand la Croisade ne sert plus (`depart.js`)
-- `logique` Ce que la prochaine Croisade permettra d'acheter (`depart.js`)
+- `logique` La chaîne entière des nœuds que la prochaine Croisade permettra d'acheter (`depart.js`)
 - `logique` La zone de départ de l'Avant-garde selon le record (`avant-garde.js`)
+- `navigateur` En arrivant, le héraut crie « Pars en Croisade ! »
 - `logique` L'or des zones sautées est versé au départ (`avant-garde.js`)
 - `logique` Parti en Avant-garde, il faut encore cinq zones pour repartir (`avant-garde.js`)
 - `navigateur` Partir en Avant-garde commence à la zone annoncée
@@ -320,6 +339,7 @@ Module : `quests.js`. Sonde voisine : `quetes.mjs`.
 - `logique` Une seule quête qui avance toute seule (`quests.js`)
 - `logique` Une quête accomplie laisse place à la suivante (`quests.js`)
 - `navigateur` Le bandeau de quêtes ouvre l'écran des succès
+- `navigateur` Au téléphone, chaque quête écrit sa cible
 
 ### succes
 Module : `achievements.js`.
@@ -331,9 +351,11 @@ Module : `achievements.js`.
 - `logique` Un succès déjà obtenu n'est pas redonné (`achievements.js`)
 - `logique` L'avancement vers un palier (`achievements.js`)
 - `navigateur` Atteindre dix paysans annonce le succès et met le compteur à jour
+- `navigateur` Un succès gagné en jouant compte sans recharger le jeu
+- `logique` La fenêtre range les succès par famille, avec le prochain palier (`achievement-board.test.js`)
 
 Non couvert : règle dans App.svelte
-- Pas de rafale d'annonces à l'ouverture d'une partie avancée (`checkAchievements`, 927).
+- Pas de rafale d'annonces à l'ouverture d'une partie avancée (`announceAchievements`).
 
 ### reglages
 Module : `audio.js`. Sonde voisine : `son.mjs`.
@@ -341,6 +363,8 @@ Module : `audio.js`. Sonde voisine : `son.mjs`.
 - `logique` Son coupé ou volume à zéro : aucun effet sonore (`audio.js`)
 - `logique` Un effet sans fichier son est joué par le synthétiseur (`audio.js`)
 - `navigateur` Couper le son reste mémorisé après un rechargement
+- `navigateur` Le réglage sonore vaut pour toutes les parties de l'appareil
+- `navigateur` Échap referme la fenêtre des réglages
 
 Non couvert : règle dans App.svelte
 - Application du réglage au lecteur (`reglerSon`, 199).
@@ -356,6 +380,7 @@ Module : `conseil.js`.
 - `logique` Ce que rapporte chaque choix (`conseil.js`)
 - `navigateur` Revenir après deux heures ouvre le Conseil, et un choix fait disparaître la carte
 - `navigateur` « Plus tard » garde les cartes dans l'en-tête
+- `navigateur` Le gain d'une carte est montré avant de passer à la suite
 
 Non couvert : règle dans App.svelte
 - Versement du gain (`choisirConseil`, 532).
@@ -368,7 +393,7 @@ Module : `visiteur.js`. Sonde voisine : `visiteur.mjs`, qui montre comment force
 - `logique` Sans armée capable de tuer, l'oie rapporte cinq victimes (`visiteur.js`)
 - `logique` Le corbeau rend les compétences prêtes (`visiteur.js`)
 - `navigateur` Attraper l'oie rapporte de l'or
-- `navigateur` Attraper le héron donne une relique
+- `navigateur` Attraper le héron donne une relique, nommée dans un bandeau
 - `logique` Chaque élan multiplie l'or ou l'armée, un temps donné (`elan.js`)
 - `logique` Un élan se multiplie avec la compétence de même nature (`elan.js`)
 - `logique` Le premier visiteur d'une partie neuve arrive à 90 s (`visiteur.js`)
@@ -384,13 +409,51 @@ Non couvert : règle dans App.svelte
 - Pas de corbeau sous Silence, pas de héron sans relique à gagner, pas d'aigle sans armée (`avancerVisiteur`, 1333).
 
 ### absence
-Aucun module : le rattrapage vit entièrement dans `App.svelte`. La règle visible est qu'un onglet
+Module : `absence.js` (le résumé) ; le rattrapage vit dans `App.svelte`. La règle visible est qu'un onglet
 endormi rattrape son retard, alors qu'un jeu fermé ne produit rien.
-- `navigateur` Un onglet endormi rattrape l'or manqué et l'annonce en une fois
+- `navigateur` Un sommeil de moins d'une minute rattrape l'or et l'annonce en un seul message
+- `navigateur` Après une minute d'absence, un résumé attend le joueur
+- `navigateur` Un onglet resté en arrière-plan résume aussi au retour
+- `logique` Le seuil d'une minute et la phrase du résumé (`absence.test.js`)
 - `navigateur` Un jeu fermé ne rapporte pas d'or
 
 Non couvert : règle dans App.svelte
 - Nombre de battements rattrapés et message unique (`tick`, 1556).
+
+## Lot G. Rythme
+
+### rythme
+Modules : `rythme.js`, `frappe.js`. Sonde voisine : `rythme.mjs`.
+- `logique` Un clic est parfait, en rythme ou raté selon sa distance au battement (`rythme.js`)
+- `logique` La cadence monte d'un point en rythme, de deux sur un parfait (`rythme.js`)
+- `logique` Les boss des zones 3, 8 et 13 ouvrent les crans et relèvent le plafond de cadence (`rythme.js`)
+- `logique` Un raté ou un silence fait redescendre la cadence sans la vider (`rythme.js`)
+- `logique` Un rattrapage ne donne aucune cadence (`rythme.js`)
+- `logique` Le coup en rythme suit la force de l'armée (`rythme.js`)
+- `logique` Marteler vaut moins que tenir le rythme (`rythme.js`)
+- `logique` L'armée charge tous les quatre coups, l'onde part tous les huit (`rythme.js`)
+- `navigateur` Tenir le rythme remplit l'anneau, le silence le vide
+- `navigateur` La barre d'espace frappe, la garder enfoncée ne tient pas le rythme
+- `navigateur` La Caserne montre les crans ouverts et ceux à gagner
+
+Non couvert : règle dans App.svelte
+- Un clic pendant l'arrivée d'un ennemi est gardé et porté sur le suivant (`frapper`).
+- Sans armée, ni charge ni onde (`porterFrappe`).
+
+## Lot H. Moments joués
+
+### tir
+Fichiers : `regles`, `parcours`. Modules : `tir.js`, `save.js`. Sonde : `scripts/verif/tir.mjs`.
+- `logique` Le Pas de tir s'ouvre au boss de la zone 2 et le reste (`tirDebloque`)
+- `logique` Centre, anneau, bord, cible dorée et série décident des points (`decocher`)
+- `logique` Le score décide du multiplicateur et des étoiles, zéro ne coûte rien (`multDuScore`, `tirGagne`)
+- `logique` Volée de 30 s, recharge de 2 min, temps d'absence (`tirSuivant`, `tirRecharge`, `tirRepris`)
+- `navigateur` Bouton, manche, volée, pause, relance du jeu, annonce de boss
+
+Non couvert : règle dans App.svelte
+- La volée ni ne s'applique ni ne s'use tant que l'écran de tir est ouvert (`applyOneTick`).
+- L'entrée dans une nouvelle zone rend la main (`startZoneTransition`), vérifiée par la sonde.
+- Aucun passant n'arrive pendant une manche.
 
 ## Écarts entre le jeu et ce qu'il annonce
 

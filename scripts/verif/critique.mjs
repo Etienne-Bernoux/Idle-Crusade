@@ -30,7 +30,7 @@ titre('1. Un build saturé affiche un plafond honnête, pas un chiffre mort')
 {
   const { ctx, page, erreurs } = await ouvrir(nav, sature)
   const txt = (await lire(page)).replace(/\s+/g, ' ').trim()
-  ck('la chance affichée est plafonnée à 100%', txt.startsWith('100%'), txt)
+  ck('la chance affichée est plafonnée à 100%', txt.startsWith('100 %'), txt)
   ck('le surplus est montré, pas escamoté', await page.isVisible('.crit-surplus'), txt)
   const mult = parseFloat((txt.match(/×([\d,.]+)/)?.[1] ?? '0').replace(',', '.'))
   ck('et la puissance a monté au-dessus du socle', mult > 8, `×${mult}`)
@@ -42,7 +42,7 @@ titre('2. Sans saturation, rien ne change à l écran')
 {
   const { ctx, page } = await ouvrir(nav, SAVE({ counts: { paysan: 40, soldat: 0, chevalier: 0, champion: 0 } }))
   const txt = (await lire(page)).replace(/\s+/g, ' ').trim()
-  ck('la chance reste sous le plafond', !txt.startsWith('100%'), txt)
+  ck('la chance reste sous le plafond', !txt.startsWith('100 %'), txt)
   ck('aucun badge de surplus', !(await page.isVisible('.crit-surplus')), txt)
   await ctx.close()
 }

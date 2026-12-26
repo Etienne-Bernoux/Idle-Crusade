@@ -43,16 +43,71 @@ export function switchSlot(next) {
   return true
 }
 
+function readKey(key) {
+  try {
+    return localStorage.getItem(key)
+  } catch (_) {
+    return null
+  }
+}
+
 export function slotSummaries() {
-  return Array.from({ length: SLOT_COUNT }, (_, i) => {
-    let raw = null
-    try {
-      raw = localStorage.getItem(slotKey(i + 1))
-    } catch (_) {
-      raw = null
-    }
-    return { slot: i + 1, active: i + 1 === slot, resume: describeSave(parseSave(raw)) }
-  })
+  return Array.from({ length: SLOT_COUNT }, (_, i) => (
+    { slot: i + 1, active: i + 1 === slot, resume: describeSave(parseSave(readKey(slotKey(i + 1)))) }
+  ))
+}
+
+export function summaryText(resume) {
+  if (!resume) return 'Nouvelle partie'
+  return `Zone ${resume.zone} · ${resume.croisades} Croisade${resume.croisades > 1 ? 's' : ''} · ${resume.succes} succès`
+}
+
+let sealed = false
+
+export function eraseSlot(target) {
+  const n = sanitizeSlot(target)
+  try {
+    localStorage.removeItem(slotKey(n))
+  } catch (_) {
+    return false
+  }
+  if (n === slot) sealed = true
+  return true
+}
+
+const SOUND_KEY = 'croisade.son'
+
+export function deviceSound(device, current, others = []) {
+  const source = device ?? current
+    ?? [...others].sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0))[0]
+  return { soundOn: source?.soundOn !== false, volume: source?.volume ?? 0.5 }
+}
+
+export function saveSound({ soundOn, volume }) {
+  try {
+    localStorage.setItem(SOUND_KEY, JSON.stringify({ soundOn, volume }))
+  } catch (_) {
+    return false
+  }
+  return true
+}
+
+export function loadSound() {
+  const device = parseObject(readKey(SOUND_KEY))
+  if (device) return deviceSound(device)
+  const saves = Array.from({ length: SLOT_COUNT }, (_, i) => parseObject(readKey(slotKey(i + 1))))
+  const sound = deviceSound(null, saves[slot - 1], saves.filter(Boolean))
+  saveSound(sound)
+  return sound
+}
+
+function parseObject(raw) {
+  try {
+    const data = JSON.parse(raw)
+    return typeof data === 'object' ? data : null
+  } catch (_) {
+    return null
+  }
 }
 export const SAVE_VERSION = 5
 
@@ -131,9 +186,7 @@ export function serialize(state) {
     // rechargement — l'or serait dépensé pour rien.
     frappeNiveau: state.frappeNiveau ?? 0,
     elan: state.elan ?? null,
-    // Réglages de son (US 39). La DoD de V4 exige qu'ils soient persistés.
-    soundOn: state.soundOn !== false,
-    volume: state.volume ?? 0.5,
+    tir: state.tir ?? null,
     buyMode: state.buyMode ?? 'x1',
     autoRecruitOn: state.autoRecruitOn ?? true,
   }
@@ -142,6 +195,7 @@ export function serialize(state) {
 // Écriture best-effort : un quota plein ou le mode privé Safari ne doit jamais
 // planter le jeu.
 export function saveNow(state) {
+  if (sealed) return
   try {
     localStorage.setItem(slotKey(slot), JSON.stringify(serialize(state)))
   } catch (_) {
@@ -178,6 +232,27 @@ export function exportSave(state) {
   return EXPORT_PREFIX + toBase64(JSON.stringify(serialize(state)))
 }
 
+const NUMBERS = [
+  'gold', 'currentZone', 'wave', 'mobIdx', 'enemyHp', 'bossTicksLeft', 'zonesUnlocked', 'nextReliqueUid',
+  'zonesCleared', 'wavesCleared', 'runDepart', 'gloire', 'zonesBattues', 'zonesForcees', 'deepestEver',
+  'prestigeCount', 'legendePoints', 'legendeCount', 'legendeDeepest', 'bossKills', 'legendaryFound',
+  'wavesTotal', 'critCount', 'activesCast', 'forgeCount', 'fuseCount', 'goldTotal', 'neantCrusades',
+  'deepestNoTree', 'savedAt', 'frappeNiveau',
+]
+const LISTS = ['inventory', 'treeNodes', 'achievements', 'biomesSeen', 'conseil', 'compagnonnages', 'bossFired', 'bossMissed']
+const MAPS = ['counts', 'cooldowns', 'equipped', 'sceaux', 'troopUpgrades', 'pantheon']
+
+const isMap = v => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+function wellTyped(data) {
+  const all = (keys, test) => keys.every(k => data[k] === undefined || data[k] === null || test(data[k]))
+  return all(NUMBERS, Number.isFinite)
+    && all(LISTS, Array.isArray)
+    && all(MAPS, isMap)
+    && Object.values(data.counts ?? {}).every(Number.isFinite)
+    && (data.inventory ?? []).every(isMap)
+}
+
 // Renvoie { ok: true, data } ou { ok: false, reason } — jamais d'exception :
 // l'appelant affiche `reason` au joueur, qui a peut-être collé n'importe quoi.
 export function parseImport(text) {
@@ -199,6 +274,7 @@ export function parseImport(text) {
   const plausible = ['gold', 'counts', 'currentZone', 'zonesUnlocked']
     .some(k => Object.prototype.hasOwnProperty.call(data, k))
   if (!plausible) return { ok: false, reason: 'Ce code ne contient aucune progression.' }
+  if (!wellTyped(data)) return { ok: false, reason: 'Code illisible — il a sans doute été tronqué à la copie.' }
   return { ok: true, data }
 }
 

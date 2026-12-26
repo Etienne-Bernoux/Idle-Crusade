@@ -9,7 +9,7 @@ Fonctionnalité: Les Serments de Croisade
 
     Exemples:
       | serment               | règle                                                                                                       |
-      | Serment du Pèlerin    | L'Arbre de Gloire ne donne plus aucun bonus. Tu gardes les troupes et les compétences qu'il t'a ouvertes. |
+      | Serment du Pèlerin    | L'Arbre de Gloire ne donne plus aucun bonus. Tu gardes ce qu'il t'a ouvert : les troupes, les compétences, le recrutement automatique et les places de reliques. |
       | Serment des Mains nues | Tes reliques s'endorment : elles n'ont plus d'effet. Tu les gardes, et les boss en lâchent toujours.      |
       | Serment de la Solde   | Chaque recrue coûte un million de fois plus cher. Les améliorations gardent leur prix.                      |
 

@@ -1,8 +1,9 @@
 <script>
   export let texte
+  export let duree = 2300
 </script>
 
-<div class="annonce visiteur-pop" role="status">{texte}</div>
+<div class="annonce visiteur-pop" role="status" style:animation-duration="{duree}ms">{texte}</div>
 
 <style>
   .annonce {

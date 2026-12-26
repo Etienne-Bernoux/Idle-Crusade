@@ -32,6 +32,16 @@ Fonctionnalité: Les réglages du son
       | activé | 35     |
 
   @navigateur
+  Scénario: Le réglage sonore vaut pour toutes les parties de l'appareil
+    Étant donné un réglage sonore de départ activé à 50 %
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Réglages"
+    Et le réglage "Effets sonores" est décoché
+    Et la partie 2 est ouverte depuis les Réglages
+    Et j'ouvre l'écran "Réglages"
+    Alors le réglage "Effets sonores" reste décoché
+
+  @navigateur
   Scénario: Couper le son reste mémorisé après un rechargement
     Étant donné un réglage sonore de départ activé à 50 %
     Et le jeu est ouvert
@@ -43,5 +53,12 @@ Fonctionnalité: Les réglages du son
     Et je relance le jeu
     Et j'ouvre l'écran "Réglages"
     Alors le réglage "Effets sonores" reste décoché
-    Et le volume affiché est "30 %"
+    Et le volume affiché est "30 %"
     Et le volume est grisé
+
+  @navigateur
+  Scénario: La fenêtre des réglages se referme à la touche Échap
+    Étant donné le jeu est ouvert
+    Quand j'ouvre l'écran "Réglages"
+    Et le réglage ouvert est quitté à la touche Échap
+    Alors le réglage n'est plus à l'écran

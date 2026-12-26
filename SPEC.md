@@ -49,7 +49,7 @@ Cinq tiers, débloqués progressivement. Chaque achat fait monter le coût (×1.
 | 1    | Paysan     | 10        | 2,5         | Disponible dès le départ            |
 | 2    | Soldat     | 100       | 20          | Zone 2 atteinte                     |
 | 3    | Chevalier  | 1 000     | 250         | Zone 4 atteinte (boss du Château battu) |
-| 4    | Champion   | 10 000    | 2 500       | Nœud « Serment du Champion » de l'Arbre |
+| 4    | Champion   | 10 000    | 2 500       | Nœud « Adoubement du Champion » de l'Arbre |
 | 5    | Paladin    | 100 000   | 31 250      | Nœud « Ordre des Paladins » de l'Arbre (US 48) |
 
 > Les nombres sont des bases pour le design ; l'équilibrage chiffré final vit dans `docs/DESIGN.md`.
@@ -60,6 +60,13 @@ Cinq tiers, débloqués progressivement. Chaque achat fait monter le coût (×1.
 - Stats agrégées de l'armée (DPS total) vs PV de la cible.
 - Une vague = un ennemi ; la dernière vague de la zone est le boss.
 - Sans armée, seul le clic sur l'ennemi fait des dégâts (la Frappe).
+- La Frappe se joue **en rythme** : un anneau se referme sur l'ennemi à chaque battement de 800 ms. Un clic
+  au bon moment porte ×3, plus une part du coup de l'armée, et fait monter une cadence qui retombe peu à peu.
+  Marteler rapporte moins que tenir le rythme, et garder le doigt appuyé ne fait rien.
+- Le **Tambour de guerre** a quatre crans, ouverts par les boss des zones 3, 8 et 13 (le premier est acquis) :
+  la frappe grandit avec l'armée, l'armée charge un coup de plus, une onde de choc traverse l'armure, puis
+  la Transe donne 10 points de critique à toute l'armée. Ne jamais cliquer ne coûte rien.
+  L'écran des statistiques donne les deux valeurs du clic, hors du rythme et en rythme.
 - Vague morte → vague suivante (fade out / respawn).
 - Boss mort → zone débloquée + drop de Relique aléatoire.
 - L'armée n'a pas de PV (on simplifie). Mort possible uniquement dans les modes futurs.
@@ -72,6 +79,12 @@ La plus ancienne des deux troupes y gagne beaucoup, la plus récente un peu, et 
 Paysan reprend de la valeur à chaque nouvelle troupe. La Caserne liste les paires (portraits, seuil,
 prix, gain) et les deux rangs liés marchent sous un fanion commun sur le champ de bataille.
 
+### Carrefour
+
+À l'entrée d'une zone, trois voies sont proposées pendant 12 s, avec une barre de temps. Sans choix,
+la voie directe est prise et annoncée. La voie prise et le Vœu en cours restent nommés sous le nom de
+la zone.
+
 ### Actifs
 
 Cliquables, à effet immédiat ou court, avec cooldown.
@@ -82,7 +95,7 @@ Cliquables, à effet immédiat ou court, avec cooldown.
 | 🧪 Potion de Rage | +40 points de critique | 8 s | 40 s | zone 2 |
 | 🗡️ Percée | ignore l'armure | 12 s | 50 s | zone 3 |
 | 💰 Ferveur | ×3 or | 15 s | 60 s | zone 4 |
-| ⚡ Châtiment | 15 coups d'armée d'un seul coup | instantané | 75 s | nœud « Foudre du Ciel » de l'Arbre (US 48) |
+| ⚡ Châtiment | L'équivalent de 15 coups d'armée, instantanément | instantané | 75 s | nœud « Foudre du Ciel » de l'Arbre (US 48) |
 
 > **La Potion de Soin est retirée (US 23).** Elle promettait de restaurer des PV que l'armée n'a pas
 > (cf. § Combat) ; lui en donner aurait introduit la mort, donc le soft-lock, dans un jeu conçu sans.
@@ -122,10 +135,19 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Effets : +X% dégâts globaux, +Y% Or, +Z points de critique.
 - Équipables : 4 slots (Arme, Armure, Bannière, Amulette).
 - Conservées au prestige.
+- Le sac compare chaque relique à celle de son emplacement (mieux, moins bien, pareil, autre effet,
+  emplacement libre) ; en ranger une forgée demande de toucher deux fois.
+- L'écran principal ne montre que les reliques portées et leur forge. Le sac a son écran : candidates
+  rangées par emplacement (les meilleures d'abord), relique portée en vue, sacrifice et fusion.
+- Le bouton du sac n'invite que si une relique y est meilleure que la portée (même effet, plus fort)
+  ou attend un emplacement vide. Ouvrir le sac ne l'acquitte pas.
 
 ### Prestige (Croisade)
 
 - Disponible après 5 zones jouées dans le run (le boss de la zone 5 pour un départ en zone 1).
+- La fenêtre garde ses boutons à l'écran, liste la chaîne de nœuds que la Gloire permettra d'acheter et
+  replie les Serments, le biome de départ et les Vœux sous leur choix courant. Un point sur le bouton
+  de l'Arbre signale un nœud à portée.
 - Reset : Or, troupes et leurs améliorations, progression de zone.
 - Conservé : reliques (équipées et en inventaire), Points de Gloire, Arbre de Gloire, Échos, niveau de la Frappe.
 - La marche forcée majore la Gloire de la Croisade au prorata des zones franchies sur cette voie (×1,5 si toutes le sont).
@@ -156,6 +178,10 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Autosave toutes les **10 s** (le cadrage disait 5 s), + une sauvegarde sur `beforeunload`. ✅
 - Bouton manuel "Exporter / Importer" (code `IDLECRUSADE1:` en base64, écran de Réglages). ✅
 - Trois parties séparées par appareil, choisies dans les Réglages ; la partie 1 garde la clé `croisade.save`, les deux autres `croisade.save.2` et `.3`. Changer de partie recharge la page. ✅
+- Chaque partie peut être effacée, après confirmation nommant la partie ; effacer la partie en cours la fait repartir de zéro. ✅
+- Le son (actif ou coupé, volume) vaut pour l'appareil, sous la clé `croisade.son`, et non par partie. ✅
+- Un code importé dont les champs n'ont pas le bon type est refusé avant tout remplacement. ✅
+- Au retour d'une absence d'au moins une minute (onglet en arrière-plan ou machine endormie), un résumé dit l'or, les ennemis et les zones gagnés ; il se ferme à la main ou après 12 secondes. ✅
 - Serment en cours (`serment`) et records par Serment (`sceaux`) sont enregistrés dans chaque partie ; une ancienne sauvegarde se charge sans Serment ni Sceau. ✅
 - Versionning du save (`SAVE_VERSION = 4`) avec défauts pour les champs absents (forward-compat). ✅
 
@@ -173,6 +199,20 @@ source et son temps restant), la Frappe, les coups critiques, l'armure, l'or, la
 reliques, l'ennemi en face, les compétences et les compteurs de toujours. Un bonus inactif n'est
 pas listé. Le dernier chiffre de la chaîne est celui du combat.
 
+### Le Pas de tir
+
+Un moment qui se joue, ouvert pour toujours par la première victoire sur le boss de la zone 2. Un
+bouton rond près de l'ennemi ouvre un écran de tir ; le combat continue dans un bandeau en haut.
+
+- Une manche dure **12 s** : on touche des cibles qui surgissent, glissent et volent. Le centre paie
+  plus que le bord, enchaîner double puis triple les points, une cible dorée vaut trois centres.
+- Le score donne une **volée** : toute l'armée frappe de **×1,2 à ×2 pendant 30 s**, puis le Pas de tir
+  se recharge en **2 min**. Rien d'autre n'est gagné, ni or ni Gloire.
+- La volée se voit : pluie de flèches au retour puis à chaque coup, halo sur l'armée, compte à rebours.
+- Toucher le bandeau, une annonce de boss ou un carrefour ramènent au combat. La manche reste en pause et se reprend.
+- Ne rien toucher ne coûte rien : on rejoue aussitôt.
+- La volée ne s'use pas jeu fermé, la recharge si. Une Croisade ou une Légende éteint la volée.
+
 ## Glossaire
 
 - **DPS** : dégâts par seconde de l'armée agrégée.
@@ -185,6 +225,7 @@ pas listé. Le dernier chiffre de la chaîne est celui du combat.
 - **Vœu** : règle changée contre un renoncement, pour une Croisade, payée en Gloire.
 - **Serment** : contrainte jurée pour une Croisade, avec une zone à vaincre.
 - **Sceau** : trophée d'un Serment tenu, bannière permanente au-dessus de l'armée.
+- **Volée** : renfort temporaire de toute l'armée, gagné au Pas de tir.
 
 ## Hors-périmètre (V1-V4)
 

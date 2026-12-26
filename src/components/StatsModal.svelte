@@ -92,6 +92,7 @@
     rage: s => ['👹', 'Acharnement', 'L\'ennemi tient bon'],
     blaze: s => ['☄️', 'Embrasement', 'Deux compétences en même temps'],
     surge: s => [ELANS[s.elan?.id]?.sprite ?? '✨', ELANS[s.elan?.id]?.nom ?? 'Visiteur', `Encore ${seconds((s.elan?.ticks ?? 0) * s.tickMs)}`],
+    volley: s => ['🏹', 'Volée du Pas de tir', `Encore ${seconds(s.tir.ticks * s.tickMs)}`],
     curse: s => ['🔻', 'Annonce ratée', curseSource(s, 'dmgTakenMult')],
     breach: s => ['💥', 'Faille du boss', `Encore ${seconds(s.breachTicksLeft * s.tickMs)}`],
     armor: s => ['🛡️', 'Armure de l\'ennemi', `Elle retient ${percent(Math.round(100 * (1 - armorMult(s.headerArgs.armorPct, s.headerArgs.ignoreArmor, s.headerArgs.armorPen))))} des coups normaux`],
@@ -165,6 +166,7 @@
   $: weight = f => Math.min(100, Math.max(6, 100 * Math.abs(Math.log(f.mult || 0.01)) / Math.log(4)))
   $: army = hitPreview({ ...s.headerArgs, globalMult: s.headerArgs.globalMult * s.surge })
   $: strike = hitPreview(s.strikeArgs)
+  $: [enRythme, parfait] = s.rythmeArgs.map(hitPreview)
   $: strikeSteps = s.armyChain
     .filter(f => ['skills', 'tree', 'pantheon', 'achievements', 'roles', 'relics', 'curse', 'breach'].includes(f.id) && f.mult !== 1)
     .map(f => describe(SOURCES, s, f))
@@ -175,6 +177,7 @@
     { icon: '📯', name: 'Compétence', value: sum([s.activeFx.critBonus], 'pts') },
     { icon: '🌾', name: ROLES.paysan.name, value: sum([s.roleFx.critChance], 'pts') },
     { icon: '🌳', name: 'Arbre de Gloire', value: sum([s.meta.critChanceBonus], 'pts') },
+    { icon: '🥁', name: 'La Transe du Tambour', value: sum([s.cadenceCrit], 'pts') },
   ].filter(x => x.value)
   $: critPower = [
     { icon: '⚔️', name: 'Puissance de départ', value: times(BASE_CRIT_MULT) },
@@ -301,7 +304,7 @@
 
       <section data-stats="strike">
         <h3 class="display">👆 Ton bouton Frapper</h3>
-        <div class="big"><span class="big-value" data-stats="strike-hit">{formatNumber(strike.normal)}</span> <span class="big-unit">dégâts par clic</span></div>
+        <div class="big"><span class="big-value" data-stats="strike-hit">{formatNumber(strike.normal)}</span> <span class="big-unit">dégâts par clic, hors du rythme</span></div>
         <ul class="rows">
           <li class="row">
             <span class="row-icon">👆</span>
@@ -323,7 +326,13 @@
             </li>
           {/if}
         </ul>
-        <p class="note">La Frappe ne profite ni des visiteurs, ni du Halo, ni des zones franchies, ni des points forts des troupes.</p>
+        <p class="note">Hors du rythme, la Frappe ne profite ni des visiteurs, ni du Halo, ni des zones franchies, ni des points forts des troupes.</p>
+        <h4>🥁 Quand tu frappes en rythme</h4>
+        <ul class="pairs">
+          <li><span>En rythme, sans cadence</span><strong data-stats="beat-hit">{formatNumber(enRythme.normal)}</strong></li>
+          <li><span>Parfait, à pleine cadence</span><strong data-stats="beat-max">{formatNumber(parfait.normal)}</strong></li>
+        </ul>
+        <p class="note">En rythme, la Frappe compte triple et ajoute jusqu'à {s.armeePart}&#8239;% du coup de ton armée, avec tous ses bonus sauf les visiteurs.</p>
       </section>
 
       <section data-stats="crit">

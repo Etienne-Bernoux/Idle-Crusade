@@ -1,6 +1,6 @@
 import { Worker, isMainThread, parentPort } from 'node:worker_threads'
 import { availableParallelism } from 'node:os'
-import { campagne, mesurerSerments, dureesDeRun, meilleurStuff, runUntilZoneCleared } from './simulate.mjs'
+import { campagne, mesurerSerments, dureesDeRun, meilleurStuff, runUntilZoneCleared, mesurerRythme } from './simulate.mjs'
 
 export const SEEDS = Number(process.env.SEEDS ?? 200)
 const FIRST = Number(process.env.SEED_SET ?? 0) * SEEDS
@@ -17,6 +17,7 @@ const JOBS = {
   },
   durations: ({ first, seeds, options }) => dureesDeRun({ ...options, premiere: first, seeds }),
   bestGear: ({ args }) => meilleurStuff(...args),
+  rhythm: ({ first, seeds }) => mesurerRythme({ premiere: first, seeds, joueurs: ['absent', 'occasionnel', 'parfait'] }),
   bossTicks: ({ first, seeds, treeNodes, faille }) => Array.from({ length: seeds }, (_, i) => {
     const trace = { events: [], waves: [] }
     runUntilZoneCleared(treeNodes, 16, true, {}, 'croisade', { seed: 1 + first + i, faille, trace, relics: false, actives: false })
@@ -82,6 +83,11 @@ export const sampleCareer = () => inChunks('career').then(chunks => ({
   arbre: mergeOaths(chunks.map(c => c.arbre)),
   dernier: mergeOaths(chunks.map(c => c.dernier)),
 }))
+
+export const sampleRhythm = () => inChunks('rhythm').then(chunks => chunks[0].map(({ cycle, joueurs }, i) => ({
+  cycle,
+  joueurs: Object.fromEntries(Object.keys(joueurs).map(id => [id, chunks.flatMap(mesures => mesures[i].joueurs[id])])),
+})))
 
 export const sampleBossTicks = (treeNodes, faille) => inChunks('bossTicks', { treeNodes, faille }).then(chunks => chunks.flat())
 

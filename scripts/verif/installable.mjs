@@ -33,15 +33,14 @@ ck('le service worker prend la page en charge', controle)
 await page.reload({ waitUntil: 'domcontentloaded' })
 await page.waitForSelector('.game')
 await page.waitForTimeout(1500)
-const fichiers = (await (await ctx.request.get(new URL('./precache.json', URL_JEU).href)).json()).map(f => f.split('/').pop())
-const gardien = fichiers.find(f => f.startsWith('ombres_gardien_seuil'))
-const enCache = () => page.evaluate(async (fichiers) => {
-  const base = new URL('./assets/', location.href).href
-  const presents = await Promise.all(fichiers.map(f => caches.match(base + f, { ignoreVary: true })))
+const fichiers = await (await ctx.request.get(new URL('./precache.json', URL_JEU).href)).json()
+const gardien = fichiers.map(f => f.split('/').pop()).find(f => f.startsWith('ombres_gardien_seuil'))
+const manquants = (cible) => cible.evaluate(async (fichiers) => {
+  const presents = await Promise.all(fichiers.map(f => caches.match(new URL(f, location.href).href, { ignoreVary: true })))
   return fichiers.filter((_, i) => !presents[i])
 }, fichiers)
-await jusqua(page, async () => (await enCache()).length === 0, { max: 60 })
-const absents = await enCache()
+await jusqua(page, async () => (await manquants(page)).length === 0, { max: 60 })
+const absents = await manquants(page)
 ck('tous les fichiers du jeu sont en cache', absents.length === 0, `${fichiers.length - absents.length}/${fichiers.length} ${absents.slice(0, 5).join(' ')}`)
 await ctx.setOffline(true)
 await page.reload({ waitUntil: 'domcontentloaded' })
@@ -58,6 +57,22 @@ const jamaisVu = await page.evaluate(src => new Promise(res => {
 ck('un ennemi jamais rencontré s affiche sans réseau', jamaisVu > 0, `${gardien} ${jamaisVu}`)
 await ctx.setOffline(false)
 ck('aucune erreur dans la console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+
+titre('Hors ligne après une seule visite')
+const premiere = await ouvrir(nav, SAVE())
+await jusqua(premiere.page, async () => (await manquants(premiere.page)).length === 0, { max: 60 })
+const oublies = await manquants(premiere.page)
+ck('la page, le manifeste et les icônes sont gardés dès la première visite', oublies.length === 0
+  && ['./', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'].every(f => fichiers.includes(f)), oublies.slice(0, 5).join(' '))
+await premiere.ctx.setOffline(true)
+const rechargee = await premiere.page.reload({ waitUntil: 'domcontentloaded' }).then(() => true, () => false)
+const jeu = rechargee && await jusqua(premiere.page, () => premiere.page.evaluate(() => Boolean(document.querySelector('.game'))), { max: 15 })
+ck('le jeu s affiche sans réseau au retour', jeu)
+if (jeu) {
+  const hors = await premiere.page.evaluate(() => Promise.all(['./manifest.webmanifest', './icon-192.png']
+    .map(f => fetch(f).then(r => r.ok, () => false))))
+  ck('le manifeste et l icône répondent sans réseau', hors.every(Boolean))
+}
 
 await nav.close()
 bilan()

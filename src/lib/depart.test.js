@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { STALL_SECONDS, secondsToKill, stallSeconds, croisadeBuys, nextHerald } from './depart.js'
-import { ROOT_ID, ECHO_BASE_COST, nodeById, branchNodes, TREE } from './tree.js'
+import { ROOT_ID, ECHO_BASE_COST, nodeById, branchNodes, buyAllAffordable, TREE } from './tree.js'
 
 const stalled = STALL_SECONDS + 1
 
@@ -69,35 +69,39 @@ test('the stall follows the HP left to remove', () => {
   assert.equal(measure({ hasArmy: false }), 0)
 })
 
-test('a Croisade buys the unlockable nodes the pending Gloire newly affords', () => {
-  const cost = nodeById(ROOT_ID).cost
-  assert.deepEqual(croisadeBuys(0, cost).map(a => a.id), [ROOT_ID])
-  assert.deepEqual(croisadeBuys(0, cost - 1), [])
+test('a Croisade lists exactly what buying everything would take', () => {
+  for (const owned of [[], [ROOT_ID], [ROOT_ID, ...branchNodes('guerre').map(n => n.id)]]) {
+    for (const [gloire, pending] of [[0, 4], [0, 100], [12, 40], [300, 2500], [0, 100000]]) {
+      const nodes = croisadeBuys(gloire, pending, owned).filter(a => !a.echo)
+      assert.deepEqual(nodes.map(a => a.id), buyAllAffordable(owned, gloire + pending).bought)
+    }
+  }
 })
 
-test('a node already affordable with banked Gloire is not bought by the Croisade', () => {
-  assert.deepEqual(croisadeBuys(nodeById(ROOT_ID).cost, 1), [])
+test('a node the banked Gloire already pays for is listed but not new', () => {
+  const [first] = croisadeBuys(nodeById(ROOT_ID).cost, 1)
+  assert.equal(first.id, ROOT_ID)
+  assert.equal(first.nouveau, false)
+  assert.equal(croisadeBuys(0, nodeById(ROOT_ID).cost)[0].nouveau, true)
 })
 
-test('a Croisade does not buy a node whose prerequisites are missing', () => {
-  assert.deepEqual(croisadeBuys(0, 100000).map(a => a.id), [ROOT_ID])
-})
-
-test('every listed node has a picture and a name', () => {
+test('every listed node has a picture, a name and an effect', () => {
   const buys = croisadeBuys(0, 100000, [ROOT_ID])
   assert.ok(buys.length > 1)
-  assert.ok(buys.every(a => a.sprite && a.name && a.color))
+  assert.ok(buys.every(a => a.sprite && a.name && a.color && a.desc))
 })
 
-test('a Croisade buys an Écho only on a complete branch', () => {
-  const owned = [ROOT_ID, ...branchNodes('guerre').map(n => n.id)]
-  const echoes = (o) => croisadeBuys(0, ECHO_BASE_COST, o).filter(a => a.echo).map(a => a.id)
-  assert.deepEqual(echoes(owned), ['echo-guerre'])
-  assert.deepEqual(echoes(owned.slice(0, -1)), [])
+test('a Croisade buys an Écho only with the Gloire the nodes leave over', () => {
+  const last = branchNodes('guerre').at(-1)
+  const owned = TREE.map(n => n.id).filter(id => id !== last.id)
+  const echoes = (pending) => croisadeBuys(0, pending, owned).filter(a => a.echo).map(a => a.id)
+  assert.deepEqual(echoes(last.cost + ECHO_BASE_COST), ['echo-guerre'])
+  assert.deepEqual(echoes(last.cost + ECHO_BASE_COST - 1), [])
 })
 
-test('a fully owned tree still sells its next Écho', () => {
+test('a fully owned tree sells only the Échos the Gloire can pay together', () => {
   const owned = TREE.map(n => n.id)
-  assert.equal(croisadeBuys(0, ECHO_BASE_COST, owned).length, 4)
-  assert.equal(croisadeBuys(0, ECHO_BASE_COST, owned, { guerre: 1 }).length, 3)
+  assert.equal(croisadeBuys(0, ECHO_BASE_COST, owned).length, 1)
+  assert.equal(croisadeBuys(0, ECHO_BASE_COST * 4, owned).length, 4)
+  assert.deepEqual(croisadeBuys(0, ECHO_BASE_COST, owned, { guerre: 1 }).map(a => a.id), ['echo-fortune'])
 })

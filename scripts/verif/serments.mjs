@@ -33,6 +33,7 @@ for (const vp of ECRANS) {
   const { ctx, page, erreurs } = await ouvrir(nav, fini({ voeu: 'fer', sceaux: { solde: 15 } }), vp)
   await ouvrirCroisade(page)
   const choix = page.locator('button.serment-choix')
+  await page.locator('.section-serments summary').click()
   ck('trois Serments et « Aucun »', (await choix.count()) === SERMENT_IDS.length + 1, String(await choix.count()))
   const petits = await page.evaluate(() => [...document.querySelectorAll('button.serment-choix, .modal-btn')]
     .map(b => b.getBoundingClientRect()).filter(r => r.height < 44).length)
@@ -46,7 +47,7 @@ for (const vp of ECRANS) {
     return m.scrollWidth <= m.clientWidth
   }))
   await choix.nth(1).scrollIntoViewIfNeeded()
-  await page.locator('.serments-titre').evaluate(e => e.scrollIntoView({ block: 'start' }))
+  await page.locator('.section-serments').evaluate(e => e.scrollIntoView({ block: 'start' }))
   await photo(page, 'jurer', vp)
   await page.locator('.modal-btn.primary', { hasText: 'Jurer' }).click()
   await page.waitForSelector('.serment')

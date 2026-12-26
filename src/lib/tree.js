@@ -1,8 +1,24 @@
+import { TICK_MS } from './combat.js'
+import { ELANS } from './elan.js'
+import { formatNumber, pct, seconds } from './format.js'
+import { rarityWeights } from './prestige.js'
+import { CHARGE_MS, FANFARE_FIGHT_MS } from './wonders.js'
+
+const RIPOSTE_TICKS = 4
+const FANFARE_TICKS = 2
+const SURGE_PCT = 50
+const CHARGE_BONUS = 3
+const REAP_PCT = 25
+const START_GOLD = 5000
+
+const legendaryOdds = level => pct(rarityWeights(level).legendaire)
+const providence = level => `Reliques plus rares d'un cran (légendaires : ${legendaryOdds(level - 1)} → ${legendaryOdds(level)} sans autre bonus)`
+
 export const BRANCHES = [
   { id: 'guerre',   name: 'Guerre',   sprite: '⚔',  color: '#c41e3a', desc: 'Frapper plus fort' },
   { id: 'fortune',  name: 'Fortune',  sprite: '🪙', color: '#d4af37', desc: "Gagner plus d'or" },
   { id: 'reliques', name: 'Reliques', sprite: '💎', color: '#4ea1ff', desc: 'Meilleur butin' },
-  { id: 'croisade', name: 'Croisade', sprite: '🏆', color: '#b87333', desc: 'Prestiges plus rentables' },
+  { id: 'croisade', name: 'Croisade', sprite: '🏆', color: '#b87333', desc: 'Croisades plus rentables' },
 ]
 
 export const TIER_COSTS = [5, 12, 25, 45, 75, 120, 190, 300, 480, 750]
@@ -16,8 +32,8 @@ const LIMB_SPREAD = 0.62
 
 const ROOT = {
   id: 'racine',
-  name: 'Vœu de Croisade',
-  desc: '+10% dégâts',
+  name: 'Cierge de Croisade',
+  desc: '+10\u202f% dégâts',
   sprite: '🕯️',
   effect: { dmgPct: 10 },
   keystone: true,
@@ -29,8 +45,8 @@ const ROOT = {
 // joueurs sur quatre.
 const CHAMPION = {
   id: 'champion',
-  name: 'Serment du Champion',
-  desc: 'Débloque le tier Champion',
+  name: 'Adoubement du Champion',
+  desc: 'Débloque la troupe Champion',
   sprite: '🛡️',
   effect: { unlockChampion: true },
 }
@@ -55,7 +71,7 @@ const COMMON_NODES = [
   {
     id: 'paladin',
     name: 'Ordre des Paladins',
-    desc: 'Débloque le tier Paladin',
+    desc: 'Débloque la troupe Paladin',
     sprite: '🌟',
     effect: { unlockTroop: 'paladin' },
     depth: 8, x: 0, y: 8, requires: ['chatiment'],
@@ -65,16 +81,16 @@ const COMMON_NODES = [
 const BRANCH_SPECS = {
   guerre: {
     trunk: [
-      { name: 'Fureur I', desc: '+15% dégâts', sprite: '🔥', effect: { dmgPct: 15 } },
-      { name: 'Fauchage', desc: "L'excédent d'un coup mortel entame l'ennemi suivant, jusqu'à 25% de ses PV. +25% dégâts", sprite: '🌾', effect: { reapPct: 25, dmgPct: 25 } },
+      { name: 'Fureur', desc: '+15\u202f% dégâts', sprite: '🔥', effect: { dmgPct: 15 } },
+      { name: 'Fauchage', desc: `Un coup fatal déborde sur le suivant (pas les boss), jusqu'à ${pct(REAP_PCT)} de ses PV. +${pct(25)} dégâts`, sprite: '🌾', effect: { reapPct: REAP_PCT, dmgPct: 25 } },
     ],
     limbs: [
       {
         id: 'lame', name: 'Voie de la Lame',
         nodes: [
-          { name: 'Lame Affûtée', desc: '+25% dégâts', sprite: '🗡️', effect: { dmgPct: 25 } },
-          { name: 'Rage du Berserk', desc: '+30% dégâts', sprite: '🐻', effect: { dmgPct: 30 } },
-          { name: 'Acharnement', desc: "L'armée s'enrage sur un ennemi qui tient bon : jusqu'à +4% dégâts", sprite: '👹', effect: { ragePct: 4 } },
+          { name: 'Lame Affûtée', desc: '+25\u202f% dégâts', sprite: '🗡️', effect: { dmgPct: 25 } },
+          { name: 'Rage du Berserk', desc: '+30\u202f% dégâts', sprite: '🐻', effect: { dmgPct: 30 } },
+          { name: 'Acharnement', desc: "L'armée s'enrage sur un ennemi qui tient bon : jusqu'à +4\u202f% dégâts", sprite: '👹', effect: { ragePct: 4 } },
         ],
       },
       {
@@ -85,16 +101,16 @@ const BRANCH_SPECS = {
         id: 'precision', name: 'Voie de la Précision',
         nodes: [
           { name: 'Précision', desc: '+5 pts de critique', sprite: '🎯', effect: { critChancePts: 5 } },
-          { name: 'Souffle Court', desc: '−15% cooldown des actifs', sprite: '💨', effect: { cooldownPct: 15 } },
+          { name: 'Souffle Court', desc: '−15\u202f% de recharge des compétences', sprite: '💨', effect: { cooldownPct: 15 } },
           { name: 'Œil Aiguisé', desc: '+7 pts de critique', sprite: '👁️', effect: { critChancePts: 7 } },
           { name: 'Coup Fatal', desc: '+1 au multiplicateur de critique', sprite: '💀', effect: { critMultBonus: 1 } },
         ],
       },
     ],
     wonders: [
-      { name: 'Riposte', desc: "La faille d'un boss reste ouverte 4 battements de plus", sprite: '💥', effect: { breachTicks: 4 } },
-      { name: 'Embrasement', desc: 'Deux compétences actives ensemble : +10% dégâts', sprite: '☄️', effect: { blazePct: 10 } },
-      { name: 'Grande Charge', desc: "Toutes les 45 secondes, un coup de l'armée frappe 4 fois plus fort", sprite: '🐎', effect: { chargeBonus: 3 } },
+      { name: 'Riposte', desc: `La faille d'un boss reste ouverte ${seconds(RIPOSTE_TICKS * TICK_MS)} de plus`, sprite: '💥', effect: { breachTicks: RIPOSTE_TICKS } },
+      { name: 'Embrasement', desc: 'Deux compétences actives ensemble : +10\u202f% dégâts', sprite: '☄️', effect: { blazePct: 10 } },
+      { name: 'Grande Charge', desc: `Toutes les ${seconds(CHARGE_MS)}, un coup de l'armée frappe ${1 + CHARGE_BONUS} fois plus fort`, sprite: '🐎', effect: { chargeBonus: CHARGE_BONUS } },
     ],
     caps: {
       lame: { name: 'Croisade Sanglante', desc: 'Dégâts ×2,2', sprite: '🩸', effect: { dmgMult: 2.2 } },
@@ -104,36 +120,36 @@ const BRANCH_SPECS = {
 
   fortune: {
     trunk: [
-      { name: "Ennemi d'or", desc: "Un ennemi sur vingt est en or et vaut 3 fois son prix. +10% d'or", sprite: '✨', effect: { goldenMult: 3, goldPct: 10 } },
-      { name: 'Butin II', desc: "+20% d'or", sprite: '💰', effect: { goldPct: 20 } },
+      { name: "Ennemi d'or", desc: "Un ennemi sur vingt est en or et vaut 3 fois son prix. +10\u202f% d'or", sprite: '✨', effect: { goldenMult: 3, goldPct: 10 } },
+      { name: 'Butin', desc: "+20\u202f% d'or", sprite: '💰', effect: { goldPct: 20 } },
     ],
     limbs: [
       {
         id: 'pillage', name: 'Voie du Pillage',
         nodes: [
-          { name: 'Razzia', desc: "+25% d'or", sprite: '🏴‍☠️', effect: { goldPct: 25 } },
-          { name: 'Mise à Sac', desc: "+30% d'or", sprite: '🎒', effect: { goldPct: 30 } },
-          { name: 'Rançon', desc: "+40% d'or", sprite: '🗝️', effect: { goldPct: 40 } },
+          { name: 'Razzia', desc: "+25\u202f% d'or", sprite: '🏴‍☠️', effect: { goldPct: 25 } },
+          { name: 'Mise à Sac', desc: "+30\u202f% d'or", sprite: '🎒', effect: { goldPct: 30 } },
+          { name: 'Rançon', desc: "+40\u202f% d'or", sprite: '🗝️', effect: { goldPct: 40 } },
         ],
       },
       {
         id: 'intendance', name: "Voie de l'Intendance",
         nodes: [
-          { name: 'Intendance I', desc: '−5% coût de recrutement', sprite: '🥖', effect: { costPct: 5 } },
-          { name: 'Intendance II', desc: '−8% coût de recrutement', sprite: '🧺', effect: { costPct: 8 } },
-          { name: 'Forge Rentable', desc: '+100% or de la fonte', sprite: '⚒️', effect: { meltPct: 100 } },
-          { name: 'Intendance III', desc: '−12% coût de recrutement', sprite: '🐄', effect: { costPct: 12 } },
+          { name: 'Intendance I', desc: '−5\u202f% coût de recrutement', sprite: '🥖', effect: { costPct: 5 } },
+          { name: 'Intendance II', desc: '−8\u202f% coût de recrutement', sprite: '🧺', effect: { costPct: 8 } },
+          { name: 'Forge Rentable', desc: '+100\u202f% or de la fonte', sprite: '⚒️', effect: { meltPct: 100 } },
+          { name: 'Intendance III', desc: '−12\u202f% coût de recrutement', sprite: '🐄', effect: { costPct: 12 } },
         ],
       },
     ],
     wonders: [
-      { name: 'Appeau', desc: 'Les visiteurs reviennent 30% plus vite', sprite: '🪶', effect: { lurePct: 30 } },
+      { name: 'Appeau', desc: 'Les visiteurs reviennent 30\u202f% plus vite', sprite: '🪶', effect: { lurePct: 30 } },
       { name: 'Coffre du boss', desc: "Les boss donnent 1,25 fois plus d'or", sprite: '🎁', effect: { bossGoldMult: 1.25 } },
       { name: 'Filon', desc: "Un second ennemi d'or suit toujours le premier", sprite: '⛏️', effect: { goldenVein: 1 } },
     ],
     caps: {
       pillage: { name: 'Avarice', desc: 'Or ×2', sprite: '🐲', effect: { goldMult: 2 } },
-      intendance: { name: 'Trésor de Guerre', desc: '5 000 or au début de chaque run', sprite: '🧰', effect: { startGold: 5000 } },
+      intendance: { name: 'Trésor de Guerre', desc: `${formatNumber(START_GOLD)} or au début de chaque Croisade`, sprite: '🧰', effect: { startGold: START_GOLD } },
     },
   },
 
@@ -144,15 +160,15 @@ const BRANCH_SPECS = {
       // petit) laissait la branche 19% derrière Guerre à tous les horizons. Doubler
       // le butin agit sur la quantité, pas sur un pourcentage de pourcentage.
       { name: 'Aubaine', desc: '+1 relique par boss', sprite: '🍀', effect: { relicDrops: 1 } },
-      { name: 'Bénédiction I', desc: '+20% aux effets des reliques', sprite: '🙏', effect: { relicPct: 20 } },
+      { name: 'Bénédiction I', desc: '+20\u202f% aux effets des reliques', sprite: '🙏', effect: { relicPct: 20 } },
     ],
     limbs: [
       {
         id: 'chance', name: 'Voie de la Chance',
         nodes: [
-          { name: 'Providence I', desc: 'Reliques rares plus fréquentes', sprite: '🔮', effect: { qualityLevel: 1 } },
-          { name: 'Bénédiction II', desc: '+25% aux effets des reliques', sprite: '🕊️', effect: { relicPct: 25 } },
-          { name: 'Providence II', desc: 'Reliques rares plus fréquentes', sprite: '🌈', effect: { qualityLevel: 1 } },
+          { name: 'Providence I', desc: providence(1), sprite: '🔮', effect: { qualityLevel: 1 } },
+          { name: 'Bénédiction II', desc: '+25\u202f% aux effets des reliques', sprite: '🕊️', effect: { relicPct: 25 } },
+          { name: 'Providence II', desc: providence(2), sprite: '🌈', effect: { qualityLevel: 1 } },
           { name: 'Main Chanceuse', desc: '+6 pts de critique', sprite: '🎲', effect: { critChancePts: 6 } },
         ],
       },
@@ -161,53 +177,53 @@ const BRANCH_SPECS = {
         nodes: [
           { name: 'Sacoche', desc: '+10 places de reliques', sprite: '👝', effect: { invCap: 10 } },
           { name: 'Grande Sacoche', desc: '+20 places de reliques', sprite: '🧳', effect: { invCap: 20 } },
-          { name: 'Onction', desc: '+25% aux effets des reliques', sprite: '🏺', effect: { relicPct: 25 } },
+          { name: 'Onction', desc: '+25\u202f% aux effets des reliques', sprite: '🏺', effect: { relicPct: 25 } },
         ],
       },
     ],
     wonders: [
-      { name: 'Halo', desc: 'Chaque relique portée : +1% dégâts, une légendaire compte double', sprite: '💫', effect: { haloPct: 1 } },
+      { name: 'Halo', desc: 'Chaque relique portée : +1\u202f% dégâts, une légendaire compte double', sprite: '💫', effect: { haloPct: 1 } },
       { name: 'Éclat', desc: 'Une relique lâchée par un boss recharge toutes les compétences', sprite: '🌠', effect: { refreshActives: true } },
-      { name: 'Éveil', desc: 'Chaque relique portée retire 1% des PV des boss', sprite: '🧿', effect: { awakenPct: 1 } },
+      { name: 'Éveil', desc: 'Chaque relique portée retire 1\u202f% des PV des boss', sprite: '🧿', effect: { awakenPct: 1 } },
     ],
     caps: {
       chance: { name: 'Élu du Ciel', desc: 'Effets des reliques ×1,6', sprite: '😇', effect: { relicMult: 1.6 } },
-      reliquaire: { name: 'Grand Reliquaire', desc: '+50% aux effets des reliques', sprite: '⛪', effect: { relicPct: 50 } },
+      reliquaire: { name: 'Grand Reliquaire', desc: '+50\u202f% aux effets des reliques', sprite: '⛪', effect: { relicPct: 50 } },
     },
   },
 
   croisade: {
     trunk: [
-      { name: 'Gloire I', desc: '+10% de Gloire gagnée', sprite: '🏅', effect: { gloirePct: 10 } },
-      { name: 'Exploit', desc: '+10% de Gloire gagnée. Chaque boss vaincu dans la Croisade : +0,5% de plus', sprite: '🏆', effect: { gloirePct: 10, featPct: 0.5 } },
+      { name: 'Gloire I', desc: '+10\u202f% de Gloire gagnée', sprite: '🏅', effect: { gloirePct: 10 } },
+      { name: 'Exploit', desc: '+10\u202f% de Gloire gagnée. Chaque boss vaincu dans la Croisade : +0,5\u202f% de plus', sprite: '🏆', effect: { gloirePct: 10, featPct: 0.5 } },
     ],
     limbs: [
       {
         id: 'gloire', name: 'Voie de la Gloire',
         nodes: [
-          { name: 'Gloire III', desc: '+20% de Gloire gagnée', sprite: '🎖️', effect: { gloirePct: 20 } },
-          { name: 'Gloire IV', desc: '+25% de Gloire gagnée', sprite: '🦅', effect: { gloirePct: 25 } },
-          { name: 'Gloire V', desc: '+30% de Gloire gagnée', sprite: '🦁', effect: { gloirePct: 30 } },
-          { name: 'Gloire VI', desc: '+40% de Gloire gagnée', sprite: '👑', effect: { gloirePct: 40 } },
+          { name: 'Gloire II', desc: '+20\u202f% de Gloire gagnée', sprite: '🎖️', effect: { gloirePct: 20 } },
+          { name: 'Gloire III', desc: '+25\u202f% de Gloire gagnée', sprite: '🦅', effect: { gloirePct: 25 } },
+          { name: 'Gloire IV', desc: '+30\u202f% de Gloire gagnée', sprite: '🦁', effect: { gloirePct: 30 } },
+          { name: 'Gloire V', desc: '+40\u202f% de Gloire gagnée', sprite: '👑', effect: { gloirePct: 40 } },
         ],
       },
       {
         id: 'heritage', name: "Voie de l'Héritage",
         nodes: [
-          { name: 'Départ Armé', desc: '10 paysans au début de run', sprite: '🥾', effect: { startTroops: 10 } },
-          { name: 'Garnison', desc: '+40 paysans au début de run', sprite: '⛺', effect: { startTroops: 40 } },
-          { name: 'Armée Permanente', desc: '+150 paysans au début de run', sprite: '🏰', effect: { startTroops: 150 } },
+          { name: 'Départ Armé', desc: '10 paysans au départ de chaque Croisade', sprite: '🥾', effect: { startTroops: 10 } },
+          { name: 'Garnison', desc: '+40 paysans au départ de chaque Croisade', sprite: '⛺', effect: { startTroops: 40 } },
+          { name: 'Armée Permanente', desc: '+150 paysans au départ de chaque Croisade', sprite: '🏰', effect: { startTroops: 150 } },
         ],
       },
     ],
     wonders: [
-      { name: 'Porte-bannière', desc: 'Les élans durent 50% plus longtemps', sprite: '🚩', effect: { surgePct: 50 } },
-      { name: 'Étendards plantés', desc: 'Chaque zone vaincue dans la Croisade : +0,5% dégâts', sprite: '🎌', effect: { bannerPct: 0.5 } },
-      { name: 'Fanfare', desc: 'Un boss vaincu après 12 secondes de combat lance un Ban', sprite: '🎺', effect: { fanfareTicks: 2 } },
+      { name: 'Porte-bannière', desc: `${ELANS.marche.nom} (or ×${ELANS.marche.goldMult}) et ${ELANS.ban.nom} (armée ×${ELANS.ban.dmgMult}) durent ${pct(SURGE_PCT)} plus longtemps`, sprite: '🚩', effect: { surgePct: SURGE_PCT } },
+      { name: 'Étendards plantés', desc: 'Chaque zone vaincue dans la Croisade : +0,5\u202f% dégâts', sprite: '🎌', effect: { bannerPct: 0.5 } },
+      { name: 'Fanfare', desc: `Un boss vaincu après ${seconds(FANFARE_FIGHT_MS)} de combat lance un ${ELANS.ban.nom} : armée ×${ELANS.ban.dmgMult} pendant ${seconds(FANFARE_TICKS * TICK_MS)}`, sprite: '🎺', effect: { fanfareTicks: FANFARE_TICKS } },
     ],
     caps: {
       gloire: { name: 'Apothéose', desc: 'Gloire ×2', sprite: '☀️', effect: { gloireMult: 2 } },
-      heritage: { name: 'Armée de Légende', desc: '+200 paysans au début de run', sprite: '🐉', effect: { startTroops: 200 } },
+      heritage: { name: 'Armée de Légende', desc: '+200 paysans au départ de chaque Croisade', sprite: '🐉', effect: { startTroops: 200 } },
     },
   },
 }

@@ -17,9 +17,9 @@ export function formatNumber(n) {
   let tier = Math.floor(Math.log10(abs) / 3)
   if (Math.round(abs / Math.pow(1000, tier)) >= 1000) tier += 1
   if (tier >= SUFFIXES.length) {
-    // 10^27 et au-delà : « 1,2 × 10^30 » reste comparable d'un coup d'œil.
+    // 10^27 et au-delà : « 1,2 e30 » reste comparable d'un coup d'œil.
     const [mantissa, exp] = n.toExponential(1).split('e+')
-    return `${mantissa.replace('.', ',')}×10^${exp}`
+    return `${mantissa.replace('.', ',')}\u202fe${exp}`
   }
   const scaled = n / Math.pow(1000, tier)
   // Une décimale sous 100 (2,3 Md), aucune au-dessus (350 Md) : même densité
@@ -50,4 +50,15 @@ export function formatBonus(mult) {
 export function formatFactor(mult) {
   if (mult >= ABBREV_FROM) return formatNumber(mult)
   return mult.toLocaleString('fr-FR', { maximumFractionDigits: mult < 2 ? 3 : 2 })
+}
+
+export const pct = value => `${formatExact(value)}\u202f%`
+
+export const seconds = ms => `${formatExact(ms / 1000)}\u202fs`
+
+export function formatFine(value) {
+  if (value >= 1e6) return formatNumber(value)
+  return value.toLocaleString('fr-FR', value < 10
+    ? { maximumFractionDigits: 2 }
+    : { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 }
