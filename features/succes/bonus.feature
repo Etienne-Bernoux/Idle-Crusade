@@ -73,6 +73,14 @@ Fonctionnalité: Ce que rapportent les succès
     Et le bouton des succès affiche "1/207"
 
   @navigateur
+  Scénario: Un succès gagné en jouant compte sans recharger le jeu
+    Étant donné une armée de 9 paysans pour les succès
+    Et le jeu est ouvert
+    Alors la fenêtre des succès annonce "Aucun bonus"
+    Quand je clique sur "Paysan"
+    Alors la fenêtre des succès annonce "×1,002"
+
+  @navigateur
   Scénario: Ouvrir une partie avancée crédite les succès sans rafale d'annonces
     Étant donné une armée de 100 paysans pour les succès
     Et le jeu est ouvert

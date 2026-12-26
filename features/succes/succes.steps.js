@@ -164,6 +164,14 @@ Then('le succès annoncé à l\'écran est {string}', async function (nom) {
     `le succès « ${nom} » n'est pas annoncé`)
 })
 
+Then('la fenêtre des succès annonce {string}', async function (texte) {
+  await this.page.locator('.header-btn', { hasText: 'Succès' }).click()
+  const fenetre = this.page.locator('.modal')
+  await attendre(this, async () => espaces(await fenetre.textContent()).includes(texte),
+    `la fenêtre des succès ne dit pas « ${texte} »`)
+  await this.page.locator('.modal .modal-btn', { hasText: 'Fermer' }).click()
+})
+
 Then('aucun succès n\'est annoncé à l\'écran', async function () {
   assert.equal(await this.page.locator('.achievement-toast').count(), 0)
 })

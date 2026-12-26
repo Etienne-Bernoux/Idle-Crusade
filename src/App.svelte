@@ -1029,7 +1029,6 @@
   // Les succès majorent les mêmes quatre stats que le Panthéon — pas un
   // cinquième vocabulaire à apprendre.
   $: achFx = achievementEffects(achievements)
-  $: checkAchievements(achievementSnapshot)
   $: achievementRows = ACHIEVEMENTS.map(a => ({ ...a, done: achievements.includes(a.id) }))
   $: achievementBonus = [
     { label: 'dégâts', v: achFx.dmgMult },
@@ -1051,11 +1050,17 @@
   // vide et la vraie fournée — celle de la save — sort en rafale.
   let hydrated = false
   let achievementsSettled = false
-  function checkAchievements(snapshot) {
-    if (!hydrated) return
-    const gained = newlyUnlocked(snapshot, achievements)
-    if (!gained.length) { achievementsSettled = true; return }
-    achievements = [...achievements, ...gained]
+  $: if (hydrated) {
+    const gained = newlyUnlocked(achievementSnapshot, achievements)
+    if (gained.length) {
+      achievements = [...achievements, ...gained]
+      announceAchievements(gained)
+    } else {
+      achievementsSettled = true
+    }
+  }
+
+  function announceAchievements(gained) {
     if (!achievementsSettled) {
       achievementsSettled = true
       saveNow(state())
@@ -1854,11 +1859,6 @@
         showConseil = true
       }
     }
-    // On lève seulement le drapeau : appeler checkAchievements() ici lirait le
-    // dérivé AVANT que Svelte ne l'ait recalculé sur l'état hydraté, et la passe
-    // silencieuse se consommerait à vide — la vraie fournée sortirait en rafale.
-    // hydrate() a réassigné l'état, donc une passe réactive suit forcément :
-    // c'est elle qui sera silencieuse.
     hydrated = true
     resumeActives(saved)
     resumeEnemy(saved)
