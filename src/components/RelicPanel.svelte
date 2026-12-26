@@ -2,7 +2,8 @@
   import { fade } from 'svelte/transition'
   import RelicIcon from './RelicIcon.svelte'
   import { formatMult, formatNumber } from '../lib/format.js'
-  import { RARITIES, RELIC_TIER_LEVELS, FUSE_COUNT, effectLabel } from '../lib/reliques.js'
+  import { RARITIES, RELIC_TIER_LEVELS, FUSE_COUNT, SLOT_LABELS, effectLabel } from '../lib/reliques.js'
+  import { compareRelic, VERDICTS } from '../lib/relique-compare.js'
 
   export let dorment = false
   export let rows = []
@@ -17,6 +18,28 @@
   export let onSacrifice = () => {}
   export let onFuse = () => {}
   export let onEquip = () => {}
+  export let closed = []
+
+  const SLOT_ICONS = { arme: '⚔️', armure: '🛡️', banniere: '🚩', amulette: '📿' }
+  const CONFIRM_MS = 4000
+
+  let armed = null
+  let armedId = 0
+
+  $: rowBySlot = Object.fromEntries(rows.map(r => [r.slot, r]))
+  $: waiting = rows.filter(r => !r.relic && items.some(i => i.def.slot === r.slot)).map(r => r.slot)
+
+  function pick(item) {
+    const row = rowBySlot[item.def.slot]
+    const myId = ++armedId
+    if (row?.level > 0 && armed !== item.key) {
+      armed = item.key
+      setTimeout(() => { if (myId === armedId) armed = null }, CONFIRM_MS)
+      return
+    }
+    armed = null
+    onEquip(item.relic)
+  }
 
   const ANVIL = 'M1 3h5V1h16v3c-4 0-6 2-7 5v2l3 3v3H7v-3l3-3V9C6 9 2 7 1 3z'
   const PIPS = Array.from({ length: RELIC_TIER_LEVELS }, (_, i) => i)
@@ -39,7 +62,7 @@
   {#if tierOpened > 0}
     <div class="tier-banner" transition:fade={{ duration: 250 }}><span>🔨 Palier {tierOpened} ouvert !</span></div>
   {/if}
-  <div class="panel-title">💎 Reliques</div>
+  <div class="panel-title">💎 Reliques{#if waiting.length}<span class="relic-dot" role="img" aria-label="Une relique attend un emplacement libre"></span>{/if}</div>
   {#if dorment}
     <div class="relic-dorment">💤 Ton Serment les endort : aucun effet pendant cette Croisade.</div>
   {/if}
@@ -126,10 +149,13 @@
             {/key}
           {/if}
         {:else}
-          <span class="relic-line-slot">{row.label}</span>
-          <span class="relic-line-empty">vide</span>
+          <span class="relic-line-slot">{SLOT_ICONS[row.slot]} {row.label}</span>
+          <span class="relic-line-empty">{waiting.includes(row.slot) ? 'vide : une relique t’attend dans le sac' : 'vide'}</span>
         {/if}
       </div>
+    {/each}
+    {#each closed as label (label)}
+      <div class="relic-closed">⛓️ {label} : fermé par le Vœu de Fer</div>
     {/each}
   </div>
 
@@ -173,9 +199,29 @@
   {/if}
 
   <div class="relic-inventory">
+    {#if items.length}
+      <div class="relic-bag-head">
+        <div class="relic-bag-title">🎒 Sac · touche une relique pour l'équiper</div>
+        <div class="relic-worn">
+          {#each rows as row (row.slot)}
+            <span class="relic-worn-slot" data-worn={row.slot} style:--relic-color={row.color ?? 'var(--leather)'}>
+              {SLOT_ICONS[row.slot]}
+              {#if row.relic}
+                <RelicIcon def={row.def} rarity={row.relic.rarity} size={28} />
+                {#if row.level > 0}<span class="relic-worn-level">+{row.level}</span>{/if}
+              {:else}
+                <span class="relic-worn-empty">vide</span>
+              {/if}
+            </span>
+          {/each}
+        </div>
+      </div>
+    {/if}
     {#each items as item (item.key)}
-      <button class="relic-item" class:fused={fx?.kind === 'fuse' && fx.key === item.key} on:click={() => onEquip(item.relic)}
-        style:--relic-color={RARITIES[item.relic.rarity].color}>
+      {@const row = rowBySlot[item.def.slot]}
+      {@const verdict = row ? compareRelic(item.effect, row.relic ? row.effect : null) : null}
+      <button class="relic-item" class:fused={fx?.kind === 'fuse' && fx.key === item.key} class:armed={armed === item.key}
+        on:click={() => pick(item)} style:--relic-color={RARITIES[item.relic.rarity].color}>
         <RelicIcon def={item.def} rarity={item.relic.rarity} size={44} />
         <span class="relic-item-info">
           <span class="relic-item-name">
@@ -183,6 +229,14 @@
             {#if item.level > 0}<span class="relic-line-level">+{item.level}</span>{/if}
           </span>
           <span class="relic-item-effect">+{formatMult(item.effect.pct)}{effectLabel(item.effect)}</span>
+          {#if armed === item.key}
+            <span class="relic-item-confirm">Touche encore pour ranger {row.def.name} +{row.level} (sa forge est gardée)</span>
+          {:else}
+            <span class="relic-item-slot">
+              {SLOT_ICONS[item.def.slot]} {SLOT_LABELS[item.def.slot]}
+              {#if verdict}<span class="relic-verdict {verdict}">{VERDICTS[verdict].signe} {VERDICTS[verdict].texte}</span>{:else}<span class="relic-verdict">⛓️ fermé</span>{/if}
+            </span>
+          {/if}
         </span>
         {#if item.count > 1}<span class="relic-item-count">×{item.count}</span>{/if}
       </button>
@@ -547,6 +601,49 @@
   .relic-item-name { font-family: 'Cinzel', serif; font-size: 0.86rem; line-height: 1.2; color: var(--parchment); }
   .relic-item-effect { font-size: 0.8rem; font-weight: 600; color: var(--relic-color); }
   .relic-item-count { margin-left: 4px; font-family: 'Cinzel', serif; font-size: 1.05rem; font-weight: 700; color: var(--gold); }
+
+  .relic-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-left: 6px;
+    vertical-align: top;
+    background: #ff5b3a;
+    border-radius: 50%;
+    box-shadow: 0 0 6px #ff5b3a;
+  }
+  .relic-closed { padding: 8px; font-size: 0.8rem; color: var(--parchment-dim); border: 1px dashed var(--leather); border-radius: 6px; }
+  .relic-bag-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 4px 0 6px;
+    background: var(--bg-deep);
+  }
+  .relic-bag-title { font-family: 'Cinzel', serif; font-size: 0.78rem; text-align: center; color: var(--parchment); }
+  .relic-worn { display: none; gap: 6px; justify-content: center; margin-top: 4px; }
+  .relic-worn-slot {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 34px;
+    padding: 2px 5px;
+    font-size: 0.8rem;
+    border: 1px solid var(--relic-color);
+    border-radius: 6px;
+  }
+  .relic-worn-level { font-weight: 700; color: var(--gold); }
+  .relic-worn-empty { font-style: italic; color: var(--parchment-dim); }
+  .relic-item-slot { font-size: 0.76rem; color: var(--parchment-dim); }
+  .relic-verdict { margin-left: 6px; font-weight: 700; white-space: nowrap; }
+  .relic-verdict.mieux, .relic-verdict.libre { color: #7fd66a; }
+  .relic-verdict.moins { color: #ff8a7a; }
+  .relic-item.armed { background: rgba(216, 101, 47, 0.25); border-color: #ff9a2e; }
+  .relic-item-confirm { font-size: 0.82rem; font-weight: 700; color: #ffd9b0; }
+
+  @media (max-width: 900px) {
+    .relic-worn { display: flex; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .forge-tool, .spark, .relic-forge.ready, .relic-line-icon.struck, .fuse-result-icon, .reliques.tier-open { animation: none; }

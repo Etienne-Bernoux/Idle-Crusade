@@ -6,6 +6,7 @@ import {
   sacrificeCandidates, sacrificeRelique, fusableGroups, fuseRelique,
   stackInventory, capInventory, equipRelique, meltValue, RELIC_TIER_LEVELS,
 } from '../../src/lib/reliques.js'
+import { VERDICTS, compareRelic } from '../../src/lib/relique-compare.js'
 import { horodater, patineMult, patinePalier, PATINE_HEURE_MS } from '../../src/lib/patine.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
 import { ENEMY_TYPES } from '../../src/lib/combat.js'
@@ -222,4 +223,35 @@ When('la fusion proposée est lancée à l\'écran', async function () {
 Then('la fusion a porté au compte des succès {int} reliques trouvées et {int} relique légendaire', async function (trouvees, legendaires) {
   const sauvee = await this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
   assert.deepEqual([sauvee.nextReliqueUid, sauvee.legendaryFound], [trouvees, legendaires])
+})
+
+Then('la relique {string} {rarete} face à {string} {rarete} se lit {string}', function (nom, rarete, portee, raretePortee, verdict) {
+  const effet = (n, r) => reliqueEffect(definition(n), r, 0)
+  assert.equal(VERDICTS[compareRelic(effet(nom, rarete), effet(portee, raretePortee))].texte, verdict)
+})
+
+Then('la relique {string} {rarete} face à un emplacement vide se lit {string}', function (nom, rarete, verdict) {
+  assert.equal(VERDICTS[compareRelic(reliqueEffect(definition(nom), rarete, 0), null)].texte, verdict)
+})
+
+Given('la relique {string} {rarete} attend dans le sac', function (nom, rarity) {
+  this.partie = { ...this.partie, inventory: [{ uid: PORTEE + 1, defId: definition(nom), rarity, level: 0 }], nextReliqueUid: PORTEE + 2 }
+})
+
+When('la relique du sac {string} est touchée', async function (nom) {
+  await this.page.locator('.relic-item', { hasText: nom }).click()
+})
+
+const portee = async (monde, nom) => {
+  const lu = async () => (await monde.page.locator('.relic-line', { hasText: nom }).count()) === 1
+  await attendre(monde, lu, `« ${nom} » n'est pas portée`)
+}
+
+Then('la relique portée à l\'écran reste {string}', async function (nom) {
+  await this.page.waitForTimeout(500)
+  await portee(this, nom)
+})
+
+Then('la relique portée à l\'écran devient {string}', async function (nom) {
+  await portee(this, nom)
 })

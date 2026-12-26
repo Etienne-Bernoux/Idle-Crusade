@@ -217,5 +217,32 @@ for (const vp of VUES) {
   }
 }
 
+for (const vp of VUES) {
+  const w = vp.width
+  titre(`7. Le sac dit quoi faire — ${w}px`)
+  const { ctx, page, erreurs } = await ouvrir(nav, partie({
+    equipped: { ...NUS, arme: relique(1, 'lame_rouillee', 'rare', 3) },
+    inventory: [relique(5, 'lame_rouillee', 'commun'), relique(6, 'gantelet_brise', 'rare')],
+  }), vp)
+  const titreSac = await page.locator('.relic-bag-title').allTextContents()
+  ck(`${w} · le sac dit qu un toucher équipe`, titreSac.join('').includes('équiper'))
+  ck(`${w} · chaque relique montre son emplacement`, await page.locator('.relic-item-slot').count() === 2)
+  const verdicts = (await page.locator('.relic-verdict').allTextContents()).join(' ')
+  ck(`${w} · et la compare à la relique portée`, verdicts.includes('moins bien') && verdicts.includes('emplacement libre'), verdicts)
+  ck(`${w} · un point signale l emplacement libre qui attend`, await page.locator('.relic-dot').count() === 1)
+  if (w < 900) ck(`${w} · l équipement porté se voit depuis le sac`, await page.isVisible('.relic-worn'))
+  const lame = page.locator('.relic-item', { hasText: 'Lame' })
+  await lame.click()
+  await page.waitForTimeout(1300)
+  ck(`${w} · un premier toucher ne range pas une relique forgée`, (await save(page)).equipped.arme.uid === 1
+    && await page.locator('.relic-item-confirm').count() === 1)
+  if (await page.locator('.relic-item-confirm').count()) {
+    await page.locator('.relic-item.armed').click()
+    ck(`${w} · le second toucher équipe`, await jusqua(page, async () => (await save(page)).equipped.arme.uid === 5))
+  }
+  await sain(page, erreurs, `${w} · sac`)
+  await ctx.close()
+}
+
 await nav.close()
 bilan()

@@ -81,3 +81,26 @@ Fonctionnalité: Ranger et équiper ses reliques
       | légendaire | 1      | 230 |
       | légendaire | 2      | 260 |
       | légendaire | 5      | 350 |
+
+  Plan du Scénario: Une relique du sac se compare à celle portée dans son emplacement
+    Alors la relique "<trouvée>" <rareté> face à "<portée>" <rareté portée> se lit "<verdict>"
+
+    Exemples:
+      | trouvée       | rareté | portée              | rareté portée | verdict     |
+      | Lame Rouillée | rare   | Lame Rouillée       | commune       | mieux       |
+      | Lame Rouillée | commune | Lame Rouillée      | rare          | moins bien  |
+      | Lame Rouillée | rare   | Lame Rouillée       | rare          | pareil      |
+      | Lame Rouillée | rare   | Épée Pourfendeuse   | rare          | autre effet |
+
+  Scénario: Une relique du sac qui trouve son emplacement vide est dite libre
+    Alors la relique "Lame Rouillée" commune face à un emplacement vide se lit "emplacement libre"
+
+  @navigateur
+  Scénario: Il faut toucher deux fois pour ranger une relique forgée
+    Étant donné la relique "Lame Rouillée" rare à +3 est équipée
+    Et la relique "Épée Pourfendeuse" rare attend dans le sac
+    Et le jeu est ouvert
+    Quand la relique du sac "Épée Pourfendeuse" est touchée
+    Alors la relique portée à l'écran reste "Lame Rouillée"
+    Quand la relique du sac "Épée Pourfendeuse" est touchée
+    Alors la relique portée à l'écran devient "Épée Pourfendeuse"

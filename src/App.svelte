@@ -2293,7 +2293,7 @@
 
   <RelicPanel dorment={reliquesDorment} rows={equippedRows} totals={relicTotals} fusions={fusionRows} items={inventoryRows}
     capNext={forgeCapNext} capNextName={forgeCapNext ? zoneOf(forgeCapNext.zone, biome).name : ''}
-    fx={forgeFx} {tierOpened}
+    fx={forgeFx} {tierOpened} closed={RELIQUE_SLOTS.slice(usableSlots.length).map(s => SLOT_LABELS[s])}
     onForge={forgeSlot} onSacrifice={sacrifice} onFuse={fuse} onEquip={equip} />
 
   <!-- BOTTOM — ACTIVES -->
