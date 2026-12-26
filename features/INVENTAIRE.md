@@ -44,6 +44,9 @@ Non couvert : règle dans App.svelte
 Fichiers : `sauvegarde`, `anciennes-versions`, `code`, `parties`.
 Modules : `save.js`, `resume.js`, `tree.js` (remboursements).
 
+- `logique` Effacer une partie laisse les autres ; `navigateur` effacer la partie en cours la fait repartir de zéro
+- `logique` Un code retouché à la main est refusé
+
 Non couvert : règle dans App.svelte
 - Sauvegarde automatique toutes les 10 s (`onMount`, 1654 ; constante, 93). La sauvegarde à la
   fermeture est couverte par un scénario navigateur.
@@ -153,7 +156,7 @@ Non couvert : règle dans App.svelte
 Module : `format.js`.
 - `logique` Les milliers sont séparés par une espace (`format.js`)
 - `logique` À partir du million, les grands nombres s'abrègent (`format.js`)
-- `logique` Au-delà des abréviations, le nombre s'écrit en puissance de dix (`format.js`)
+- `logique` Au-delà des abréviations, le nombre s'écrit avec un exposant court, « 4,7 e31 » (`format.js`)
 - `logique` Un petit multiplicateur garde une décimale, un grand aucune (`format.js`)
 
 ## Lot C. Pouvoirs et terrains
@@ -331,9 +334,11 @@ Module : `achievements.js`.
 - `logique` Un succès déjà obtenu n'est pas redonné (`achievements.js`)
 - `logique` L'avancement vers un palier (`achievements.js`)
 - `navigateur` Atteindre dix paysans annonce le succès et met le compteur à jour
+- `navigateur` Un succès gagné en jouant compte sans recharger le jeu
+- `logique` La fenêtre range les succès par famille, avec le prochain palier (`achievement-board.test.js`)
 
 Non couvert : règle dans App.svelte
-- Pas de rafale d'annonces à l'ouverture d'une partie avancée (`checkAchievements`, 927).
+- Pas de rafale d'annonces à l'ouverture d'une partie avancée (`announceAchievements`).
 
 ### reglages
 Module : `audio.js`. Sonde voisine : `son.mjs`.
@@ -341,6 +346,7 @@ Module : `audio.js`. Sonde voisine : `son.mjs`.
 - `logique` Son coupé ou volume à zéro : aucun effet sonore (`audio.js`)
 - `logique` Un effet sans fichier son est joué par le synthétiseur (`audio.js`)
 - `navigateur` Couper le son reste mémorisé après un rechargement
+- `navigateur` Le réglage sonore vaut pour toutes les parties de l'appareil
 
 Non couvert : règle dans App.svelte
 - Application du réglage au lecteur (`reglerSon`, 199).
@@ -384,9 +390,12 @@ Non couvert : règle dans App.svelte
 - Pas de corbeau sous Silence, pas de héron sans relique à gagner, pas d'aigle sans armée (`avancerVisiteur`, 1333).
 
 ### absence
-Aucun module : le rattrapage vit entièrement dans `App.svelte`. La règle visible est qu'un onglet
+Module : `absence.js` (le résumé) ; le rattrapage vit dans `App.svelte`. La règle visible est qu'un onglet
 endormi rattrape son retard, alors qu'un jeu fermé ne produit rien.
-- `navigateur` Un onglet endormi rattrape l'or manqué et l'annonce en une fois
+- `navigateur` Un sommeil de moins d'une minute rattrape l'or et l'annonce en un seul message
+- `navigateur` Après une minute d'absence, un résumé attend le joueur
+- `navigateur` Un onglet resté en arrière-plan résume aussi au retour
+- `logique` Le seuil d'une minute et la phrase du résumé (`absence.test.js`)
 - `navigateur` Un jeu fermé ne rapporte pas d'or
 
 Non couvert : règle dans App.svelte

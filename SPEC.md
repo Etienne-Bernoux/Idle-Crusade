@@ -156,6 +156,10 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Autosave toutes les **10 s** (le cadrage disait 5 s), + une sauvegarde sur `beforeunload`. ✅
 - Bouton manuel "Exporter / Importer" (code `IDLECRUSADE1:` en base64, écran de Réglages). ✅
 - Trois parties séparées par appareil, choisies dans les Réglages ; la partie 1 garde la clé `croisade.save`, les deux autres `croisade.save.2` et `.3`. Changer de partie recharge la page. ✅
+- Chaque partie peut être effacée, après confirmation nommant la partie ; effacer la partie en cours la fait repartir de zéro. ✅
+- Le son (actif ou coupé, volume) vaut pour l'appareil, sous la clé `croisade.son`, et non par partie. ✅
+- Un code importé dont les champs n'ont pas le bon type est refusé avant tout remplacement. ✅
+- Au retour d'une absence d'au moins une minute (onglet en arrière-plan ou machine endormie), un résumé dit l'or, les ennemis et les zones gagnés ; il se ferme à la main ou après 12 secondes. ✅
 - Serment en cours (`serment`) et records par Serment (`sceaux`) sont enregistrés dans chaque partie ; une ancienne sauvegarde se charge sans Serment ni Sceau. ✅
 - Versionning du save (`SAVE_VERSION = 4`) avec défauts pour les champs absents (forward-compat). ✅
 

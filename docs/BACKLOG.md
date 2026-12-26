@@ -197,11 +197,11 @@ Croisade). Restent ouverts :
 - **V4-05** · `[P1/M/anim]` Particules sur les boss à la mort
 - **V4-06** · `[P0/L/achievements]` Système d'achievements
   - 15-20 jalons, sauvegarde dans le save, popup à l'unlock
-  - **Livré** (US 29) : 207 succès
+  - **Livré** (US 29) : 207 succès, rangés par famille avec le prochain palier et sa progression ; leur bonus compte dès qu'ils sont obtenus
 - **V4-07** · `[P0/M/balance]` Pass d'équilibrage final basé sur retours
 - **V4-08** · `[P0/M/ui]` Page d'accueil / pause / settings
   - Volume, reset hard (avec confirmation), version, crédits
-  - **Partiel** : son, volume et export / import livrés ; reset, version et crédits absents
+  - **Partiel** : son et volume (par appareil), export / import et effacement d'une partie livrés ; version et crédits absents
 
 ---
 
@@ -224,7 +224,7 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 - **V5-08** · `[P2/L/content]` La Bête de l'armée : un compagnon qui grandit (budget d'images)
 - **V5-09** · `[P2/M/content]` Le Monstre dessiné par le petit : attend le dessin scanné
 - **V5-10** · `[P1/S/deploy]` Icône d'onglet et application installable, jouable hors ligne → **livré**
-  - Toutes les images et tous les sons du build sont mis en cache dès la première visite, et les fichiers d'un ancien build sont purgés
+  - La page, le manifeste, les icônes, toutes les images et tous les sons du build sont mis en cache dès la première visite, et les fichiers d'un ancien build sont purgés
 - **V5-11** · `[P0/L/prestige]` Les Merveilles de l'Arbre : seize nœuds qui changent une règle et se voient, un arbre qui se découvre → **livré** (reliquats ARB-01 à ARB-04 plus haut)
 
 - **V5-12** · `[P1/M/ui]` L'écran des statistiques : toutes les stats en direct et le calcul des dégâts → **livré**
