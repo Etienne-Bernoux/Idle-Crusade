@@ -70,6 +70,8 @@ Fonctionnalité: Les Compagnonnages
     Étant donné j'ai 12 000 or
     Et une armée de compagnons de 30 Paysans et 20 Soldats
     Et le jeu est ouvert
+    Alors le compagnonnage "La Milice" affiche "→ +80 %"
+    Et le compagnonnage "La Milice" affiche "Sceller"
     Quand le compagnonnage "La Milice" est scellé à l'écran
     Alors le compagnonnage "La Milice" affiche "+80 %"
     Et le compagnonnage "La Milice" fait flotter son fanion sur l'armée
