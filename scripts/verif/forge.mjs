@@ -259,7 +259,7 @@ for (const vp of VUES) {
   ck(`${w} · chaque relique est rangée sous son emplacement`,
     await page.locator('.bag-slot[data-slot="arme"] .relic-item').count() === 1 && await page.locator('.bag-slot[data-slot="armure"] .relic-item').count() === 1)
   const verdicts = (await page.locator('.relic-verdict').allTextContents()).join(' ')
-  ck(`${w} · et la compare à la relique portée`, verdicts.includes('moins bien') && verdicts.includes('emplacement libre') && /porté : \+[\d,]+%/.test(verdicts), verdicts)
+  ck(`${w} · et la compare à la relique portée`, verdicts.includes('moins bien') && verdicts.includes('emplacement libre') && /porté : \+[\d,]+\s*%/.test(verdicts), verdicts)
   ck(`${w} · la relique portée se voit dans le sac`, await page.locator('.bag-slot[data-slot="arme"] .bag-worn-name').count() === 1
     && await page.isVisible('.bag-slot[data-slot="arme"] .bag-worn'))
   const petits = await tropPetits(page, '.bag-screen, .bag-open')
