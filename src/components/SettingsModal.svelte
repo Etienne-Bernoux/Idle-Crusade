@@ -9,6 +9,7 @@
 <script>
   import { fade } from 'svelte/transition'
   import { summaryText } from '../lib/save.js'
+  import { fermable } from '../lib/modal.js'
 
   export let exportCode = ''
   export let importText = ''
@@ -37,7 +38,7 @@
   }
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={onClose}>
   <div class="modal">
     <div class="modal-title display">⚙ Réglages</div>
 
@@ -196,7 +197,7 @@
     margin-bottom: 8px;
     padding: 8px;
     font-family: ui-monospace, monospace;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     color: var(--parchment);
     background: rgba(0, 0, 0, 0.45);
     border: 1px solid var(--leather);

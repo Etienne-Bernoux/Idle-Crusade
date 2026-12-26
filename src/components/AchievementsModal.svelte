@@ -1,5 +1,6 @@
 <script>
   import { fade } from 'svelte/transition'
+  import { fermable } from '../lib/modal.js'
   import { ACHIEVEMENT_RARITIES } from '../lib/achievements.js'
   import { achievementBoard, BONUS_LABELS } from '../lib/achievement-board.js'
   import { formatBonus, formatNumber } from '../lib/format.js'
@@ -13,7 +14,7 @@
   $: uniquesLeft = board.uniques.filter(u => !u.done)
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={onClose}>
   <div class="modal wide">
     <div class="modal-title display">🏅 Succès — {board.count.done} / {board.count.total}</div>
 

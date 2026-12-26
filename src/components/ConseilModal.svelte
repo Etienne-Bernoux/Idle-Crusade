@@ -6,6 +6,7 @@
 <script>
   import { fade } from 'svelte/transition'
   import RelicIcon from './RelicIcon.svelte'
+  import { fermable } from '../lib/modal.js'
   import { CARTES, montants } from '../lib/conseil.js'
   import { RARITIES } from '../lib/reliques.js'
   import { formatNumber } from '../lib/format.js'
@@ -30,7 +31,7 @@
   }
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={onClose}>
   <div class="modal">
     <div class="modal-title display">🕯 Le Conseil</div>
 
@@ -121,7 +122,7 @@
     gap: 2px;
     min-height: 52px;
   }
-  .conseil-gain { font-size: 0.74rem; opacity: 0.85; }
+  .conseil-gain { font-size: 0.75rem; opacity: 0.85; }
 
   @media (max-width: 560px) {
     .conseil-choix { flex-direction: column; }

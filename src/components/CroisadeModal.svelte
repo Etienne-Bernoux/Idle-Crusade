@@ -7,6 +7,7 @@
   import { gloireMarche } from '../lib/route.js'
   import { VOEU_GLOIRE_MULT } from '../lib/voeux.js'
   import { fade } from 'svelte/transition'
+  import { fermable } from '../lib/modal.js'
   import { formatNumber, formatExact } from '../lib/format.js'
   import SermentPicker from './SermentPicker.svelte'
   import { SERMENTS, sceauxGagnes, sermentTenu, sermentsEnVue, sermentsOuverts, noeudsManquants } from '../lib/serments.js'
@@ -52,7 +53,7 @@
     : sermentsOuverts(treeNodes) ? 'Aucun Serment' : `🔒 encore ${noeudsManquants(treeNodes)} nœuds`
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={onClose}>
   <div class="modal croisade">
     <div class="modal-title display">⚔ Partir en Croisade ⚔</div>
 

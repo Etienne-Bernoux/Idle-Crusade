@@ -5,6 +5,7 @@
 -->
 <script>
   import { fade } from 'svelte/transition'
+  import { fermable } from '../lib/modal.js'
   import { formatNumber, formatExact } from '../lib/format.js'
   import { FORCE_RYTHME } from '../lib/rythme.js'
 
@@ -20,7 +21,7 @@
   export let onClose = () => {}
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={onClose}>
   <div class="modal wide">
     <div class="modal-title display">⚒ Améliorer les troupes</div>
     <div class="scope-note">
@@ -168,8 +169,8 @@
   .barracks-buy:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--leather-light); }
   .barracks-buy.maxed { opacity: 0.6; border-color: var(--parchment-dim); }
   .barracks-kind-icon { font-size: 1.1rem; }
-  .barracks-kind-name { font-family: 'Cinzel', serif; font-size: 0.72rem; text-align: center; }
-  .barracks-kind-level { font-size: 0.72rem; color: var(--parchment-dim); }
+  .barracks-kind-name { font-family: 'Cinzel', serif; font-size: 0.75rem; text-align: center; }
+  .barracks-kind-level { font-size: 0.75rem; color: var(--parchment-dim); }
   .barracks-kind-price { font-size: 0.75rem; color: var(--gold); white-space: nowrap; }
 
   .modal-actions {
@@ -194,6 +195,6 @@
 
   @media (max-width: 900px) {
     .barracks-kinds, .tambour-crans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .barracks-count { font-size: 0.72rem; }
+    .barracks-count { font-size: 0.75rem; }
   }
 </style>

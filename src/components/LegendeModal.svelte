@@ -6,6 +6,7 @@
 <script>
   import { PANTHEON_MULT } from '../lib/legende.js'
   import { fade } from 'svelte/transition'
+  import { fermable } from '../lib/modal.js'
   import { formatNumber, formatFine, formatExact } from '../lib/format.js'
 
   export let canLegende = false
@@ -23,7 +24,7 @@
   const NIVEAUX_MAX = 15
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={onClose}>
   <div class="modal">
     <div class="modal-title display">✨ Entrer dans la Légende ✨</div>
 
