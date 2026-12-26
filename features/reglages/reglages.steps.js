@@ -7,6 +7,7 @@ import { attendre } from '../_commun/navigateur.js'
 
 const EFFETS = {
   frappe: 'frappe',
+  'frappe en rythme': 'tambour',
   'coup critique': 'critique',
   'mort d\'un ennemi': 'mobMort',
   'mort d\'un boss': 'bossMort',

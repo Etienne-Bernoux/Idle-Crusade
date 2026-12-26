@@ -24,6 +24,7 @@
   import Elan from './components/Elan.svelte'
   import Annonce from './components/Annonce.svelte'
   import ZonePuces from './components/ZonePuces.svelte'
+  import Tambour from './components/Tambour.svelte'
   import WonderFoe from './components/WonderFoe.svelte'
   import WonderScene from './components/WonderScene.svelte'
   import { ELANS, elanNeuf, elanEffets, elanSuivant, elanRepris } from './lib/elan.js'
@@ -36,6 +37,8 @@
   import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil, estExpiree, orOrdinaire } from './lib/conseil.js'
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
+  import { CRANS, PART_ARMEE, RYTHME_NEUF, bonusCritique, coupEnRythme, cranDe, cransGagnes, cransOuverts, instantDuGeste, jugerFrappe, laisserFiler, pointsMax, poidsDuCoup, suspendre } from './lib/rythme.js'
+  import { gesteDeFrappe } from './lib/gestes.js'
   import { creerLecteur, clampVolume, urlsDesSons } from './lib/audio.js'
   import { patineMult, patinePalier, prochainPalier, horodater } from './lib/patine.js'
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
@@ -206,7 +209,10 @@
   let conseil = []
   let showConseil = false
   let conseilBilan = null
-  let frappePop = 0   // compteur de clics, sert au rebond visuel du sprite
+  let rythme = RYTHME_NEUF
+  let coupDeTambour = null
+  let coupsEnAttente = []
+  let ondes = 0
   let maintenant = Date.now()   // avancé par le tick : la Patine mûrit à l'horloge murale
   // Route : la voie empruntée pour la zone courante. « directe » = aucun pari.
   let voie = 'directe'
@@ -221,7 +227,7 @@
     urls: urlsDesSons(import.meta.glob('./assets/sounds/*.m4a', { eager: true, query: '?url', import: 'default' })),
     chercher: (url) => fetch(url),
   })
-  const sonner = (id) => lecteur.jouer(id, { soundOn, volume })
+  const sonner = (id, ton) => lecteur.jouer(id, { soundOn, volume, ton })
 
   // Un aperçu à chaque réglage : sans retour immédiat, on règle à l'aveugle.
   function reglerSon() {
@@ -299,7 +305,7 @@
   // Marge sur le cleanup vs animation CSS (animation: 1s damage, 1.2s gold).
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
-  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600 }
+  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600, rythme: 1000, pas: 1200, onde: 1300 }
 
   function pushPop(kind, value, x = Math.random() * 80 - 40, duree = POP_LIFE_MS[kind]) {
     const id = nextPopId++
@@ -578,15 +584,48 @@
     }
   }
 
-  function frapper() {
-    if (isRespawning || isTransitioning) return
-    const hit = computeHit(strikeArgs(frappeDegats, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft))
-    enemyHp -= hit.damage
+  function frapper(horodatage) {
+    if (isTransitioning) return
     lecteur.reveiller()
+    const coup = jugerFrappe(rythme, instantDuGeste(horodatage, performance.now()), lastTickAt, deepestEver)
+    rythme = coup.rythme
+    coupDeTambour = { cle: (coupDeTambour?.cle ?? 0) + 1, verdict: coup.verdict }
+    if (coup.verdict !== 'rate') sonner('tambour', 1 + cranDe(rythme.points) * 0.08)
+    const poids = poidsDuCoup({ ...coup, points: rythme.points })
+    if (isRespawning) coupsEnAttente = [...coupsEnAttente, { coup, poids }]
+    else porterFrappe(coup, poids)
+  }
+
+  function porterFrappe(coup, poids) {
+    if (coup.verdict === 'rate') {
+      const hit = computeHit(strikeArgs(frappeDegats * poids.base, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft))
+      infliger(hit)
+      sonner(hit.crit ? 'critique' : 'frappe')
+      pushPop(hit.crit ? 'crit' : 'damage', hit.damage)
+      return
+    }
+    const args = armyArgs({ breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1 })
+    const hit = computeHit(coupEnRythme(args, frappeDamage(frappeNiveau), poids))
+    infliger(hit)
+    pushPop('rythme', { damage: hit.damage, crit: hit.crit, parfait: coup.verdict === 'parfait' }, 0)
+    if (armeeDps > 0 && coup.effets.length) porterEffets(coup.effets)
+  }
+
+  function porterEffets(effets) {
+    const coups = effets.map(({ id, armeePct }) => {
+      const args = armyArgs({ breach: armeePct / 100 * (breachTicksLeft > 0 ? BREACH_DMG_MULT : 1) })
+      return computeHit({ ...args, ignoreArmor: args.ignoreArmor || id === 'onde' })
+    })
+    coups.forEach(infliger)
+    const onde = effets.some(e => e.id === 'onde')
+    pushPop(onde ? 'onde' : 'pas', coups.reduce((somme, hit) => somme + hit.damage, 0), 0)
+    army?.lunge()
+    if (onde) { ondes += 1; triggerShake(); sonner('faille') }
+  }
+
+  function infliger(hit) {
+    enemyHp -= hit.damage
     if (hit.crit) { critCount += 1; triggerCritFlash() }
-    sonner(hit.crit ? 'critique' : 'frappe')
-    pushPop(hit.crit ? 'crit' : 'damage', hit.damage)
-    frappePop += 1
   }
 
   function ameliorerFrappe() {
@@ -694,6 +733,7 @@
     + activeFx.critBonus
     + roleFx.critChance
     + meta.critChanceBonus
+    + bonusCritique(rythme.points)
 
   // Le dps AFFICHÉ est une moyenne (crit et armure compris) et pas le dernier
   // tirage : un joueur veut une valeur stable pour comparer ses achats.
@@ -1688,9 +1728,11 @@
         if (voie === 'sanglante') zonesForcees += 1
         bossKills += 1
         sonner('bossMort')
+        const recordAvant = deepestEver
         const capBefore = maxForgeLevel(deepestEver)
         deepestEver = Math.max(deepestEver, currentZone)   // record permanent
         const capAfter = maxForgeLevel(deepestEver)
+        if (withAnim) feats = [...feats, ...cransGagnes(recordAvant, deepestEver).map(c => ({ sprite: c.sprite, text: `Tambour : ${c.name} !` }))]
         legendeDeepest = Math.max(legendeDeepest, currentZone)
         if (treeNodes.length === 0) deepestNoTree = Math.max(deepestNoTree, currentZone)
         if (!biomesSeen.includes(biome)) biomesSeen = [...biomesSeen, biome]
@@ -1718,8 +1760,14 @@
 
       if (withAnim) {
         isRespawning = true
+        coupsEnAttente = []
         const my = respawnId
-        later(() => { if (my === respawnId) spawnNextEnemy(true) }, 250)
+        later(() => {
+          if (my !== respawnId) return
+          spawnNextEnemy(true)
+          coupsEnAttente.forEach(({ coup, poids }) => porterFrappe(coup, poids))
+          coupsEnAttente = []
+        }, 250)
       } else {
         // Catch-up : spawn instantané, pas de popup, pas de flash/toast.
         spawnNextEnemy()
@@ -1763,6 +1811,7 @@
     const n = Math.floor(elapsed / tickMs)
     if (n <= 0) return
     lastTickAt += n * tickMs
+    rythme = isTransitioning ? suspendre(rythme, lastTickAt) : laisserFiler(rythme, lastTickAt, n)
 
     if (n === 1) {
       applyOneTick(true)
@@ -1794,6 +1843,9 @@
     enemy, enemyHp, isBoss, golden, headerArgs, dps, armyChain, surge: elanFx.dmgMult,
     strikeBase: frappeDamage(frappeNiveau, 1), frappeNiveau,
     strikeArgs: strikeArgs(frappeDegats, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft),
+    rythmeArgs: ['rythme', 'parfait'].map(verdict => coupEnRythme(headerArgs, frappeDamage(frappeNiveau),
+      poidsDuCoup({ verdict, points: verdict === 'parfait' ? pointsMax(deepestEver) : 0 }))),
+    armeePart: PART_ARMEE[cransOuverts(deepestEver).length], cadenceCrit: bonusCritique(rythme.points),
     critChance, critMult, roleFx, doctrineMults, activeFx, bossFx, bossMissed, muet,
     treeNodes, echoes, meta, pantheon, legFx, achievements, achFx, relicEffects, relicBoost, reliquesDorment,
     zonesCleared, activeState, elan, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
@@ -1910,13 +1962,19 @@
     // format traîne en localStorage, un rechargement rejouerait la migration.
     if (saved?.migrated) saveNow(state())
     lastTickAt = performance.now()   // après hydrate (pas d'offline-progress : voulu)
-    const intervalId = setInterval(tick, tickMs)
+    let battement
+    const battre = () => {
+      battement = setTimeout(() => {
+        try { tick() } finally { battre() }
+      }, Math.max(1, lastTickAt + tickMs - performance.now()))
+    }
+    battre()
     const autosaveId = setInterval(() => saveNow(state()), autosaveMs)
     const onUnload = () => saveNow(state())
     window.addEventListener('beforeunload', onUnload)
     document.addEventListener('visibilitychange', suivreAbsence)
     return () => {
-      clearInterval(intervalId)
+      clearTimeout(battement)
       clearInterval(autosaveId)
       window.removeEventListener('beforeunload', onUnload)
       document.removeEventListener('visibilitychange', suivreAbsence)
@@ -2135,13 +2193,15 @@
 
     <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length}>
       <div class="enemy-stage">
+      <Tambour repere={lastTickAt} points={rythme.points} ouverts={cransOuverts(deepestEver).length}
+        coup={coupDeTambour} onde={ondes} boss={isBoss} away={isRespawning} discret={armeeDps > 0} />
       <button
         class="enemy-sprite"
         class:hit={isHit}
         class:golden
         class:boss={isBoss}
         style="opacity: {isRespawning ? 0 : 1}"
-        on:click={frapper}
+        use:gesteDeFrappe={{ frapper, reveiller: lecteur.reveiller }}
         aria-label="Frapper {enemy.name}"
       >
         <span class="foe-look" data-wear={wear}>
@@ -2156,10 +2216,14 @@
       {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
         <div
           class="pop {pop.kind}-pop"
+          class:parfait={pop.value?.parfait}
           style:left="calc(50% + {pop.x}px)"
           style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
         >
           {#if pop.kind === 'crit'}CRITIQUE ! −{formatNumber(pop.value)}
+          {:else if pop.kind === 'rythme'}🥁 −{formatNumber(pop.value.damage)}{#if pop.value.crit}&nbsp;💥{/if}
+          {:else if pop.kind === 'pas'}⚔️ −{formatNumber(pop.value)}
+          {:else if pop.kind === 'onde'}💥 ONDE ! −{formatNumber(pop.value)}
           {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! −{formatNumber(pop.value)}
           {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
           {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} />
@@ -2213,7 +2277,7 @@
         {#if armeeDps > 0}
           Ton armée frappe à <span class="dps-value" class:dps-elan={elanFx.dmgMult > 1}>{formatMult(perSecond(dps * elanFx.dmgMult, tickMs))} dégâts/s</span>
         {:else}
-          <span class="dps-frappe">👆 Clique sur l'ennemi pour frapper</span>
+          <span class="dps-frappe">👆 Frappe quand l'anneau se referme</span>
         {/if}
       </div>
 
@@ -2337,6 +2401,7 @@
   {#if showBarracks}
     <BarracksModal rows={barracksRows} {gold}
       frappe={{ niveau: frappeNiveau, max: FRAPPE_MAX, degats: frappeDegats, prix: frappePrix }}
+      crans={CRANS.map(c => ({ ...c, ouvert: deepestEver >= c.zone }))} part={PART_ARMEE[cransOuverts(deepestEver).length]}
       onFrappe={ameliorerFrappe} onBuy={buyUnitUpgrade} onClose={() => showBarracks = false} />
   {/if}
 

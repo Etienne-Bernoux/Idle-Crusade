@@ -324,6 +324,10 @@ header {
 .pop.reap-pop { color: #f2d77a; font-size: 1.6rem; }
 .pop.awaken-pop { color: #9fd0ff; font-size: 1.9rem; top: 45%; animation-duration: 1.5s; }
 .pop.charge-pop { color: #ffb347; font-size: 2.4rem; font-weight: 800; white-space: nowrap; animation-duration: 1.5s; z-index: 6; }
+.pop.rythme-pop { top: 18px; z-index: 3; color: #fff6dc; font-size: 1.5rem; animation-duration: 0.9s; }
+.pop.rythme-pop.parfait { color: #ffd84a; font-size: 1.9rem; text-shadow: 0 0 14px rgba(255, 200, 60, 0.95), 1px 1px 0 #000; }
+.pop.pas-pop { top: 78%; color: #ffb98a; font-size: 1.7rem; }
+.pop.onde-pop { top: 74%; z-index: 4; color: #ffe28a; font-size: 2.1rem; font-weight: 800; animation-duration: 1.2s; text-shadow: 0 0 16px rgba(255, 190, 60, 0.95), 2px 2px 0 #000; }
 .pop.gold-pop {
   color: var(--gold);
   font-size: 1.7rem;
@@ -471,7 +475,7 @@ header {
 .zone-feat { display: flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: 0.95rem; color: var(--parchment); background: rgba(212, 175, 55, 0.16); border: 1px solid var(--gold); border-radius: 999px; }
 .zone-feat-sprite { font-size: 1.6rem; line-height: 1; }
 @media (max-width: 600px) {
-  .pop.charge-pop { font-size: 1.6rem; }
+  .pop.charge-pop, .pop.onde-pop { font-size: 1.6rem; }
   .zone-feats { gap: 4px; margin-top: 4px; }
   .zone-feat { gap: 3px; padding: 1px 7px; font-size: 0.72rem; letter-spacing: 0; }
   .zone-feat-sprite { font-size: 1rem; }
@@ -945,7 +949,7 @@ header {
   white-space: nowrap;
 }
 @media (max-width: 600px) {
-  .pop.crit-pop, .pop.smite-pop, .pop.charge-pop, .pop.melt-pop, .pop.relic-pop { --pop-end: 1; left: 50% !important; }
+  .pop.crit-pop, .pop.smite-pop, .pop.charge-pop, .pop.onde-pop, .pop.pas-pop, .pop.melt-pop, .pop.relic-pop { --pop-end: 1; left: 50% !important; }
   .crit-pop { font-size: 1.5rem !important; }
   .pop.smite-pop { font-size: 1.5rem; }
   .pop.relic-pop { font-size: 1.2rem; }
@@ -1130,8 +1134,13 @@ header {
   background: none;
   border: none;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
+.enemy-sprite::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; }
 .enemy-sprite:active { transform: scale(0.94); }
 .foe-look {
   --crack-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M62 12 L52 27 L60 36 L49 49 M52 27 L42 31' stroke='%23120806' stroke-width='6'/%3E%3Cpath d='M62 12 L52 27 L60 36 L49 49 M52 27 L42 31' stroke='%23fff1d6' stroke-width='2'/%3E%3C/svg%3E");

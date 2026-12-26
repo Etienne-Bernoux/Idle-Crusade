@@ -21,6 +21,7 @@ Fonctionnalité: Les effets sonores
     Exemples:
       | moment             |
       | frappe             |
+      | frappe en rythme   |
       | coup critique      |
       | mort d'un ennemi   |
       | mort d'un boss     |

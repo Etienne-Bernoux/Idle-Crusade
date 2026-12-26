@@ -36,6 +36,8 @@ l'installation locale.
 - Elle vérifie qu'on peut **agir**, pas seulement que rien ne déborde.
 - Elle mesure une **preuve objective** : ici le nombre de sources Web Audio créées, pas la
   présence d'un bouton « son ».
+- Pour **frapper en rythme**, elle appelle `viser(page, écart)` du socle, qui lit l'heure du battement sur
+  l'anneau affiché : la sonde suit ce que voit le joueur, pas une horloge à elle.
 - Elle **ignore ce qu'un cadre défilable peut ramener à l'écran**, sinon tout contenu scrollable est
   un faux positif — trois itérations perdues à « corriger » un arbre qui allait bien.
 
@@ -62,6 +64,7 @@ l'installation locale.
 | `stats.mjs` | À 320, 375 et 1280 px : le bouton « Stats » ouvre l'écran, rien ne déborde ni ne se chevauche, la croix reste à portée, Échap ferme ; les dégâts par seconde sont ceux du combat, l'ennemi perd bien à chaque battement le coup annoncé, un clic de Frappe aussi, une victime rapporte l'or annoncé ; achat, compétence et visiteur changent le chiffre en direct avec leur temps restant. Un troisième argument `<dossier>` écrit les captures |
 | `parties.mjs` | Les trois parties des Réglages sont séparées : changer d'emplacement recharge le jeu, et aucune partie n'écrase l'autre ; chaque résumé est en mots et l'effacement demande confirmation, sur bureau et téléphone |
 | `succes.mjs` | Un bonus de succès change les dégâts à l'instant où il est accordé, et la fenêtre range les succès par famille, lisible à 375 px |
+| `rythme.mjs` | La Frappe en rythme à 375 et 1280 px : l'anneau se referme sans mordre sur le nom ni les PV, un clic au battement frappe plus fort et monte la cadence, marteler fait moins, le silence la vide marche par marche, garder le bouton ou la touche enfoncés ne frappe qu'une fois, un ralenti ne vole pas un clic juste, clavier et doigt, chaque cran selon le record. `CAPTURES=<dossier>` écrit les captures |
 | `presages.mjs` | Les Présages à 375 et 1280 px : élan affiché sans couvrir PV ni boutons, annonce qui ne couvre ni ennemi, nom, PV, compteur, quêtes ni popups, armée ×4 et ×8 avec le Cri, compte à rebours, sauvegarde, envolée de cinq colombes, Frappe inchangée, premier visiteur vers 90 s. `CAPTURES=<dossier>` enregistre les écrans |
 | `forge.mjs` | À 375 et 1280 px : les icônes des reliques sont chargées, le bouton de forge fait 44 px et n'est pas coupé même sans les polices, rien ne se charge hors du serveur du jeu, il débite l'or et monte le niveau, bute à +5 en zone 5 et à +10 en zone 6, le sacrifice consomme une copie de la pile, la fusion se voit, et battre le boss de la zone 6 ouvre le palier 2 sans cacher les voies du carrefour ; le sac compare les reliques, signale un emplacement libre et demande deux touchers pour ranger une relique forgée |
 | `serments.mjs` | Les Serments à 375, 768, 1100 et 1280 px : fermés tant que l'Arbre n'est pas fini, jurés dans l'écran de Croisade avec des boutons de 44 px, rappelés pendant la partie, leur règle appliquée ; le Sceau gagné se plante derrière l'armée sans rien couvrir, et un Serment manqué ne coûte rien d'autre. `CAPTURES=<dossier>` écrit les captures |

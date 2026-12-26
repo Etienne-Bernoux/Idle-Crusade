@@ -16,6 +16,7 @@ Ids: ${SON_IDS.join(', ')}`
 
 const MAX_SECONDS = {
   frappe: 0.18,
+  tambour: 0.24,
   critique: 0.4,
   mobMort: 0.4,
   bossMort: 1.2,

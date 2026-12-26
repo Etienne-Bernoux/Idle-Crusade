@@ -23,6 +23,7 @@ Chaque lot ne crée que des fichiers dans ses propres dossiers.
 | B. Armée | `recrutement/`, `ameliorations/`, `roles/`, `nombres/`, `compagnonnages/` |
 | C. Pouvoirs et terrains | `competences/`, `biomes/`, `carrefour/`, `voeux/`, `serments/` |
 | D. Prestige | `croisade/`, `arbre/`, `legende/`, `depart/` |
+| G. Rythme | `rythme/` |
 | E. Objectifs et réglages | `quetes/`, `succes/`, `reglages/` |
 | F. Retour et surprises | `conseil/`, `visiteur/`, `absence/` |
 
@@ -408,6 +409,26 @@ endormi rattrape son retard, alors qu'un jeu fermé ne produit rien.
 
 Non couvert : règle dans App.svelte
 - Nombre de battements rattrapés et message unique (`tick`, 1556).
+
+## Lot G. Rythme
+
+### rythme
+Modules : `rythme.js`, `frappe.js`. Sonde voisine : `rythme.mjs`.
+- `logique` Un clic est parfait, en rythme ou raté selon sa distance au battement (`rythme.js`)
+- `logique` La cadence monte d'un point en rythme, de deux sur un parfait (`rythme.js`)
+- `logique` Les boss des zones 3, 8 et 13 ouvrent les crans et relèvent le plafond de cadence (`rythme.js`)
+- `logique` Un raté ou un silence fait redescendre la cadence sans la vider (`rythme.js`)
+- `logique` Un rattrapage ne donne aucune cadence (`rythme.js`)
+- `logique` Le coup en rythme suit la force de l'armée (`rythme.js`)
+- `logique` Marteler vaut moins que tenir le rythme (`rythme.js`)
+- `logique` L'armée charge tous les quatre coups, l'onde part tous les huit (`rythme.js`)
+- `navigateur` Tenir le rythme remplit l'anneau, le silence le vide
+- `navigateur` La barre d'espace frappe, la garder enfoncée ne tient pas le rythme
+- `navigateur` La Caserne montre les crans ouverts et ceux à gagner
+
+Non couvert : règle dans App.svelte
+- Un clic pendant l'arrivée d'un ennemi est gardé et porté sur le suivant (`frapper`).
+- Sans armée, ni charge ni onde (`porterFrappe`).
 
 ## Écarts entre le jeu et ce qu'il annonce
 

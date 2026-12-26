@@ -1,4 +1,4 @@
-import { chromium, ouvrir, ck, titre, bilan, jusqua, SAVE } from './_socle.mjs'
+import { chromium, ouvrir, ck, titre, bilan, jusqua, SAVE, viser } from './_socle.mjs'
 
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
 const captures = process.argv[4]
@@ -129,6 +129,25 @@ titre('Un bonus de visiteur apparaît puis disparaît')
   await ctx.close()
 }
 
+titre('Le clic en rythme')
+{
+  const { ctx, page } = await ouvrir(nav, SAVE({ gold: 0, counts: troupes(), currentZone: 5, zonesUnlocked: 5, deepestEver: 4, frappeNiveau: 2 }))
+  await page.evaluate(() => { Math.random = () => 0.99 })
+  await ouvrirStats(page)
+  const annonce = await lire(page, '[data-stats="beat-max"]')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.stats-modal', { state: 'detached' })
+  const b = await page.locator('[aria-label^="Frapper "]').boundingBox()
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+  await viser(page)
+  const vies = await pv(page)
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+  await page.waitForTimeout(150)
+  const perte = vies - await pv(page)
+  ck('un clic parfait retire les degats annonces', await page.getAttribute('.tambour', 'data-verdict') === 'parfait' && perte === annonce, `${perte} / ${annonce}`)
+  await ctx.close()
+}
+
 titre('Le clic de Frappe et son butin')
 {
   const { ctx, page } = await ouvrir(nav, SAVE({ gold: 0, counts: troupes(), frappeNiveau: 2 }))
@@ -139,7 +158,10 @@ titre('Le clic de Frappe et son butin')
     await page.keyboard.press('Escape')
     await page.waitForSelector('.stats-modal', { state: 'detached' })
     const vies = await pv(page)
-    await page.locator('[aria-label^="Frapper "]').click({ force: true })
+    const b = await page.locator('[aria-label^="Frapper "]').boundingBox()
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await viser(page, 400)
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
     await page.waitForTimeout(150)
     const perte = vies - await pv(page)
     ck('un clic retire les degats annonces', coups.includes(perte), `${perte} / ${coups.join(' ou ')}`)

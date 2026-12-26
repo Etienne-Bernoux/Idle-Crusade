@@ -4,7 +4,7 @@ import { TICK_MS } from './combat.js'
 import { FRAPPE_MAX, frappeDamage } from './frappe.js'
 import {
   BATTEMENT_MS, FENETRE_MS, PARFAIT_MS, ECART_MIN_MS, RECHARGE_MS, FORCE_RYTHME, FORCE_PARFAIT, PART_ARMEE, CRANS, RYTHME_NEUF,
-  decalage, instantDuGeste, cransOuverts, cransGagnes, pointsMax, cranDe, bonusCritique, jugerFrappe, laisserFiler, suspendre, degatsDuClic,
+  decalage, instantDuGeste, cransOuverts, cransGagnes, pointsMax, cranDe, bonusCritique, jugerFrappe, laisserFiler, suspendre, coupEnRythme, degatsDuClic,
 } from './rythme.js'
 
 const jouer = (instants, record = 0, depart = RYTHME_NEUF) => instants.reduce((coups, t) => {
@@ -152,3 +152,9 @@ test('sans armée, un clic parfait à la Frappe maximale reste sous cent paysans
 })
 
 test('le cran se lit dans les points', () => assert.deepEqual([0, 3, 4, 15, 16].map(cranDe), [0, 0, 1, 3, 4]))
+
+test('le coup en rythme garde les réglages de l armée et n en prend que sa part', () => {
+  const args = { heroDps: 9, troopDps: { paysan: 100, soldat: 50 }, armorPct: 35, globalMult: 2 }
+  assert.deepEqual(coupEnRythme(args, 4, { base: 3, armee: 0.1 }),
+    { heroDps: 12, troopDps: { paysan: 10, soldat: 5 }, armorPct: 35, globalMult: 2 })
+})

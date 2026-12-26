@@ -77,6 +77,11 @@ export function poidsDuCoup({ verdict, force = 1, points = 0 }) {
   return { base: FORCE_RYTHME * elan, armee: PART_ARMEE[cranDe(points)] / 100 * elan }
 }
 
+export function coupEnRythme(args, frappe, poids) {
+  const troopDps = Object.fromEntries(Object.entries(args.troopDps).map(([id, dps]) => [id, dps * poids.armee]))
+  return { ...args, heroDps: frappe * poids.base, troopDps }
+}
+
 export function degatsDuClic({ base, armee = 0, ...coup }) {
   const poids = poidsDuCoup(coup)
   return Math.max(1, Math.round(base * poids.base + armee * poids.armee))

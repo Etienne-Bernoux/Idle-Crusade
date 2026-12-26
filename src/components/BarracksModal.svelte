@@ -6,12 +6,15 @@
 <script>
   import { fade } from 'svelte/transition'
   import { formatNumber, formatExact } from '../lib/format.js'
+  import { FORCE_RYTHME } from '../lib/rythme.js'
 
   export let rows = []
   export let gold = 0
   // Le héros n'est pas une troupe : il n'a ni compte, ni paliers, ni rôle. Il
   // vit donc en tête de cet écran, pas dans la liste.
   export let frappe = { niveau: 0, max: 0, degats: 0, prix: null }
+  export let crans = []
+  export let part = 0
   export let onFrappe = () => {}
   export let onBuy = () => {}
   export let onClose = () => {}
@@ -43,6 +46,20 @@
       {:else}
         <span class="barracks-frappe-max">⚔ Affûtée à fond</span>
       {/if}
+    </div>
+
+    <div class="tambour-carte">
+      <div class="tambour-titre"><span class="barracks-name">🥁 Tambour de guerre</span>
+        <span class="barracks-frappe-degats">En rythme : ×{FORCE_RYTHME}, et jusqu'à {part} % du coup de ton armée</span></div>
+      <div class="tambour-crans">
+        {#each crans as c (c.id)}
+          <div class="tambour-cran" class:ferme={!c.ouvert} data-cran={c.id}>
+            <span class="tambour-sprite">{c.ouvert ? c.sprite : '🔒'}</span>
+            <span class="tambour-nom">{c.name}</span>
+            <span class="tambour-desc">{c.ouvert ? c.desc : `Bats le boss de la zone ${c.zone}`}</span>
+          </div>
+        {/each}
+      </div>
     </div>
 
     <div class="barracks-list">
@@ -108,6 +125,14 @@
     padding: 8px 14px;
     min-width: 170px;
   }
+  .tambour-carte { margin-bottom: 14px; padding: 10px; text-align: left; border: 1px solid var(--gold); border-radius: 4px; background: rgba(212, 175, 55, 0.08); }
+  .tambour-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; }
+  .tambour-crans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .tambour-cran { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 5px; text-align: center; border: 1px solid var(--gold); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }
+  .tambour-cran.ferme { opacity: 0.65; border-color: var(--leather-light); border-style: dashed; }
+  .tambour-sprite { font-size: 1.3rem; }
+  .tambour-nom { font-family: 'Cinzel', serif; font-size: 0.76rem; }
+  .tambour-desc { font-size: 0.76rem; line-height: 1.2; color: var(--parchment-dim); }
   .barracks-list { display: flex; flex-direction: column; gap: 12px; text-align: left; }
   .barracks-troop {
     padding: 10px;
@@ -168,7 +193,7 @@
   }
 
   @media (max-width: 900px) {
-    .barracks-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .barracks-kinds, .tambour-crans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .barracks-count { font-size: 0.72rem; }
   }
 </style>

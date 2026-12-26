@@ -80,3 +80,9 @@ export async function jusqua(page, predicat, { pas = 300, max = 40 } = {}) {
   }
   return false
 }
+
+export const viser = (page, ecart = 0) => page.evaluate(ecart => new Promise(resolve => {
+  const phase = document.querySelector('.tambour .anneau').getAnimations()[0].startTime
+  const reste = 800 - ((performance.now() - phase - ecart) % 800 + 800) % 800
+  setTimeout(resolve, reste < 40 ? reste + 800 : reste)
+}), ecart)

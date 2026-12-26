@@ -18,6 +18,7 @@
 // `gain` : volume relatif de l'effet · `noise` : bruit blanc plutôt qu'un ton.
 export const SONS = {
   frappe:      { type: 'square',   from: 180, to: 90,   dur: 0.07, gain: 0.35 },
+  tambour:     { type: 'sine',     from: 170, to: 55,   dur: 0.2,  gain: 0.55 },
   critique:    { type: 'sawtooth', from: 620, to: 220,  dur: 0.16, gain: 0.5 },
   mobMort:     { type: 'triangle', from: 260, to: 120,  dur: 0.12, gain: 0.32 },
   bossMort:    { type: 'sawtooth', from: 150, to: 40,   dur: 0.55, gain: 0.6 },
@@ -90,11 +91,12 @@ export function creerLecteur(ctxFactory, { urls = {}, chercher = globalThis.fetc
     for (const [id, url] of Object.entries(urls)) charger(c, id, url)
   }
 
-  function jouerEchantillon(c, id, pic) {
+  function jouerEchantillon(c, id, pic, ton) {
     try {
       const source = c.createBufferSource()
       const amp = c.createGain()
       source.buffer = tampons.get(id)
+      if (ton !== 1) source.playbackRate.value = ton
       amp.gain.setValueAtTime(pic, c.currentTime)
       source.connect(amp).connect(c.destination)
       source.start()
@@ -132,15 +134,16 @@ export function creerLecteur(ctxFactory, { urls = {}, chercher = globalThis.fetc
       if (!c) return false
       precharger(c)
       const son = SONS[id]
+      const ton = reglages.ton ?? 1
       const pic = son.gain * clampVolume(reglages.volume ?? VOLUME_DEFAUT)
-      if (sourceDuSon(id, tampons) === 'echantillon' && jouerEchantillon(c, id, pic)) return true
+      if (sourceDuSon(id, tampons) === 'echantillon' && jouerEchantillon(c, id, pic, ton)) return true
       try {
         const t = c.currentTime
         const osc = c.createOscillator()
         const amp = c.createGain()
         osc.type = son.type
-        osc.frequency.setValueAtTime(son.from, t)
-        if (son.to !== son.from) osc.frequency.exponentialRampToValueAtTime(son.to, t + son.dur)
+        osc.frequency.setValueAtTime(son.from * ton, t)
+        if (son.to !== son.from) osc.frequency.exponentialRampToValueAtTime(son.to * ton, t + son.dur)
         // Attaque courte puis extinction : sans enveloppe, un oscillateur claque.
         amp.gain.setValueAtTime(0.0001, t)
         amp.gain.exponentialRampToValueAtTime(Math.max(0.0002, pic), t + 0.01)

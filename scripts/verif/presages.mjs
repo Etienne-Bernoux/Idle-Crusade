@@ -1,4 +1,4 @@
-import { chromium, ouvrir, ck, titre, bilan, jusqua, save, SAVE, URL_JEU } from './_socle.mjs'
+import { chromium, ouvrir, ck, titre, bilan, jusqua, save, SAVE, URL_JEU, viser } from './_socle.mjs'
 
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
 const VUES = [{ width: 1280, height: 900 }, { width: 375, height: 740 }]
@@ -19,10 +19,10 @@ const attraper = async (page) => {
 const dps = async (page) => Number((await page.textContent('.dps-value')).replace(/[^\d,]/g, '').replace(',', '.'))
 const frappeSimple = async (page) => {
   const coups = []
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 4; i++) {
+    await viser(page, 400)
     await page.locator('.enemy-sprite').click({ force: true })
-    coups.push(...await page.locator('.pop').allTextContents())
-    await page.waitForTimeout(60)
+    coups.push(...await page.locator('.damage-pop, .crit-pop').allTextContents())
   }
   const degats = coups.map(t => t.trim()).filter(t => t.startsWith('-')).map(t => Number(t.replace(/\D/g, '')))
   return Math.min(...degats)

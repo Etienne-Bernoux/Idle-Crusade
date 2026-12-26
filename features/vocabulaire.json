@@ -17,6 +17,7 @@
   "reglages": ["réglage", "volume", "sonore"],
   "reliques": ["relique", "forg*", "fusion*", "sacrifi*", "inventaire", "fond*", "patine", "butin"],
   "roles": ["rôle", "composition", "rang"],
+  "rythme": ["rythme", "cadence", "tambour"],
   "sauvegarde": ["partie", "sauvegard*", "code"],
   "serments": ["serment", "sceau"],
   "statistiques": ["statistique*"],
