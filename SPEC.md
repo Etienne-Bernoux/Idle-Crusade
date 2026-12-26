@@ -72,6 +72,12 @@ La plus ancienne des deux troupes y gagne beaucoup, la plus récente un peu, et 
 Paysan reprend de la valeur à chaque nouvelle troupe. La Caserne liste les paires (portraits, seuil,
 prix, gain) et les deux rangs liés marchent sous un fanion commun sur le champ de bataille.
 
+### Carrefour
+
+À l'entrée d'une zone, trois voies sont proposées pendant 12 s, avec une barre de temps. Sans choix,
+la voie directe est prise et annoncée. La voie prise et le Vœu en cours restent nommés sous le nom de
+la zone.
+
 ### Actifs
 
 Cliquables, à effet immédiat ou court, avec cooldown.
@@ -122,10 +128,15 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Effets : +X% dégâts globaux, +Y% Or, +Z points de critique.
 - Équipables : 4 slots (Arme, Armure, Bannière, Amulette).
 - Conservées au prestige.
+- Le sac compare chaque relique à celle de son emplacement (mieux, moins bien, pareil, autre effet,
+  emplacement libre) ; en ranger une forgée demande de toucher deux fois.
 
 ### Prestige (Croisade)
 
 - Disponible après 5 zones jouées dans le run (le boss de la zone 5 pour un départ en zone 1).
+- La fenêtre garde ses boutons à l'écran, liste la chaîne de nœuds que la Gloire permettra d'acheter et
+  replie les Serments, le biome de départ et les Vœux sous leur choix courant. Un point sur le bouton
+  de l'Arbre signale un nœud à portée.
 - Reset : Or, troupes et leurs améliorations, progression de zone.
 - Conservé : reliques (équipées et en inventaire), Points de Gloire, Arbre de Gloire, Échos, niveau de la Frappe.
 - La marche forcée majore la Gloire de la Croisade au prorata des zones franchies sur cette voie (×1,5 si toutes le sont).

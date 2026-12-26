@@ -62,6 +62,14 @@ Croisade). Restent ouverts :
 
 ---
 
+### Fenêtres et systèmes autour du combat
+
+- **UI-01** · `[P1/S/ui]` Valider à l'usage, choisis sans le joueur : sections de la Croisade repliées, quatre
+  achats visibles avant « et N autres », double toucher (4 s) pour ranger une relique forgée, route
+  affichée seulement hors voie directe, bandeau du héron 4,5 s.
+
+---
+
 ## V1 — MVP jouable ✅ livré
 
 ### Setup

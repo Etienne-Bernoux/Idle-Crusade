@@ -33,7 +33,9 @@ n'appartiennent à aucun lot : un besoin de changement se signale, il ne se fait
 
 ### reliques
 Fichiers : `effets`, `butin`, `forge`, `fusion`, `sacrifice`, `inventaire`, `patine`.
-Modules : `reliques.js`, `patine.js`, `prestige.js` (chances de rareté).
+Modules : `reliques.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chances de rareté).
+- `logique` Une relique du sac se compare à celle portée dans son emplacement (`relique-compare.js`)
+- `navigateur` Il faut toucher deux fois pour ranger une relique forgée
 
 Non couvert : règle dans App.svelte
 - L'inventaire compte 30 places, plus celles de l'Arbre (`addToInventory`, 292 ; constante, 94).
@@ -147,7 +149,7 @@ Modules : `compagnonnages.js`. Sonde : `compagnons.mjs`.
 - `logique` Scellé une seule fois, jamais à crédit (`compagnonnages.js`)
 - `logique` La troupe ancienne gagne beaucoup, la récente un peu, le reste de l'armée rien (`compagnonnages.js`)
 - `logique` Le lien reste dans la sauvegarde (`save.js`)
-- `navigateur` Sceller la Milice depuis la Caserne fait flotter son fanion, encore là après relance
+- `navigateur` Sceller la Milice depuis la Caserne fait flotter son fanion, encore là après relance ; avant l'achat le gain se lit comme une promesse
 
 Non couvert : règle dans App.svelte
 - Les liens partent avec la Croisade et la Légende (`doPrestige`, `doLegende`), vérifié par la sonde pour la Croisade seule.
@@ -204,9 +206,10 @@ Module : `route.js`. Sonde voisine : `route.mjs`.
 - `logique` Ce que chaque voie donne et ce qu'elle coûte (`route.js`)
 - `logique` Une voie inconnue ramène à la voie directe (`route.js`)
 - `navigateur` Après un boss, choisir une voie change la zone suivante
+- `navigateur` Une barre montre le temps du choix, et la route prise par défaut est annoncée
 
 Non couvert : règle dans App.svelte
-- Sans choix, la voie directe est prise au bout de 6 s (`startZoneTransition`, 739 ; `choisirVoie`, 1125).
+- Sans choix, la voie directe est prise au bout de 12 s (`CARREFOUR_MS`, `startZoneTransition`).
 
 ### voeux
 Module : `voeux.js`.
@@ -216,6 +219,7 @@ Module : `voeux.js`.
 - `logique` La branche Croisade n'a pas de Vœu (`voeux.js`)
 - `logique` Un Vœu non ouvert est ignoré (`voeux.js`)
 - `navigateur` Partir avec le Vœu de Silence coupe les compétences
+- `navigateur` Le Vœu en cours est nommé près de la zone, et le Vœu de Fer dit quels emplacements il ferme
 
 Non couvert : règle dans App.svelte
 - Sous Silence, les boss n'annoncent rien (`muet`, 555).
@@ -250,6 +254,7 @@ Module : `prestige.js`. Sondes voisines : `jeu.mjs`, `fin.mjs`.
 - `logique` Aucune Gloire avant la cinquième zone (`prestige.js`)
 - `logique` La profondeur compte plus que la durée (`prestige.js`)
 - `navigateur` L'écran de Croisade dit ce qu'on perd et ce qu'on garde
+- Sonde `depart.mjs` : « Partir en Croisade » est à l'écran dès l'ouverture, les options sont repliées
 - `navigateur` Partir en Croisade ramène en zone 1 avec la Gloire promise et les reliques
 
 Non couvert : règle dans App.svelte
@@ -281,6 +286,8 @@ navigateur). Sonde : `arbre.mjs`.
 - `navigateur` Un nœud lointain reste un mystère jusqu'à son voisin
 - `navigateur` Au téléphone, l'Arbre s'ouvre sur la branche du prochain nœud, l'achat allume sa ligne
 - `navigateur` Au téléphone, on passe d'une branche à l'autre
+- `navigateur` Un point sur le bouton de l'Arbre dit qu'un nœud est à portée
+- `navigateur` Sous le Serment du Pèlerin, l'Arbre dit qu'il dort
 
 Non couvert : règle dans App.svelte
 - Achat et son (`buyTreeNode`, 1163 ; `buyAllTreeNodes`, 1155 ; `buyBranchEcho`, 1147).
@@ -303,7 +310,7 @@ Modules : `depart.js`, `avant-garde.js`. Sondes voisines : `depart.mjs`, `avantg
 - `logique` Le héraut se tait seulement sous deux minutes et demie (`depart.js`)
 - `logique` Le héraut se tait si la Croisade n'achète rien de nouveau (`depart.js`)
 - `logique` Le héraut annonce la Légende quand la Croisade ne sert plus (`depart.js`)
-- `logique` Ce que la prochaine Croisade permettra d'acheter (`depart.js`)
+- `logique` La chaîne entière des nœuds que la prochaine Croisade permettra d'acheter (`depart.js`)
 - `logique` La zone de départ de l'Avant-garde selon le record (`avant-garde.js`)
 - `logique` L'or des zones sautées est versé au départ (`avant-garde.js`)
 - `logique` Parti en Avant-garde, il faut encore cinq zones pour repartir (`avant-garde.js`)
@@ -362,6 +369,7 @@ Module : `conseil.js`.
 - `logique` Ce que rapporte chaque choix (`conseil.js`)
 - `navigateur` Revenir après deux heures ouvre le Conseil, et un choix fait disparaître la carte
 - `navigateur` « Plus tard » garde les cartes dans l'en-tête
+- `navigateur` Le gain d'une carte est montré avant de passer à la suite
 
 Non couvert : règle dans App.svelte
 - Versement du gain (`choisirConseil`, 532).
@@ -374,7 +382,7 @@ Module : `visiteur.js`. Sonde voisine : `visiteur.mjs`, qui montre comment force
 - `logique` Sans armée capable de tuer, l'oie rapporte cinq victimes (`visiteur.js`)
 - `logique` Le corbeau rend les compétences prêtes (`visiteur.js`)
 - `navigateur` Attraper l'oie rapporte de l'or
-- `navigateur` Attraper le héron donne une relique
+- `navigateur` Attraper le héron donne une relique, nommée dans un bandeau
 - `logique` Chaque élan multiplie l'or ou l'armée, un temps donné (`elan.js`)
 - `logique` Un élan se multiplie avec la compétence de même nature (`elan.js`)
 - `logique` Le premier visiteur d'une partie neuve arrive à 90 s (`visiteur.js`)

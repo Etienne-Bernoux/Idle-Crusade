@@ -1040,8 +1040,10 @@ menu où une ligne domine n'est pas un menu.
 - **Un pari se prend en jouant.** Le rattrapage hors ligne franchit les zones sans carrefour et
   remet la voie à `directe` : on ne veut pas qu'une marche forcée choisie hier plombe huit heures
   de sommeil.
-- **Ne pas choisir n'immobilise pas.** La transition se lève seule au bout de 6 s sur la voie
-  directe ; choisir la referme immédiatement. Le joueur qui ne regarde pas ne perd que le pari.
+- **Ne pas choisir n'immobilise pas.** La transition se lève seule au bout de 12 s sur la voie
+  directe, une barre montre le temps qui reste et une annonce dit la route prise ; choisir la
+  referme immédiatement. Le joueur qui ne regarde pas ne perd que le pari. Six secondes ne
+  laissaient pas le temps de lire trois voies.
 
 > Régression de cascade attrapée au navigateur : `.zone-transition` portait `pointer-events: none`
 > — légitime pour un fondu décoratif, fatal dès qu'il porte des boutons. Et sur mobile, le
