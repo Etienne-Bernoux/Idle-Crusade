@@ -255,7 +255,7 @@ for (const vp of [tel(), BUREAU]) {
     const t = document.querySelector('.achievement-toast')
     return !!t && getComputedStyle(t).pointerEvents === 'none'
   }))
-  ck(`${w} · il dit ce qui est multiplié`, /(Dégâts|Or|reliques|Gloire) \+[\d,]+ %/.test(await page.textContent('.achievement-toast').catch(() => '')))
+  ck(`${w} · il dit ce qui est multiplié`, /(Dégâts|Or|reliques|Gloire) \+[\d,]+\s*%/.test(await page.textContent('.achievement-toast').catch(() => '')))
 
   for (const nom of ['Succès', 'Arbre', 'Réglages', 'Croisade']) {
     const bouton = page.locator('.header-btn', { hasText: nom })

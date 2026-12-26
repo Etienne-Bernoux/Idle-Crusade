@@ -104,7 +104,8 @@ Given('la compétence se joue sur un téléphone', async function () {
 })
 
 Then('la compétence {string} écrit {string} et {string} sous son icône', async function (nom, effet, duree) {
-  assert.deepEqual(await bouton(this, nom).locator('.brief span').allInnerTexts(), [effet, duree])
+  const ecrits = await bouton(this, nom).locator('.brief span').allInnerTexts()
+  assert.deepEqual(ecrits.map(t => t.replace(/\s/g, ' ')), [effet, duree])
 })
 
 Then('la compétence {string} compte sa recharge en secondes', async function (nom) {
