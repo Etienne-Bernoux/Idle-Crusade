@@ -1,27 +1,27 @@
 # language: fr
 Fonctionnalité: L'Arbre de Gloire
   La Gloire gagnée en Croisade s'échange contre des nœuds aux effets permanents.
-  Chaque nœud s'atteint depuis le précédent, à partir du Vœu de Croisade.
+  Chaque nœud s'atteint depuis le précédent, à partir du Cierge de Croisade.
 
   Plan du Scénario: Un nœud s'achète si le précédent est acquis et la Gloire suffisante
     Étant donné un Arbre où sont acquis "<acquis>", avec <gloire> Gloire
-    Quand le nœud "Fureur I" est demandé
+    Quand le nœud "Fureur" est demandé
     Alors le nœud est "<réponse>" et l'Arbre laisse <reste> Gloire
 
     Exemples:
       | acquis                    | gloire | réponse | reste |
       |                           | 100    | refusé  | 100   |
-      | Vœu de Croisade           | 11     | refusé  | 11    |
-      | Vœu de Croisade           | 12     | acquis  | 0     |
-      | Vœu de Croisade, Fureur I | 100    | refusé  | 100   |
+      | Cierge de Croisade           | 11     | refusé  | 11    |
+      | Cierge de Croisade           | 12     | acquis  | 0     |
+      | Cierge de Croisade, Fureur | 100    | refusé  | 100   |
 
   Plan du Scénario: Le prix monte avec la profondeur dans l'Arbre
     Alors le nœud "<nœud>" de l'Arbre coûte <prix> Gloire
 
     Exemples:
       | nœud               | prix |
-      | Vœu de Croisade    | 5    |
-      | Fureur I           | 12   |
+      | Cierge de Croisade    | 5    |
+      | Fureur           | 12   |
       | Fauchage           | 25   |
       | Lame Affûtée       | 45   |
       | Rage du Berserk    | 75   |
@@ -47,7 +47,7 @@ Fonctionnalité: L'Arbre de Gloire
       | Croisade | Voie de la Gloire | Voie de l'Héritage   |
 
   Scénario: Les deux voies d'une branche sont indépendantes
-    Étant donné un Arbre où sont acquis "Vœu de Croisade, Fureur I, Fauchage", avec 45 Gloire
+    Étant donné un Arbre où sont acquis "Cierge de Croisade, Fureur, Fauchage", avec 45 Gloire
     Quand le nœud "Précision" est demandé
     Alors le nœud est "acquis" et l'Arbre laisse 0 Gloire
 
@@ -58,7 +58,7 @@ Fonctionnalité: L'Arbre de Gloire
     Exemples:
       | acquis                    | nœud               | total |
       |                           | Croisade Sanglante | 582   |
-      | Vœu de Croisade, Fureur I | Croisade Sanglante | 565   |
+      | Cierge de Croisade, Fureur | Croisade Sanglante | 565   |
       |                           | Ordre des Paladins | 650   |
 
   Plan du Scénario: Les nœuds communs débloquent du contenu nouveau
@@ -66,7 +66,7 @@ Fonctionnalité: L'Arbre de Gloire
 
     Exemples:
       | nœud                | contenu                    |
-      | Serment du Champion | la troupe Champion         |
+      | Adoubement du Champion | la troupe Champion         |
       | Ordre des Paladins  | la troupe Paladin          |
       | Foudre du Ciel      | la compétence Châtiment    |
       | Intendant de l'Ost  | le recrutement automatique |

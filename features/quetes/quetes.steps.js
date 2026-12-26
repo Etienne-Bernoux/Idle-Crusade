@@ -9,7 +9,7 @@ const COMPTEURS = {
   Boss: ['bossKills'],
   Vagues: ['wavesTotal'],
   Critiques: ['critCount'],
-  Invocations: ['activesCast'],
+  'Compétences': ['activesCast'],
   Forges: ['forgeCount'],
   Fusions: ['fuseCount'],
   'Or amassé': ['goldTotal'],

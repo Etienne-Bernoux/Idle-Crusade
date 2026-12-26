@@ -24,7 +24,7 @@
             {#each c.troupes as id (id)}
               <img src={troops[id].spriteUrl} alt={troops[id].name} />
             {/each}
-            <span class="lien-gain">+{gainDe(c.id, c.troupes[0], counts)} %</span>
+            <span class="lien-gain">+{gainDe(c.id, c.troupes[0], counts)}&#8239;%</span>
           </div>
         {/each}
       </div>
@@ -42,7 +42,7 @@
                   {formatNumber(Math.min(counts[id], SEUIL_COMPAGNONNAGE))}/{SEUIL_COMPAGNONNAGE}
                 </span>
               {:else if i === 0}
-                <span class="lien-gain">+{gainDe(c.id, id, counts)} %</span>
+                <span class="lien-gain">+{gainDe(c.id, id, counts)}&#8239;%</span>
               {/if}
             {/each}
           </div>

@@ -30,7 +30,7 @@ export const CARTES = {
     id: 'prisonnier', sprite: '⛓️', titre: 'Un prisonnier',
     texte: 'Tes hommes ont capturé un noble en maraude.',
     a: { sprite: '🪙', label: 'Rançon', gain: 'gold' },
-    b: { sprite: '⚔', label: 'Exécution', gain: 'gloire' },
+    b: { sprite: '🏆', label: 'Exécution', gain: 'gloire' },
   },
   chapelle: {
     id: 'chapelle', sprite: '⛪', titre: 'Une chapelle en ruine',
@@ -41,7 +41,7 @@ export const CARTES = {
   deserteur: {
     id: 'deserteur', sprite: '🏃', titre: 'Un déserteur',
     texte: 'Il a fui la ligne pendant la nuit, et il a été rattrapé.',
-    a: { sprite: '⚔', label: 'Faire un exemple', gain: 'gloire' },
+    a: { sprite: '🏆', label: 'Faire un exemple', gain: 'gloire' },
     b: { sprite: '🌾', label: 'Le renvoyer au rang', gain: 'paysans' },
   },
 }

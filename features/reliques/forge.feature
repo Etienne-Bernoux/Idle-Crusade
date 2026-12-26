@@ -11,7 +11,7 @@ Fonctionnalité: Forger une relique
     Et j'ai 2 500 or
     Quand la forge frappe la relique
     Alors la relique est à +1
-    Et la relique affiche "+6,9% dégâts"
+    Et la relique affiche "+6,9 % dégâts"
     Et il me reste 500 or
 
   Scénario: Sans assez d'or, rien ne se passe
@@ -53,11 +53,11 @@ Fonctionnalité: Forger une relique
 
     Exemples:
       | niveau | bonus    |
-      | 0      | +60% or  |
-      | 1      | +69% or  |
-      | 4      | +96% or  |
-      | 5      | +105% or |
-      | 10     | +183% or |
+      | 0      | +60 % or  |
+      | 1      | +69 % or  |
+      | 4      | +96 % or  |
+      | 5      | +105 % or |
+      | 10     | +183 % or |
 
   Plan du Scénario: Le niveau maximum dépend de la zone la plus lointaine battue
     Étant donné mon record est la zone <record>

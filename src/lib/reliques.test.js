@@ -505,11 +505,11 @@ test('le Cor du Héraut allonge le Cri, sans jamais dépasser le double', () => 
 test('les libellés disent la cible, et les totaux ne mélangent pas les niches', () => {
   const effets = ['epee_pourfendeuse', 'cor_heraut', 'cotte_maille', 'hache_brisee'].map(id => reliqueEffect(id, 'commun'))
   assert.deepEqual(sumEffects(effets).map(t => [t.pct, t.label]), [
-    [10, '% dégâts'],
-    [15, '% dégâts contre les démons'],
-    [14, '% durée du Cri de guerre'],
+    [10, '\u202f% dégâts'],
+    [15, '\u202f% dégâts contre les démons'],
+    [14, '\u202f% durée du Cri de Guerre'],
   ])
-  assert.equal(effectLabel(reliqueEffect('heaume_tueur_rois', 'commun')), '% dégâts contre les boss')
+  assert.equal(effectLabel(reliqueEffect('heaume_tueur_rois', 'commun')), '\u202f% dégâts contre les boss')
 })
 
 test('chaque relique a son icône, et l emoji reste quand elle manque', () => {

@@ -1,7 +1,7 @@
 <!-- Notification d'un succès obtenu. Teintée par sa rareté. -->
 <script>
   import { fade } from 'svelte/transition'
-  import { ACHIEVEMENT_RARITIES } from '../lib/achievements.js'
+  import { ACHIEVEMENT_RARITIES, STAT_LABELS } from '../lib/achievements.js'
 
   export let achievement
   $: rarity = ACHIEVEMENT_RARITIES[achievement.rarity]
@@ -13,7 +13,7 @@
     <span class="achievement-toast-title">{achievement.name}</span>
     <span class="achievement-toast-desc">{achievement.desc}</span>
     <span class="achievement-toast-gain">
-      {rarity.label} · ×{rarity.mult.toFixed(3).replace('.', ',')}
+      {rarity.label} · ×{rarity.mult.toFixed(3).replace('.', ',')} {STAT_LABELS[achievement.stat]}
     </span>
   </span>
 </div>

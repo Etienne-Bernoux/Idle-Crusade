@@ -18,26 +18,31 @@
 //     même que les autres, on aurait juste déplacé le classement d'un cran.
 
 import { BRANCHES } from './tree.js'
+import { formatExact, pct } from './format.js'
 
 // Prime commune : sans elle, ne prendre aucun Vœu serait toujours le choix sûr,
 // et le système ne serait qu'une option décorative. Avec elle, jouer sans Vœu
 // devient le choix prudent et en prendre un devient un pari.
 export const VOEU_GLOIRE_MULT = 1.5
 
+const PAUVRETE = { goldMult: 0.2, relicDrops: 1, qualityLevel: 2 }
+const SILENCE = { mute: true, passiveActivePct: 20 }
+const FER = { relicSlots: 1, relicMult: 2.5, qualityLevel: 1 }
+
 export const VOEUX = {
   pauvrete: {
     id: 'pauvrete', branch: 'fortune', sprite: '🕊️', name: 'Vœu de Pauvreté',
     metric: 'butin',
-    renoncement: 'Ton or est divisé par 5',
-    contrepartie: 'Les boss lâchent 2 reliques, de 2 crans de rareté supérieurs',
-    effects: { goldMult: 0.2, relicDrops: 1, qualityLevel: 2 },
+    renoncement: `Ton or est divisé par ${formatExact(1 / PAUVRETE.goldMult)}`,
+    contrepartie: `Les boss lâchent ${PAUVRETE.relicDrops} relique de plus, et elles sont ${PAUVRETE.qualityLevel} crans plus rares`,
+    effects: PAUVRETE,
   },
   silence: {
     id: 'silence', branch: 'guerre', sprite: '🤫', name: 'Vœu de Silence',
     metric: 'passif',
-    renoncement: 'Tu ne peux plus lancer d\'actifs — et les boss n\'annoncent plus rien',
-    contrepartie: 'Leurs effets deviennent permanents, à 20 %',
-    effects: { mute: true, passiveActivePct: 20 },
+    renoncement: 'Tu ne peux plus lancer de compétences — et les boss n\'annoncent plus rien',
+    contrepartie: `Leurs effets deviennent permanents, à ${pct(SILENCE.passiveActivePct)} de leur force`,
+    effects: SILENCE,
   },
   fer: {
     id: 'fer', branch: 'reliques', sprite: '⛓️', name: 'Vœu de Fer',
@@ -47,8 +52,8 @@ export const VOEUX = {
     // À ×2,5, le run ralentit vraiment et la contrepartie est ailleurs : la
     // qualité du butin, pas la vitesse.
     renoncement: 'Un seul emplacement de relique',
-    contrepartie: 'Son effet compte ×2,5, et tes trouvailles montent d\'un cran',
-    effects: { relicSlots: 1, relicMult: 2.5, qualityLevel: 1 },
+    contrepartie: `Son effet compte ×${formatExact(FER.relicMult)}, et tes trouvailles montent d'un cran`,
+    effects: FER,
   },
 }
 

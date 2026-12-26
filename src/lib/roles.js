@@ -37,8 +37,8 @@ export const ROLES = {
     per: 5,
     amount: 1,
     cap: 50,
-    unit: '% dégâts',
-    desc: '+1% de dégâts à toute l\'armée tous les 5 soldats',
+    unit: '\u202f% dégâts',
+    desc: '+1\u202f% de dégâts à toute l\'armée tous les 5 soldats',
   },
   chevalier: {
     name: 'Charge',
@@ -71,13 +71,14 @@ export const ROLES = {
     per: 1,
     amount: 2,
     cap: 100,
-    unit: '% dégâts',
-    desc: "+2% de dégâts à toute l'armée par paladin",
+    unit: '\u202f% dégâts',
+    desc: "+2\u202f% de dégâts à toute l'armée par paladin",
   },
 }
 
 export function roleLabel(troopId, value) {
-  return `+${formatExact(value)} ${ROLES[troopId].unit}`
+  const { unit } = ROLES[troopId]
+  return `+${formatExact(value)}${unit.startsWith('\u202f') ? '' : ' '}${unit}`
 }
 
 // Apport d'un tier seul, plafonné. `mult` vient de la Doctrine (amélioration en

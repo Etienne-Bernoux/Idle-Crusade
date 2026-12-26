@@ -11,9 +11,9 @@ Fonctionnalité: Ranger et équiper ses reliques
       | Oriflamme | Rare   | 0      | 1      |
     Alors l'inventaire se lit ainsi :
       | ligne        | bonus    | copies |
-      | Oriflamme    | +25% or  | ×1     |
-      | Oriflamme +1 | +11% or  | ×1     |
-      | Oriflamme    | +10% or  | ×3     |
+      | Oriflamme    | +25 % or  | ×1     |
+      | Oriflamme +1 | +11 % or  | ×1     |
+      | Oriflamme    | +10 % or  | ×3     |
 
   Scénario: L'inventaire suit l'ordre des emplacements
     Étant donné un inventaire de reliques :
@@ -24,10 +24,10 @@ Fonctionnalité: Ranger et équiper ses reliques
       | Lame Rouillée    | Commun | 0      | 1      |
     Alors l'inventaire se lit ainsi :
       | ligne            | bonus      | copies |
-      | Lame Rouillée    | +5% dégâts | ×1     |
-      | Cotte de Mailles | +4% dégâts | ×1     |
-      | Oriflamme        | +10% or    | ×1     |
-      | Amulette d'Os    | +7% or     | ×1     |
+      | Lame Rouillée    | +5 % dégâts | ×1     |
+      | Cotte de Mailles | +4 % dégâts | ×1     |
+      | Oriflamme        | +10 % or    | ×1     |
+      | Amulette d'Os    | +7 % or     | ×1     |
 
   Scénario: Équiper une relique rend la précédente à l'inventaire
     Étant donné la relique "Lame Rouillée" en version commune

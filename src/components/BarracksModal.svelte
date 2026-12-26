@@ -21,7 +21,7 @@
   <div class="modal wide">
     <div class="modal-title display">⚒ Améliorer les troupes</div>
     <div class="scope-note">
-      Payé en <strong>or</strong> · troupes : propre à chaque tier, <strong>remis à zéro par la Croisade</strong>
+      Payé en <strong>or</strong> · chaque troupe a les siennes, <strong>remis à zéro par la Croisade</strong>
     </div>
     <div class="forge-gloire">🪙 {formatNumber(gold)} disponible</div>
 
@@ -52,7 +52,7 @@
             <img src={t.spriteUrl} alt={t.name} class="barracks-sprite" />
             <span class="barracks-name">{t.name}</span>
             <span class="barracks-mult">×{formatExact(t.mult)}</span>
-            <span class="barracks-count">{t.count} recrutés{#if t.nextAt}&nbsp;· ×2 à {t.nextAt}{/if}</span>
+            <span class="barracks-count">{formatNumber(t.count)} recruté{t.count > 1 ? 's' : ''}{#if t.nextAt}&nbsp;· ×2 à {formatNumber(t.nextAt)}{/if}</span>
           </div>
           <div class="barracks-kinds">
             {#each t.kinds as k (k.id)}

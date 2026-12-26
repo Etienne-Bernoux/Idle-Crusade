@@ -204,7 +204,7 @@ Given('{int} paysans devant le boss de la zone {int}, à {int} points de vie, an
 })
 
 Then('le boss montre {int} % d\'armure', async function (armure) {
-  assert.equal((await this.page.locator('.enemy-armor').textContent()).trim(), `🛡️ ${armure}%`)
+  assert.equal((await this.page.locator('.enemy-armor').textContent()).trim(), `🛡️ ${armure}\u202f%`)
 })
 
 Then('le boss subit une armée annoncée à {string}', async function (puissance) {

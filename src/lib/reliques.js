@@ -34,8 +34,8 @@ export const RELIQUES = {
 }
 
 export const RELIQUE_SLOTS = ['arme', 'armure', 'banniere', 'amulette']
-export const EFFECT_LABELS = { dmg: '% dégâts', gold: '% or', crit: ' pts crit', warcry: '% durée du Cri de guerre' }
-export const NICHE_LABELS = { demon: 'les démons', construct: 'les constructs', ombre: 'les ombres', boss: 'les boss' }
+export const EFFECT_LABELS = { dmg: '\u202f% dégâts', gold: '\u202f% or', crit: ' pts de critique', warcry: '\u202f% durée du Cri de Guerre' }
+export const NICHE_LABELS = { demon: 'les démons', construct: 'les automates', ombre: 'les ombres', boss: 'les boss' }
 export const WARCRY_DURATION_MAX = 2
 export const SLOT_LABELS = { arme: 'Arme', armure: 'Armure', banniere: 'Bannière', amulette: 'Amulette' }
 

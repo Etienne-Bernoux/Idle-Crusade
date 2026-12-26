@@ -14,7 +14,7 @@ Fonctionnalité: Reprendre une partie d'une ancienne version du jeu
       | Fureur   | 2 |
       | Champion | 1 |
     Alors la partie rouverte a 25 Gloire à dépenser
-    Et la partie rouverte possède "Vœu de Croisade" et "Serment du Champion"
+    Et la partie rouverte possède "Cierge de Croisade" et "Adoubement du Champion"
 
   Scénario: La Gloire mise dans l'Arbre en colonnes est rendue
     Étant donné une sauvegarde de l'époque de l'Arbre en colonnes avec les 3 premiers nœuds de Guerre
@@ -23,7 +23,7 @@ Fonctionnalité: Reprendre une partie d'une ancienne version du jeu
   Scénario: Un Champion obtenu dans l'Arbre en colonnes reste acquis
     Étant donné une sauvegarde de l'époque de l'Arbre en colonnes avec les 6 premiers nœuds de Guerre
     Alors la partie rouverte a 232 Gloire à dépenser
-    Et la partie rouverte possède "Vœu de Croisade" et "Serment du Champion"
+    Et la partie rouverte possède "Cierge de Croisade" et "Adoubement du Champion"
 
   Scénario: La clé de voûte d'une branche, payée 300 Gloire, est rendue à son prix
     Étant donné une sauvegarde de l'époque de la Couronne qui possède "Clé de voûte de Guerre"

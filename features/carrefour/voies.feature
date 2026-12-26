@@ -23,10 +23,10 @@ Fonctionnalité: Les voies d'un carrefour
     Exemples:
       | voie                   | annonce                                                            |
       | La voie directe        | Rien de particulier. Le chemin que tu aurais pris.                 |
-      | La route marchande     | Bien plus d'or, mais des ennemis bien nourris                      |
+      | La route marchande     | Bien plus d'or (×1,8), mais des ennemis bien nourris (PV ×1,7)                      |
       | Le sentier de traverse | Deux fois moins de vagues — donc deux fois moins de butin en chemin |
-      | Les terres hantées     | Des poches vides et un boss blindé, mais une relique de plus       |
-      | La marche forcée       | Ennemis coriaces, mais la Gloire paie chaque zone franchie en marche forcée |
+      | Les terres hantées     | Des poches vides (or ×0,75) et un boss blindé (+25 points d'armure), mais 1 relique de plus       |
+      | La marche forcée       | Ennemis coriaces (PV ×1,6), mais chaque zone franchie ainsi rapporte sa Gloire ×1,5 |
 
   Plan du Scénario: Ce que chaque voie change
     Alors la voie "<voie>" multiplie l'or par <or>, les points de vie par <vie> et la Gloire par <gloire>
@@ -76,6 +76,6 @@ Fonctionnalité: Les voies d'un carrefour
     Exemples:
       | forcees | gloire | annonce                                                |
       | 0       | 202    |                                                        |
-      | 1       | 214    | 1 zone franchie sur 8, soit +6 % de Gloire             |
-      | 4       | 252    | 4 zones franchies sur 8, soit +25 % de Gloire          |
-      | 8       | 303    | 8 zones franchies sur 8, soit +50 % de Gloire          |
+      | 1       | 214    | 1 zone franchie sur 8, soit +6 % de Gloire             |
+      | 4       | 252    | 4 zones franchies sur 8, soit +25 % de Gloire          |
+      | 8       | 303    | 8 zones franchies sur 8, soit +50 % de Gloire          |

@@ -13,14 +13,14 @@ Fonctionnalité: Les quêtes du bandeau
 
   Scénario: Les quêtes les plus avancées passent devant, trois au plus
     Étant donné des quêtes avancées par :
-      | Invocations | 1 |
+      | Compétences | 1 |
       | Fusions     | 3 |
       | Forges      | 4 |
     Alors les quêtes proposées sont :
       | quête         | barre |
       | 6 forges      | 66    |
       | 6 fusions     | 50    |
-      | 5 invocations | 20    |
+      | 5 compétences lancées | 20    |
 
   Scénario: Une famille n'a qu'une quête à la fois, son prochain palier
     Étant donné des quêtes avancées par :

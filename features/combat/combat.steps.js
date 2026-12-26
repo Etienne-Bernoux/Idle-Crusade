@@ -98,7 +98,7 @@ Given('au combat, la zone {int} avec {int} champions', function (zone, champions
 
 Then('au combat, les dégâts et l\'or qui s\'envolent séparent les milliers', async function () {
   const vus = new Set()
-  const envolees = [/-\d{1,3}\s\d{3}(?!\d)/, /\+\d{1,3}\s\d{3} or/]
+  const envolees = [/−\d{1,3}\s\d{3}(?!\d)/, /\+\d{1,3}\s\d{3} or/]
   await attendre(this, async () => {
     for (const texte of await this.page.locator('.pop').allTextContents()) vus.add(texte.trim())
     return envolees.every(forme => [...vus].some(texte => forme.test(texte)))

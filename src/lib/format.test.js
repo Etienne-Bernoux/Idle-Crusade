@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { formatNumber, formatMult, formatExact, formatBonus } from './format.js'
 import { unitCost } from './economy.js'
+import { formatFine, pct, seconds } from './format.js'
 
 test('formatNumber groupe les milliers sous un million et arrondit vers le bas', () => {
   // Le séparateur de fr-FR est U+202F (espace insécable étroit), pas un espace
@@ -65,4 +66,17 @@ test('formatMult repasse à l entier au-delà de 10', () => {
 
 test('un prix qui dépasse les flottants s affiche ∞ et pas NaN', () => {
   assert.equal(formatNumber(unitCost(10, 5063)), '∞')
+})
+
+test('a Panthéon multiplier keeps two decimals under 10 and one above', () => {
+  assert.equal(formatFine(1.25), '1,25')
+  assert.equal(formatFine(1.25 ** 2), '1,56')
+  assert.equal(formatFine(1.25 ** 11), '11,6')
+  assert.equal(formatFine(20), '20,0')
+  assert.equal(formatFine(1), '1')
+})
+
+test('percents and seconds carry a thin non-breaking space', () => {
+  assert.equal(pct(25), '25\u202f%')
+  assert.equal(seconds(3200), '3,2\u202fs')
 })

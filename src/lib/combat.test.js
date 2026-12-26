@@ -5,6 +5,7 @@ import {
   BASE_CRIT_CHANCE, BASE_CRIT_MULT,
   affinityMult, affinityLabel, perSecond, facedArmor, armorMult, rollCrit, critOverflow, computeHit, averageHit,
 } from './combat.js'
+import { critTitle } from './combat.js'
 
 // rng déterministe : renvoie successivement les valeurs fournies.
 const seq = (values) => { let i = 0; return () => values[i++ % values.length] }
@@ -217,4 +218,10 @@ test('faced armor adds the boss bonus, then ignores the passive share', () => {
   assert.equal(facedArmor(15, 35), 50)
   assert.equal(facedArmor(15, 35, 0.2), 40)
   assert.equal(facedArmor(80, 35), 95)
+})
+
+test('the critical hint states the real multiplier', () => {
+  assert.match(critTitle(50, 3), /par 3 et ignore/)
+  assert.match(critTitle(50, 4.25), /par 4,25 et ignore/)
+  assert.match(critTitle(130, 5), /par 5 .*surplus \(30\)/)
 })

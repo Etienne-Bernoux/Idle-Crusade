@@ -8,7 +8,7 @@ Fonctionnalité: L'écran de Croisade
     Étant donné une Croisade encore fermée après 2 zones vaincues
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Croisade"
-    Alors l'écran affiche "Bats le boss de Enfer pour pouvoir partir en Croisade."
+    Alors l'écran affiche "Bats le boss de la zone 5 (Enfer) pour pouvoir partir en Croisade."
     Et l'écran affiche "Zones vaincues : 2 / 5"
 
   @navigateur

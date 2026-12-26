@@ -61,6 +61,8 @@ function family({ prefix, sprite, stat, read, label, desc, thresholds, keys = th
   }))
 }
 
+export const STAT_LABELS = { dmgMult: 'dégâts', goldMult: 'or', relicMult: 'reliques', gloireMult: 'Gloire' }
+
 const fr = n => Math.floor(n).toLocaleString('fr-FR').replace(/ | /g, ' ')
 const accord = (n, mots) => `${fr(n)} ${n > 1 ? mots : mots.replace(/(s|(?<=eau)x)\b/g, '')}`
 const troop = (id, nom, sprite) => family({
@@ -117,8 +119,8 @@ const FAMILIES = [
   ...family({
     prefix: 'actifs', sprite: '📯', stat: 'dmgMult',
     read: s => s.activesCast,
-    label: n => `${fr(n)} invocations`,
-    desc: n => `Déclencher ${fr(n)} actifs`,
+    label: n => `${fr(n)} compétences lancées`,
+    desc: n => `Lancer ${fr(n)} compétences`,
     keys: [5, 25, 100, 400, 1200, 3500, 10000, 30000, 90000, 250000, 700000, 2e6],
     thresholds: [5, 15, 30, 60, 120, 220, 350, 550, 850, 1300, 2000, 3000],
   }),
@@ -159,8 +161,8 @@ const FAMILIES = [
   ...family({
     prefix: 'or', sprite: '🪙', stat: 'goldMult', passive: true,
     read: s => s.goldTotal,
-    label: n => `${fr(n)} or amassés`,
-    desc: n => `Amasser ${fr(n)} or au total`,
+    label: n => `${formatNumber(n)} or amassés`,
+    desc: n => `Amasser ${formatNumber(n)} or au total`,
     thresholds: [1000, 25000, 5e5, 1e7, 2e8, 5e9, 1e11, 2e12, 5e13, 1e15, 2e16, 5e17, 1e19, 1e21],
   }),
 
@@ -211,10 +213,10 @@ const FAMILIES = [
 // particulier, pas une quantité.
 const UNIQUES = [
   { id: 'armee-complete', sprite: '🎖️', name: 'Armée complète', rarity: 'rare', stat: 'dmgMult',
-    desc: 'Avoir les cinq tiers de troupe en même temps',
+    desc: 'Avoir les cinq troupes en même temps',
     test: s => TROOP_ORDER.every(t => (s.counts[t] ?? 0) > 0) },
   { id: 'quatre-slots', sprite: '🧿', name: 'Paré pour la guerre', rarity: 'commun', stat: 'relicMult',
-    desc: 'Avoir les quatre slots de reliques équipés',
+    desc: 'Avoir les quatre emplacements de relique remplis',
     test: s => s.equippedCount >= 4 },
   { id: 'relique-max', sprite: '⚒️', name: 'Chef-d\'œuvre', rarity: 'legendaire', stat: 'relicMult',
     desc: 'Forger une relique jusqu\'au plafond du moment',

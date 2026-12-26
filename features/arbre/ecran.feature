@@ -9,7 +9,7 @@ Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
     Étant donné un Arbre encore vierge avec 100 Gloire
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Arbre"
-    Et je clique sur "Vœu de Croisade"
+    Et je clique sur "Cierge de Croisade"
     Et je clique sur "Acquérir · 🏆 5"
     Alors l'écran affiche "✓ Acquis"
     Et l'écran affiche "conservé d'une Croisade à l'autre, perdu en entrant dans la Légende"
@@ -30,13 +30,13 @@ Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
     Quand j'ouvre l'écran "Arbre"
     Et je clique sur "Nœud mystère"
     Alors l'écran affiche "Acquiers un nœud voisin pour le découvrir."
-    Quand je clique sur "À ta portée : Vœu de Croisade"
+    Quand je clique sur "À ta portée : Cierge de Croisade"
     Et je clique sur "Acquérir · 🏆 5"
-    Alors l'écran affiche "Prochain nœud : Fureur I"
+    Alors l'écran affiche "Prochain nœud : Fureur"
 
   @navigateur
   Scénario: Au téléphone, l'Arbre s'ouvre sur la branche du prochain nœud
-    Étant donné un Arbre où "Vœu de Croisade, Fureur I" sont déjà acquis, avec 12 Gloire
+    Étant donné un Arbre où "Cierge de Croisade, Fureur" sont déjà acquis, avec 12 Gloire
     Et le jeu est ouvert
     Et l'Arbre se consulte sur un téléphone
     Quand j'ouvre l'écran "Arbre"
@@ -44,12 +44,12 @@ Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
     Et le nœud "Ennemi d'or" de l'Arbre est nommé sous les yeux
     Quand je clique sur "Acquérir · 🏆 12"
     Alors l'écran affiche "✓ Acquis"
-    Et l'Arbre allume la ligne de "Vœu de Croisade" à "Ennemi d'or"
-    Et le nœud "Butin II" de l'Arbre est nommé sous les yeux
+    Et l'Arbre allume la ligne de "Cierge de Croisade" à "Ennemi d'or"
+    Et le nœud "Butin" de l'Arbre est nommé sous les yeux
 
   @navigateur
   Scénario: Au téléphone, on passe d'une branche à l'autre
-    Étant donné un Arbre où "Vœu de Croisade, Fureur I" sont déjà acquis, avec 0 Gloire
+    Étant donné un Arbre où "Cierge de Croisade, Fureur" sont déjà acquis, avec 0 Gloire
     Et le jeu est ouvert
     Et l'Arbre se consulte sur un téléphone
     Quand j'ouvre l'écran "Arbre"

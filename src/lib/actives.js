@@ -10,6 +10,8 @@
 // compte : le Cri pour les gros paquets de PV, la Rage et la Percée contre les
 // boss blindés, la Ferveur quand on veut financer un palier.
 
+const CHATIMENT_HITS = 15
+
 export const ACTIVES = [
   {
     id: 'warcry',
@@ -55,8 +57,8 @@ export const ACTIVES = [
     id: 'chatiment',
     name: 'Châtiment',
     sprite: '⚡',
-    desc: '15 coups d\'armée d\'un seul coup',
-    effect: { burstHits: 15 },
+    desc: `L'équivalent de ${CHATIMENT_HITS} coups d'armée, instantanément`,
+    effect: { burstHits: CHATIMENT_HITS },
     durationMs: 800,
     cooldownMs: 75000,
     unlockZone: 1,

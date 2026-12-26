@@ -451,3 +451,8 @@ test('buyAllAffordable achète du moins cher au plus cher tant que la Gloire suf
   assert.equal(partiel.owned.length, TREE.length - 1)
   assert.ok(partiel.owned.every((id, i) => nodeById(id).requires.every(r => partiel.owned.indexOf(r) < i)))
 })
+
+test('Fauchage says that bosses are spared', () => {
+  const fauchage = TREE.find(n => n.name === 'Fauchage')
+  assert.ok(fauchage.desc.includes('(pas les boss)'))
+})

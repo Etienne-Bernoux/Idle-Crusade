@@ -30,8 +30,8 @@
     const pair = [row.effect.pct, row.nextPct]
     const short = pair.map(formatMult)
     const values = short[0] === short[1] ? pair.map(v => v.toFixed(1).replace('.', ',')) : short
-    const unit = row.effect.type === 'crit' ? 'pts' : '%'
-    return values.map(v => `+${v}\u00a0${unit}`)
+    const unit = row.effect.type === 'crit' ? '\u00a0pts' : '\u202f%'
+    return values.map(v => `+${v}${unit}`)
   }
 </script>
 

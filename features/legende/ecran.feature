@@ -13,7 +13,7 @@ Fonctionnalité: L'écran de la Légende
 
   @navigateur
   Scénario: Entrer dans la Légende vide l'Arbre et donne les points promis
-    Étant donné une Légende prête, la zone 14 étant la plus profonde atteinte, avec 500 Gloire et le Vœu de Croisade acquis
+    Étant donné une Légende prête, la zone 14 étant la plus profonde atteinte, avec 500 Gloire et le Cierge de Croisade acquis
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
     Alors la Légende promet "+10" points
@@ -22,6 +22,7 @@ Fonctionnalité: L'écran de la Légende
       | Ta Gloire, l'Arbre et les Échos           |
       | Ton Vœu en cours                          |
       | Tes troupes et leurs améliorations        |
+      | Tes compagnonnages                        |
       | Ta progression de zone                    |
       | Ton biome : retour aux Terres de Croisade |
     Et la Légende annonce qu'on garde :
@@ -34,4 +35,4 @@ Fonctionnalité: L'écran de la Légende
     Quand j'ouvre l'écran "Légende"
     Et je clique sur "Fureur Éternelle"
     Alors l'écran affiche "Panthéon — 9 points à placer"
-    Et l'écran affiche "niv. 1"
+    Et l'écran affiche "niveau 1"

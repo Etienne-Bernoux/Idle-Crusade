@@ -1,3 +1,5 @@
+import { formatExact, formatNumber } from './format.js'
+
 // Combat vivant : types d'ennemis, affinités des troupes, armure, critiques.
 // Logique pure, rng injectable — donc entièrement testable sans navigateur.
 //
@@ -16,11 +18,11 @@
 // le partagent) : le joueur apprend « ici, ce sont des morts-vivants » et adapte
 // sa caserne. Un type par mob rendrait la lecture impossible.
 export const ENEMY_TYPES = {
-  bete:       { name: 'Bête',        sprite: '🐾' },
-  mortvivant: { name: 'Mort-vivant', sprite: '💀' },
-  demon:      { name: 'Démon',       sprite: '😈' },
-  ombre:      { name: 'Ombre',       sprite: '🌑' },
-  construct:  { name: 'Construct',   sprite: '🗿' },
+  bete:       { name: 'Bête',        sprite: '🐾', plural: 'les bêtes' },
+  mortvivant: { name: 'Mort-vivant', sprite: '💀', plural: 'les morts-vivants' },
+  demon:      { name: 'Démon',       sprite: '😈', plural: 'les démons' },
+  ombre:      { name: 'Ombre',       sprite: '🌑', plural: 'les ombres' },
+  construct:  { name: 'Automate',   sprite: '🗿', plural: 'les automates' },
 }
 
 export const STRONG_MULT = 1.5
@@ -185,4 +187,10 @@ export function averageHit({
   const normal = raw * armorMult(armorPct, ignoreArmor, armorPen)
   const critical = raw * armorMult(armorPct, true) * Math.max(1, cc.mult * critMultFactor)
   return Math.max(1, (1 - p) * normal + p * critical)
+}
+
+export function critTitle(chance, mult) {
+  const effet = `Un critique multiplie les dégâts par ${formatExact(mult)} et ignore l'armure`
+  if (chance <= 100) return effet
+  return `${effet}. Au-delà de 100 points de critique, le surplus (${formatNumber(Math.round(chance - 100))}) passe en puissance.`
 }

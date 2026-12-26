@@ -127,5 +127,5 @@ Given('le vœu de Silence est en cours devant le boss de la zone {int}', functio
 })
 
 Then('le vœu ne laisse au boss que {int} % d\'armure', async function (armure) {
-  assert.equal((await this.page.locator('.enemy-armor').textContent()).trim(), `🛡️ ${armure}%`)
+  assert.equal((await this.page.locator('.enemy-armor').textContent()).trim(), `🛡️ ${armure}\u202f%`)
 })

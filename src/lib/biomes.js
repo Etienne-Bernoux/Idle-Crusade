@@ -43,7 +43,7 @@ export const BIOMES = [
     rewardMult: 2.2,
     unlockAtZone: 5,
     ruleName: 'Profusion',
-    ruleDesc: '2 reliques par boss, mais 50% de vagues en plus.',
+    ruleDesc: '2 reliques par boss, mais 50\u202f% de vagues en plus.',
     rules: { relicDrops: 2, waveMult: 1.5 },
   },
   {

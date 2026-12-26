@@ -72,8 +72,8 @@ Then('le héraut désigne {string}', function (destination) {
   assert.equal(this.heraut, DESTINATIONS[destination])
 })
 
-Given('un départ avec le Vœu de Croisade déjà acquis', function () {
-  this.acquis = [TREE.find(n => n.name === 'Vœu de Croisade').id]
+Given('un départ avec le Cierge de Croisade déjà acquis', function () {
+  this.acquis = [TREE.find(n => n.name === 'Cierge de Croisade').id]
 })
 
 Given('un départ avec la branche {string} complète', function (nom) {

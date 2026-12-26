@@ -4,8 +4,9 @@
   qui n'a pas de plafond.
 -->
 <script>
+  import { PANTHEON_MULT } from '../lib/legende.js'
   import { fade } from 'svelte/transition'
-  import { formatNumber, formatMult } from '../lib/format.js'
+  import { formatNumber, formatFine, formatExact } from '../lib/format.js'
 
   export let canLegende = false
   export let pending = 0
@@ -53,6 +54,7 @@
             <li>✋ Ton Vœu en cours</li>
             {#if serment}<li>🚩 Ton Serment en cours</li>{/if}
             <li>⚔ Tes troupes et leurs améliorations</li>
+            <li>🤝 Tes compagnonnages</li>
             <li>🗺️ Ta progression de zone</li>
             <li>🌿 Ton biome : retour aux Terres de Croisade</li>
           </ul>
@@ -91,15 +93,15 @@
           <span class="biome-option-body">
             <span class="biome-option-name">
               {v.name}
-              {#if v.level > 0}<span class="biome-option-tag">niv. {v.level}</span>{/if}
+              {#if v.level > 0}<span class="biome-option-tag">niveau {formatNumber(v.level)}</span>{/if}
             </span>
-            <span class="biome-option-desc">×{formatMult(v.mult)} {v.desc}</span>
+            <span class="biome-option-desc">×{formatFine(v.mult)} {v.desc} (×{formatExact(PANTHEON_MULT)} par niveau)</span>
           </span>
           <span class="biome-option-gain">+1 ✨</span>
         </button>
       {/each}
       <div class="biome-picker-next">
-        Se concentrer sur une voie bat le contenu ; s'éparpiller ne suffit pas.
+        Tout miser sur une voie fait aller plus loin que partager ses points entre toutes.
       </div>
     </div>
 

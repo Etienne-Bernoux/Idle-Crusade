@@ -109,7 +109,7 @@ Fonctionnalité: Recruter son armée
     Et le jeu est ouvert
     Alors la troupe Soldat se montre verrouillée avec "Bats le boss de la zone 1"
     Et la troupe Chevalier se montre verrouillée avec "Bats le boss de la zone 3"
-    Et la troupe Champion se montre verrouillée avec "Serment du Champion (Arbre)"
+    Et la troupe Champion se montre verrouillée avec "Adoubement du Champion (Arbre)"
     Et la troupe Paladin se montre verrouillée avec "Ordre des Paladins (Arbre)"
     Quand la troupe verrouillée Soldat est cliquée
     Alors la bourse à l'écran contient 5 000 or
@@ -118,5 +118,5 @@ Fonctionnalité: Recruter son armée
   Scénario: La carte et le champ de bataille annoncent les dégâts par seconde
     Étant donné la troupe Paysan forme seule l'armée, avec 1 recrue
     Et le jeu est ouvert
-    Alors l'écran affiche "+2,5 dps"
-    Et l'écran affiche "Ton armée frappe à 4,4 dps"
+    Alors l'écran affiche "+2,5 dégâts/s"
+    Et l'écran affiche "Ton armée frappe à 4,4 dégâts/s"

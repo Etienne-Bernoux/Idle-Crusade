@@ -96,3 +96,12 @@ test('aucun conseil dont le gain serait invisible à l écran', () => {
   const step = bestNextStep(counts, {}, CTX)
   if (step) assert.ok(step.gain >= MIN_VISIBLE_GAIN, `gain ${step.gain} sous le seuil`)
 })
+
+test('two roles sharing a lever each show their own gain', () => {
+  const ctx = { troopDps: { soldat: 100 } }
+  const { per } = compositionValue({ soldat: 50, paladin: 20 }, {}, ctx)
+  assert.equal(per.soldat.value, 10)
+  assert.equal(per.paladin.value, 40)
+  assert.ok(Math.abs(per.soldat.gain - 1.5 / 1.4) < 1e-9)
+  assert.ok(Math.abs(per.paladin.gain - 1.5 / 1.1) < 1e-9)
+})

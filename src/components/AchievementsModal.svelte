@@ -1,7 +1,7 @@
 <!-- Le tableau des 200+ succès : obtenus, verrouillés, et le bonus cumulé. -->
 <script>
   import { fade } from 'svelte/transition'
-  import { ACHIEVEMENT_RARITIES } from '../lib/achievements.js'
+  import { ACHIEVEMENT_RARITIES, STAT_LABELS } from '../lib/achievements.js'
   import { formatBonus } from '../lib/format.js'
 
   export let rows = []
@@ -35,7 +35,7 @@
             <span class="achievement-desc">{a.desc}</span>
             <span class="achievement-rarity">
               {ACHIEVEMENT_RARITIES[a.rarity].label}
-              · ×{ACHIEVEMENT_RARITIES[a.rarity].mult.toFixed(3).replace('.', ',')}
+              · ×{ACHIEVEMENT_RARITIES[a.rarity].mult.toFixed(3).replace('.', ',')} {STAT_LABELS[a.stat]}
             </span>
           </span>
         </div>

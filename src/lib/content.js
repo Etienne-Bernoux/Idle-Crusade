@@ -166,7 +166,7 @@ export const TROOPS = {
   paysan:    { name: 'Paysan',    spriteKey: 'paysan',    baseCost: 10,    dps: 2,    unlockZone: 1,  hint: '' },
   soldat:    { name: 'Soldat',    spriteKey: 'soldat',    baseCost: 100,   dps: 16,   unlockZone: 2,  hint: bossHint(2) },
   chevalier: { name: 'Chevalier', spriteKey: 'chevalier', baseCost: 1000,  dps: 200,  unlockZone: 4,  hint: bossHint(4) },
-  champion:  { name: 'Champion',  spriteKey: 'champion',   baseCost: 10000, dps: 2000, unlockZone: 1,  requiresMeta: 'champion', hint: 'Serment du Champion (Arbre)' },
+  champion:  { name: 'Champion',  spriteKey: 'champion',   baseCost: 10000, dps: 2000, unlockZone: 1,  requiresMeta: 'champion', hint: 'Adoubement du Champion (Arbre)' },
   paladin:   { name: 'Paladin',   spriteKey: 'paladin',   baseCost: 100000, dps: 25000, unlockZone: 1, requiresMeta: 'paladin', hint: 'Ordre des Paladins (Arbre)' },
 }
 export const TROOP_ORDER = ['paysan', 'soldat', 'chevalier', 'champion', 'paladin']

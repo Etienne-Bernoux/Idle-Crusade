@@ -58,7 +58,7 @@ Modules : `combat.js`, `wear.js`, `army.js`, `frappe.js` (dégâts du clic seule
 - `logique` Tableau des forces et faiblesses des cinq troupes contre les cinq types (`combat.js`)
 - `logique` L'armure retire sa part des dégâts, 80 % au plus (`combat.js`)
 - `logique` La perce d'armure réduit l'armure sans passer sous zéro (`combat.js`)
-- `logique` Un critique triple les dégâts et ignore l'armure (`combat.js`)
+- `logique` Un critique multiplie les dégâts (×3 sans bonus) et ignore l'armure (`combat.js`)
 - `logique` Au-delà de 100 points de critique, le surplus passe en puissance (`combat.js`)
 - `logique` Une armée frappe toujours au moins 1 dégât (`combat.js`)
 - `logique` L'ennemi change d'allure aux trois quarts, à la moitié et au quart de sa vie (`wear.js`)

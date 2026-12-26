@@ -48,7 +48,7 @@
   import { treeView, nextNode } from './lib/tree-view.js'
   import { wornReliques, haloMult, bannerMult, rageMult, blazeMult, chargeTicks, awakenedHp, reapedHp, drawGolden,
     featMult, stretchSurge, fanfareSurge } from './lib/wonders.js'
-  import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT, armorMult, facedArmor, perSecond, TICK_MS } from './lib/combat.js'
+  import { ENEMY_TYPES, affinityMult, affinityLabel, computeHit, averageHit, critOverflow, BASE_CRIT_CHANCE, BASE_CRIT_MULT, armorMult, facedArmor, perSecond, TICK_MS, critTitle } from './lib/combat.js'
   import { ROLES, roleEffects, roleProgress, roleLabel } from './lib/roles.js'
   import { compositionValue, bestNextStep } from './lib/composition.js'
   import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, passiveEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
@@ -1499,7 +1499,7 @@
       sonner('succes')
     } else if (id === 'corbeau') {
       activeState = actifsPrets(activeState)
-      pushPop('visiteur', '✉️ Tous tes pouvoirs sont prêts !', 0)
+      pushPop('visiteur', '✉️ Toutes tes compétences sont prêtes !', 0)
       sonner('succes')
     } else {
       const relic = { uid: nextReliqueUid++, ...rollRelique(Math.random, dropWeights) }
@@ -1658,8 +1658,8 @@
           feats = [
             meta.bossGoldMult > 1 && { sprite: '🎁', text: `+${formatNumber(earned)} or` },
             elan !== elanBefore && { sprite: '🎺', text: 'Ban de guerre !' },
-            recharged && { sprite: '🌠', text: 'Tes pouvoirs sont prêts !' },
-            meta.featPct > 0 && { sprite: '🏆', text: `+${formatExact(meta.featPct * zonesBattues)} % de Gloire` },
+            recharged && { sprite: '🌠', text: 'Tes compétences sont prêtes !' },
+            meta.featPct > 0 && { sprite: '🏆', text: `+${formatExact(meta.featPct * zonesBattues)}\u202f% de Gloire` },
           ].filter(Boolean)
         }
         if (voie === 'sanglante') zonesForcees += 1
@@ -1889,13 +1889,11 @@
         <span class="display">Or</span>
         <span class="value">{formatNumber(gold)}</span>
       </div>
-      <div class="resource crit" title={critChance > 100
-        ? `Un critique ignore l'armure. Au-delà de 100 points, le surplus (${Math.round(critChance - 100)}) passe en puissance.`
-        : "Un critique triple les dégâts et ignore l'armure"}>
+      <div class="resource crit" title={critTitle(critChance, critAffiche.mult)}>
         <span class="icon">💥</span>
         <span class="display">Critique</span>
         <span class="value">
-          {Math.round(critAffiche.chance)}% ×{formatMult(critAffiche.mult)}
+          {Math.round(critAffiche.chance)}&#8239;% ×{formatMult(critAffiche.mult)}
           {#if critChance > 100}<span class="crit-surplus">+{Math.round(critChance - 100)}</span>{/if}
         </span>
       </div>
@@ -1964,7 +1962,7 @@
         {#if herald === 'croisade'}<Herald target="croisade" />{/if}
         <span class="icon">⚔</span>
         <span class="label">Croisade</span>
-        {#if canPrestige}<span class="badge">+{pendingGloire}</span>{/if}
+        {#if canPrestige}<span class="badge">+{formatNumber(pendingGloire)}</span>{/if}
       </button>
       {#if legendeCount > 0 || legendeDeepest >= LEGENDE_MIN_ZONE - 2}
         <button
@@ -1975,7 +1973,7 @@
           {#if herald === 'legende'}<Herald target="legende" />{/if}
           <span class="icon">✨</span>
           <span class="label">Légende</span>
-          {#if canLegende}<span class="badge">+{pendingLegende}</span>{/if}
+          {#if canLegende}<span class="badge">+{formatNumber(pendingLegende)}</span>{/if}
         </button>
       {/if}
     </div>
@@ -2022,16 +2020,16 @@
           <div class="unit-name">{t.name}</div>
           {#if t.unlocked}
             <div class="unit-stats">
-              +{formatMult(perSecond(t.dps * t.mult, tickMs))} dps
+              +{formatMult(perSecond(t.dps * t.mult, tickMs))} dégâts/s
               {#if t.mult > 1}<span class="unit-mult">×{formatExact(t.mult)}</span>{/if}
               {#if t.affinity === 'strong'}
-                <span class="unit-affinity strong" title="Fort contre cet ennemi">⚔️ +50%</span>
+                <span class="unit-affinity strong" title="Fort contre cet ennemi">▲ +50&#8239;% contre {ENEMY_TYPES[enemy.type].plural}</span>
               {:else if t.affinity === 'faible'}
-                <span class="unit-affinity faible" title="Faible contre cet ennemi">🛡️ −30%</span>
+                <span class="unit-affinity faible" title="Faible contre cet ennemi">▼ −30&#8239;% contre {ENEMY_TYPES[enemy.type].plural}</span>
               {/if}
             </div>
             {#if t.nextAt}
-              <div class="unit-milestone">encore {t.nextAt - t.count} pour ×2</div>
+              <div class="unit-milestone">encore {formatNumber(t.nextAt - t.count)} pour dégâts ×2</div>
             {/if}
             {#if t.role}
               <div class="unit-role" title={t.role.desc}>
@@ -2040,12 +2038,12 @@
                 {#if t.roleProgress.current > 0}
                   <span class="unit-role-value">{roleLabel(t.id, t.roleProgress.current)}</span>
                 {:else if t.roleProgress.next !== null}
-                  <span class="unit-role-next">encore {t.roleProgress.missing}</span>
+                  <span class="unit-role-next">encore {formatNumber(t.roleProgress.missing)} recrue{t.roleProgress.missing > 1 ? 's' : ''}</span>
                 {/if}
               </div>
             {/if}
             <div class="unit-cost">
-              {#if t.buyQty > 1}<span class="unit-qty">×{t.buyQty}</span>{/if}
+              {#if t.buyQty > 1}<span class="unit-qty">×{formatNumber(t.buyQty)}</span>{/if}
               🪙 {formatNumber(t.cost)}
             </div>
           {:else}
@@ -2053,7 +2051,7 @@
             <div class="unit-cost">🔒 verrouillé</div>
           {/if}
         </div>
-        <div class="unit-count">{t.unlocked ? t.count : '—'}</div>
+        <div class="unit-count">{t.unlocked ? formatNumber(t.count) : '—'}</div>
       </div>
     {/each}
 
@@ -2110,15 +2108,15 @@
           style:left="calc(50% + {pop.x}px)"
           style:color={pop.kind === 'relic' ? RARITIES[pop.value.rarity].color : null}
         >
-          {#if pop.kind === 'crit'}CRITIQUE ! -{formatNumber(pop.value)}
-          {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! -{formatNumber(pop.value)}
+          {#if pop.kind === 'crit'}CRITIQUE ! −{formatNumber(pop.value)}
+          {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! −{formatNumber(pop.value)}
           {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
           {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
-          {:else if pop.kind === 'reap'}🌾 -{formatNumber(pop.value)}
-          {:else if pop.kind === 'awaken'}🧿 -{formatExact(pop.value)} %
-          {:else if pop.kind === 'charge'}🐎 CHARGE ! -{formatNumber(pop.value)}
+          {:else if pop.kind === 'reap'}🌾 −{formatNumber(pop.value)}
+          {:else if pop.kind === 'awaken'}🧿 −{formatExact(pop.value)}&#8239;%
+          {:else if pop.kind === 'charge'}🐎 CHARGE ! −{formatNumber(pop.value)}
           {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
-          {:else}-{formatNumber(pop.value)}{/if}
+          {:else}−{formatNumber(pop.value)}{/if}
         </div>
       {/each}
       </div>
@@ -2130,7 +2128,7 @@
         </div>
       {/if}
       {#if breachTicksLeft > 0}
-        <div class="breach" transition:fade={{ duration: 150 }}>💥 FAILLE OUVERTE
+        <div class="breach" transition:fade={{ duration: 150 }}>💥 FAILLE OUVERTE · dégâts ×{formatExact(BREACH_DMG_MULT)}
           <span class="breach-beats" aria-hidden="true">{#each Array(breachTicksLeft) as _}<i></i>{/each}</span>
         </div>
       {/if}
@@ -2141,9 +2139,9 @@
         {/if}
         {#if enemy.armor > 0}
           <span class="enemy-armor" title="Réduit les dégâts non critiques">
-            🛡️ {armureAffichee}%
+            🛡️ {armureAffichee}&#8239;%
             {#if roleFx.armorPen > 0}
-              <span class="enemy-armor-pen">(−{roleFx.armorPen} percés)</span>
+              <span class="enemy-armor-pen">(−{formatExact(roleFx.armorPen)} par les chevaliers)</span>
             {/if}
           </span>
         {/if}
@@ -2162,7 +2160,7 @@
              afficherait « 1 dps ». Le signal honnête est armeeDps, celui-là
              même qui garde l'application des dégâts. -->
         {#if armeeDps > 0}
-          Ton armée frappe à <span class="dps-value" class:dps-elan={elanFx.dmgMult > 1}>{formatMult(perSecond(dps * elanFx.dmgMult, tickMs))} dps</span>
+          Ton armée frappe à <span class="dps-value" class:dps-elan={elanFx.dmgMult > 1}>{formatMult(perSecond(dps * elanFx.dmgMult, tickMs))} dégâts/s</span>
         {:else}
           <span class="dps-frappe">👆 Clique sur l'ennemi pour frapper</span>
         {/if}
@@ -2278,7 +2276,7 @@
       >
         <span class="icon">{a.sprite}</span>
         <span class="label">{a.name}</span>
-        <span class="sub">{a.desc}{#if a.durSec} · {a.durSec}s{/if}</span>
+        <span class="sub">{a.desc}{#if a.durSec} · {a.durSec}&#8239;s{/if}</span>
         {#if !a.ready}<div class="cooldown-overlay"></div>{/if}
       </button>
     {/each}

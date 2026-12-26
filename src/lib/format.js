@@ -51,3 +51,14 @@ export function formatFactor(mult) {
   if (mult >= ABBREV_FROM) return formatNumber(mult)
   return mult.toLocaleString('fr-FR', { maximumFractionDigits: mult < 2 ? 3 : 2 })
 }
+
+export const pct = value => `${formatExact(value)}\u202f%`
+
+export const seconds = ms => `${formatExact(ms / 1000)}\u202fs`
+
+export function formatFine(value) {
+  if (value >= 1e6) return formatNumber(value)
+  return value.toLocaleString('fr-FR', value < 10
+    ? { maximumFractionDigits: 2 }
+    : { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+}

@@ -13,8 +13,8 @@ Fonctionnalité: Les succès uniques
 
     Exemples:
       | succès              | description                                                         | presque                         | atteinte                     |
-      | Armée complète      | Avoir les cinq tiers de troupe en même temps                        | quatre sortes de troupes        | cinq sortes de troupes       |
-      | Paré pour la guerre | Avoir les quatre slots de reliques équipés                          | trois reliques équipées         | quatre reliques équipées     |
+      | Armée complète      | Avoir les cinq troupes en même temps                        | quatre sortes de troupes        | cinq sortes de troupes       |
+      | Paré pour la guerre | Avoir les quatre emplacements de relique remplis                        | trois reliques équipées         | quatre reliques équipées     |
       | Chef-d'œuvre        | Forger une relique jusqu'au plafond du moment                       | aucune relique au plafond       | une relique au plafond       |
       | Équilibriste        | Avoir au moins 10 niveaux dans chacune des quatre voies du Panthéon | une voie du Panthéon à 9        | les quatre voies à 10        |
       | Monomaniaque        | Avoir 100 niveaux dans une seule voie du Panthéon                   | une voie du Panthéon à 99       | une voie du Panthéon à 100   |

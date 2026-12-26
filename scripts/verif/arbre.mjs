@@ -347,7 +347,7 @@ for (const [vp, taille] of [[BUREAU, 1280], [TELEPHONE, 375]]) {
     cooldowns: { cri: 40000 },
   }), vp)
   await surveilleLeNom(page)
-  ck(`${taille} Eveil : deux reliques, 2 % de moins`, await jusqua(page, async () => ((await page.locator('.awaken-pop').allTextContents())[0] ?? '').includes('2 %'), { pas: 60, max: 400 }))
+  ck(`${taille} Eveil : deux reliques, 2 % de moins`, await jusqua(page, async () => ((await page.locator('.awaken-pop').allTextContents())[0] ?? '').includes('2\u202f%'), { pas: 60, max: 400 }))
   await photo(page, `boss-${taille}`)
   const victoire = await jusqua(page, () => page.isVisible('.zone-feats'), { pas: 200, max: 400 })
   await nomLibre(page, `${taille} face au boss`)

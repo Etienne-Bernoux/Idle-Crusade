@@ -43,5 +43,5 @@ Fonctionnalité: Les réglages du son
     Et je relance le jeu
     Et j'ouvre l'écran "Réglages"
     Alors le réglage "Effets sonores" reste décoché
-    Et le volume affiché est "30 %"
+    Et le volume affiché est "30 %"
     Et le volume est grisé

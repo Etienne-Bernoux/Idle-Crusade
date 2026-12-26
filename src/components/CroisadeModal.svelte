@@ -4,6 +4,7 @@
   d'où les `pendingXxx` liés au parent plutôt qu'un état local.
 -->
 <script>
+  import { VOEU_GLOIRE_MULT } from '../lib/voeux.js'
   import { gloireMarche } from '../lib/route.js'
   import { fade } from 'svelte/transition'
   import { formatNumber, formatExact } from '../lib/format.js'
@@ -56,10 +57,10 @@
         Pour {formatNumber(wavesCleared)} vagues vaincues sur {zonesCleared} zone{zonesCleared > 1 ? 's' : ''}{#if biomeInfo.hpMult > 1}
         dans les {biomeInfo.name}{/if}.
         {#if featPct > 0 && zonesBattues > 0}
-          <div class="crusade-marche">🏆 Exploit : {zonesBattues} boss vaincu{zonesBattues > 1 ? 's' : ''}, soit +{formatExact(featPct * zonesBattues)} % de Gloire.</div>
+          <div class="crusade-marche">🏆 Exploit : {zonesBattues} boss vaincu{zonesBattues > 1 ? 's' : ''}, soit +{formatExact(featPct * zonesBattues)}&#8239;% de Gloire.</div>
         {/if}
         {#if zonesForcees > 0}
-          <div class="crusade-marche">Marche forcée : {zonesForcees} zone{zonesForcees > 1 ? 's' : ''} franchie{zonesForcees > 1 ? 's' : ''} sur {zonesBattues}, soit +{Math.round((gloireMarche(zonesForcees, zonesBattues) - 1) * 100)} % de Gloire.</div>
+          <div class="crusade-marche">Marche forcée : {zonesForcees} zone{zonesForcees > 1 ? 's' : ''} franchie{zonesForcees > 1 ? 's' : ''} sur {zonesBattues}, soit +{Math.round((gloireMarche(zonesForcees, zonesBattues) - 1) * 100)}&#8239;% de Gloire.</div>
         {/if}
         {#if serment}
           <div class="crusade-serment">
@@ -71,7 +72,7 @@
           </div>
         {/if}
         {#if pendingBiome !== biome && !pendingSerment}
-          <em>Le biome choisi s'appliquera au prochain run.</em>
+          <em>Le biome choisi s'appliquera quand tu partiras.</em>
         {:else if !achats.length}
           Va plus loin pour en gagner plus.
         {/if}
@@ -158,7 +159,7 @@
               <span class="biome-option-body">
                 <span class="biome-option-name">Avant-garde : zone {avantGardeZone}, {avantGardeNom}</span>
                 <span class="biome-option-rule">⏩ Tu sautes {avantGardeZone - 1} zones et tu gardes leur or.</span>
-                <span class="biome-option-desc">Leurs vagues ne comptent pas pour la Gloire : le run est plus court et rapporte moins.</span>
+                <span class="biome-option-desc">Leurs vagues ne comptent pas pour la Gloire : la Croisade est plus courte et rapporte moins.</span>
               </span>
             </button>
           {/if}
@@ -192,7 +193,7 @@
                   <span class="biome-option-rule">✋ {v.renoncement}</span>
                   <span class="biome-option-desc">✨ {v.contrepartie}</span>
                 </span>
-                <span class="biome-option-gain">🏆 ×1,5</span>
+                <span class="biome-option-gain">🏆 ×{formatExact(VOEU_GLOIRE_MULT)}</span>
               </button>
             {/each}
           {/if}
@@ -214,8 +215,9 @@
       <div class="crusade-locked">
         <div class="crusade-locked-icon">🔒</div>
         <p>
-          Bats le boss de <strong>{zoneSeuil}</strong> pour pouvoir partir en Croisade.
+          Bats le boss de la <strong>zone {seuil} ({zoneSeuil})</strong> pour pouvoir partir en Croisade.
         </p>
+        <p>Partir en Croisade te ramène au début de la route, contre de la Gloire à dépenser dans l'Arbre.</p>
         <div class="crusade-progress">
           Zones vaincues : <strong>{zonesCleared} / {seuil}</strong>
         </div>

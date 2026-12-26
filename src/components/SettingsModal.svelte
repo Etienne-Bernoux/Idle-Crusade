@@ -41,7 +41,7 @@
         <span class="settings-vol-label">Volume</span>
         <input type="range" min="0" max="1" step="0.05" bind:value={volume}
           disabled={!soundOn} on:input={() => onSound(soundOn, volume)} />
-        <span class="settings-vol-val">{Math.round(volume * 100)} %</span>
+        <span class="settings-vol-val">{Math.round(volume * 100)}&#8239;%</span>
       </label>
     </div>
 

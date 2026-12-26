@@ -9,8 +9,8 @@ Fonctionnalité: Les Pierres de Vœu
 
     Exemples:
       | vœu             | renoncement                                                         | contrepartie                                                 |
-      | Vœu de Pauvreté | Ton or est divisé par 5                                             | Les boss lâchent 2 reliques, de 2 crans de rareté supérieurs |
-      | Vœu de Silence  | Tu ne peux plus lancer d'actifs — et les boss n'annoncent plus rien | Leurs effets deviennent permanents, à 20 %                   |
+      | Vœu de Pauvreté | Ton or est divisé par 5                                             | Les boss lâchent 1 relique de plus, et elles sont 2 crans plus rares |
+      | Vœu de Silence  | Tu ne peux plus lancer de compétences — et les boss n'annoncent plus rien | Leurs effets deviennent permanents, à 20 % de leur force                   |
       | Vœu de Fer      | Un seul emplacement de relique                                      | Son effet compte ×2,5, et tes trouvailles montent d'un cran  |
 
   Scénario: Le Vœu de Pauvreté divise l'or et enrichit les boss

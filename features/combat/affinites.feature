@@ -1,6 +1,6 @@
 # language: fr
 Fonctionnalité: Chaque troupe a ses proies
-  Un ennemi est une Bête, un Mort-vivant, un Démon, une Ombre ou un Construct.
+  Un ennemi est une Bête, un Mort-vivant, un Démon, une Ombre ou un Automate.
   Une troupe forte contre lui frappe moitié plus fort, une troupe faible perd
   trois dixièmes de ses dégâts, les autres frappent normalement.
 
@@ -9,7 +9,7 @@ Fonctionnalité: Chaque troupe a ses proies
     Et un coup de 100 des <troupe> porte <mort-vivant> contre "Mort-vivant"
     Et un coup de 100 des <troupe> porte <démon> contre "Démon"
     Et un coup de 100 des <troupe> porte <ombre> contre "Ombre"
-    Et un coup de 100 des <troupe> porte <construct> contre "Construct"
+    Et un coup de 100 des <troupe> porte <construct> contre "Automate"
 
     Exemples:
       | troupe     | bête | mort-vivant | démon | ombre | construct |
@@ -26,5 +26,5 @@ Fonctionnalité: Chaque troupe a ses proies
   Scénario: La Caserne signale les troupes fortes et faibles face à l'ennemi
     Étant donné au combat, la zone 1 avec les Chevaliers débloqués
     Et le jeu est ouvert
-    Alors au combat, la Caserne marque les "Paysan" de "+50%"
-    Et au combat, la Caserne marque les "Chevalier" de "−30%"
+    Alors au combat, la Caserne marque les "Paysan" de "+50 %"
+    Et au combat, la Caserne marque les "Chevalier" de "−30 %"
