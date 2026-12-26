@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { ROLES } from './roles.js'
 import { TROOP_ORDER } from './content.js'
 import { computeHit } from './combat.js'
-import { techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './techniques.js'
+import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './techniques.js'
 
 const one = { paysan: 1, soldat: 1, chevalier: 1, champion: 1, paladin: 1 }
 const only = (id, level) => techniquesOf(one, { [id]: level })
@@ -89,4 +89,10 @@ test('la fiche annonce toujours le prochain rang, jusqu au dernier', () => {
   assert.equal(top.name, 'Légion')
   assert.equal(top.next, null)
   assert.equal(top.gain, null)
+})
+
+test('a hit outside a technique beat leaves the army hit untouched', () => {
+  const args = { base: 1000, armorPct: 50, critChancePct: 20, ignoreArmor: false }
+  assert.deepEqual(withBlow(args, NO_BLOW), args)
+  assert.deepEqual(techniqueBlow({}, { beat: 12, strikes: 0, isBoss: true, armorPct: 50 }), NO_BLOW)
 })
