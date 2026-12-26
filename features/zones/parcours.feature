@@ -81,10 +81,10 @@ Fonctionnalité: Affronter un boss
 
     Exemples:
       | manquées | armure | puissance |
-      |          | 15     | 1 662 dégâts/s |
-      | Carapace | 50     | 1 200 dégâts/s |
-      | Fureur   | 15     | 1 080 dégâts/s |
-      | Voile    | 15     | 1 311 dégâts/s |
+      |          | 15     | 1 680 dégâts/s |
+      | Carapace | 50     | 1 213 dégâts/s |
+      | Fureur   | 15     | 1 092 dégâts/s |
+      | Voile    | 15     | 1 325 dégâts/s |
 
   @navigateur
   Scénario: La faille majore six coups d'armée
