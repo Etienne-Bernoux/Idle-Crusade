@@ -1250,7 +1250,7 @@ header {
   .header-actions { width: 100%; gap: 6px 2px; }
   .header-btn { flex: 1 0 auto; min-width: 44px; max-width: 64px; padding-inline: 2px; }
   .enemy { gap: 8px; }
-  .enemy-name { max-width: calc(100vw - 160px); font-size: 1.05rem; text-align: center; }
+  .enemy-name { max-width: calc(100vw - 160px); margin-top: 12px; font-size: 1.05rem; text-align: center; }
   .combat:has(.telegraph) .enemy { gap: 4px; }
   .combat:has(.telegraph) .enemy-sprite.boss { font-size: 7.5rem; }
   .combat:has(.telegraph) .telegraph { margin-bottom: 0; }
