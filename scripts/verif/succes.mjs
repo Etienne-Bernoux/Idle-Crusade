@@ -27,12 +27,19 @@ async function ouvrirFige(save, viewport = { width: 1280, height: 900 }) {
 async function charger(page, aller) {
   await aller()
   await page.waitForSelector('.game')
-  await page.clock.pauseAt(Date.now() + 2000)
+  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 2000)
 }
 
 async function frappe(page) {
+  const attente = await page.evaluate(() => {
+    const phase = document.querySelector('.tambour .anneau').getAnimations()[0].startTime
+    return 4000 + (800 - ((performance.now() - phase - 400) % 800 + 800) % 800)
+  })
+  await page.clock.runFor(Math.round(attente))
   const avant = await page.locator('.pop.damage-pop').count()
   await page.click('.enemy-sprite', { force: true })
+  const verdict = await page.getAttribute('.tambour', 'data-verdict')
+  if (verdict !== 'rate') throw new Error(`clic attendu a contretemps, juge ${verdict}`)
   const texte = await page.locator('.pop.damage-pop').nth(avant).textContent()
   return Number(texte.replace(/[^\d]/g, ''))
 }
@@ -63,7 +70,7 @@ titre('1. Une partie créditée à l’ouverture frappe avec son bonus, sans rec
 titre('2. Un succès gagné en jouant majore les dégâts sur-le-champ')
 {
   const { ctx, page, erreurs } = await ouvrirFige(SAVE({
-    frappeNiveau: 6, gold: 1e15, buyMode: 'max', counts: { paysan: 9 },
+    frappeNiveau: 60, gold: 1e15, counts: { paysan: 9 }, currentZone: 30, zonesUnlocked: 30, deepestEver: 30,
   }))
   const avant = await frappe(page)
   await page.click('.unit:has-text("Paysan")')
