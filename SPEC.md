@@ -199,6 +199,20 @@ source et son temps restant), la Frappe, les coups critiques, l'armure, l'or, la
 reliques, l'ennemi en face, les compétences et les compteurs de toujours. Un bonus inactif n'est
 pas listé. Le dernier chiffre de la chaîne est celui du combat.
 
+### Le Pas de tir
+
+Un moment qui se joue, ouvert pour toujours par la première victoire sur le boss de la zone 2. Un
+bouton rond près de l'ennemi ouvre un écran de tir ; le combat continue dans un bandeau en haut.
+
+- Une manche dure **12 s** : on touche des cibles qui surgissent, glissent et volent. Le centre paie
+  plus que le bord, enchaîner double puis triple les points, une cible dorée vaut trois centres.
+- Le score donne une **volée** : toute l'armée frappe de **×1,2 à ×2 pendant 30 s**, puis le Pas de tir
+  se recharge en **2 min**. Rien d'autre n'est gagné, ni or ni Gloire.
+- La volée se voit : pluie de flèches au retour puis à chaque coup, halo sur l'armée, compte à rebours.
+- Toucher le bandeau, une annonce de boss ou un carrefour ramènent au combat. La manche reste en pause et se reprend.
+- Ne rien toucher ne coûte rien : on rejoue aussitôt.
+- La volée ne s'use pas jeu fermé, la recharge si. Une Croisade ou une Légende éteint la volée.
+
 ## Glossaire
 
 - **DPS** : dégâts par seconde de l'armée agrégée.
@@ -211,6 +225,7 @@ pas listé. Le dernier chiffre de la chaîne est celui du combat.
 - **Vœu** : règle changée contre un renoncement, pour une Croisade, payée en Gloire.
 - **Serment** : contrainte jurée pour une Croisade, avec une zone à vaincre.
 - **Sceau** : trophée d'un Serment tenu, bannière permanente au-dessus de l'armée.
+- **Volée** : renfort temporaire de toute l'armée, gagné au Pas de tir.
 
 ## Hors-périmètre (V1-V4)
 

@@ -1234,6 +1234,41 @@ Les élans pèsent 1,5 % des dégâts d'un run en moyenne (13 % au pire) et 2,4 
 pire, un run court). `scripts/simulate.test.js` borne les moyennes à 20 %, le raccourcissement d'une
 Croisade à 15 %, et exige que le premier run garde ses dents de scie.
 
+## Le Pas de tir
+
+Règles dans `src/lib/tir.js`. Une manche dure 12 s, après 1,5 s de décompte.
+
+| Touche | Points |
+|---|---|
+| bord | 10 |
+| anneau | 25 |
+| centre | 50 |
+| cible dorée, où que ce soit | 150 |
+
+Trois touches de suite doublent les points, six les triplent, une flèche perdue remet la série à zéro.
+
+`multiplicateur = 1,2 + 0,8 × min(1, score / 2000)`, tronqué au dixième. Étoiles à ×1,2, ×1,5 et ×1,8.
+Un score nul ne donne rien et ne lance pas la recharge.
+
+- **Volée** : 30 s, comptées en battements. Elle multiplie les coups de l'armée et le Châtiment, jamais
+  la Frappe. Elle ne s'use pas pendant que l'écran de tir est ouvert ni quand le jeu est fermé.
+- **Recharge** : 120 s dès le score affiché. Elle avance aussi jeu fermé.
+- **Ouverture** : boss de la zone 2, lu sur le record de zone, donc acquise pour toujours.
+
+Mesuré au banc (`node scripts/simulate.mjs --tir --seeds=200`), une manche à chaque recharge :
+
+| | ne joue jamais | score moyen (×1,6) | score plein (×2) |
+|---|---|---|---|
+| premier run, sortie zone 5 | 402 s | 373 s | 347 s |
+| premier run, sortie zone 6 | 460 s | 427 s | 393 s |
+| Croisade 3 | 721 s, zone 12,3 | 703 s, zone 12,5 | 687 s, zone 12,7 |
+| Croisade 6 | 612 s, zone 14,9 | 618 s, zone 15,8 | 621 s, zone 16,5 |
+| dégâts dus au tir, premier run | 0 % | 11,1 % | 17,2 % |
+
+Le banc arrête une Croisade après 300 s sans avancer : plus tard dans la partie, le gain se lit donc
+en zones plutôt qu'en secondes. `scripts/simulate.test.js` borne ces effets, y compris le cumul d'un tireur parfait
+qui attrape aussi chaque passant (sortie de la zone 5 en 240 s au moins).
+
 ## Serments de Croisade
 
 Réponse au mur de fin de partie, sans le déplacer : une contrainte ramène le joueur là où le jeu va

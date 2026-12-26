@@ -92,7 +92,7 @@ sont dans [docs/ROADMAP.md](docs/ROADMAP.md). [SPEC.md](SPEC.md) porte le quoi/p
   - Privilégier les feedbacks visuels (emojis, animations CSS simples, chiffres qui poppent)
   - Pas de gros nombres flottants (1247.83) — arrondir avant affichage
   - Si une feature n'a pas de manifestation visible à l'écran, elle attend
-- **Sondes navigateur versionnées** : `scripts/verif/` (`jeu.mjs`, `mobile.mjs`, `son.mjs`, `patine.mjs`, `route.mjs`, `critique.mjs`, `decors.mjs`, `fin.mjs`, `depart.mjs`, `vague.mjs`, `quetes.mjs`, `armee.mjs`, `visiteur.mjs`, `avantgarde.mjs`, `parties.mjs`, `forge.mjs`, `presages.mjs`, `serments.mjs`, `installable.mjs`, `compagnons.mjs`, `arbre.mjs`, `stats.mjs`, `rythme.mjs`). Elles
+- **Sondes navigateur versionnées** : `scripts/verif/` (`jeu.mjs`, `mobile.mjs`, `son.mjs`, `patine.mjs`, `route.mjs`, `critique.mjs`, `decors.mjs`, `fin.mjs`, `depart.mjs`, `vague.mjs`, `quetes.mjs`, `armee.mjs`, `visiteur.mjs`, `avantgarde.mjs`, `parties.mjs`, `forge.mjs`, `presages.mjs`, `serments.mjs`, `installable.mjs`, `compagnons.mjs`, `arbre.mjs`, `stats.mjs`, `rythme.mjs`, `tir.mjs`). Elles
   pilotent le vrai jeu et vérifient ce qu'aucun test unitaire ne voit. Playwright n'est PAS une
   dépendance : son chemin se passe en argument. Voir `scripts/verif/README.md`.
 - **Banc des invariants** : toute borne d'équilibrage se vérifie en **durée de run**

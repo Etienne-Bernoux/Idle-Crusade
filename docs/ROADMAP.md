@@ -147,6 +147,9 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
       (voir [DESIGN.md](DESIGN.md) § Les Merveilles de l'Arbre)
 - [x] **L'Arbre au téléphone** : une branche à la fois, qui pousse vers le haut avec ses noms et ses
       prix ; l'étoile reste sur ordinateur
+- [x] **Le Pas de tir** : douze secondes de tir sur cibles mobiles dans un écran à part, le combat
+      continuant au-dessus ; le score renforce l'armée de ×1,2 à ×2 pendant 30 s
+      (voir [DESIGN.md](DESIGN.md) § Le Pas de tir)
 - [x] **Compagnonnages** : six liens payés en or entre deux troupes, fanion commun sur le champ de
       bataille (voir [DESIGN.md](DESIGN.md) § Compagnonnages)
 

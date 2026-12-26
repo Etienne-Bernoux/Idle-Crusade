@@ -235,10 +235,14 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 - **V5-03** · `[P0/M/economy]` Les Compagnonnages : des améliorations en or qui lient deux troupes → **livré** (reliquats COMP-01 à COMP-04 plus haut)
 - **V5-04** · `[P1/L/content]` Troupes spéciales nées d'un Compagnonnage, avec figurine et rôle propres
   - Dépend de V5-03
+- **V5-13** · `[P0/M/ui]` Le Pas de tir : un premier moment joué, seul, avant tout bâtiment ou nouvelle troupe → **livré**
+  - À faire essayer avant de construire autour : la question est « est-ce qu'on a envie d'y rejouer ? »
+  - TIR-01 · Le clavier ouvre et quitte le Pas de tir mais ne vise pas
+  - TIR-02 · Recharger la page pendant une manche la perd, sans coûter la recharge
 - **V5-05** · `[P1/L/ui]` Mini-jeux de troupe dans un écran à part, le combat continuant derrière
   - Bande de combat réduite en haut de l'écran, retour en un geste pour parer une annonce de boss
   - Le bonus ne touche que la troupe concernée ; recharge par troupe
-  - Dépend de V5-03
+  - Dépend de V5-03, et de l'essai de V5-13
 - **V5-06** · `[P1/M/anim]` Effet visible sur les figurines pour chaque bonus actif (halo, fanion, traînée)
 - **V5-07** · `[P2/M/content]` La Lune de sang : un risque choisi en plein run, payé à retardement
 - **V5-08** · `[P2/L/content]` La Bête de l'armée : un compagnon qui grandit (budget d'images)
