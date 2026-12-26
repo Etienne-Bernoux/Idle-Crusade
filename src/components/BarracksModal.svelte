@@ -147,6 +147,19 @@
   .barracks-kind-level { font-size: 0.72rem; color: var(--parchment-dim); }
   .barracks-kind-price { font-size: 0.75rem; color: var(--gold); white-space: nowrap; }
 
+  .modal-actions {
+    position: sticky;
+    bottom: -24px;
+    margin: 22px -24px -24px;
+    padding: 12px 24px;
+    background: var(--bg);
+    border-top: 1px solid var(--leather-light);
+  }
+
+  @media (max-width: 560px) {
+    .modal-actions { bottom: -16px; margin: 16px -14px -16px; padding: 10px 14px; }
+  }
+
   @media (max-width: 640px) {
     /* Le bouton à 170 px comprimait le libellé à trois lignes : sur téléphone
        il passe dessous, pleine largeur. */

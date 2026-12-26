@@ -96,6 +96,21 @@ for (const w of LARGEURS) {
      arbre && arbre.cadre && arbre.noeuds > 0 && arbre.horsCadre === 0 && arbre.plusPetit >= 44 && arbre.achatEnVue, JSON.stringify(arbre))
   await page.click('.modal-btn.ghost').catch(() => {})
 
+  await page.click('.header-btn:has-text("Améliorer")')
+  await page.waitForSelector('.barracks-list')
+  await page.waitForTimeout(300)
+  const fermer = () => page.evaluate(() => {
+    const bouton = document.querySelector('.modal-actions .modal-btn')
+    const r = bouton.getBoundingClientRect()
+    return { top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight,
+      atteint: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === bouton }
+  })
+  const enHaut = await fermer()
+  await page.evaluate(() => { document.querySelector('.modal').scrollTop = 1e6 })
+  const enBas = await fermer()
+  ck(`${w} · Améliorer : Fermer reste sous le doigt du haut en bas`,
+    [enHaut, enBas].every(f => f.atteint && f.top >= 0 && f.bottom <= f.h), JSON.stringify({ enHaut, enBas }))
+
   ck(`${w} · aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
   await ctx.close()
 }
