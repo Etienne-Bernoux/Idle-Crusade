@@ -331,7 +331,7 @@
           <li><span>En rythme, sans cadence</span><strong data-stats="beat-hit">{formatNumber(enRythme.normal)}</strong></li>
           <li><span>Parfait, à pleine cadence</span><strong data-stats="beat-max">{formatNumber(parfait.normal)}</strong></li>
         </ul>
-        <p class="note">En rythme, la Frappe compte triple et ajoute jusqu'à {s.armeePart} % du coup de ton armée, avec tous ses bonus sauf les visiteurs.</p>
+        <p class="note">En rythme, la Frappe compte triple et ajoute jusqu'à {s.armeePart}&#8239;% du coup de ton armée, avec tous ses bonus sauf les visiteurs.</p>
       </section>
 
       <section data-stats="crit">

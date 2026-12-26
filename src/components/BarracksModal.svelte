@@ -50,7 +50,7 @@
 
     <div class="tambour-carte">
       <div class="tambour-titre"><span class="barracks-name">🥁 Tambour de guerre</span>
-        <span class="barracks-frappe-degats">En rythme : ×{FORCE_RYTHME}, et jusqu'à {part} % du coup de ton armée</span></div>
+        <span class="barracks-frappe-degats">En rythme : ×{FORCE_RYTHME}, et jusqu'à {part}&#8239;% du coup de ton armée</span></div>
       <div class="tambour-crans">
         {#each crans as c (c.id)}
           <div class="tambour-cran" class:ferme={!c.ouvert} data-cran={c.id}>

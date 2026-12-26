@@ -186,7 +186,7 @@ titre('6. Le doigt')
 titre('7. Les crans se gagnent et se voient')
 for (const [record, max, pas, onde, critique] of [[2, 4, false, false, false], [3, 8, true, false, false], [8, 12, true, true, false], [13, 16, true, true, true]]) {
   const { ctx, page } = await ouvrir(nav, partie(record, { currentZone: 13, zonesUnlocked: 13, wave: 3, counts: ARMEE }))
-  const chance = async () => Number((await page.textContent('header')).match(/(\d+)%/)?.[1])
+  const chance = async () => Number((await page.textContent('header')).match(/(\d+)\s*%/)?.[1])
   const avant = await chance()
   await centrer(page)
   await espionner(page)
