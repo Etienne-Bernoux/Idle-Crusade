@@ -9,6 +9,7 @@
   export let order
   export let sceaux = []
   export let liens = []
+  export let enflammee = false
 
   const rankEls = {}
   let army
@@ -86,7 +87,7 @@
         {/each}
       </div>
     {/if}
-    <div class="army" bind:this={army}>
+    <div class="army" class:enflammee bind:this={army}>
       {#each ranks as rank (rank.id)}
         <div class="army-rank" class:lie={liens.some(l => l.troupes.includes(rank.id) && ranks.some(r => r.id === l.troupes.find(t => t !== rank.id)))} data-troop={rank.id} bind:this={rankEls[rank.id]}>
           {#if rank.banners}
@@ -147,6 +148,14 @@
     flex-direction: row-reverse;
     align-items: flex-end;
     width: 100%;
+  }
+  .army.enflammee { animation: halo 0.8s ease-in-out infinite; }
+  @keyframes halo {
+    0%, 100% { filter: drop-shadow(0 0 3px #ffd84a) brightness(1.15); }
+    50% { filter: drop-shadow(0 0 5px #ffb52e) drop-shadow(0 0 10px #ff9a2b) brightness(1.4); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .army.enflammee { animation: none; filter: drop-shadow(0 0 5px #ffd84a) brightness(1.2); }
   }
   .army:global(.departing) {
     position: absolute;

@@ -3,7 +3,7 @@ import { UPGRADE_KINDS, levelOf, milestoneMult, troopDmgMult } from './upgrades.
 import { compagnonnageMult } from './compagnonnages.js'
 
 export const BASE_FACTORS = ['skills', 'tree', 'pantheon', 'achievements', 'roles']
-export const ARMY_FACTORS = [...BASE_FACTORS, 'relics', 'halo', 'banner', 'rage', 'blaze', 'surge', 'curse', 'breach', 'charge', 'burst']
+export const ARMY_FACTORS = [...BASE_FACTORS, 'relics', 'halo', 'banner', 'rage', 'blaze', 'surge', 'volley', 'curse', 'breach', 'charge', 'burst']
 export const STRIKE_FACTORS = [...BASE_FACTORS, 'relics', 'curse', 'breach']
 export const GOLD_FACTORS = ['road', 'vow', 'curse', 'relics', 'tree', 'pantheon', 'achievements', 'biomeReward', 'biomeRule']
 export const FERVOR_FACTORS = ['skills', 'surge', 'golden', 'boss']

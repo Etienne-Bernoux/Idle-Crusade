@@ -22,12 +22,16 @@
   import { COMPAGNONNAGES, compagnonnageById, compagnonnageMult, buyCompagnonnage, sanitizeCompagnonnages } from './lib/compagnonnages.js'
   import Visiteur from './components/Visiteur.svelte'
   import Elan from './components/Elan.svelte'
+  import BoutonTir from './components/BoutonTir.svelte'
+  import PasDeTir from './components/PasDeTir.svelte'
+  import PluieDeFleches from './components/PluieDeFleches.svelte'
   import Annonce from './components/Annonce.svelte'
   import ZonePuces from './components/ZonePuces.svelte'
   import Tambour from './components/Tambour.svelte'
   import WonderFoe from './components/WonderFoe.svelte'
   import WonderScene from './components/WonderScene.svelte'
   import { ELANS, elanNeuf, elanEffets, elanSuivant, elanRepris } from './lib/elan.js'
+  import { TIR_ZONE, tirNeuf, tirDebloque, tirGagne, tirMult, tirSuivant, tirSansBonus, tirRecharge, tirPret, tirRepris, mancheNeuve, mancheReprise } from './lib/tir.js'
   import RelicIcon from './components/RelicIcon.svelte'
   import RelicPanel from './components/RelicPanel.svelte'
   import RelicBagModal from './components/RelicBagModal.svelte'
@@ -229,7 +233,9 @@
     urls: urlsDesSons(import.meta.glob('./assets/sounds/*.m4a', { eager: true, query: '?url', import: 'default' })),
     chercher: (url) => fetch(url),
   })
-  const sonner = (id, ton) => lecteur.jouer(id, { soundOn, volume, ton })
+  const FOND_SONORE = 0.25
+  const sonner = (id, ton) => lecteur.jouer(id, { soundOn, volume: tirOuvert ? volume * FOND_SONORE : volume, ton })
+  const sonnerTir = (id) => lecteur.jouer(id, { soundOn, volume })
 
   // Un aperçu à chaque réglage : sans retour immédiat, on règle à l'aveugle.
   function reglerSon() {
@@ -262,6 +268,12 @@
   let visiteurAttente = null
   let premierVisiteur = false
   let elan = null
+  let tir = tirNeuf()
+  let tirOuvert = false
+  let manche = null
+  let salves = []
+  let salveId = 0
+  let voleeDue = false
   let golden = false
   let mined = false
   let vein = 0
@@ -743,6 +755,7 @@
   // Le dps AFFICHÉ est une moyenne (crit et armure compris) et pas le dernier
   // tirage : un joueur veut une valeur stable pour comparer ses achats.
   $: elanFx = elanEffets(elan)
+  $: tirFx = tirMult(tir)
   $: critMult = BASE_CRIT_MULT + roleFx.critMultBonus + meta.critMultBonus
   // Ce que le joueur voit doit être ce qui s'applique : au-delà de 100 points,
   // la chance plafonne et le surplus est déjà passé en puissance. Afficher
@@ -757,6 +770,7 @@
     rage: rageMult(meta.ragePct, strikes),
     blaze: blazeMult(meta.blazePct, runningActives(activeState)),
     surge: elanFx.dmgMult,
+    volley: tirFx,
     curse: bossFx.dmgTakenMult,
     breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1,
   })
@@ -924,6 +938,7 @@
     // pause. Ne pas choisir n'immobilise rien — la voie directe s'applique.
     voie = 'directe'
     carrefour = voiesPour(next)
+    rendreLaMain()
     if (cycleOf(next) > cycleOf(next - 1)) triggerDepthMilestone(cycleOf(next))
     // Avance la zone DURABLEMENT tout de suite (l'écran la couvre) : un saveNow
     // ou un reload pendant les 2 s reflète la nouvelle zone, pas l'ancien boss
@@ -1021,7 +1036,7 @@
     const burstHits = ACTIVES.find(a => a.id === id)?.effect.burstHits
     if (burstHits) {
       if (isRespawning || isTransitioning || armeeDps <= 0) return
-      const dmg = armyHit({ surge: elanFx.dmgMult, burst: burstHits }).damage
+      const dmg = armyHit({ surge: elanFx.dmgMult, volley: tirFx, burst: burstHits }).damage
       enemyHp -= dmg
       pushPop('smite', dmg, 0)
       triggerSmite()
@@ -1228,6 +1243,8 @@
     compagnonnages = []
     resetActives()
     elan = null
+    tir = tirSansBonus(tir)
+    manche = null
     currentZone = 1
     wave = 1
     zonesUnlocked = 1
@@ -1275,6 +1292,8 @@
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
     elan = null
+    tir = tirSansBonus(tir)
+    manche = null
     currentZone = runDepart
     wave = 1
     zonesUnlocked = runDepart
@@ -1509,7 +1528,7 @@
     visiteurAttente -= 1
     const force = visiteurForce(window.__visiteur, import.meta.env.PROD, location.search)
     if (visiteur || (visiteurAttente > 0 && !force)) return
-    if (isTransitioning || showStats || showBarracks || showArbre || (showConseil && (conseil.length || conseilBilan)) || showSettings
+    if (tirOuvert || isTransitioning || showStats || showBarracks || showArbre || (showConseil && (conseil.length || conseilBilan)) || showSettings
       || showAchievements || showLegendeScreen || showPrestigeScreen || showBag) return
     delete window.__visiteur
     visiteurAttente = visitorDelay()
@@ -1603,6 +1622,51 @@
     later(() => { if (my === autoFlashId) autoFlash = {} }, 400)
   }
 
+  function ouvrirTir() {
+    if (tirOuvert || bossTelegraph || !tirPret(tir)) return
+    lecteur.reveiller()
+    manche = manche ? mancheReprise(manche) : mancheNeuve(Math.floor(Math.random() * 2 ** 32))
+    tirOuvert = true
+  }
+
+  function rendreLaMain() {
+    tirOuvert = false
+    if (!voleeDue) return
+    voleeDue = false
+    grandeVolee()
+  }
+
+  function garderManche(etat) {
+    manche = etat.finie ? null : etat
+  }
+
+  function finirManche({ score }) {
+    voleeDue = score > 0
+    tir = tirGagne(tir, score, tickMs)
+    saveNow(state())
+  }
+
+  function lancerSalve(nombre, etalement) {
+    const id = salveId++
+    const fleches = Array.from({ length: nombre }, () => ({
+      x: 22 + Math.random() * 56,
+      y: 30 + Math.random() * 58,
+      delai: Math.random() * etalement,
+      angle: 38 + Math.random() * 24,
+    }))
+    salves = [...salves, { id, fleches }]
+    later(() => salves = salves.filter(s => s.id !== id), etalement + 800)
+  }
+
+  function grandeVolee() {
+    later(() => {
+      sonner('arc')
+      army?.lunge()
+      lancerSalve(26, 650)
+      later(() => { sonner('cible'); triggerShake() }, 420)
+    }, 350)
+  }
+
   function applyOneTick(withAnim) {
     if (meta.autoRecruit && autoRecruitOn) autoRecruit(withAnim)
     // Guard du path live uniquement : le catch-up ne lève jamais isRespawning.
@@ -1610,6 +1674,8 @@
     if (breachTicksLeft > 0) breachTicksLeft -= 1
     const surge = elanEffets(elan)
     elan = elanSuivant(elan)
+    const volee = tirOuvert ? 1 : tirMult(tir)
+    if (!tirOuvert) tir = tirSuivant(tir)
 
     // dps peut être flottant (multiplicateur reliques) → arrondir le coup pour
     // ne jamais afficher de décimales (pop dégâts).
@@ -1639,6 +1705,7 @@
         if (idx !== -1) {
           bossFired = [...bossFired, idx]
           bossTelegraph = bossPlan[idx]
+          rendreLaMain()
           if (withAnim) sonner('telegraphe')
           bossTicksLeft = TELEGRAPH_TICKS
         }
@@ -1658,6 +1725,7 @@
       const charge = chargeNow()
       const hit = armyHit({
         surge: surge.dmgMult,
+        volley: volee,
         rage: rageMult(meta.ragePct, strikes),
         blaze: blazeMult(meta.blazePct, runningActives(activeState)),
         charge: charge ? 1 + meta.chargeBonus : 1,
@@ -1670,6 +1738,7 @@
 
       if (withAnim) {
         if (charge) playScene('charge', 1300)
+        if (volee > 1) lancerSalve(4, 180)
         pushPop(charge ? 'charge' : hit.crit ? 'crit' : 'damage', dmg)
         if (hit.crit) triggerCritFlash()
         if (hit.crit) sonner('critique')
@@ -1724,6 +1793,7 @@
         if (recharged) activeState = actifsPrets(activeState)
         if (withAnim) {
           feats = [
+            currentZone >= TIR_ZONE && !tirDebloque(deepestEver) && { sprite: '🏹', text: 'Le Pas de tir est ouvert !' },
             meta.bossGoldMult > 1 && { sprite: '🎁', text: `+${formatNumber(earned)} or` },
             elan !== elanBefore && { sprite: '🎺', text: 'Ban de guerre !' },
             recharged && { sprite: '🌠', text: 'Tes compétences sont prêtes !' },
@@ -1817,6 +1887,7 @@
     if (n <= 0) return
     lastTickAt += n * tickMs
     rythme = isTransitioning ? suspendre(rythme, lastTickAt) : laisserFiler(rythme, lastTickAt, n)
+    tir = tirRecharge(tir, n)
 
     if (n === 1) {
       applyOneTick(true)
@@ -1853,7 +1924,7 @@
     armeePart: PART_ARMEE[cransOuverts(deepestEver).length], cadenceCrit: bonusCritique(rythme.points),
     critChance, critMult, roleFx, doctrineMults, activeFx, bossFx, bossMissed, muet,
     treeNodes, echoes, meta, pantheon, legFx, achievements, achFx, relicEffects, relicBoost, reliquesDorment,
-    zonesCleared, activeState, elan, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
+    zonesCleared, activeState, elan, tir, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
     goldChain: goldChain(bossFx.goldMult), fervorChain: fervorChain(elanFx), relicGoldMult,
     killGold: recompense(enemy.gold, product(fervorChain(elanFx))),
     revenue: armeeDps > 0 && baseDmgMult && lasting ? revenuCourant() : 0,
@@ -1876,7 +1947,7 @@
       biome, voeu, serment, sceaux, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
-      forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, golden, vein,
+      forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, tir, golden, vein,
     }
   }
 
@@ -1923,6 +1994,7 @@
     sceaux = sanitizeSceaux(raw.sceaux)
     serment = resolveSerment(raw.serment, sceaux)
     elan = elanRepris(raw.elan, tickMs, currentMeta().surgePct)
+    tir = tirRepris(raw.tir, tickMs, Date.now() - raw.savedAt)
     pendingSerment = null
     voeu = serment ? null : resolveVoeu(raw.voeu, Array.isArray(raw.treeNodes) ? raw.treeNodes : [])
     pendingVoeu = voeu
@@ -2217,6 +2289,7 @@
           {/if}
         </span>
       </button>
+      <PluieDeFleches {salves} />
       <WonderFoe {rage} {golden} {mined} goldenMult={meta.goldenMult} {orbit} fx={sceneFx} away={isRespawning} />
       {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
         <div
@@ -2240,7 +2313,7 @@
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} {counts} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} {counts} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
@@ -2280,7 +2353,7 @@
              afficherait « 1 dps ». Le signal honnête est armeeDps, celui-là
              même qui garde l'application des dégâts. -->
         {#if armeeDps > 0}
-          Ton armée frappe à <span class="dps-value" class:dps-elan={elanFx.dmgMult > 1}>{formatMult(perSecond(dps * elanFx.dmgMult, tickMs))} dégâts/s</span>
+          Ton armée frappe à <span class="dps-value" class:dps-elan={elanFx.dmgMult * tirFx > 1}>{formatMult(perSecond(dps * elanFx.dmgMult, tickMs))} dégâts/s</span>
         {:else}
           <span class="dps-frappe">👆 Frappe quand l'anneau se referme</span>
         {/if}
@@ -2291,6 +2364,7 @@
       <CompositionReadout ratio={compo.ratio} rows={compoRows} advice={compoAdvice} up={isCompoUp} />
     </div>
 
+    {#if tirDebloque(deepestEver)}<BoutonTir {tir} {manche} bloque={!!bossTelegraph} {tickMs} onOuvrir={ouvrirTir} />{/if}
     <WonderScene {blazing} flags={meta.bannerPct ? zonesCleared : 0} fx={sceneFx} />
 
     {#if visiteur}
@@ -2480,6 +2554,12 @@
       seuil={PRESTIGE_MIN_ZONES} zoneSeuil={zoneOf(runDepart - 1 + PRESTIGE_MIN_ZONES, biome).name}
       achats={croisadeAchats}
       onPrestige={doPrestige} onClose={() => showPrestigeScreen = false} />
+  {/if}
+
+  {#if tirOuvert}
+    <PasDeTir depart={manche} record={tir.record} {enemy} {hpPercent} touche={isHit} decor={zone.bg}
+      {counts} troops={TROOPS} order={TROOP_ORDER} montures={zone.mobs.map(m => m.spriteUrl)}
+      onSon={sonnerTir} onPause={garderManche} onFini={finirManche} onRetour={rendreLaMain} />
   {/if}
 
 </div>

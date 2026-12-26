@@ -92,6 +92,7 @@
     rage: s => ['👹', 'Acharnement', 'L\'ennemi tient bon'],
     blaze: s => ['☄️', 'Embrasement', 'Deux compétences en même temps'],
     surge: s => [ELANS[s.elan?.id]?.sprite ?? '✨', ELANS[s.elan?.id]?.nom ?? 'Visiteur', `Encore ${seconds((s.elan?.ticks ?? 0) * s.tickMs)}`],
+    volley: s => ['🏹', 'Volée du Pas de tir', `Encore ${seconds(s.tir.ticks * s.tickMs)}`],
     curse: s => ['🔻', 'Annonce ratée', curseSource(s, 'dmgTakenMult')],
     breach: s => ['💥', 'Faille du boss', `Encore ${seconds(s.breachTicksLeft * s.tickMs)}`],
     armor: s => ['🛡️', 'Armure de l\'ennemi', `Elle retient ${percent(Math.round(100 * (1 - armorMult(s.headerArgs.armorPct, s.headerArgs.ignoreArmor, s.headerArgs.armorPen))))} des coups normaux`],

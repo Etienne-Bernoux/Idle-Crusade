@@ -22,6 +22,7 @@
   "serments": ["serment", "sceau"],
   "statistiques": ["statistique*"],
   "succes": ["succès"],
+  "tir": ["tir", "cible", "flèche", "volée", "manche"],
   "visiteur": ["visiteur", "oie", "corbeau", "héron", "coq", "aigle", "colombe", "élan"],
   "voeux": ["vœu"],
   "zones": ["boss", "vague", "annonce", "faille", "profondeur"]

@@ -26,6 +26,7 @@ Chaque lot ne crée que des fichiers dans ses propres dossiers.
 | G. Rythme | `rythme/` |
 | E. Objectifs et réglages | `quetes/`, `succes/`, `reglages/` |
 | F. Retour et surprises | `conseil/`, `visiteur/`, `absence/` |
+| G. Moments joués | `tir/` |
 
 `_commun/`, `vocabulaire.json`, `conventions.test.js`, `README.md`, ce fichier et `cucumber.js`
 n'appartiennent à aucun lot : un besoin de changement se signale, il ne se fait pas.
@@ -431,6 +432,21 @@ Modules : `rythme.js`, `frappe.js`. Sonde voisine : `rythme.mjs`.
 Non couvert : règle dans App.svelte
 - Un clic pendant l'arrivée d'un ennemi est gardé et porté sur le suivant (`frapper`).
 - Sans armée, ni charge ni onde (`porterFrappe`).
+
+## Lot H. Moments joués
+
+### tir
+Fichiers : `regles`, `parcours`. Modules : `tir.js`, `save.js`. Sonde : `scripts/verif/tir.mjs`.
+- `logique` Le Pas de tir s'ouvre au boss de la zone 2 et le reste (`tirDebloque`)
+- `logique` Centre, anneau, bord, cible dorée et série décident des points (`decocher`)
+- `logique` Le score décide du multiplicateur et des étoiles, zéro ne coûte rien (`multDuScore`, `tirGagne`)
+- `logique` Volée de 30 s, recharge de 2 min, temps d'absence (`tirSuivant`, `tirRecharge`, `tirRepris`)
+- `navigateur` Bouton, manche, volée, pause, relance du jeu, annonce de boss
+
+Non couvert : règle dans App.svelte
+- La volée ni ne s'applique ni ne s'use tant que l'écran de tir est ouvert (`applyOneTick`).
+- L'entrée dans une nouvelle zone rend la main (`startZoneTransition`), vérifiée par la sonde.
+- Aucun passant n'arrive pendant une manche.
 
 ## Écarts entre le jeu et ce qu'il annonce
 
