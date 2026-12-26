@@ -62,13 +62,13 @@ Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
 
   @navigateur
   Scénario: Un point sur le bouton de l'Arbre dit qu'un nœud est à portée
-    Étant donné un Arbre où "Vœu de Croisade" sont déjà acquis, avec 100 Gloire
+    Étant donné un Arbre où "Cierge de Croisade" sont déjà acquis, avec 100 Gloire
     Et le jeu est ouvert
     Alors l'Arbre signale un nœud à portée
 
   @navigateur
   Scénario: Sans assez de Gloire, le bouton de l'Arbre ne signale rien
-    Étant donné un Arbre où "Vœu de Croisade" sont déjà acquis, avec 0 Gloire
+    Étant donné un Arbre où "Cierge de Croisade" sont déjà acquis, avec 0 Gloire
     Et le jeu est ouvert
     Alors l'Arbre ne signale aucun nœud à portée
 
