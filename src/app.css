@@ -1251,6 +1251,8 @@ header {
   .header-btn { flex: 1 0 auto; min-width: 44px; max-width: 64px; padding-inline: 2px; }
   .enemy { gap: 8px; }
   .enemy-name { max-width: calc(100vw - 160px); margin-top: 12px; font-size: 1.05rem; text-align: center; }
+  .dps-readout { max-width: calc(100vw - 164px); margin-top: 0; line-height: 1.15; }
+  .dps-value { white-space: nowrap; }
   .combat:has(.telegraph) .enemy { gap: 4px; }
   .combat:has(.telegraph) .enemy-sprite.boss { font-size: 7.5rem; }
   .combat:has(.telegraph) .telegraph { margin-bottom: 0; }
