@@ -138,3 +138,9 @@ Then('le Conseil n\'est plus proposé en haut de l\'écran', async function () {
   const bouton = this.page.locator('.header-btn', { hasText: 'Conseil' })
   await attendre(this, async () => (await bouton.count()) === 0, 'la carte expirée est restée')
 })
+
+Then('le Conseil montre le gain {string}', async function (gain) {
+  const lu = async () => (await this.page.locator('.conseil-bilan').count()) === 1
+    && espaces(await this.page.locator('.conseil-bilan').innerText()).includes(gain)
+  await attendre(this, lu, `le Conseil ne montre pas « ${gain} »`)
+})

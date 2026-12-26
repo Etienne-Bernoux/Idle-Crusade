@@ -87,6 +87,7 @@ Given('le vœu de Fer est en cours', function () {
 })
 
 When('le vœu {string} est choisi', async function (nom) {
+  await this.page.locator('.section-voeux summary').click()
   await this.page.locator('.biome-option', { hasText: nom }).click()
 })
 
@@ -102,7 +103,7 @@ Then('le vœu interdit de lancer {string}', async function (nom) {
 Then('le vœu ne laisse que l\'emplacement {string}', async function (emplacement) {
   const lignes = this.page.locator('.relic-line')
   await attendre(this, async () => (await lignes.count()) === 1, 'plusieurs emplacements restent affichés')
-  assert.equal((await this.page.locator('.relic-line-slot').textContent()).trim(), emplacement)
+  assert.equal((await this.page.locator('.relic-line-slot').textContent()).trim().replace(/^\P{L}+/u, ''), emplacement)
 })
 
 Then('le vœu {string} donne en permanence dégâts ×{nombre}, or ×{nombre}, {int} points de critique et {int} % d\'armure ignorée',
@@ -128,4 +129,14 @@ Given('le vœu de Silence est en cours devant le boss de la zone {int}', functio
 
 Then('le vœu ne laisse au boss que {int} % d\'armure', async function (armure) {
   assert.equal((await this.page.locator('.enemy-armor').textContent()).trim(), `🛡️ ${armure}\u202f%`)
+})
+
+Then('le vœu explique la fermeture de {int} emplacements', async function (nombre) {
+  const fermes = await this.page.locator('.relic-closed').allTextContents()
+  assert.equal(fermes.filter(t => t.includes('Vœu de Fer')).length, nombre)
+})
+
+Then('le vœu {string} est nommé près de la zone', async function (nom) {
+  await attendre(this, async () => (await this.page.locator('.puce-voeu', { hasText: nom }).count()) === 1,
+    `« ${nom} » n'est pas nommé`)
 })

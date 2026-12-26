@@ -500,6 +500,9 @@ header {
   opacity: 0.75;
   margin-bottom: 0.7rem;
 }
+.carrefour-temps { height: 8px; margin: 0 auto 0.6rem; max-width: 420px; overflow: hidden; background: #0a0805; border: 1px solid var(--leather-light); border-radius: 4px; }
+.carrefour-temps span { display: block; height: 100%; background: var(--gold); transform-origin: left; animation: carrefourTemps var(--carrefour-ms) linear forwards; }
+@keyframes carrefourTemps { to { transform: scaleX(0); } }
 .carrefour-voies { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; }
 .carrefour-voie {
   flex: 1 1 190px;
@@ -542,7 +545,8 @@ header {
   .zone-transition-forge { margin-top: 6px; padding: 3px 14px; font-size: 0.9rem; line-height: 1.2; }
   .carrefour { margin-top: 0.4rem; }
   .carrefour-titre { font-size: 0.8rem; line-height: 1.2; margin-bottom: 0.25rem; }
-  .carrefour-voies { flex-direction: column; flex-wrap: nowrap; gap: 0.35rem; }
+  .carrefour-temps { height: 4px; margin: -0.15rem auto 0.2rem; }
+  .carrefour-voies { flex-direction: column; flex-wrap: nowrap; gap: 0.25rem; }
   .carrefour-voie {
     flex: 0 0 auto;
     display: grid;
@@ -551,7 +555,7 @@ header {
     text-align: left;
     gap: 0 0.6rem;
     min-height: 48px;
-    padding: 0.25rem 0.7rem;
+    padding: 0.15rem 0.7rem;
     line-height: 1.2;
   }
   .carrefour-icone { grid-row: 1 / 3; }

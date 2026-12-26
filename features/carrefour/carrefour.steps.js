@@ -60,8 +60,7 @@ When('la voie {string} est prise au carrefour', async function (nom) {
   await this.page.locator('.carrefour-voie', { hasText: nom }).click()
 })
 
-const passe = (monde) => attendre(monde, async () => (await monde.page.locator('.zone-transition').count()) === 0,
-  'la zone suivante ne s\'ouvre pas')
+const passe = (monde) => monde.page.locator('.zone-transition').waitFor({ state: 'detached', timeout: 20000 })
 
 Then('le carrefour est passé et l\'adversaire a {int} points de vie, en vague {int} sur {int}', async function (pv, vague, total) {
   await passe(this)
@@ -125,4 +124,17 @@ Then('la voie forcée laisse la Croisade promettre {int} Gloire, annoncée par {
 Then('la voie forcée est oubliée avec la Croisade', async function () {
   const oubliee = () => this.page.evaluate(() => ((s) => s.zonesForcees === 0 && s.zonesBattues === 0)(JSON.parse(localStorage.getItem('croisade.save'))))
   await attendre(this, oubliee, 'la marche forcée est encore retenue')
+})
+
+Then('le carrefour montre le temps qui reste', async function () {
+  await attendre(this, () => this.page.locator('.carrefour-temps').isVisible(), 'aucune barre de temps')
+})
+
+Then('le carrefour reste ouvert au moins {int} secondes', async function (secondes) {
+  await this.page.waitForTimeout(secondes * 1000)
+  assert.ok(await this.page.locator('.carrefour').isVisible(), 'le carrefour s\'est déjà refermé')
+})
+
+Then('le carrefour finit par annoncer {string}', async function (texte) {
+  await this.page.locator('.visiteur-pop', { hasText: texte }).waitFor({ timeout: 8000 })
 })

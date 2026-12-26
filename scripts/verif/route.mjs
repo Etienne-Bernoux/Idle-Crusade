@@ -47,7 +47,7 @@ titre('3. Ne pas choisir n immobilise pas le joueur')
 {
   const { ctx, page } = await ouvrir(nav, pretPourLeBoss())
   await visible(page, '.carrefour')
-  ck('la transition finit par se lever seule', await jusqua(page, async () => !(await page.isVisible('.zone-transition')), 12000))
+  ck('la transition finit par se lever seule', await jusqua(page, async () => !(await page.isVisible('.zone-transition')), { max: 60 }))
   const st = await save(page)
   ck('et la voie retombe sur la directe', st.voie === 'directe', `voie=${st.voie}`)
   await ctx.close()
@@ -93,6 +93,24 @@ titre('5. Mobile : les trois voies restent lisibles et tapables')
   await page.click('.carrefour-voie')
   ck('le choix passe au doigt', await jusqua(page, async () => !(await page.isVisible('.carrefour'))))
   ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  await ctx.close()
+}
+
+titre('6. Le temps se voit, dure douze secondes, et la route prise est dite')
+{
+  const { ctx, page } = await ouvrir(nav, pretPourLeBoss())
+  await visible(page, '.carrefour')
+  ck('une barre de temps est à l écran', await page.isVisible('.carrefour-temps'))
+  await page.waitForTimeout(9000)
+  ck('le choix est encore ouvert après 9 s', await page.isVisible('.carrefour'))
+  ck('il se ferme seul avant 15 s', await jusqua(page, async () => !(await page.isVisible('.carrefour')), { max: 20 }))
+  ck('et dit la route prise', await jusqua(page, async () => (await page.locator('.visiteur-pop').allTextContents()).join(' ').includes(`Temps écoulé : ${VOIES.directe.nom}`), { pas: 100 }))
+  await ctx.close()
+}
+{
+  const { ctx, page } = await ouvrir(nav, pretPourLeBoss({ currentZone: 2, wave: 2, zonesUnlocked: 2, voie: 'riche' }))
+  ck('la route choisie reste nommée près de la zone', await jusqua(page, () => page.isVisible('.puce-voie'), { max: 15 })
+    && (await page.textContent('.puce-voie')).includes(VOIES.riche.nom))
   await ctx.close()
 }
 

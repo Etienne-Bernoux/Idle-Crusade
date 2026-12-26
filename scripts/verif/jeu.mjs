@@ -79,6 +79,12 @@ titre('4. Le Conseil du retour')
   ck('deux options par carte', (await page.$$('.conseil-choix .modal-btn')).length === n * 2)
   await page.click('.conseil-choix .modal-btn')
   ck('trancher retire la carte', await jusqua(page, async () => (await save(page)).conseil.length === n - 1))
+  ck('le gain est montré avant de continuer', await page.locator('.conseil-bilan').count() === 1
+    && (await page.textContent('.conseil-bilan')).includes('Tu as obtenu'))
+  if (await page.locator('.conseil-bilan').count()) {
+    await page.locator('.modal-btn', { hasText: 'Continuer' }).click()
+    ck('Continuer rend les cartes restantes', await jusqua(page, async () => (await page.locator('.conseil-carte').count()) === n - 1))
+  }
   ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
   await ctx.close()
 }
@@ -87,6 +93,10 @@ titre('5. Les Pierres de Vœu')
 {
   const { ctx, page } = await ouvrir(nav, SAVE({ treeNodes: BRANCHE('reliques'), voeu: 'fer' }))
   ck('le Vœu de Fer ne laisse qu un emplacement', (await page.$$('.relic-line')).length === 1)
+  const fermes = await page.locator('.relic-closed').allTextContents()
+  ck('les trois emplacements retirés le disent', fermes.length === 3 && fermes.every(t => t.includes('Vœu de Fer')), fermes.join(' / '))
+  ck('le Vœu actif est nommé près de la zone', await page.locator('.puce-voeu').count() === 1
+    && (await page.textContent('.puce-voeu')).includes('Vœu de Fer'))
   await ctx.close()
   const muet = await ouvrir(nav, SAVE({ treeNodes: BRANCHE('guerre'), voeu: 'silence', zonesUnlocked: 5 }))
   ck('le Vœu de Silence coupe les actifs', (await muet.page.$$('.active-btn:not([disabled])')).length === 0)

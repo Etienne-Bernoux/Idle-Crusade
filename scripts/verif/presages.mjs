@@ -89,7 +89,8 @@ for (const vp of VUES) {
     ck('le compte à rebours descend', Number(await page.locator('[data-elan] .reste').textContent()) < reste)
     await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
     ck('l\'élan est sauvegardé', (await save(page)).elan?.id === 'ban')
-    ck('l\'élan s\'éteint', await jusqua(page, async () => await page.locator('[data-elan]').count() === 0, { max: 70 }))
+    let carrefours = 0
+    ck('l\'élan s\'éteint', await jusqua(page, async () => { if (await page.locator('.carrefour').count()) carrefours++; return await page.locator('[data-elan]').count() === 0 }, { max: 140 }), `carrefour vu ${carrefours} fois`)
     ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
     await ctx.close()
   }

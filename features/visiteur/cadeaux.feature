@@ -55,3 +55,4 @@ Fonctionnalité: Ce que donne chaque visiteur attrapé
     Quand le visiteur "héron" se présente
     Et le visiteur est attrapé
     Alors le visiteur a laissé 1 relique à l'inventaire
+    Et le visiteur nomme cette relique dans un bandeau

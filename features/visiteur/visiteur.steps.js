@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { delaiTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, VISITEURS, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets } from '../../src/lib/visiteur.js'
 import { ELANS, elanNeuf, elanEffets, elanTicks } from '../../src/lib/elan.js'
 import { ACTIVE_IDS, activeById, activeEffects } from '../../src/lib/actives.js'
+import { RELIQUES } from '../../src/lib/reliques.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const BATTEMENT_MS = 800
@@ -181,4 +182,11 @@ Then('l\'élan finit par s\'éteindre', async function () {
 Then('la colombe de rang {int} suit', async function (rang) {
   const colombe = this.page.locator(`[data-visiteur="colombe"][data-rang="${rang}"]`)
   await attendre(this, async () => (await colombe.count()) === 1, `aucune colombe de rang ${rang}`)
+})
+
+Then('le visiteur nomme cette relique dans un bandeau', async function () {
+  const sauvee = async () => this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+  await attendre(this, async () => (await sauvee()).inventory?.length === 1, 'aucune relique sauvée')
+  const nom = RELIQUES[(await sauvee()).inventory[0].defId].name
+  await this.page.locator('.visiteur-pop', { hasText: nom }).waitFor()
 })

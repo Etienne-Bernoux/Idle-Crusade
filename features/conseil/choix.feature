@@ -78,3 +78,13 @@ Fonctionnalité: Trancher une carte du Conseil
     Quand j'ouvre l'écran "Conseil"
     Et je clique sur "Rançon"
     Alors le Conseil fait passer "or" à 190
+
+  @navigateur
+  Scénario: Le Conseil montre ce qui a été gagné avant de passer à la suite
+    Étant donné le Conseil attend avec la carte "Un prisonnier" et un camp sans armée à 100 or
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Conseil"
+    Et je clique sur "Rançon"
+    Alors le Conseil montre le gain "+90 or"
+    Quand je clique sur "Continuer"
+    Alors le Conseil n'est plus proposé en haut de l'écran

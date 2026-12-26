@@ -23,6 +23,7 @@
   import Visiteur from './components/Visiteur.svelte'
   import Elan from './components/Elan.svelte'
   import Annonce from './components/Annonce.svelte'
+  import ZonePuces from './components/ZonePuces.svelte'
   import WonderFoe from './components/WonderFoe.svelte'
   import WonderScene from './components/WonderScene.svelte'
   import { ELANS, elanNeuf, elanEffets, elanSuivant, elanRepris } from './lib/elan.js'
@@ -107,6 +108,8 @@
   // tickMs DOIT rester entier constant. lastTickAt += n * tickMs reste exact
   // tant que c'est entier ; un buff qui modifierait tickMs corromprait l'horloge.
   const tickMs = TICK_MS
+  const CARREFOUR_MS = 12000
+  const BUTIN_ANNONCE_MS = 4500
   const autosaveMs = 10000
   const BASE_INVENTORY_CAP = 30
 
@@ -202,6 +205,7 @@
   // des décisions qui attendent.
   let conseil = []
   let showConseil = false
+  let conseilBilan = null
   let frappePop = 0   // compteur de clics, sert au rebond visuel du sprite
   let maintenant = Date.now()   // avancé par le tick : la Patine mûrit à l'horloge murale
   // Route : la voie empruntée pour la zone courante. « directe » = aucun pari.
@@ -297,10 +301,10 @@
   // au moment de la dernière frame de l'animation.
   const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600 }
 
-  function pushPop(kind, value, x = Math.random() * 80 - 40) {
+  function pushPop(kind, value, x = Math.random() * 80 - 40, duree = POP_LIFE_MS[kind]) {
     const id = nextPopId++
-    pops = [...pops, { id, kind, value, x }]
-    later(() => pops = pops.filter(p => p.id !== id), POP_LIFE_MS[kind])
+    pops = [...pops, { id, kind, value, x, duree }]
+    later(() => pops = pops.filter(p => p.id !== id), duree)
   }
 
   // Coût recalculé depuis le primitif (convention US 3 : ne pas lire la dérivée —
@@ -611,8 +615,8 @@
     }
     if (effet.gloire) gloire += effet.gloire
     if (effet.paysans) counts = { ...counts, paysan: (counts.paysan ?? 0) + effet.paysans }
+    const drops = []
     if (effet.relique) {
-      const drops = []
       for (let i = 0; i < effet.relique; i++) {
         const roll = rollRelique(Math.random, dropWeights)
         drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
@@ -621,8 +625,16 @@
       addToInventory(drops, true)
     }
     conseil = conseil.filter(c => c.id !== carteId)
-    if (!conseil.length) showConseil = false
+    conseilBilan = { carteId, cote, effet, reliques: drops.map(r => ({ ...r, def: RELIQUES[r.defId] })) }
     saveNow(state())
+  }
+  function fermerBilan() {
+    conseilBilan = null
+    if (!conseil.length) showConseil = false
+  }
+  function fermerConseil() {
+    conseilBilan = null
+    showConseil = false
   }
   $: bossFx = bossDebuffs(bossMissed)
   // Le Vœu de Silence coupe les actifs — donc aussi les annonces de boss : il
@@ -879,7 +891,8 @@
       isTransitioning = false
       carrefour = null
       spawnNextEnemy(true)    // lève isRespawning
-    }, 6000)
+      pushPop('visiteur', `⏳ Temps écoulé : ${VOIES[voie].nom}`, 0)
+    }, CARREFOUR_MS)
   }
 
   // Juice visuel (live only), invocationId-gardé comme les overlays.
@@ -1451,7 +1464,7 @@
     visiteurAttente -= 1
     const force = visiteurForce(window.__visiteur, import.meta.env.PROD, location.search)
     if (visiteur || (visiteurAttente > 0 && !force)) return
-    if (isTransitioning || showStats || showBarracks || showArbre || (showConseil && conseil.length) || showSettings
+    if (isTransitioning || showStats || showBarracks || showArbre || (showConseil && (conseil.length || conseilBilan)) || showSettings
       || showAchievements || showLegendeScreen || showPrestigeScreen) return
     delete window.__visiteur
     visiteurAttente = visitorDelay()
@@ -1519,6 +1532,7 @@
       }
       sonner(legendaire ? 'legendaire' : 'relique')
       pushPop('relic', relic, 0)
+      pushPop('visiteur', `${VISITEURS[id].sprite} ${RELIQUES[relic.defId].name} !`, 0, BUTIN_ANNONCE_MS)
       addToInventory([relic], true)
     }
     saveNow(state())
@@ -2099,8 +2113,9 @@
   <section class="combat" class:shake={isShaking} class:surging={elan} style:--zone-bg={zone.bg}>
     {#if elan}<Elan {elan} {tickMs} surgePct={meta.surgePct} />{/if}
     <div class="zone-header" class:annoncee={annonce}>
-      {#if annonce}{#key annonce.id}<Annonce texte={annonce.value} />{/key}{/if}
+      {#if annonce}{#key annonce.id}<Annonce texte={annonce.value} duree={annonce.duree} />{/key}{/if}
       <div class="zone-name display">{zone.name}</div>
+      <ZonePuces voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
       <div class="zone-progress">
         {#if isBoss}
           👑 <span class="display" style="color: var(--blood-bright)">BOSS · {enemy.name}</span>
@@ -2147,7 +2162,7 @@
           {#if pop.kind === 'crit'}CRITIQUE ! −{formatNumber(pop.value)}
           {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! −{formatNumber(pop.value)}
           {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
-          {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} /><span>{RELIQUES[pop.value.defId].name} !</span>
+          {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} />
           {:else if pop.kind === 'reap'}🌾 −{formatNumber(pop.value)}
           {:else if pop.kind === 'awaken'}🧿 −{formatExact(pop.value)}&#8239;%
           {:else if pop.kind === 'charge'}🐎 CHARGE ! −{formatNumber(pop.value)}
@@ -2276,6 +2291,7 @@
         {#if carrefourRows.length}
           <div class="carrefour">
             <div class="carrefour-titre">Quel chemin prends-tu ?</div>
+            <div class="carrefour-temps" style:--carrefour-ms="{CARREFOUR_MS}ms"><span></span></div>
             <div class="carrefour-voies">
               {#each carrefourRows as v (v.id)}
                 <button class="carrefour-voie" on:click={() => choisirVoie(v.id)}>

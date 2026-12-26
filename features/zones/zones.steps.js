@@ -158,6 +158,7 @@ Then('le boss a rapporté {nombre} or', async function (or) {
 })
 
 Then('la zone derrière le boss est {string}', async function (nom) {
+  await this.page.locator('.zone-transition').waitFor({ state: 'detached', timeout: 20000 })
   const lu = async () => (await this.page.textContent('.zone-name')).trim() === nom
     && (await this.page.locator('.zone-transition').count()) === 0
   await attendre(this, lu, `la zone affichée n'est pas « ${nom} »`)
