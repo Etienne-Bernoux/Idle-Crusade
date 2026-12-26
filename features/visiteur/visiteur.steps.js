@@ -4,7 +4,7 @@ import { delaiTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, VISITEURS
 import { ELANS, elanNeuf, elanEffets, elanTicks } from '../../src/lib/elan.js'
 import { ACTIVE_IDS, activeById, activeEffects } from '../../src/lib/actives.js'
 import { RELIQUES } from '../../src/lib/reliques.js'
-import { attendre } from '../_commun/navigateur.js'
+import { attendre, ouvrirLeSac } from '../_commun/navigateur.js'
 
 const BATTEMENT_MS = 800
 const RECOMPENSE = 8
@@ -103,7 +103,9 @@ Then('le visiteur s\'en va', async function () {
 
 Then('le visiteur n\'a rien laissé', async function () {
   assert.equal(await bourse(this.page), 0)
-  assert.equal(await this.page.locator('.visiteur-pop, .relic-item').count(), 0)
+  assert.equal(await this.page.locator('.visiteur-pop').count(), 0)
+  await ouvrirLeSac(this)
+  assert.equal(await this.page.locator('.relic-item').count(), 0)
 })
 
 When('le visiteur {string} est annoncé pendant que le combat continue', async function (nom) {
@@ -134,6 +136,7 @@ Then('le visiteur a rendu {string} disponible', async function (nom) {
 })
 
 Then('le visiteur a laissé {int} relique à l\'inventaire', async function (nombre) {
+  await ouvrirLeSac(this)
   const reliques = this.page.locator('.relic-item')
   await attendre(this, async () => (await reliques.count()) === nombre, `l'inventaire n'a pas ${nombre} relique`)
 })

@@ -43,3 +43,9 @@ export async function apresRechargement(monde, action) {
   await Promise.all([monde.page.waitForNavigation(), action()])
   await monde.page.waitForSelector('.game')
 }
+
+export async function ouvrirLeSac(monde) {
+  if (await monde.page.locator('.bag-screen').count()) return
+  await monde.page.locator('.bag-open').click()
+  await monde.page.waitForSelector('.bag-screen')
+}

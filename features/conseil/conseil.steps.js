@@ -106,7 +106,10 @@ const LECTURES = {
   or: (page) => chiffres(page.locator('.resource.gold .value')),
   Gloire: (page) => chiffres(page.locator('.resource.gloire .value')),
   paysans: (page) => chiffres(page.locator('.unit', { hasText: 'Paysan' }).locator('.unit-count')),
-  reliques: (page) => page.locator('.relic-item').count(),
+  reliques: async (page) => {
+    const sauvee = await page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+    return sauvee.inventory.length
+  },
 }
 
 Then('le Conseil fait passer {string} à {nombre}', async function (ressource, total) {

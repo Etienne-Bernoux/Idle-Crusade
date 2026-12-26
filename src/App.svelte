@@ -30,6 +30,8 @@
   import { ELANS, elanNeuf, elanEffets, elanSuivant, elanRepris } from './lib/elan.js'
   import RelicIcon from './components/RelicIcon.svelte'
   import RelicPanel from './components/RelicPanel.svelte'
+  import RelicBagModal from './components/RelicBagModal.svelte'
+  import { upgradeSlots } from './lib/relique-compare.js'
   import { zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './lib/avant-garde.js'
   import StatsModal from './components/StatsModal.svelte'
   import { ARMY_FACTORS, BASE_FACTORS, FERVOR_FACTORS, GLORY_FACTORS, GOLD_FACTORS, factorList, product, goldEarned, gloryEarned, tierDps } from './lib/factors.js'
@@ -270,6 +272,7 @@
   let feats = []
   let showBarracks = false   // modale des améliorations de troupes
   let showStats = false
+  let showBag = false
   let selectedNodeId = null   // nœud mis en avant dans le panneau de détail
 
   // Mode d'achat (×1 / ×10 / MAX). Persisté : c'est une préférence, la
@@ -452,6 +455,8 @@
   $: relicTotals = sumEffects(relicEffects)
 
   $: inventoryRows = stackInventory(inventory).map(s => ({ ...s, def: RELIQUES[s.relic.defId], effect: applyRelicMult(s.effect, relicBoost) }))
+
+  $: bagUpgrades = upgradeSlots(equippedRows, inventoryRows)
 
   // Groupes fusionnables de l'inventaire.
   $: fusionRows = fusableGroups(inventory).map(g => ({ ...g, def: RELIQUES[g.defId] }))
@@ -1505,7 +1510,7 @@
     const force = visiteurForce(window.__visiteur, import.meta.env.PROD, location.search)
     if (visiteur || (visiteurAttente > 0 && !force)) return
     if (isTransitioning || showStats || showBarracks || showArbre || (showConseil && (conseil.length || conseilBilan)) || showSettings
-      || showAchievements || showLegendeScreen || showPrestigeScreen) return
+      || showAchievements || showLegendeScreen || showPrestigeScreen || showBag) return
     delete window.__visiteur
     visiteurAttente = visitorDelay()
     const exclus = [muet && 'corbeau', butinsParBoss() <= 0 && 'heron', armeeDps <= 0 && 'aigle']
@@ -2371,10 +2376,12 @@
     {/if}
   </section>
 
-  <RelicPanel dorment={reliquesDorment} rows={equippedRows} totals={relicTotals} fusions={fusionRows} items={inventoryRows}
+  <RelicPanel dorment={reliquesDorment} rows={equippedRows} totals={relicTotals}
     capNext={forgeCapNext} capNextName={forgeCapNext ? zoneOf(forgeCapNext.zone, biome).name : ''}
     fx={forgeFx} {tierOpened} closed={RELIQUE_SLOTS.slice(usableSlots.length).map(s => SLOT_LABELS[s])}
-    onForge={forgeSlot} onSacrifice={sacrifice} onFuse={fuse} onEquip={equip} />
+    bagCount={inventory.length} upgrades={bagUpgrades}
+    waiting={equippedRows.filter(r => !r.relic && bagUpgrades.includes(r.slot)).map(r => r.slot)}
+    onForge={forgeSlot} onOpenBag={() => showBag = true} />
 
   <!-- BOTTOM — ACTIVES -->
   <div class="actives" bind:clientHeight={activesHeight}>
@@ -2407,6 +2414,10 @@
 
   {#if showStats}
     <StatsModal stats={statsState} onClose={() => showStats = false} />
+  {/if}
+  {#if showBag}
+    <RelicBagModal dorment={reliquesDorment} rows={equippedRows} items={inventoryRows} fusions={fusionRows}
+      fx={forgeFx} onSacrifice={sacrifice} onFuse={fuse} onEquip={equip} onClose={() => showBag = false} />
   {/if}
 
   {#if showArbre}

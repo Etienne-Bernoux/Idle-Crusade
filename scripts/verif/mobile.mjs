@@ -79,6 +79,15 @@ for (const w of LARGEURS) {
     await page.waitForTimeout(200)
   }
 
+  const sac = await page.$('.bag-open')
+  if (sac) {
+    await sac.click(); await page.waitForTimeout(300)
+    const a = await page.evaluate(AUDIT)
+    ck(`${w} · Sac de reliques tient dans l écran`, await page.isVisible('.bag-screen') && propre(a), JSON.stringify({ hors: a.hors, petits: a.petits }))
+    await page.click('.modal-btn.ghost').catch(() => {})
+    await page.waitForTimeout(200)
+  } else ck(`${w} · Sac de reliques présent`, false, 'absent')
+
   await page.click('.header-btn:has-text("Arbre")').catch(() => {})
   await page.waitForTimeout(350)
   const arbre = await page.evaluate(() => {

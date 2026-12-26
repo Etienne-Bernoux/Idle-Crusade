@@ -37,6 +37,8 @@ Fichiers : `effets`, `butin`, `forge`, `fusion`, `sacrifice`, `inventaire`, `pat
 Modules : `reliques.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chances de rareté).
 - `logique` Une relique du sac se compare à celle portée dans son emplacement (`relique-compare.js`)
 - `navigateur` Il faut toucher deux fois pour ranger une relique forgée
+- `navigateur` Le sac a son écran, l'écran principal garde les reliques portées et leur forge
+- `navigateur` Le bouton du sac invite pour une relique meilleure que la portée ou un emplacement vide, jamais pour un doublon moins bon, et ouvrir le sac ne l'acquitte pas (`upgradeSlots`, `relique-compare.js`)
 
 Non couvert : règle dans App.svelte
 - L'inventaire compte 30 places, plus celles de l'Arbre (`addToInventory`, 292 ; constante, 94).

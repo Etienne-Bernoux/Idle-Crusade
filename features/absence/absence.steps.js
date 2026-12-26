@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { attendre, apresRechargement } from '../_commun/navigateur.js'
+import { attendre, apresRechargement, ouvrirLeSac } from '../_commun/navigateur.js'
 
 const SANS_ARMEE = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
 
@@ -82,6 +82,7 @@ Then('le rattrapage a dépassé la zone {string}', async function (nom) {
 })
 
 Then('le rattrapage a rangé des reliques à l\'inventaire', async function () {
+  await ouvrirLeSac(this)
   const reliques = this.page.locator('.relic-item')
   await attendre(this, async () => (await reliques.count()) > 0, 'l\'inventaire est resté vide')
 })

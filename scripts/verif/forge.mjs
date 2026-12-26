@@ -1,5 +1,5 @@
-import { chromium, ouvrir, save, jusqua, ck, titre, bilan, SAVE } from './_socle.mjs'
-import { forgeCost, stackInventory } from '../../src/lib/reliques.js'
+import { chromium, ouvrir, save, jusqua, ck, titre, bilan, SAVE, BRANCHE } from './_socle.mjs'
+import { forgeCost, stackInventory, RELIQUES } from '../../src/lib/reliques.js'
 import { SONS } from '../../src/lib/audio.js'
 import { zoneAt } from '../../src/lib/content.js'
 
@@ -15,8 +15,20 @@ const partie = (o = {}) => SAVE({
 const arme = '.relic-line[data-slot="arme"]'
 const capture = async (page, nom, vp) => {
   if (!process.env.CAPTURES) return
-  await page.locator('.reliques').screenshot({ path: `${process.env.CAPTURES}/forge-${nom}-${vp.width}.png` })
+  const cible = await page.locator('.bag-screen').count() ? '.bag-screen' : '.reliques'
+  await page.locator(cible).screenshot({ path: `${process.env.CAPTURES}/forge-${nom}-${vp.width}.png` })
 }
+const ouvrirSac = async (page) => {
+  if (!await page.locator('.bag-open').count()) return
+  await page.click('.bag-open')
+  await page.waitForSelector('.bag-screen')
+  await page.waitForTimeout(300)
+}
+const invitation = async (page) => (await page.locator('.bag-badge').allTextContents()).join('').trim()
+const sansSac = async (page) => await page.locator('.relic-item, .relic-fuse, .relic-sacrifice').count() === 0
+const tropPetits = (page, sel) => page.$$eval(sel, racines => racines.flatMap(racine => [racine, ...racine.querySelectorAll('*')])
+  .filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12)
+  .map(e => `${e.className} ${getComputedStyle(e).fontSize}`))
 const ecouter = (page) => page.evaluate(() => {
   window.__notes = []
   const natif = AudioParam.prototype.setValueAtTime
@@ -25,10 +37,10 @@ const ecouter = (page) => page.evaluate(() => {
 const entendu = (page, id) => page.evaluate((note) => window.__notes.includes(note), SONS[id].from)
 const sain = async (page, erreurs, nom) => {
   const debord = await page.evaluate(() => {
-    const panneau = document.querySelector('.reliques')
-    return { page: document.documentElement.scrollWidth - innerWidth, panneau: panneau.scrollWidth - panneau.clientWidth }
+    const exces = (sel) => { const e = document.querySelector(sel); return e ? e.scrollWidth - e.clientWidth : 0 }
+    return { page: document.documentElement.scrollWidth - innerWidth, panneau: exces('.reliques'), sac: exces('.bag-list') }
   })
-  ck(`${nom} : pas de débordement horizontal`, debord.page <= 0 && debord.panneau <= 0, JSON.stringify(debord))
+  ck(`${nom} : pas de débordement horizontal`, debord.page <= 0 && debord.panneau <= 0 && debord.sac <= 0, JSON.stringify(debord))
   ck(`${nom} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
 }
 const progression = (page) => page.evaluate((sel) => ({
@@ -61,13 +73,20 @@ for (const vp of VUES) {
       inventory,
     }), { ...vp, serviceWorkers: 'block' })
     const icones = (sel) => page.$$eval(sel, imgs => imgs.map(i => ({ ok: i.complete && i.naturalWidth > 0, src: i.src })))
+    ck(`${w} · le sac n est plus sur l écran principal`, await sansSac(page))
+    const ouvreur = await page.locator('.bag-open').count() ? await page.locator('.bag-open').boundingBox() : null
+    ck(`${w} · le bouton du sac fait au moins 44 px`, ouvreur?.height >= 44, `${ouvreur?.height}`)
     const attendues = [['équipées', '.relic-line-icon img', 4], ['inventaire', '.relic-item img', inventory.length]]
     for (const [nom, sel, n] of attendues) {
+      if (nom === 'inventaire') await ouvrirSac(page)
       await jusqua(page, async () => (await icones(sel)).filter(i => i.ok).length === n)
       const vues = await icones(sel)
       ck(`${w} · ${nom} : les ${n} icônes sont chargées`, vues.length === n && vues.every(i => i.ok), `${vues.filter(i => i.ok).length}/${vues.length}`)
       ck(`${w} · ${nom} : une icône différente par relique`, new Set(vues.map(i => i.src)).size === n)
     }
+    if (await page.locator('.bag-screen').count()) await page.locator('.bag-screen .modal-btn').click()
+    ck(`${w} · Fermer referme le sac`, await jusqua(page, async () => await page.locator('.bag-screen').count() === 0))
+
     const cadres = await page.$$eval('.relic-line-icon .relic-frame', fs => fs.map(f => getComputedStyle(f).borderTopColor))
     ck(`${w} · la couleur du cadre suit la rareté`, new Set(cadres).size === 3 && cadres[0] === cadres[3], cadres.join(' '))
 
@@ -153,6 +172,8 @@ for (const vp of VUES) {
   {
     const inventory = [2, 3, 4].map(uid => relique(uid, 'lame_rouillee', 'legendaire'))
     const { ctx, page, erreurs } = await ouvrir(nav, partie({ equipped: { ...NUS, arme: relique(1, 'lame_rouillee', 'legendaire', 1) }, inventory }), vp)
+    ck(`${w} · le sacrifice n est plus sur l écran principal`, await sansSac(page))
+    await ouvrirSac(page)
     ck(`${w} · trois copies tiennent sur une ligne`, await page.locator('.relic-item').count() === stackInventory(inventory).length)
     ck(`${w} · marquée ×3`, (await page.textContent('.relic-item .relic-item-count')).trim() === '×3')
     ck(`${w} · le sacrifice est tapable`, (await page.locator('.relic-sacrifice').boundingBox()).height >= 44)
@@ -172,6 +193,8 @@ for (const vp of VUES) {
   titre(`5. Fusion — ${w}px`)
   {
     const { ctx, page, erreurs } = await ouvrir(nav, partie({ inventory: [1, 2, 3].map(uid => relique(uid, 'oriflamme', 'commun')) }), vp)
+    ck(`${w} · la fusion n est plus sur l écran principal`, await sansSac(page))
+    await ouvrirSac(page)
     const fusion = page.locator('.relic-fuse')
     ck(`${w} · trois icônes en donnent une`, await fusion.locator('img').count() === 4)
     ck(`${w} · la fusion est tapable`, (await fusion.boundingBox()).height >= 44)
@@ -179,6 +202,12 @@ for (const vp of VUES) {
     await fusion.click()
     ck(`${w} · la relique obtenue s affiche en grand`, await page.isVisible('.fuse-result .relic-frame.rare'))
     ck(`${w} · sa ligne d inventaire s illumine`, await page.locator('.relic-item.fused').count() === 1)
+    await page.waitForTimeout(400)
+    ck(`${w} · et se voit en entier dans le sac`, await page.evaluate(() => {
+      const fete = document.querySelector('.fuse-result')?.getBoundingClientRect()
+      const cadre = document.querySelector('.bag-list')?.getBoundingClientRect()
+      return !!fete && !!cadre && fete.top >= cadre.top - 1 && fete.bottom <= cadre.bottom + 1
+    }))
     await capture(page, 'fusionnee', vp)
     await jusqua(page, async () => (await save(page)).inventory.length === 1)
     const st = await save(page)
@@ -224,13 +253,18 @@ for (const vp of VUES) {
     equipped: { ...NUS, arme: relique(1, 'lame_rouillee', 'rare', 3) },
     inventory: [relique(5, 'lame_rouillee', 'commun'), relique(6, 'gantelet_brise', 'rare')],
   }), vp)
-  const titreSac = await page.locator('.relic-bag-title').allTextContents()
-  ck(`${w} · le sac dit qu un toucher équipe`, titreSac.join('').includes('équiper'))
-  ck(`${w} · chaque relique montre son emplacement`, await page.locator('.relic-item-slot').count() === 2)
+  ck(`${w} · le bouton du sac invite pour l emplacement libre`, await invitation(page) === '▲ 1 à équiper', await invitation(page))
+  await ouvrirSac(page)
+  ck(`${w} · le sac dit qu un toucher équipe`, (await page.locator('.bag-help').allTextContents()).join('').includes('équiper'))
+  ck(`${w} · chaque relique est rangée sous son emplacement`,
+    await page.locator('.bag-slot[data-slot="arme"] .relic-item').count() === 1 && await page.locator('.bag-slot[data-slot="armure"] .relic-item').count() === 1)
   const verdicts = (await page.locator('.relic-verdict').allTextContents()).join(' ')
-  ck(`${w} · et la compare à la relique portée`, verdicts.includes('moins bien') && verdicts.includes('emplacement libre'), verdicts)
-  ck(`${w} · un point signale l emplacement libre qui attend`, await page.locator('.relic-dot').count() === 1)
-  if (w < 900) ck(`${w} · l équipement porté se voit depuis le sac`, await page.isVisible('.relic-worn'))
+  ck(`${w} · et la compare à la relique portée`, verdicts.includes('moins bien') && verdicts.includes('emplacement libre') && /porté : \+[\d,]+%/.test(verdicts), verdicts)
+  ck(`${w} · la relique portée se voit dans le sac`, await page.locator('.bag-slot[data-slot="arme"] .bag-worn-name').count() === 1
+    && await page.isVisible('.bag-slot[data-slot="arme"] .bag-worn'))
+  const petits = await tropPetits(page, '.bag-screen, .bag-open')
+  ck(`${w} · aucun texte sous 12 px dans le sac`, await page.locator('.bag-screen').count() === 1 && petits.length === 0, petits.join(' | '))
+  await capture(page, 'sac', vp)
   const lame = page.locator('.relic-item', { hasText: 'Lame' })
   await lame.click()
   await page.waitForTimeout(1300)
@@ -240,7 +274,45 @@ for (const vp of VUES) {
     await page.locator('.relic-item.armed').click()
     ck(`${w} · le second toucher équipe`, await jusqua(page, async () => (await save(page)).equipped.arme.uid === 5))
   }
+  await page.locator('.relic-item', { hasText: 'Gantelet' }).click()
+  ck(`${w} · une fois tout équipé au mieux, l invitation reste pour la lame rangée`, await jusqua(page, async () => await invitation(page) === '▲ 1 à équiper'), await invitation(page))
   await sain(page, erreurs, `${w} · sac`)
+  await ctx.close()
+}
+
+for (const vp of VUES.map(v => ({ ...v, height: v.width < 900 ? 740 : 900 }))) {
+  const w = vp.width
+  titre(`8. Un gros sac — ${w}px`)
+  const ids = Object.keys(RELIQUES)
+  const inventory = Array.from({ length: 600 }, (_, i) => relique(10 + i, ids[i % ids.length], 'commun', 0))
+  const portees = {
+    arme: relique(1, 'epee_pourfendeuse', 'legendaire'), armure: relique(2, 'heaume_tueur_rois', 'legendaire'),
+    banniere: relique(3, 'oriflamme', 'legendaire'), amulette: relique(4, 'anneau_corbeau', 'legendaire'),
+  }
+  const { ctx, page, erreurs } = await ouvrir(nav, partie({ equipped: portees, inventory, treeNodes: BRANCHE('reliques') }), vp)
+  ck(`${w} · des centaines de doublons moins bons n invitent à rien`, await page.locator('.bag-open').count() === 1 && await invitation(page) === '', await invitation(page))
+  await ouvrirSac(page)
+  const fermer = () => page.evaluate(() => {
+    const b = document.querySelector('.bag-screen .modal-btn')
+    if (!b) return false
+    const r = b.getBoundingClientRect()
+    return r.bottom <= innerHeight && r.height >= 44 && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+  })
+  ck(`${w} · Fermer reste à l écran`, await fermer())
+  const fin = await page.evaluate(() => {
+    const liste = document.querySelector('.bag-list')
+    if (!liste) return null
+    const section = [...liste.querySelectorAll('.bag-slot')].at(-1)
+    const carte = [...section.querySelectorAll('.relic-item')].at(-1)
+    carte.scrollIntoView({ block: 'end' })
+    const cadre = liste.getBoundingClientRect()
+    const derniere = carte.getBoundingClientRect()
+    const porte = section.querySelector('.bag-worn').getBoundingClientRect()
+    return { derniere: derniere.bottom <= cadre.bottom + 1, porte: porte.top >= cadre.top - 1 && porte.bottom <= derniere.top + 1 }
+  })
+  ck(`${w} · la dernière relique s atteint en défilant`, !!fin?.derniere, JSON.stringify(fin))
+  ck(`${w} · la relique portée reste en vue au-dessus des candidates`, !!fin?.porte, JSON.stringify(fin))
+  await sain(page, erreurs, `${w} · gros sac`)
   await ctx.close()
 }
 

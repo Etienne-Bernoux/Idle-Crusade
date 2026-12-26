@@ -38,6 +38,7 @@ export const EFFECT_LABELS = { dmg: '\u202f% dégâts', gold: '\u202f% or', crit
 export const NICHE_LABELS = { demon: 'les démons', construct: 'les automates', ombre: 'les ombres', boss: 'les boss' }
 export const WARCRY_DURATION_MAX = 2
 export const SLOT_LABELS = { arme: 'Arme', armure: 'Armure', banniere: 'Bannière', amulette: 'Amulette' }
+export const SLOT_ICONS = { arme: '⚔️', armure: '🛡️', banniere: '🚩', amulette: '📿' }
 
 const DEF_IDS = Object.keys(RELIQUES)
 

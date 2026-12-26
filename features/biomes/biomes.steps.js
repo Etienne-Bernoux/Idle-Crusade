@@ -5,7 +5,7 @@ import { zoneAt, TROOPS } from '../../src/lib/content.js'
 import { activeTimings, ACTIVES } from '../../src/lib/actives.js'
 import { plannedPurchase } from '../../src/lib/economy.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
-import { attendre } from '../_commun/navigateur.js'
+import { attendre, ouvrirLeSac } from '../_commun/navigateur.js'
 
 const biome = (nom) => {
   const trouve = BIOMES.find(b => b.name === nom)
@@ -131,6 +131,7 @@ Then('le biome mène à {string}, vague {int} sur {int}', async function (lieu, 
 })
 
 Then('le biome a laissé {int} reliques à l\'inventaire', async function (nombre) {
+  await ouvrirLeSac(this)
   const compter = () => this.page.$$eval('.relic-item', cartes => cartes.reduce((s, carte) =>
     s + Number(carte.querySelector('.relic-item-count')?.textContent.replace('×', '') ?? 1), 0))
   await attendre(this, async () => (await compter()) === nombre, `l'inventaire ne compte pas ${nombre} reliques`)
