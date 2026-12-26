@@ -165,6 +165,14 @@ Certains passants lancent un élan de quelques secondes (or ou armée multiplié
 combine avec ses compétences ; la colombe revient tant qu'on l'attrape. L'écran se teinte, un grand
 compte à rebours s'affiche et les chiffres grossissent : le moment se voit sans lire.
 
+### Statistiques
+
+Le bouton « Stats » de l'en-tête ouvre un écran qui suit le combat en direct et dit d'où vient
+chaque chiffre : les dégâts de l'armée (force de chaque troupe, puis chaque bonus actif avec sa
+source et son temps restant), la Frappe, les coups critiques, l'armure, l'or, la Gloire, les
+reliques, l'ennemi en face, les compétences et les compteurs de toujours. Un bonus inactif n'est
+pas listé. Le dernier chiffre de la chaîne est celui du combat.
+
 ## Glossaire
 
 - **DPS** : dégâts par seconde de l'armée agrégée.

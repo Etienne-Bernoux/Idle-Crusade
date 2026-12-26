@@ -158,6 +158,16 @@ Module : `format.js`.
 
 ## Lot C. Pouvoirs et terrains
 
+### statistiques
+Modules : `factors.js`. Fichiers : `detail`, `ecran`. Ajouté avec l'écran des statistiques.
+- `logique` Chaque bonus actif multiplie le total, un bonus inactif n'est pas listé (`factors.js`)
+- `logique` L'armure de l'ennemi a sa propre ligne (`factors.js`)
+- `navigateur` Les dégâts annoncés sont ceux du champ de bataille, Échap ferme l'écran
+- `navigateur` Sans troupe, l'écran dit de recruter
+
+Non couvert en scénario : sources nommées, temps restants et mise en page, tenus par
+`scripts/verif/stats.mjs`.
+
 ### competences
 Module : `actives.js`.
 - `logique` Les cinq compétences : effet, durée et recharge (`actives.js`)

@@ -19,6 +19,7 @@
   "roles": ["rôle", "composition", "rang"],
   "sauvegarde": ["partie", "sauvegard*", "code"],
   "serments": ["serment", "sceau"],
+  "statistiques": ["statistique*"],
   "succes": ["succès"],
   "visiteur": ["visiteur", "oie", "corbeau", "héron", "coq", "aigle", "colombe", "élan"],
   "voeux": ["vœu"],

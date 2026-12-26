@@ -37,7 +37,7 @@ const geometrie = (page) => page.evaluate(() => {
 
 const fermetureVisible = (page) => page.evaluate(() => {
   const corps = document.querySelector('.stats-body')
-  corps.scrollTop = corps.scrollHeight
+  corps.lastElementChild.scrollIntoView({ block: 'end' })
   const b = document.querySelector('.stats-close')
   const r = b.getBoundingClientRect()
   const dessus = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
