@@ -1985,6 +1985,7 @@
       <button class="header-btn" on:click={() => showArbre = true}>
         <span class="icon">🌳</span>
         <span class="label">Arbre</span>
+        {#if treeRender.nodes.some(n => n.affordable)}<span class="header-dot" role="img" aria-label="Un nœud est à ta portée"></span>{/if}
       </button>
       <button
         class="header-btn crusade"
@@ -2331,12 +2332,13 @@
     <ArbreModal {gloire} columns={treeColumns} view={treeRender} next={treeNext} selected={treeSelected}
       onSelect={id => selectedNodeId = id} onBuy={buyTreeNode} onEcho={buyBranchEcho}
       buyable={treeAchetables} onBuyAll={buyAllTreeNodes}
+      dort={sermentEffects(serment?.id).sansArbre}
       onClose={() => showArbre = false} />
   {/if}
 
-  {#if showConseil && conseil.length}
-    <ConseilModal cartes={conseil} ctx={conseilCtx}
-      onChoisir={choisirConseil} onClose={() => showConseil = false} />
+  {#if showConseil && (conseil.length || conseilBilan)}
+    <ConseilModal cartes={conseil} ctx={conseilCtx} bilan={conseilBilan}
+      onChoisir={choisirConseil} onContinuer={fermerBilan} onClose={fermerConseil} />
   {/if}
 
   {#if showSettings}

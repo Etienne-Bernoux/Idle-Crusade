@@ -676,6 +676,16 @@ header {
   transition: filter 0.15s, box-shadow 0.15s;
 }
 .header-btn:hover { filter: brightness(1.2); }
+.header-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 11px;
+  height: 11px;
+  background: #ff5b3a;
+  border: 2px solid var(--bg-deep);
+  border-radius: 50%;
+}
 .header-btn .icon { font-size: 1.1rem; }
 .header-btn.crusade.ready {
   border-color: var(--blood-bright);

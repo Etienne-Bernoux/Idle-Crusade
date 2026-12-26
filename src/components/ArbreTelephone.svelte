@@ -15,6 +15,7 @@
   export let buyable = 0
   export let onBuyAll = () => {}
   export let onClose = () => {}
+  export let dort = false
 
   const MYSTERY = '?'
   const COL_SPAN = 0.33
@@ -84,6 +85,10 @@
       </button>
     {/each}
   </div>
+
+  {#if dort}
+    <div class="tree-asleep" role="status">💤 Ton Serment endort l'Arbre : aucun bonus jusqu'à la fin de ce Serment. Tes achats restent.</div>
+  {/if}
 
   <div class="tree-canvas" bind:this={canvasEl} bind:clientWidth={width}>
     <p class="ground">Conservé d'une Croisade à l'autre, perdu en entrant dans la Légende</p>
@@ -192,6 +197,7 @@
   }
 
   .top { display: flex; align-items: center; gap: 8px; }
+  .tree-asleep { padding: 4px 8px; font-size: 0.82rem; line-height: 1.25; text-align: center; color: var(--parchment); background: rgba(47, 111, 196, 0.25); border-radius: 4px; }
   .modal-title { flex: 1; min-width: 0; margin: 0; font-size: clamp(0.82rem, 4.4vw, 1.05rem); text-align: left; white-space: nowrap; }
   .forge-gloire { margin: 0; font-size: 1.05rem; white-space: nowrap; }
   .close { flex: 0 0 44px; padding: 0; }

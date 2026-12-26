@@ -59,3 +59,22 @@ Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
     Et le nœud "Fauchage" de l'Arbre est nommé sous les yeux
     Quand l'Arbre est ramené au prochain nœud
     Alors l'Arbre montre la branche "Fortune" seule
+
+  @navigateur
+  Scénario: Un point sur le bouton de l'Arbre dit qu'un nœud est à portée
+    Étant donné un Arbre où "Vœu de Croisade" sont déjà acquis, avec 100 Gloire
+    Et le jeu est ouvert
+    Alors l'Arbre signale un nœud à portée
+
+  @navigateur
+  Scénario: Sans assez de Gloire, le bouton de l'Arbre ne signale rien
+    Étant donné un Arbre où "Vœu de Croisade" sont déjà acquis, avec 0 Gloire
+    Et le jeu est ouvert
+    Alors l'Arbre ne signale aucun nœud à portée
+
+  @navigateur
+  Scénario: Sous le Serment du Pèlerin, l'Arbre dit qu'il dort
+    Étant donné un Arbre endormi par le Serment du Pèlerin
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Arbre"
+    Alors l'écran affiche "aucun bonus jusqu'à la fin de ce Serment"
