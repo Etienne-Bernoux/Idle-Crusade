@@ -1,7 +1,7 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import { SON_IDS, clampVolume, creerLecteur } from '../../src/lib/audio.js'
-import { saveNow, loadSave } from '../../src/lib/save.js'
+import { saveSound, loadSound } from '../../src/lib/save.js'
 import { lireNombre } from '../_commun/monde.js'
 import { attendre } from '../_commun/navigateur.js'
 
@@ -101,8 +101,8 @@ Given('un réglage sonore {string} au volume de {int} %', function (coche, pourc
 })
 
 When('le réglage est sauvegardé puis relu', function () {
-  saveNow(this.reglages)
-  this.relu = loadSave()
+  saveSound(this.reglages)
+  this.relu = loadSound()
 })
 
 Then('le réglage relu est {string} au volume de {int} %', function (coche, pourcent) {

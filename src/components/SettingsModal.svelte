@@ -8,6 +8,7 @@
 -->
 <script>
   import { fade } from 'svelte/transition'
+  import { summaryText } from '../lib/save.js'
 
   export let exportCode = ''
   export let importText = ''
@@ -25,6 +26,15 @@
   export let onClose = () => {}
   export let parties = []
   export let onPartie = () => {}
+  export let onEfface = () => {}
+
+  let aEffacer = null
+
+  function effacer() {
+    const partie = aEffacer
+    aEffacer = null
+    onEfface(partie)
+  }
 </script>
 
 <div class="modal-backdrop" transition:fade={{ duration: 200 }}>
@@ -50,14 +60,23 @@
       <p class="settings-hint">Trois parties séparées sur cet appareil. Chacune garde sa progression.</p>
       <div class="parties">
         {#each parties as p (p.slot)}
-          <button class="partie" class:active={p.active} disabled={p.active} on:click={() => onPartie(p.slot)}>
-            <span class="partie-nom">Partie {p.slot}{p.active ? ' · en cours' : ''}</span>
+          <div class="partie-ligne">
+            <button class="partie" class:active={p.active} disabled={p.active} on:click={() => onPartie(p.slot)}>
+              <span class="partie-nom">Partie {p.slot}{p.active ? ' · en cours' : ''}</span>
+              <span class="partie-resume">{summaryText(p.resume)}</span>
+            </button>
             {#if p.resume}
-              <span class="partie-resume">Zone {p.resume.zone} · ⚔ {p.resume.croisades} · 🏅 {p.resume.succes}</span>
-            {:else}
-              <span class="partie-resume">Nouvelle partie</span>
+              <button class="partie-effacer" aria-label="Effacer la partie {p.slot}" on:click={() => aEffacer = p}>Effacer</button>
             {/if}
-          </button>
+          </div>
+          {#if aEffacer?.slot === p.slot}
+            <div class="partie-confirmation" role="alertdialog" aria-label="Effacer la partie {p.slot} ?">
+              <p>Effacer la partie {p.slot} ? {summaryText(p.resume)} : cette progression sera perdue
+                {p.active ? 'et le jeu repartira de zéro.' : 'pour de bon.'}</p>
+              <button class="modal-btn primary" on:click={effacer}>Effacer la partie {p.slot}</button>
+              <button class="modal-btn ghost" on:click={() => aEffacer = null}>Garder</button>
+            </div>
+          {/if}
         {/each}
       </div>
     </div>
@@ -118,13 +137,38 @@
     font-family: 'Cinzel', serif;
     color: var(--gold);
   }
-  .parties { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .parties { display: flex; flex-direction: column; gap: 8px; }
+  .partie-ligne { display: flex; gap: 8px; }
+  .partie-effacer {
+    min-width: 72px;
+    min-height: 44px;
+    border: 1px solid var(--leather);
+    border-radius: 6px;
+    background: transparent;
+    color: #ff9d9d;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .partie-confirmation {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    font-size: 0.85rem;
+    border: 1px solid #ff9d9d;
+    border-radius: 6px;
+    background: rgba(196, 30, 58, 0.15);
+  }
   .partie {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 4px;
     min-height: 56px;
-    padding: 8px 6px;
+    padding: 8px 10px;
+    text-align: left;
     border: 1px solid rgba(212, 175, 55, 0.35);
     border-radius: 6px;
     background: rgba(0, 0, 0, 0.3);
@@ -134,17 +178,17 @@
   }
   .partie.active { border-color: #d4af37; background: rgba(212, 175, 55, 0.15); cursor: default; }
   .partie-nom { font-weight: 700; font-size: 0.85rem; }
-  .partie-resume { font-size: 0.72rem; opacity: 0.8; }
+  .partie-resume { font-size: 0.78rem; line-height: 1.3; opacity: 0.8; }
   .settings-hint { margin-bottom: 8px; font-size: 0.8rem; opacity: 0.8; }
   .settings-ligne {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 40px;   /* cible tactile */
+    min-height: 44px;   /* cible tactile */
     cursor: pointer;
   }
   .settings-ligne.muet { opacity: 0.45; }
-  .settings-ligne input[type='range'] { flex: 1; min-width: 0; }
+  .settings-ligne input[type='range'] { flex: 1; min-width: 0; height: 44px; margin: 0; }
   .settings-vol-label { min-width: 4.5rem; }
   .settings-vol-val { min-width: 3rem; text-align: right; font-variant-numeric: tabular-nums; }
   .settings-code {

@@ -55,6 +55,31 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 375, height: 740 }]) {
   ck('retour en partie 1 : zone 7', await jusqua(page, async () => (await zoneAffichee(page)) === nomZone7))
   const deuxApres = await lire(page, 'croisade.save.2')
   ck('la partie 2 n a pas reçu la partie 1', deuxApres?.currentZone === 1, `zone ${deuxApres?.currentZone}`)
+
+  await reglages(page)
+  const resume = page.locator('.partie:has-text("Partie 1") .partie-resume')
+  ck('le résumé dit ses nombres en mots', /^Zone 7 · 2 Croisades · \d+ succès$/.test(((await resume.textContent()) ?? '').trim()), await resume.textContent())
+  const lignes = await page.evaluate(() => [...document.querySelectorAll('.partie-resume')]
+    .map(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))))
+  ck('chaque résumé tient sur deux lignes au plus', lignes.every(n => n <= 2), lignes.join(' '))
+
+  await page.click('.partie-effacer[aria-label="Effacer la partie 2"]')
+  ck('la confirmation nomme la partie', ((await page.textContent('.partie-confirmation')) ?? '').includes('Effacer la partie 2 ?'))
+  await page.click('.partie-confirmation button:has-text("Garder")')
+  ck('renoncer ne perd rien', (await lire(page, 'croisade.save.2'))?.currentZone === 1)
+  await page.click('.partie-effacer[aria-label="Effacer la partie 2"]')
+  await page.click('.partie-confirmation button:has-text("Effacer la partie 2")')
+  ck('la partie 2 est effacée', (await lire(page, 'croisade.save.2')) === null)
+  ck('la partie 1 est toujours là', (await lire(page, 'croisade.save'))?.currentZone === 7)
+  ck('la carte 2 redevient neuve', ((await page.textContent('.partie:has-text("Partie 2")')) ?? '').includes('Nouvelle partie'))
+
+  await page.click('.partie-effacer[aria-label="Effacer la partie 1"]')
+  await Promise.all([page.waitForNavigation(), page.click('.partie-confirmation button:has-text("Effacer la partie 1")')])
+  await page.waitForSelector('.game')
+  await page.waitForTimeout(500)
+  const neuve = await lire(page, 'croisade.save')
+  ck('effacer la partie en cours la fait repartir de zéro', (await zoneAffichee(page)) !== nomZone7
+    && (neuve === null || (neuve.currentZone === 1 && neuve.gold < 12345)), `zone ${neuve?.currentZone}, or ${neuve?.gold}`)
   ck('aucune erreur', erreurs.length === 0, erreurs[0] ?? '')
   await ctx.close()
 }

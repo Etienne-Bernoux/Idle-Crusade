@@ -31,6 +31,26 @@ Fonctionnalité: Trois parties séparées sur le même appareil
       | Partie 2 | Nouvelle partie | non      |
       | Partie 3 | Zone 2          | non      |
 
+  Scénario: La partie effacée redevient neuve, les autres restent
+    Étant donné la partie 1 est arrivée en zone 7
+    Et la partie 2 est arrivée en zone 3
+    Quand la partie 1 est effacée
+    Alors les parties se présentent ainsi :
+      | partie   | état            | en cours |
+      | Partie 1 | Nouvelle partie | non      |
+      | Partie 2 | Zone 3          | oui      |
+      | Partie 3 | Nouvelle partie | non      |
+
+  @navigateur
+  Scénario: La partie en cours s'efface après confirmation et repart de zéro
+    Étant donné la partie en cours est en zone 7 avec 12 345 or et 20 paysans
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Réglages"
+    Alors la partie 1 affiche "Zone 7 · 0 Croisade"
+    Quand la partie 1 est effacée après confirmation
+    Alors la partie à l'écran se joue à "Forêt Sombre"
+    Et la partie à l'écran compte 0 paysans
+
   @navigateur
   Scénario: Passer d'une partie à l'autre depuis les Réglages
     Étant donné la partie en cours est en zone 7 avec 12 345 or et 20 paysans

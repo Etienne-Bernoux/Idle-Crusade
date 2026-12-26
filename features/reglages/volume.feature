@@ -32,6 +32,16 @@ Fonctionnalité: Les réglages du son
       | activé | 35     |
 
   @navigateur
+  Scénario: Le réglage sonore vaut pour toutes les parties de l'appareil
+    Étant donné un réglage sonore de départ activé à 50 %
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Réglages"
+    Et le réglage "Effets sonores" est décoché
+    Et la partie 2 est ouverte depuis les Réglages
+    Et j'ouvre l'écran "Réglages"
+    Alors le réglage "Effets sonores" reste décoché
+
+  @navigateur
   Scénario: Couper le son reste mémorisé après un rechargement
     Étant donné un réglage sonore de départ activé à 50 %
     Et le jeu est ouvert

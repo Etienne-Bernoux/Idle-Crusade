@@ -37,7 +37,7 @@
   import { patineMult, patinePalier, prochainPalier, horodater } from './lib/patine.js'
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
-  import { loadSave, saveNow, switchSlot, slotSummaries, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
+  import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
   import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
@@ -221,7 +221,7 @@
   function reglerSon() {
     lecteur.reveiller()
     sonner('recrutement')
-    saveNow(state())
+    saveSound({ soundOn, volume })
   }
   // Réglages : pour l'instant l'export/import de save, seul filet contre la
   // perte d'un localStorage. Deux couches de prestige et 200 succès ne se
@@ -1117,6 +1117,12 @@
     if (switchSlot(n)) location.reload()
   }
 
+  function effacerPartie(partie) {
+    if (!eraseSlot(partie.slot)) return
+    if (partie.active) location.reload()
+    else parties = slotSummaries()
+  }
+
   function confirmImport() {
     const res = parseImport(importText)
     if (!res.ok) { importError = res.reason; return }
@@ -1774,7 +1780,7 @@
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, compagnonnages,
       biome, voeu, serment, sceaux, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
-      conseil, savedAt: Date.now(), frappeNiveau, soundOn, volume,
+      conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, golden, vein,
     }
@@ -1812,8 +1818,6 @@
     achievements = sanitizeAchievements(raw.achievements)
     conseil = sanitizeConseil(raw.conseil, Date.now())
     frappeNiveau = clampFrappe(raw.frappeNiveau)
-    soundOn = raw.soundOn !== false
-    volume = clampVolume(raw.volume)
     bossKills = Math.max(0, Math.floor(raw.bossKills ?? 0))
     legendaryFound = Math.max(0, Math.floor(raw.legendaryFound ?? 0))
     const nb = v => Math.max(0, Math.floor(v ?? 0))
@@ -1847,6 +1851,9 @@
   onMount(() => {
     // Ordre critique : charger AVANT de démarrer le moteur, sinon le premier
     // tick s'applique sur l'état par défaut (flash d'or à 0, mauvais mob).
+    const son = loadSound()
+    soundOn = son.soundOn
+    volume = clampVolume(son.volume)
     const saved = loadSave()
     if (saved) hydrate(saved)
     // Ce que l'absence a produit : des arbitrages, pas des ressources. On les
@@ -2309,7 +2316,7 @@
       {exportCode} bind:importText {importError} {importPreview} {copied}
       bind:soundOn bind:volume onSound={reglerSon}
       onCopy={copyExport} onCheck={checkImport} onConfirm={confirmImport}
-      {parties} onPartie={changerPartie}
+      {parties} onPartie={changerPartie} onEfface={effacerPartie}
       onClose={() => showSettings = false}
     />
   {/if}
