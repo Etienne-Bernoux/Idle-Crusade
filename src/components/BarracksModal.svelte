@@ -43,20 +43,6 @@
       {/if}
     </div>
 
-    <div class="tambour-carte">
-      <div class="tambour-titre"><span class="barracks-name">🥁 Tambour de guerre</span>
-        <span class="barracks-frappe-degats">En rythme : ×{FORCE_RYTHME}, et jusqu'à {part}&#8239;% du coup de ton armée</span></div>
-      <div class="tambour-crans">
-        {#each crans as c (c.id)}
-          <div class="tambour-cran" class:ferme={!c.ouvert} data-cran={c.id}>
-            <span class="tambour-sprite">{c.ouvert ? c.sprite : '🔒'}</span>
-            <span class="tambour-nom">{c.name}</span>
-            <span class="tambour-desc">{c.ouvert ? c.desc : `Bats le boss de la zone ${c.zone}`}</span>
-          </div>
-        {/each}
-      </div>
-    </div>
-
     <div class="barracks-list">
       {#each rows as t (t.id)}
         <div class="barracks-troop" data-troop={t.id} data-rang={t.rank}>
@@ -83,7 +69,7 @@
           </div>
           <button class="barracks-buy barracks-train" class:evolves={t.next?.missing === 1} disabled={!t.affordable} on:click={() => onTrain(t.id)}>
             {#if t.price === null}
-              <span class="barracks-kind-name">Entraînée à fond</span>
+              <span class="barracks-kind-name">Entraînement au maximum</span>
             {:else}
               <span class="barracks-kind-name">{t.next.missing === 1 ? '★ Faire évoluer' : '⚒ Entraîner'}</span>
               <span class="barracks-kind-price">🪙 {formatNumber(t.price)}</span>
@@ -92,6 +78,20 @@
           </button>
         </div>
       {/each}
+    </div>
+
+    <div class="tambour-carte">
+      <div class="tambour-titre"><span class="barracks-name">🥁 Tambour de guerre</span>
+        <span class="barracks-frappe-degats">En rythme : ×{FORCE_RYTHME}, et jusqu'à {part}&#8239;% du coup de ton armée</span></div>
+      <div class="tambour-crans">
+        {#each crans as c (c.id)}
+          <div class="tambour-cran" class:ferme={!c.ouvert} data-cran={c.id}>
+            <span class="tambour-sprite">{c.ouvert ? c.sprite : '🔒'}</span>
+            <span class="tambour-nom">{c.name}</span>
+            <span class="tambour-desc">{c.ouvert ? c.desc : `Bats le boss de la zone ${c.zone}`}</span>
+          </div>
+        {/each}
+      </div>
     </div>
 
     <div class="modal-actions">
@@ -117,7 +117,7 @@
   .barracks-frappe-degats { font-size: 0.8rem; color: var(--parchment-dim); }
   .barracks-frappe-max { margin-left: auto; font-size: 0.8rem; color: var(--gold); }
   .barracks-frappe-buy { margin-left: auto; min-width: 170px; }
-  .tambour-carte { margin-bottom: 14px; padding: 10px; text-align: left; border: 1px solid var(--gold); border-radius: 4px; background: rgba(212, 175, 55, 0.08); }
+  .tambour-carte { margin-top: 14px; padding: 10px; text-align: left; border: 1px solid var(--gold); border-radius: 4px; background: rgba(212, 175, 55, 0.08); }
   .tambour-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; }
   .tambour-crans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .tambour-cran { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 5px; text-align: center; border: 1px solid var(--gold); border-radius: 3px; background: rgba(0, 0, 0, 0.3); }

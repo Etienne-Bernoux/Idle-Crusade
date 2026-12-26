@@ -26,7 +26,7 @@
     display: grid;
     place-items: center;
     pointer-events: none;
-    background: radial-gradient(circle, rgba(20, 12, 4, 0.94) 0%, rgba(20, 12, 4, 0.72) 60%, rgba(20, 12, 4, 0.45) 100%);
+    background: radial-gradient(circle, rgba(20, 12, 4, 0.98) 0%, rgba(20, 12, 4, 0.95) 60%, rgba(20, 12, 4, 0.88) 100%);
   }
   .evolution-carte {
     display: flex;

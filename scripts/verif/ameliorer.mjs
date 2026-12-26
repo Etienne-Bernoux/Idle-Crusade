@@ -84,7 +84,7 @@ for (const vp of vues) {
   const annonce = await paysan.locator('.barracks-next').innerText()
   ck('la fiche annonce la prochaine evolution et son effet', annonce.includes(`dans 1 : ${roleName('paysan', 1)}`) && annonce.includes(techniqueLine('paysan', 1)), annonce)
   const bouton = await paysan.locator('.barracks-train').innerText()
-  ck('le bouton dit que le niveau d evolution renforce de moitie', bouton.includes('Force +50 %'), bouton)
+  ck('le bouton dit que le niveau d evolution renforce de moitie', bouton.includes('Force +50\u202f%'), bouton)
   ck('un seul bouton par troupe', await paysan.locator('button').count() === 1)
   await paysan.locator('.barracks-train').click()
   const scene = page.locator('.evolution')

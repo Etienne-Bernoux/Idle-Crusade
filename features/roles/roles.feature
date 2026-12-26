@@ -31,12 +31,12 @@ Fonctionnalité: Le rôle de chaque troupe
       | Chevalier | 1    | Charge lourde        | Le 1er coup perce toute l'armure            |
       | Chevalier | 2    | Charge fracassante   | Les 2 premiers coups percent toute l'armure |
       | Chevalier | 3    | Charge du tonnerre   | Les 3 premiers coups percent toute l'armure |
-      | Champion  | 1    | Étendard de guerre   | Un ennemi sous 3 % de vie est achevé        |
-      | Champion  | 2    | Étendard de victoire | Un ennemi sous 5 % de vie est achevé        |
-      | Champion  | 3    | Étendard royal       | Un ennemi sous 8 % de vie est achevé        |
-      | Paladin   | 1    | Aura ardente         | Contre un boss, toute l'armée frappe +30 %  |
-      | Paladin   | 2    | Aura solaire         | Contre un boss, toute l'armée frappe +50 %  |
-      | Paladin   | 3    | Aura divine          | Contre un boss, toute l'armée frappe +75 %  |
+      | Champion  | 1    | Étendard de guerre   | Un ennemi sous 3 % de vie est achevé        |
+      | Champion  | 2    | Étendard de victoire | Un ennemi sous 5 % de vie est achevé        |
+      | Champion  | 3    | Étendard royal       | Un ennemi sous 8 % de vie est achevé        |
+      | Paladin   | 1    | Aura ardente         | Contre un boss, toute l'armée frappe +30 %  |
+      | Paladin   | 2    | Aura solaire         | Contre un boss, toute l'armée frappe +50 %  |
+      | Paladin   | 3    | Aura divine          | Contre un boss, toute l'armée frappe +75 %  |
 
   Plan du Scénario: Le rôle évolue aux niveaux 4, 8 et 12 de l'entraînement
     Alors le rôle du Paysan entraîné au niveau <niveau> est au rang <rang>

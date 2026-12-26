@@ -70,7 +70,8 @@ Croisade). Restent ouverts :
 - **COMP-04** · `[P2/S/ui]` Vérifier avec l'enfant que les fanions se voient : ils restent petits sur téléphone.
 - **ROLE-01** · `[P1/S/ui]` Valider les quinze noms de rang, les jalons 4, 8 et 12 et la durée de la scène, choisis sans le joueur.
 - **ROLE-02** · `[P2/S/balance]` Sur `SEED_SET=2`, les Compagnonnages allongent la Croisade 2 de 5,03 % (5 % permis) :
-  la marge de cette borne est mince.
+  la marge de cette borne est mince. Sur `SEED_SET=3`, la borne du Serment de la Solde tombe aussi : compter
+  les parties qui n'arrivent pas avant de toucher à un réglage.
 - **ROLE-03** · `[P2/S/ui]` Vérifier avec l'enfant que les techniques se voient : un coup sur 24, c'est un toutes les 19 secondes.
 
 ---
@@ -257,7 +258,7 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 - **V5-12** · `[P0/M/combat]` La Frappe en rythme et le Tambour de guerre : un geste joué à chaque battement, utile toute la partie → **livré** (reliquats RYT-01 à RYT-03 plus haut)
 
 - **V5-12** · `[P1/M/ui]` L'écran des statistiques : toutes les stats en direct et le calcul des dégâts → **livré**
-- **V5-13** · `[P0/L/economy]` Un seul entraînement par troupe, et des rôles qui évoluent aux niveaux 4, 8 et 12 → **livré** (reliquats ROLE-01 à ROLE-03 plus haut)
+- **V5-14** · `[P0/L/economy]` Un seul entraînement par troupe, et des rôles qui évoluent aux niveaux 4, 8 et 12 → **livré** (reliquats ROLE-01 à ROLE-03 plus haut)
 
 Écartés : La Chronique enluminée (casse l'invariant « rien de payé en or n'a d'effet global »),
 Les Lauriers (un par jour, trop lent pour un enfant).

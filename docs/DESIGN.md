@@ -1729,16 +1729,18 @@ et les suivantes en zones 6 et 7. À la Croisade 3, le rang 3 arrive entre les z
 |---|---|---|---|---|
 | 1 | 15:35 | 14:40 | 14:47 | 14:18 |
 | 2 | 14:13 | 13:46 | 13:15 | 13:22 |
-| 3 | 12:11 | 12:11 | 11:46 | 12:01 |
-| 4 | 10:53 | 10:58 | 10:25 | 10:34 |
-| 5 | 10:51 | 9:59 | 10:24 | 10:17 |
-| 6 | 9:55 | 10:45 | 10:11 | 10:29 |
+| 3 | 12:11 | 12:11 | 11:47 | 12:02 |
+| 4 | 10:58 | 11:04 | 10:27 | 10:38 |
+| 5 | 10:21 | 9:59 | 10:02 | 10:19 |
+| 6 | 10:04 | 10:29 | 10:24 | 10:33 |
 
 **Le saut au niveau d'évolution n'est pas décoratif.** Avec une hausse égale à chaque niveau (×1,285),
 la forge déplaçait le front de 1,0 à 1,8 zone à la Croisade 6, pour une zone permise. Un réglage passait
-sur les graines verrouillées et échouait sur deux jeux neufs. Avec le saut, elle le déplace de 0,90 à
-0,95 zone sur quatre jeux de 200 graines. Seul écart restant hors des graines verrouillées : sur
-`SEED_SET=2`, les Compagnonnages allongent la Croisade 2 de 5,03 % pour 5 % permis.
+sur les graines verrouillées et échouait sur deux jeux neufs. Avec le saut, elle reste sous une zone
+sur quatre jeux de 200 graines. Deux écarts restent hors des graines verrouillées, là où la version
+précédente n'en avait aucun : sur `SEED_SET=2`, les Compagnonnages allongent la Croisade 2 de 5,03 %
+pour 5 % permis ; sur `SEED_SET=3`, au moins une partie sous le Serment de la Solde n'atteint pas la
+zone intermédiaire, ce qui rend sa moyenne infinie.
 
 **Reprise des anciennes parties.** Chaque troupe reçoit le plus petit niveau qui lui rend au moins ses
 dégâts et son rang de Doctrine. L'ancienne Doctrine renforçait le rôle davantage (×3,375 au maximum
