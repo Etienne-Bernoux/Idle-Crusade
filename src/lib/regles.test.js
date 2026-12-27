@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { TROOP_ORDER, TROOPS } from './content.js'
 import { troopDmgMult } from './upgrades.js'
-import { reglesDe, placer, basculerRepos, forceAlignee, tresorDuBoss, sanitizeRepos } from './regles.js'
+import { reglesDe, placer, basculerRepos, forceAlignee, tresorDuBoss, sanitizeRepos, recalerRoles } from './regles.js'
 
 const ARMEE = { paysan: 383, soldat: 143, chevalier: 137, champion: 124, paladin: 6 }
 const total = counts => TROOP_ORDER.reduce((s, id) => s + counts[id], 0)
@@ -58,4 +58,11 @@ test('a recalled troop strikes with the milestone of everyone owned', () => {
 
 test('the boss closing a ruled turn gives the treasure', () => {
   assert.deepEqual([10, 14, 15, 20].map(zone => tresorDuBoss(zone)), [false, false, true, false])
+})
+
+test('a change of roles moves the crit and army shares of the fight with it', () => {
+  const avant = { critChance: 20, critMultBonus: 1, armyDmgPct: 100 }
+  const apres = { critChance: 5, critMultBonus: 0.5, armyDmgPct: 50 }
+  const combat = { critChance: 30, critMult: 3, baseDmgMult: 4 }
+  assert.deepEqual(recalerRoles(combat, avant, apres), { critChance: 15, critMult: 2.5, baseDmgMult: 3 })
 })

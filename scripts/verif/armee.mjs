@@ -100,5 +100,29 @@ titre('armee comptee : le rattrapage qui entre en zone 11 applique la limite')
   await ctx.close()
 }
 
+titre('armee comptee : franchir la zone 11 en rattrapage ne garde pas les roles des soldats au camp')
+{
+  const counts = { paysan: 1000, soldat: 250, chevalier: 150, champion: 0, paladin: 0 }
+  const apresRattrapage = async (partie, battements) => {
+    const { ctx, page } = await ouvrir(nav, SAVE({ gold: 0, counts, zonesUnlocked: 11, ...partie }))
+    await ctx.addInitScript(() => { Math.random = () => 0.2 })
+    await page.clock.install()
+    await page.clock.pauseAt(Date.now() + 500)
+    await page.reload()
+    await page.waitForSelector('.game')
+    await page.clock.fastForward(battements * 800 + 100)
+    const lue = await page.evaluate(() => {
+      window.dispatchEvent(new Event('beforeunload'))
+      return JSON.parse(localStorage.getItem('croisade.save'))
+    })
+    await ctx.close()
+    return lue
+  }
+  const franchie = await apresRattrapage({ currentZone: 10, zonesCleared: 10, deepestEver: 10, wave: 999, enemyHp: 1, enemyName: zoneAt(10).boss.name }, 10)
+  const dedans = await apresRattrapage({ currentZone: 11, zonesCleared: 10, deepestEver: 10 }, 9)
+  const etat = s => `z${s.currentZone} v${s.wave} ${s.enemyName} ${Math.round(s.enemyHp)}`
+  ck('neuf battements en zone 11 font les memes degats, qu on y arrive ou qu on y soit', etat(franchie) === etat(dedans), `${etat(franchie)} / ${etat(dedans)}`)
+}
+
 await nav.close()
 bilan()

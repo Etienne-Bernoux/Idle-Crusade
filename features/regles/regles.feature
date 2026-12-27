@@ -59,6 +59,43 @@ Fonctionnalité: Les règles de tour
     Et la règle laisse 0 légendaire dans le sac et lance le Ban
 
   @navigateur
+  Scénario: Sans personne au camp, le Trésor n'annonce aucun retour
+    Étant donné la règle d'une partie calée devant le boss de la zone 15 avec "300 paladins"
+    Et le jeu est ouvert
+    Alors l'écran affiche "Trésor du tour : relique légendaire et Ban de guerre !"
+    Et la règle n'annonce aucun retour du camp
+
+  @navigateur
+  Scénario: La règle s'annonce quand on entre en zone 11 pendant une absence
+    Étant donné la règle d'une partie calée devant le boss de la zone 10
+    Et le jeu est ouvert
+    Quand la règle commence pendant que le joueur est absent
+    Alors l'écran affiche "L'armée comptée : 400 au combat"
+
+  @navigateur
+  Scénario: La règle s'annonce quand on charge une partie de la zone 12
+    Étant donné la règle d'une partie calée en zone 1 avec "20 paysans"
+    Et le jeu est ouvert
+    Quand la règle arrive avec le code d'une partie de la zone 12
+    Alors l'écran affiche "L'armée comptée : 400 au combat"
+
+  @navigateur
+  Scénario: La Croisade vide le camp
+    Étant donné la règle d'une partie prête à repartir, les "chevaliers" au camp
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Croisade"
+    Et la règle repart après confirmation
+    Alors la règle n'a plus personne au camp
+
+  @navigateur
+  Scénario: La Légende vide le camp
+    Étant donné la règle d'une partie prête à repartir, les "chevaliers" au camp
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Légende"
+    Et la règle repart après confirmation
+    Alors la règle n'a plus personne au camp
+
+  @navigateur
   Scénario: La règle s'annonce quand la partie commence en zone 11
     Étant donné la règle d'une partie calée en zone 11 avec "3 paladins, 1000 paysans"
     Et le jeu est ouvert
@@ -98,7 +135,8 @@ Fonctionnalité: Les règles de tour
     Étant donné la règle d'une partie calée en zone 11 avec "20 chevaliers"
     Et le jeu est ouvert
     Quand le jeton "chevalier" est touché
-    Alors le jeton "chevalier" montre "20" au combat et "0" au camp
+    Alors le jeton "chevalier" refuse le camp
+    Et le jeton "chevalier" montre "20" au combat et "0" au camp
 
   @navigateur
   Scénario: Le choix du camp est gardé au rechargement

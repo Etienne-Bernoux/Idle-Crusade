@@ -4,6 +4,7 @@ import { TROOP_ORDER, TROOPS, zoneAt } from '../../src/lib/content.js'
 import { autoRecruitPick } from '../../src/lib/economy.js'
 import { SERMENTS } from '../../src/lib/serments.js'
 import { reglesDe, placer, tresorDuBoss, gainDeRecrue } from '../../src/lib/regles.js'
+import { exportSave } from '../../src/lib/save.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const PLURIELS = { paysan: 'paysans', soldat: 'soldats', chevalier: 'chevaliers', champion: 'champions', paladin: 'paladins' }
@@ -18,6 +19,8 @@ function armee(texte) {
   }
   return counts
 }
+
+const socleDePartie = (await import('../../scripts/verif/_socle.mjs')).SAVE()
 
 const places = (limite) => (limite ? `${limite} soldats` : 'tout le monde')
 const serment = (nom) => Object.values(SERMENTS).find(s => s.name === nom).id
@@ -147,4 +150,51 @@ Then('la règle laisse {int} légendaire dans le sac et lance le Ban', async fun
     return partie.inventory.filter(r => r.rarity === 'legendaire').length === nombre && partie.elan?.id === 'ban'
   }
   await attendre(this, lue, `${nombre} légendaire et le Ban attendus`)
+})
+
+Then('le jeton {string} refuse le camp', async function (troupe) {
+  await this.page.waitForSelector(`[data-jeton="${troupe}"].secoue`, { timeout: 5000 })
+  assert.equal(await jeton(this, troupe).getAttribute('aria-pressed'), 'false')
+})
+
+Given('la règle d\'une partie calée devant le boss de la zone {int} avec {string}', function (zone, texte) {
+  this.partie = { ...partie(zone, armee(texte)), wave: 999, enemyHp: 1, enemyName: zoneAt(zone).boss.name }
+})
+
+Then('la règle n\'annonce aucun retour du camp', async function () {
+  assert.equal(await this.page.getByText('Toute l\'armée revient !').count(), 0)
+})
+
+When('la règle commence pendant que le joueur est absent', async function () {
+  await this.page.clock.install()
+  await this.page.clock.pauseAt(Date.now() + 500)
+  await this.page.reload()
+  await this.page.waitForSelector('.game')
+  await this.page.clock.fastForward(20000)
+})
+
+When('la règle arrive avec le code d\'une partie de la zone {int}', async function (zone) {
+  const code = exportSave({ ...socleDePartie, ...partie(zone, armee('1000 paysans')) })
+  await this.page.locator('.header-btn', { hasText: 'Réglages' }).click()
+  await this.page.locator('textarea[placeholder^="IDLECRUSADE"]').fill(code)
+  await this.page.getByRole('button', { name: 'Remplacer ma partie par celle-ci' }).click()
+})
+
+Given('la règle d\'une partie prête à repartir, les {string} au camp', function (pluriel) {
+  const id = TROOP_ORDER.find(t => PLURIELS[t] === pluriel)
+  this.partie = {
+    ...partie(14, armee('20 chevaliers, 1000 paysans')), legendeDeepest: 14, wavesCleared: 400, repos: [id],
+  }
+})
+
+When('la règle repart après confirmation', async function () {
+  await this.page.locator('.modal .modal-btn.primary').last().click()
+})
+
+Then('la règle n\'a plus personne au camp', async function () {
+  const lue = async () => {
+    const sauvee = await this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+    return sauvee.currentZone === 1 && sauvee.repos.length === 0
+  }
+  await attendre(this, lue, 'le camp n\'a pas été vidé')
 })

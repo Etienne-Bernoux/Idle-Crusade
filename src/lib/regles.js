@@ -45,6 +45,14 @@ export function gainDeRecrue(armee, id) {
   return forceAlignee({ ...armee, counts: avec }) - forceAlignee(armee)
 }
 
+export function recalerRoles({ critChance, critMult, baseDmgMult }, avant, apres) {
+  return {
+    critChance: critChance + apres.critChance - avant.critChance,
+    critMult: critMult + apres.critMultBonus - avant.critMultBonus,
+    baseDmgMult: baseDmgMult * (1 + apres.armyDmgPct / 100) / (1 + avant.armyDmgPct / 100),
+  }
+}
+
 export function tresorDuBoss(zone, serment = null) {
   return reglesDe(zone, serment).ids.length > 0 && cycleOf(zone + 1) > cycleOf(zone)
 }

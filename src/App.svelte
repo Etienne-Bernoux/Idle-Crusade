@@ -85,7 +85,7 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
-  import { ARMEE_COMPTEE, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
+  import { ARMEE_COMPTEE, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
   // Contenu (zones, troupes) : données pures dans src/lib/content.js, résolues
@@ -1265,6 +1265,7 @@
     victoryMessage = '📥 PARTIE CHARGÉE'
     showVictoryToast = true
     later(() => showVictoryToast = false, 2500)
+    annoncerRegle()
   }
 
   function buyPantheonPath(id) {
@@ -1726,7 +1727,10 @@
 
   function rangerArmee() {
     alignes = placer(counts, reglesDe(currentZone, serment?.id).limite, repos)
+    const rolesAvant = roleFx
     roleFx = roleEffects(alignes, roleMults)
+    ;({ critChance, critMult, baseDmgMult } = recalerRoles({ critChance, critMult, baseDmgMult }, rolesAvant, roleFx))
+    globalDmgMult = baseDmgMult * relicDmgMult
     techniques = techniquesOf(alignes, troopUpgrades)
     troopDpsByTier = tierDps(TROOP_ORDER, TROOPS, counts, troopUpgrades, compagnonnages, alignes)
     armeeDps = TROOP_ORDER.reduce((s, id) => s + (troopDpsByTier[id] ?? 0), 0)
@@ -1948,6 +1952,7 @@
         const drops = []
         const dropCount = butinsParBoss()
         const tresor = tresorDuBoss(currentZone, serment?.id)
+        const retourDuCamp = tresor && TROOP_ORDER.some(id => counts[id] > alignes[id])
         for (let d = 0; d < dropCount; d++) {
           const roll = rollRelique(Math.random, tresor && d === 0 ? TRESOR_DU_TOUR.poids : dropWeights)
           drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
@@ -1979,7 +1984,7 @@
             meta.bossGoldMult > 1 && { sprite: '🎁', text: `+${formatNumber(earned)} or` },
             !tresor && elan !== elanBefore && { sprite: '🎺', text: 'Ban de guerre !' },
             tresor && { sprite: TRESOR_DU_TOUR.sprite, text: `${TRESOR_DU_TOUR.nom} : ${drops.length ? 'relique légendaire et ' : ''}Ban de guerre !` },
-            tresor && { sprite: CAMP.sprite, text: 'Toute l\'armée revient !' },
+            retourDuCamp && { sprite: CAMP.sprite, text: 'Toute l\'armée revient !' },
             recharged && { sprite: '🌠', text: 'Tes compétences sont prêtes !' },
             meta.featPct > 0 && { sprite: '🏆', text: `+${formatExact(meta.featPct * zonesBattues)}\u202f% de Gloire` },
           ].filter(Boolean)
@@ -2101,6 +2106,7 @@
       // (5 ans) prend ça pour un bug.
       const goldBefore = gold
       const sceauxAvant = sceaux
+      const limiteAvant = reglesDe(currentZone, serment?.id).limite
       if (elapsed >= ABSENCE_MIN_MS) departAbsence ??= releveAbsence(Date.now() - elapsed)
       for (let i = 0; i < n; i++) applyOneTick(false)
       const gained = gold - goldBefore
@@ -2109,6 +2115,7 @@
       if (gained > 0 && !resume) pushPop('gold', gained, 0)
       const sceau = serment && sceauAmeliore(sceauxAvant, sceaux, serment.id)
       if (sceau) annoncerSerment(sceau)
+      if (reglesDe(currentZone, serment?.id).limite !== limiteAvant) annoncerRegle()
     }
   }
 
@@ -2803,7 +2810,7 @@
 
   {#if tirOuvert}
     <PasDeTir depart={manche} record={tir.record} {enemy} {hpPercent} touche={isHit} decor={zone.bg}
-      {counts} troops={uniforms} order={TROOP_ORDER} montures={zone.mobs.map(m => m.spriteUrl)}
+      counts={alignes} troops={uniforms} order={TROOP_ORDER} montures={zone.mobs.map(m => m.spriteUrl)}
       onSon={sonnerTir} onPause={garderManche} onFini={finirManche} onRetour={rendreLaMain} />
   {/if}
 
