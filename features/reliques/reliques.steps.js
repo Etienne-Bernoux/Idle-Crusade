@@ -4,13 +4,14 @@ import {
   RELIQUES, RARITIES, SLOT_LABELS, reliqueEffect, effectLabel, relicDamageMult, warCryDurationMult,
   rollRelique, maxForgeLevel, nextForgeCap, forgeCost, forgeProgress, forgeRelique,
   sacrificeCandidates, sacrificeRelique, fusableGroups, fuseRelique,
-  stackInventory, capInventory, equipRelique, meltValue, RELIC_TIER_LEVELS,
+  stackInventory, rangeInventory, equipRelique, meltValue, RELIC_TIER_LEVELS, meltGold, countSortes,
 } from '../../src/lib/reliques.js'
 import { VERDICTS, compareRelic } from '../../src/lib/relique-compare.js'
 import { horodater, patineMult, patinePalier, PATINE_HEURE_MS } from '../../src/lib/patine.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
 import { ENEMY_TYPES } from '../../src/lib/combat.js'
 import { formatMult } from '../../src/lib/format.js'
+import { zoneAt } from '../../src/lib/content.js'
 import { attendre, ouvrirLeSac } from '../_commun/navigateur.js'
 
 const MAINTENANT = Date.UTC(2026, 0, 1)
@@ -132,7 +133,7 @@ Then('aucune fusion n\'est proposée', function () {
   assert.deepEqual(fusableGroups(this.inventaire), [])
 })
 
-When('la relique reçoit le sacrifice d\'une copie', function () {
+When('la relique reçoit le sacrifice de deux copies', function () {
   const resultat = sacrificeRelique(this.relique, this.inventaire, maxForgeLevel(this.record))
   if (!resultat) return
   this.relique = resultat.relic
@@ -155,10 +156,28 @@ Then('la relique {string} occupe l\'emplacement {string}', function (nom, emplac
   assert.equal(this.equipement[idDe(SLOT_LABELS, 'label', emplacement)]?.defId, definition(nom))
 })
 
-When('l\'inventaire est ramené à {int} place(s)', function (places) {
-  const resultat = capInventory(this.inventaire, places)
-  this.inventaire = resultat.inventory
-  this.relique = resultat.melted[0]
+When('une relique {string} {rarete} arrive dans un sac de {int} place(s)', function (nom, rarity, places) {
+  const arrivee = { uid: PORTEE, defId: definition(nom), rarity, level: 0 }
+  this.rangement = rangeInventory(this.inventaire, [arrivee], places, PORTEE + 1)
+  this.inventaire = this.rangement.inventory
+})
+
+When('l\'inventaire est rangé pour {int} place(s)', function (places) {
+  this.rangement = rangeInventory(this.inventaire, [], places, PORTEE)
+  this.inventaire = this.rangement.inventory
+})
+
+Then('l\'inventaire fond {string} {rarete} pour {nombre} or', function (nom, rarity, or) {
+  assert.deepEqual(this.rangement.melted.map(m => [m.defId, m.rarity]), [[definition(nom), rarity]])
+  assert.equal(meltGold(this.rangement.melted), or)
+})
+
+Then('l\'inventaire ne fond rien', function () {
+  assert.deepEqual(this.rangement.melted, [])
+})
+
+Then('l\'inventaire compte {int} sorte(s)', function (nombre) {
+  assert.equal(countSortes(this.inventaire), nombre)
 })
 
 Then('l\'inventaire contient :', function (table) {
@@ -216,11 +235,6 @@ Given('la fusion attend trois {string} rares à l\'inventaire', function (nom) {
   this.partie = { ...this.partie, inventory, nextReliqueUid: inventory.length }
 })
 
-When('la fusion proposée est lancée à l\'écran', async function () {
-  await ouvrirLeSac(this)
-  await this.page.click('.relic-fuse')
-})
-
 Then('la fusion a porté au compte des succès {int} reliques trouvées et {int} relique légendaire', async function (trouvees, legendaires) {
   const sauvee = await this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
   assert.deepEqual([sauvee.nextReliqueUid, sauvee.legendaryFound], [trouvees, legendaires])
@@ -268,14 +282,16 @@ When('le sac de reliques est refermé', async function () {
 })
 
 Then('aucune relique du sac n\'est sur l\'écran principal', async function () {
-  assert.equal(await this.page.locator('.relic-item, .relic-fuse, .relic-sacrifice').count(), 0)
+  assert.equal(await this.page.locator('.relic-item, .relic-sacrifice').count(), 0)
   assert.equal(await this.page.locator('.bag-open').count(), 1)
 })
 
 Then('la relique du sac {string} est proposée face à la relique portée', async function (nom) {
   const carte = this.page.locator('.relic-item', { hasText: nom })
   await attendre(this, async () => (await carte.count()) === 1, `« ${nom} » n'est pas dans le sac`)
-  assert.match(await carte.textContent(), /porté : \+/)
+  const section = this.page.locator('.bag-slot', { has: carte })
+  assert.equal(await section.locator('.bag-worn-name').count(), 1)
+  assert.equal(await carte.locator('.relic-verdict').count(), 1)
 })
 
 Then('le sac de reliques invite à équiper {int} emplacement(s)', async function (nombre) {
@@ -286,4 +302,190 @@ Then('le sac de reliques invite à équiper {int} emplacement(s)', async functio
 Then('le sac de reliques n\'invite pas', async function () {
   assert.equal(await this.page.locator('.bag-open').count(), 1)
   await attendre(this, async () => (await this.page.locator('.bag-badge').count()) === 0, 'le bouton du sac invite encore')
+})
+
+const BOSS_PRET = { paysan: 4000, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
+
+const devantLeBoss = (monde, inventory) => {
+  monde.partie = { ...monde.partie, inventory, nextReliqueUid: 100, currentZone: 1, wave: zoneAt(1).waves, counts: BOSS_PRET }
+}
+
+const exemplairesDe = (nom, rarity, nombre, depuis = 0) =>
+  Array.from({ length: nombre }, (_, i) => ({ uid: depuis + i, defId: definition(nom), rarity, level: 0 }))
+
+const sauvegardee = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+
+const annonce = async (monde, selecteur, texte) => {
+  const lue = async () => (await monde.page.locator(selecteur).allTextContents()).join(' ').includes(texte)
+  await attendre(monde, lue, `« ${texte} » n'est pas annoncé`)
+}
+
+Given('la fusion attend une troisième {string} commune au prochain boss', function (nom) {
+  devantLeBoss(this, exemplairesDe(nom, 'commun', 2))
+})
+
+Given('l\'inventaire est plein de {int} sortes devant le prochain boss', function (sortes) {
+  const ids = Object.keys(RELIQUES)
+  const autres = [...ids.slice(1).map(defId => [defId, 'commun']), ...ids.map(defId => [defId, 'rare'])].slice(0, sortes)
+  devantLeBoss(this, autres.map(([defId, rarity], uid) => ({ uid, defId, rarity, level: 0 })))
+})
+
+Given('la fusion attend la relique portée {string} commune, deux copies au sac et une {string} rare', function (portee, autre) {
+  const [worn] = exemplairesDe(portee, 'commun', 1, 1)
+  this.partie = {
+    ...this.partie, nextReliqueUid: 100,
+    equipped: { arme: worn, armure: null, banniere: null, amulette: null },
+    inventory: [...exemplairesDe(portee, 'commun', 2, 2), ...exemplairesDe(autre, 'rare', 1, 4)],
+  }
+})
+
+Given('la fusion attend à l\'inventaire trois {string} communes et trois {string} communes', function (nom, autre) {
+  this.partie = { ...this.partie, inventory: [...exemplairesDe(nom, 'commun', 3), ...exemplairesDe(autre, 'commun', 3, 3)], nextReliqueUid: 6 }
+})
+
+When('le butin suivant est joué d\'avance', async function () {
+  await this.page.evaluate(() => { Math.random = () => 0 })
+})
+
+When('la fusion se joue pendant que l\'onglet est caché', async function () {
+  await cacher(this.page, true)
+  await attendre(this, async () => (await sauvegardee(this.page)).inventory.some(r => r.rarity === 'rare'), 'le boss tient encore')
+  assert.equal(await this.page.locator('.fusion-toast, .zone-transition-rangement').count(), 0)
+  await cacher(this.page, false)
+})
+
+const cacher = (page, cache) => page.evaluate((valeur) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => valeur })
+  document.dispatchEvent(new Event('visibilitychange'))
+}, cache)
+
+Then('la fusion {string} s\'annonce dans la transition de zone', async function (texte) {
+  await annonce(this, '.zone-transition-rangement', texte)
+})
+
+Then('la fusion {string} s\'annonce au retour', async function (texte) {
+  await annonce(this, '.fusion-toast, .zone-transition-rangement', texte)
+})
+
+Then('la relique perdue {string} s\'annonce dans la transition de zone', async function (texte) {
+  await annonce(this, '.zone-transition-rangement', texte)
+})
+
+Then('la fusion {string} se lit dans le résumé du rangement', async function (texte) {
+  await annonce(this, '.absence-text', texte)
+})
+
+Then('la fusion ne laisse aucun résumé du rangement', async function () {
+  await this.page.waitForTimeout(500)
+  assert.equal(await this.page.locator('.absence').count(), 0)
+})
+
+Then('la fusion {string} se lit dans le sac et la ligne {string} s\'illumine', async function (texte, nom) {
+  await annonce(this, '.bag-rangement', texte)
+  await attendre(this, async () => (await this.page.locator('.relic-item.fused', { hasText: nom }).count()) === 1, `la ligne « ${nom} » ne s'illumine pas`)
+})
+
+Then('l\'inventaire enregistré compte {int} {string} rare(s) et {int} commune(s)', async function (rares, nom, communes) {
+  const compter = async (rarity) => (await sauvegardee(this.page)).inventory
+    .filter(r => r.defId === definition(nom) && r.rarity === rarity).length
+  await attendre(this, async () => await compter('rare') === rares && await compter('commun') === communes, 'le sac enregistré ne correspond pas')
+})
+
+When('le sac de reliques est filtré sur {string}', async function (filtre) {
+  await this.page.locator('.bag-filter', { hasText: filtre }).click()
+})
+
+Then('le sac de reliques montre ces seules lignes :', async function (table) {
+  const attendues = table.raw().map(([nom]) => nom)
+  const lues = async () => (await this.page.locator('.relic-item-name').allTextContents()).map(t => t.trim()).sort()
+  await attendre(this, async () => String(await lues()) === String([...attendues].sort()), `le sac ne montre pas ${attendues}`)
+})
+
+Then('le sac de reliques n\'a aucun filtre actif', async function () {
+  assert.ok(await this.page.locator('.bag-filter').count() > 0)
+  assert.equal(await this.page.locator('.bag-filter.active').count(), 0)
+})
+
+Then('le sac de reliques dit qu\'aucune relique ne correspond', async function () {
+  await attendre(this, async () => (await this.page.locator('.bag-screen .show-all').count()) === 1, 'le sac ne propose pas « Tout voir »')
+  assert.equal(await this.page.locator('.relic-item').count(), 0)
+})
+
+When('le sac de reliques montre tout à nouveau', async function () {
+  await this.page.locator('.bag-screen .show-all').click()
+})
+
+Then('le sac de reliques compte {string}', async function (places) {
+  await attendre(this, async () => (await this.page.locator('.bag-places').textContent()).trim() === places, `le sac n'affiche pas « ${places} »`)
+})
+
+Then('le bouton du sac de reliques compte {int} sortes', async function (sortes) {
+  await attendre(this, async () => (await this.page.locator('.bag-open').textContent()).includes(`(${sortes})`), `le bouton ne compte pas ${sortes} sortes`)
+})
+
+Given('le sac de reliques garde :', function (table) {
+  const inventory = table.hashes().map((ligne, i) => ({ uid: PORTEE + 1 + i, defId: definition(ligne.relique), rarity: idDe(RARITIES, 'label', ligne['rareté']), level: 0 }))
+  this.partie = { ...this.partie, inventory, nextReliqueUid: PORTEE + 1 + inventory.length }
+})
+
+Given('la fusion attend une troisième {string} commune à un boss qui tient quelques secondes', function (nom) {
+  devantLeBoss(this, exemplairesDe(nom, 'commun', 2))
+  this.partie = { ...this.partie, counts: { ...BOSS_PRET, paysan: 60 }, enemyName: 'Roi Gobelin', enemyHp: 700 }
+})
+
+When('la fusion se joue pendant que la fenêtre {string} reste ouverte', async function (nom) {
+  await this.page.locator('.header-btn', { hasText: nom }).click()
+  await this.page.waitForSelector('.modal-backdrop')
+  assert.ok(!(await sauvegardee(this.page)).inventory.some(r => r.rarity === 'rare'), 'le boss est tombé avant la fenêtre')
+  await attendre(this, async () => (await sauvegardee(this.page)).inventory.some(r => r.rarity === 'rare'), 'le boss tient encore')
+  await this.page.waitForSelector('.zone-transition', { state: 'detached', timeout: 20000 })
+  await this.page.locator('.modal-backdrop').getByRole('button', { name: /Fermer/ }).click()
+})
+
+Then('la fusion {string} s\'annonce à la fermeture', async function (texte) {
+  await annonce(this, '.fusion-toast', texte)
+})
+
+Given('la fusion attend deux copies de {string} communes au sac', function (nom) {
+  this.partie = { ...this.partie, inventory: exemplairesDe(nom, 'commun', 2), nextReliqueUid: 100 }
+})
+
+Then('la fusion attend que le gain du Conseil soit refermé', async function () {
+  await this.page.waitForSelector('.conseil-bilan')
+  for (let i = 0; i < 30; i++) {
+    assert.equal(await this.page.locator('.fusion-toast').count(), 0, 'la fusion s\'est annoncée derrière le gain')
+    await this.page.waitForTimeout(200)
+  }
+})
+
+Given('l\'inventaire est plein de {int} sortes sans commune, dont deux {string} rares', function (sortes, nom) {
+  const autres = ['rare', 'legendaire'].flatMap(rarity => Object.keys(RELIQUES).map(defId => ({ defId, rarity, level: 0 }))).slice(0, sortes)
+  const inventory = [...autres, { defId: definition(nom), rarity: 'rare', level: 0 }].map((r, i) => ({ uid: PORTEE + 1 + i, ...r }))
+  this.partie = { ...this.partie, inventory, nextReliqueUid: PORTEE + 1 + inventory.length }
+})
+
+When('la relique du sac {string} {rarete} est touchée deux fois', async function (nom, rarity) {
+  await ouvrirLeSac(this)
+  const ligne = this.page.locator('.relic-item', { hasText: nom }).filter({ hasText: RARITIES[rarity].label })
+  await ligne.click()
+  await ligne.click()
+})
+
+Then('l\'inventaire enregistré garde {string} {rarete} à +{int}', async function (nom, rarity, niveau) {
+  await portee(this, 'Hache Brisée')
+  const gardee = (await sauvegardee(this.page)).inventory.some(r => r.defId === definition(nom) && r.rarity === rarity && r.level === niveau)
+  assert.ok(gardee, `« ${nom} » +${niveau} a disparu du sac`)
+})
+
+Given('la relique portée a au sac une copie à +{int} et une copie neuve', function (niveau) {
+  const portee = this.relique
+  const inventory = [niveau, 0].map((level, i) => ({ uid: PORTEE + 1 + i, defId: portee.defId, rarity: portee.rarity, level }))
+  const equipped = { [RELIQUES[portee.defId].slot]: portee }
+  this.partie = { ...this.partie, equipped, inventory, nextReliqueUid: PORTEE + 3 }
+})
+
+Then('le sacrifice de reliques propose {string}', async function (texte) {
+  await ouvrirLeSac(this)
+  const lu = async () => (await this.page.locator('.relic-sacrifice').textContent()).replace(/\s+/g, ' ').includes(texte)
+  await attendre(this, lu, `le sacrifice ne propose pas « ${texte} »`)
 })

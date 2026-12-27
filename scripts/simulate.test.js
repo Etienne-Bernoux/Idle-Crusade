@@ -10,12 +10,12 @@
 // graines, une borne passait ou cassait au hasard du tirage.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stuffDeReference, paliersAtteints, runUntilZoneCleared, dureesAZoneCommune, STRATEGIES_BANNIERE, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
+import { stuffDeReference, paliersAtteints, runUntilZoneCleared, ramasser, campagne, dureesAZoneCommune, STRATEGIES_BANNIERE, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
 import { sampleCampaign, sampleCareer, sampleBossTicks, sampleZonePace, sampleSpeed, sampleRhythm, findBestGear } from './sample.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
-import { maxForgeLevel } from '../src/lib/reliques.js'
+import { maxForgeLevel, countSortes, fusableGroups, BASE_INVENTORY_CAP, RELIQUE_SLOTS } from '../src/lib/reliques.js'
 
 // Plafond du butin en sortie zone 5 : 4 slots légendaires forgés au plafond de la zone 11, portés 40 h.
 const PLAFOND_BUTIN = 8
@@ -39,6 +39,49 @@ const TIR_PARFAIT = 2000
 const premiersRunsAuTir = parPolitique({ ...PREMIER_RUN, tir: TIR_PARFAIT })
 const premiersRunsAuTirVisites = parPolitique({ ...PREMIER_RUN, tir: TIR_PARFAIT, visiteurs: 'tous' })
 const avecTir = sampleCampaign({ cycles: 6, tir: TIR_PARFAIT })
+
+const joueurNu = inventory => ({
+  inventory, equipped: Object.fromEntries(RELIQUE_SLOTS.map(slot => [slot, null])), nextUid: 100, gold: 0, biomeId: 'croisade',
+})
+const brute = (defId, rarity) => ({ defId, rarity })
+
+test('le simulateur fond la sorte en trop et crédite l or avec le bonus de fonte de l Arbre', () => {
+  const state = joueurNu([])
+  state.equipped.arme = { uid: 1, defId: 'lame_rouillee', rarity: 'legendaire', level: 0 }
+  ramasser(state, { invCapBonus: 1 - BASE_INVENTORY_CAP, meltMult: 2 },
+    [brute('hache_brisee', 'rare'), brute('epee_pourfendeuse', 'commun')])
+  assert.equal(countSortes(state.inventory), 1)
+  assert.equal(state.gold, 30)
+})
+
+test('le simulateur garde la relique forgée qu un échange retire d un sac plein', () => {
+  const state = joueurNu([])
+  state.equipped.arme = { uid: 1, defId: 'lame_rouillee', rarity: 'commun', level: 3 }
+  ramasser(state, { invCapBonus: 1 - BASE_INVENTORY_CAP }, [brute('hache_brisee', 'rare'), brute('hache_brisee', 'rare')])
+  assert.equal(state.equipped.arme.defId, 'hache_brisee')
+  assert.deepEqual(state.inventory.map(r => [r.defId, r.level]).sort(), [['hache_brisee', 0], ['lame_rouillee', 3]])
+})
+
+test('le simulateur fusionne les triples puis porte la meilleure relique du sac', () => {
+  const state = joueurNu([])
+  ramasser(state, {}, Array.from({ length: 3 }, () => brute('oriflamme', 'commun')), 7)
+  assert.equal(state.equipped.banniere.rarity, 'rare')
+  assert.equal(state.equipped.banniere.equippedAtTick, 7)
+  assert.deepEqual(state.inventory, [])
+})
+
+test('une carrière simulée ne garde aucun triple à fusionner', () => {
+  for (const parties of campagne({ cycles: 4, seeds: 2 })) {
+    for (const { run } of parties) {
+      assert.deepEqual(fusableGroups(run.state.inventory), [])
+    }
+  }
+})
+
+test('mêmes graines, mêmes durées', () => {
+  const durees = () => campagne({ cycles: 3, seeds: 2 }).map(parties => parties.map(p => p.run.ticks))
+  assert.deepEqual(durees(), durees())
+})
 
 test('le stuff de référence, forgé au plafond de la zone 11 et patiné à fond, ne dépasse pas le plafond de butin', async () => {
   const v = await sampleSpeed({ equipped: stuffDeReference('legendaire', NIVEAU_ZONE_11), patine: 1.5 })

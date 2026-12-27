@@ -1,9 +1,9 @@
 # language: fr
 Fonctionnalité: Ranger et équiper ses reliques
   Quatre emplacements, une relique dans chacun. Le reste attend dans l'inventaire,
-  et ce qui n'y tient plus est fondu en or.
+  une place par sorte, et une sorte nouvelle de trop fait fondre la plus faible en or.
 
-  Scénario: Les reliques identiques tiennent sur une ligne
+  Scénario: Une sorte de relique tient sur une ligne, qui montre la plus forgée
     Étant donné un inventaire de reliques :
       | relique   | rareté | niveau | nombre |
       | Oriflamme | Commun | 0      | 3      |
@@ -12,8 +12,14 @@ Fonctionnalité: Ranger et équiper ses reliques
     Alors l'inventaire se lit ainsi :
       | ligne        | bonus    | copies |
       | Oriflamme    | +25 % or  | ×1     |
-      | Oriflamme +1 | +11 % or  | ×1     |
-      | Oriflamme    | +10 % or  | ×3     |
+      | Oriflamme +1 | +11 % or  | ×4     |
+
+  Scénario: Une sorte occupe une seule place, quel que soit son nombre
+    Étant donné un inventaire de reliques :
+      | relique       | rareté | niveau | nombre |
+      | Lame Rouillée | Commun | 0      | 12     |
+      | Lame Rouillée | Rare   | 0      | 1      |
+    Alors l'inventaire compte 2 sortes
 
   Scénario: L'inventaire suit l'ordre des emplacements
     Étant donné un inventaire de reliques :
@@ -40,33 +46,44 @@ Fonctionnalité: Ranger et équiper ses reliques
       | Lame Rouillée | Commun | 0      | 1      |
     Et la relique "Hache Brisée" occupe l'emplacement "Arme"
 
-  Scénario: Un inventaire trop plein fond ses doublons les plus faibles
+  Scénario: Un sac plein fond la sorte la plus faible quand une sorte nouvelle arrive
     Étant donné un inventaire de reliques :
       | relique       | rareté     | niveau | nombre |
-      | Oriflamme     | Légendaire | 0      | 1      |
       | Oriflamme     | Rare       | 0      | 1      |
-      | Oriflamme     | Commun     | 0      | 1      |
-      | Amulette d'Os | Commun     | 0      | 1      |
-    Quand l'inventaire est ramené à 3 places
-    Alors l'inventaire contient :
+      | Amulette d'Os | Commun     | 0      | 2      |
+    Quand une relique "Lame Rouillée" légendaire arrive dans un sac de 2 places
+    Alors l'inventaire fond "Amulette d'Os" commune pour 30 or
+    Et l'inventaire contient :
       | relique       | rareté     | niveau | nombre |
-      | Oriflamme     | Légendaire | 0      | 1      |
       | Oriflamme     | Rare       | 0      | 1      |
-      | Amulette d'Os | Commun     | 0      | 1      |
-    Et la relique fondue rapporte 15 or
+      | Lame Rouillée | Légendaire | 0      | 1      |
 
-  Scénario: Le meilleur exemplaire de chaque relique n'est jamais fondu
+  Scénario: La nouvelle venue est fondue si elle est la plus faible
+    Étant donné un inventaire de reliques :
+      | relique       | rareté | niveau | nombre |
+      | Oriflamme     | Rare   | 0      | 1      |
+      | Amulette d'Os | Rare   | 0      | 1      |
+    Quand une relique "Lame Rouillée" commune arrive dans un sac de 2 places
+    Alors l'inventaire fond "Lame Rouillée" commune pour 15 or
+
+  Scénario: Une arrivée qui complète un triple ne coûte aucune place
+    Étant donné un inventaire de reliques :
+      | relique       | rareté | niveau | nombre |
+      | Oriflamme     | Commun | 0      | 2      |
+      | Amulette d'Os | Commun | 0      | 1      |
+    Quand une relique "Oriflamme" commune arrive dans un sac de 2 places
+    Alors l'inventaire ne fond rien
+    Et l'inventaire compte 2 sortes
+
+  Scénario: Un sac qui dépasse sa capacité garde tout tant que rien de nouveau n'arrive
     Étant donné un inventaire de reliques :
       | relique       | rareté | niveau | nombre |
       | Oriflamme     | Commun | 0      | 1      |
       | Amulette d'Os | Commun | 0      | 1      |
       | Lame Rouillée | Commun | 0      | 1      |
-    Quand l'inventaire est ramené à 1 place
-    Alors l'inventaire contient :
-      | relique       | rareté | niveau | nombre |
-      | Oriflamme     | Commun | 0      | 1      |
-      | Amulette d'Os | Commun | 0      | 1      |
-      | Lame Rouillée | Commun | 0      | 1      |
+    Quand l'inventaire est rangé pour 1 place
+    Alors l'inventaire ne fond rien
+    Et l'inventaire compte 3 sortes
 
   Plan du Scénario: L'or rendu par une relique fondue
     Étant donné la relique "Oriflamme" en version <rareté>
@@ -153,3 +170,73 @@ Fonctionnalité: Ranger et équiper ses reliques
     Et le jeu est ouvert
     Quand la relique équipée reçoit un coup de marteau
     Alors la relique équipée porte le niveau "+1"
+
+  @navigateur
+  Scénario: La relique fondue est nommée avec son or
+    Étant donné l'inventaire est plein de 30 sortes devant le prochain boss
+    Quand le jeu est ouvert
+    Et le butin suivant est joué d'avance
+    Alors la relique perdue "Fondue : Hache Brisée Commun (+" s'annonce dans la transition de zone
+
+  @navigateur
+  Scénario: Le sac compte ses places en sortes, pas en exemplaires
+    Étant donné le sac de reliques garde :
+      | relique | rareté |
+      | Lame Rouillée | Rare |
+      | Lame Rouillée | Commun |
+      | Lame Rouillée | Commun |
+    Et le jeu est ouvert
+    Alors le bouton du sac de reliques compte 2 sortes
+    Quand le sac de reliques est ouvert
+    Alors le sac de reliques compte "2 / 30 places"
+
+  @navigateur
+  Scénario: Les filtres d'emplacement et de rareté se combinent, et ne sont pas retenus
+    Étant donné le sac de reliques garde :
+      | relique | rareté |
+      | Lame Rouillée | Rare |
+      | Hache Brisée | Commun |
+      | Oriflamme | Rare |
+    Et le jeu est ouvert
+    Quand le sac de reliques est ouvert
+    Et le sac de reliques est filtré sur "Rare"
+    Et le sac de reliques est filtré sur "Arme"
+    Alors le sac de reliques montre ces seules lignes :
+      | Lame Rouillée |
+    Quand le sac de reliques est refermé
+    Et le sac de reliques est ouvert
+    Alors le sac de reliques n'a aucun filtre actif
+
+  @navigateur
+  Scénario: Le filtre « Mieux » ne garde que ce qui vaut d'être porté
+    Étant donné la relique "Lame Rouillée" commune à +0 est équipée
+    Et le sac de reliques garde :
+      | relique | rareté |
+      | Lame Rouillée | Rare |
+      | Épée Pourfendeuse | Rare |
+      | Oriflamme | Commun |
+    Et le jeu est ouvert
+    Quand le sac de reliques est ouvert
+    Et le sac de reliques est filtré sur "Mieux"
+    Alors le sac de reliques montre ces seules lignes :
+      | Lame Rouillée |
+      | Oriflamme     |
+
+  @navigateur
+  Scénario: Un filtre sans résultat propose de tout voir
+    Étant donné la relique "Lame Rouillée" commune attend dans le sac
+    Et le jeu est ouvert
+    Quand le sac de reliques est ouvert
+    Et le sac de reliques est filtré sur "Légendaire"
+    Alors le sac de reliques dit qu'aucune relique ne correspond
+    Quand le sac de reliques montre tout à nouveau
+    Alors le sac de reliques montre ces seules lignes :
+      | Lame Rouillée |
+
+  @navigateur
+  Scénario: Échanger depuis un sac plein ne fond pas la relique forgée qu'on retire
+    Étant donné la relique "Lame Rouillée" commune à +3 est équipée
+    Et l'inventaire est plein de 30 sortes sans commune, dont deux "Hache Brisée" rares
+    Et le jeu est ouvert
+    Quand la relique du sac "Hache Brisée" rare est touchée deux fois
+    Alors l'inventaire enregistré garde "Lame Rouillée" commune à +3

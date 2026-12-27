@@ -31,17 +31,14 @@
 //     joueur simulé les attrape tous, chaîne complète comprise : c'est un
 //     PLAFOND de ce qu'ils apportent ;
 //   - la forge suit le meilleur gain par pièce, une relique d'or comptant pour
-//     le revenu qu'elle ajoute ; le sacrifice est joué dès qu'il est possible,
-//     la fusion ne l'est pas ;
-//   - pas de places d'inventaire ni d'or de fonte, donc la Voie du Reliquaire
-//     est sous-évaluée.
+//     le revenu qu'elle ajoute ; le sacrifice est joué dès qu'il est possible.
 // La fidélité de la boucle est calibrée contre le vrai jeu : voir
 // docs/plans/2026-07-27-003-feat-us-15-prestige-balance-plan.md § Calibration.
 
 import { TROOPS, TROOP_ORDER, BASE_DPS, zoneAt } from '../src/lib/content.js'
 import { unitCost, bulkCost, maxAffordable } from '../src/lib/economy.js'
 import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from '../src/lib/prestige.js'
-import { rollRelique, reliqueEffect, equipRelique, forgeCost, maxForgeLevel, sacrificeRelique, applyRelicMult, relicDamageMult, warCryDurationMult, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
+import { rollRelique, reliqueEffect, equipRelique, forgeCost, maxForgeLevel, sacrificeRelique, rangeInventory, meltGold, BASE_INVENTORY_CAP, applyRelicMult, relicDamageMult, warCryDurationMult, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
 import { ACTIVES, activeTimings, isActiveUnlocked, passiveEffects } from '../src/lib/actives.js'
 import { biomeEffects, unlockedBiomes } from '../src/lib/biomes.js'
 import { averageHit, BASE_CRIT_CHANCE, BASE_CRIT_MULT } from '../src/lib/combat.js'
@@ -177,20 +174,28 @@ function partUtile(e, biomeId) {
   return PARTS[cle]
 }
 
-function maybeEquip(state, rolled, nowTick = 0) {
-  // rollRelique() ne pose pas d'uid — c'est l'appelant qui le fait dans le jeu.
-  // Sans lui, le filtre d'equipRelique() ne distingue pas deux exemplaires.
-  const relic = { ...rolled, uid: state.nextUid++, level: 0, equippedAtTick: nowTick }
-  const slot = RELIQUES[relic.defId].slot
-  const cur = state.equipped[slot]
+export function ramasser(state, eff, rolled, nowTick = 0) {
   const val = r => {
     const e = r && reliqueEffect(r.defId, r.rarity, r.level ?? 0)
     return e ? e.pct * partUtile(e, state.biomeId) : -1
   }
-  if (val(relic) <= val(cur)) { state.inventory.push(relic); return }
-  const res = equipRelique(state.inventory, state.equipped, relic)
-  state.inventory = res.inventory
-  state.equipped = res.equipped
+  const ranger = (arrivals, cap) => {
+    const range = rangeInventory(state.inventory, arrivals, cap, state.nextUid)
+    state.inventory = range.inventory
+    state.nextUid = range.nextUid
+    state.gold += meltGold(range.melted, eff.meltMult ?? 1)
+  }
+  const cap = BASE_INVENTORY_CAP + (eff.invCapBonus ?? 0)
+  ranger(rolled.map(r => ({ ...r, uid: state.nextUid++, level: 0 })), cap)
+  for (;;) {
+    const mieux = state.inventory.find(r => val(r) > val(state.equipped[RELIQUES[r.defId].slot]))
+    if (!mieux) return
+    const worn = state.equipped[RELIQUES[mieux.defId].slot]
+    const res = equipRelique(state.inventory, state.equipped, { ...mieux, equippedAtTick: nowTick })
+    state.equipped = res.equipped
+    state.inventory = res.inventory.filter(r => r.uid !== worn?.uid)
+    ranger(worn ? [worn] : [], Infinity)
+  }
 }
 
 function puissance(state, eff, fx) {
@@ -233,7 +238,7 @@ function sacrifier(state) {
 function transmettre({ state }) {
   return {
     equipped: state.equipped,
-    inventory: state.inventory.filter(r => r.rarity === 'legendaire'),
+    inventory: state.inventory,
     nextUid: state.nextUid,
     record: state.record,
     frappe: state.frappe,
@@ -704,7 +709,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     } else if (VISITEURS[id].elan || id === 'corbeau') liberer(id)
     else if (id === 'oie') encaisser(butinOie(revenu, reference))
     else if (id === 'heron') {
-      maybeEquip(state, rollRelique(vrng, rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)), state.tick)
+      ramasser(state, eff, [rollRelique(vrng, rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel))], state.tick)
       state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, state.tick)
     } else {
       for (let rang = 1; rang <= COLOMBE_MAX; rang++) encaisser(butinColombe(revenu, reference, rang))
@@ -830,7 +835,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           // en ajoute, et un biome à zéro drop le reste.
           const n = bio.relicDrops > 0 ? bio.relicDrops + (eff.relicDrops ?? 0) + vow.relicDrops + route.relicDrops : 0
           const weights = rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)
-          for (let d = 0; d < n; d++) maybeEquip(state, rollRelique(rng, weights), ticks)
+          ramasser(state, eff, Array.from({ length: n }, () => rollRelique(rng, weights)), ticks)
           if (eff.refreshActives && n > 0) for (const s of Object.values(act)) s.cd = 0
           sacrifier(state)
           state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, ticks)

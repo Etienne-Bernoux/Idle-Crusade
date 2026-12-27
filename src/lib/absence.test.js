@@ -19,3 +19,13 @@ test('la phrase accorde les nombres et tait les zones absentes', () => {
   assert.equal(phraseAbsence({ or: 12, ennemis: 1, zones: 0 }), '+12 or, 1 ennemi vaincu')
   assert.equal(phraseAbsence({ or: 2000000, ennemis: 3, zones: 2 }), '+2,0 M or, 3 ennemis vaincus, 2 zones conquises')
 })
+
+test('le résumé d absence dit les fusions et nomme les fondues', () => {
+  const rangement = {
+    fusions: [{ defId: 'oriflamme', from: 'commun', relic: { rarity: 'rare' } }],
+    melted: [{ defId: 'lame_rouillee', rarity: 'commun', relics: [{}] }],
+    or: 40,
+  }
+  assert.match(phraseAbsence({ or: 100, ennemis: 2, zones: 0, rangement }),
+    /2 ennemis vaincus · ⚗️ Oriflamme : Commun → Rare · 🔥 Fondue : Lame Rouillée Commun \(\+40 or\)$/)
+})

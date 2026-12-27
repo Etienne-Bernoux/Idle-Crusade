@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { compareRelic, upgradeSlots, rankCandidates, VERDICTS } from './relique-compare.js'
+import { compareRelic, upgradeSlots, rankCandidates, VERDICTS, NO_FILTER, filterSections, isFiltered, toggleFilter } from './relique-compare.js'
 
 const dmg = (pct, contre) => (contre ? { type: 'dmg', pct, contre } : { type: 'dmg', pct })
 
@@ -62,4 +62,35 @@ test('candidates are ordered best first, then equal, other effect and worse', ()
 
 test('candidates of a closed slot carry no verdict', () => {
   assert.deepEqual(rankCandidates(undefined, [sac('arme', dmg(5), 'a')]).map(i => i.verdict), [null])
+})
+
+const candidate = (slot, rarity, verdict) => ({ slot, verdict, relic: { rarity } })
+const sections = [
+  { slot: 'arme', list: [candidate('arme', 'rare', 'mieux'), candidate('arme', 'commun', 'moins')] },
+  { slot: 'armure', list: [candidate('armure', 'rare', 'autre'), candidate('armure', 'commun', 'libre')] },
+  { slot: 'banniere', list: [] },
+]
+const kept = filter => filterSections(sections, { ...NO_FILTER, ...filter })
+  .map(s => [s.slot, s.list.map(i => `${i.relic.rarity}:${i.verdict}`)])
+
+test('without a filter every section stays, empty ones included', () => {
+  assert.equal(filterSections(sections, NO_FILTER), sections)
+})
+
+test('slot and rarity filters combine', () => {
+  assert.deepEqual(kept({ slot: 'arme', rarity: 'rare' }), [['arme', ['rare:mieux']]])
+})
+
+test('the better filter keeps upgrades and free slots only, and drops emptied sections', () => {
+  assert.deepEqual(kept({ better: true }), [['arme', ['rare:mieux']], ['armure', ['commun:libre']]])
+})
+
+test('a filter that matches nothing leaves no section', () => {
+  assert.deepEqual(kept({ rarity: 'legendaire' }), [])
+})
+
+test('tapping an active filter removes it, another value of the group replaces it', () => {
+  const rare = toggleFilter(NO_FILTER, 'rarity', 'rare')
+  assert.equal(toggleFilter(rare, 'rarity', 'commun').rarity, 'commun')
+  assert.equal(isFiltered(toggleFilter(rare, 'rarity', 'rare')), false)
 })

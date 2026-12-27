@@ -2,13 +2,16 @@
   import { fade } from 'svelte/transition'
   import { phraseAbsence } from '../lib/absence.js'
 
-  export let bilan
+  export let titre = 'Pendant ton absence'
+  export let texte = ''
+  export let bilan = null
+  export let fermer = "Fermer le résumé d'absence"
   export let onClose = () => {}
 </script>
 
 <div class="absence" role="status" transition:fade={{ duration: 200 }}>
-  <span class="absence-text"><strong>Pendant ton absence :</strong> {phraseAbsence(bilan)}</span>
-  <button class="absence-close" aria-label="Fermer le résumé d'absence" on:click={onClose}>✕</button>
+  <span class="absence-text"><strong>{titre} :</strong> {bilan ? phraseAbsence(bilan) : texte}</span>
+  <button class="absence-close" aria-label={fermer} on:click={onClose}>✕</button>
 </div>
 
 <style>

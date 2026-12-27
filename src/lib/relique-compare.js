@@ -30,3 +30,23 @@ export function rankCandidates(row, items) {
     .map(item => ({ ...item, verdict: row ? compareRelic(item.effect, worn(row)) : null }))
     .sort((a, b) => (RANK[a.verdict] ?? 0) - (RANK[b.verdict] ?? 0) || b.effect.pct - a.effect.pct)
 }
+
+export const NO_FILTER = { slot: null, rarity: null, better: false }
+
+export const isFiltered = filter => Boolean(filter.slot || filter.rarity || filter.better)
+
+export function toggleFilter(filter, key, value) {
+  return { ...filter, [key]: filter[key] === value ? NO_FILTER[key] : value }
+}
+
+export function filterSections(sections, filter) {
+  if (!isFiltered(filter)) return sections
+  return sections
+    .filter(section => !filter.slot || section.slot === filter.slot)
+    .map(section => ({
+      ...section,
+      list: section.list.filter(item => (!filter.rarity || item.relic.rarity === filter.rarity)
+        && (!filter.better || UPGRADES.has(item.verdict))),
+    }))
+    .filter(section => section.list.length)
+}

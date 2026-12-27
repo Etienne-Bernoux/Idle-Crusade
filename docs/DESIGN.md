@@ -355,8 +355,18 @@ identiques n'auraient plus d'objet, et l'écart résiduel est structurel — les
 > qu'il existe une branche 🪙 **Fortune**. Devenus **Providence I et II**. Les ids des nœuds sont
 > structurels (`reliques-chance1`…), donc aucune save n'est touchée.
 
-**Ce que le simulateur ne voit toujours pas** : les places d'inventaire (`invCapBonus`) et l'or de
-fonte (`meltMult`), donc la Voie du Reliquaire est sous-évaluée par cette mesure.
+**Ce que le simulateur joue désormais** : le rangement du jeu (une place par sorte, fusion sans geste
+des copies non forgées, fonte au-delà de la capacité avec `invCapBonus` et `meltMult`) et le sacrifice
+à deux copies. Front moyen à la Croisade 8, sur 200 graines, borne « la forge déplace le front d'une
+zone au plus » :
+
+| mesure | écart, graines par défaut | `SEED_SET=1` | `SEED_SET=2` |
+|---|---|---|---|
+| avant le sac par sorte | 0,81 | 0,79 | 0,76 |
+| fusion sans geste, sacrifice à une copie | 1,07 | 1,03 | 0,99 |
+| copies forgées exclues, sacrifice à deux copies | 0,99 | 0,99 | 0,93 |
+
+La marge restante est de 0,015 zone : toute puissance ajoutée aux reliques doit repasser cette mesure.
 
 ## La Légende — la deuxième couche de prestige (US 28)
 
@@ -1832,14 +1842,17 @@ Trois voies, volontairement différentes :
 | | Voie | Coût | Effet | Nature |
 |---|---|---|---|---|
 | 🔨 | **Forger** | or : base × 3^(n mod 5) × 3125^⌊n/5⌋, base 2 000 / 12 000 / 80 000 selon la rareté | 1,75^⌊n/5⌋ × (1 + 0,15 × (n mod 5)) | continue |
-| 🔥 | **Sacrifier** | 1 légendaire identique à la relique portée, pas plus forgée qu'elle | +1 niveau, sous le plafond | par palier |
-| ⚗️ | **Fusionner** | 3 exemplaires identiques | rareté supérieure | par palier |
+| 🔥 | **Sacrifier** | 2 légendaires identiques à la relique portée, pas plus forgées qu'elle | +1 niveau, sous le plafond | par palier |
+| ⚗️ | **Fusion** (sans geste) | 3 communes ou 3 rares de même sorte, non forgées | rareté supérieure | par palier |
 
-La fusion donne enfin un **usage aux doublons**, qui n'étaient que fondus en or par le cap d'inventaire.
+La fusion donne enfin un **usage aux doublons**, qui ne seraient sinon que du stock.
 
-**Deux garde-fous anti-frustration** : la fusion consomme d'abord les exemplaires les moins forgés, et
-le résultat hérite du meilleur niveau parmi les consommés. Investir dans une relique ne peut jamais se
-retourner contre le joueur.
+**Une relique forgée ne fusionne jamais toute seule** : l'or investi ne part pas sans geste, et un niveau
+de forge ne monte pas de rareté gratuitement.
+
+**Le sacrifice coûte deux copies.** Avec la fusion sans geste et un sacrifice à une copie, la forge
+déplaçait le front de 1,07 zone à la Croisade 8, pour 1 zone permise (200 graines). La fusion en était
+la cause principale ; les deux règles ensemble ramènent l'écart sous la borne.
 
 ### Le plafond de forge suit la profondeur
 
@@ -1900,10 +1913,12 @@ le serait pas. C'est ce découpage qui a corrigé une première borne posée sur
 > ~~Le simulateur ne modélise pas les reliques.~~ Il les modélise depuis longtemps, Patine comprise
 > depuis l'US 45, et le banc d'US 46 mesure leur plafond en durée de run.
 
-L'inventaire empile les copies identiques (définition, rareté, niveau). Au-delà du cap, il fond les
-doublons d'une même définition en commençant par les plus faibles (rareté × niveaux, sans comparer un
-pourcentage d'or à des points de critique) et ne touche jamais au meilleur exemplaire de chaque
-définition. La fonte rend davantage sur une relique forgée.
+Le sac compte une place par **sorte** (relique et rareté), quel que soit le nombre d'exemplaires. Trois
+communes ou trois rares de même sorte fusionnent sans geste, en cascade, avant toute fonte. Quand une
+sorte nouvelle dépasse la capacité, la sorte la plus faible (rareté × niveaux, sans comparer un
+pourcentage d'or à des points de critique) fond avec tous ses exemplaires ; à force égale part celle qui
+en a le moins, puis la plus ancienne. Un sac déjà au-dessus de sa capacité ne perd rien tant qu'aucune
+sorte nouvelle n'arrive. La fonte rend davantage sur une relique forgée.
 
 ## Compagnonnages
 
