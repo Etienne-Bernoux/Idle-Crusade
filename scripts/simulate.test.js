@@ -10,7 +10,7 @@
 // graines, une borne passait ou cassait au hasard du tirage.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stuffDeReference, paliersAtteints, runUntilZoneCleared, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
+import { stuffDeReference, paliersAtteints, runUntilZoneCleared, dureesAZoneCommune, STRATEGIES_BANNIERE, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
 import { sampleCampaign, sampleCareer, sampleBossTicks, sampleZonePace, sampleSpeed, sampleRhythm, findBestGear } from './sample.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
@@ -33,6 +33,7 @@ const premierRunEmpresse = sampleCampaign({ ...PREMIER_RUN, target: 5, compagnon
 const sansForge = sampleCampaign({ cycles: 10, forge: false })
 const avecAvantGarde = sampleCampaign({ cycles: 9, avantGarde: true })
 const avecVisiteurs = sampleCampaign({ cycles: 6, visiteurs: 'tous' })
+const avecBanniere = STRATEGIES_BANNIERE.map(banniere => sampleCampaign({ cycles: 6, visiteurs: 'tous', banniere }))
 const sansCompagnonnages = sampleCampaign({ cycles: 7, compagnonnages: false })
 const TIR_PARFAIT = 2000
 const premiersRunsAuTir = parPolitique({ ...PREMIER_RUN, tir: TIR_PARFAIT })
@@ -210,6 +211,53 @@ test('les visiteurs, élans compris, raccourcissent une Croisade de 15 % au plus
     const ratio = dureeMoyenne(parties) / dureeMoyenne(sans[c])
     assert.ok(ratio >= 0.85, `Croisade ${c + 1} : ×${ratio.toFixed(2)}`)
   })
+})
+
+test('la bannière garnie ne raccourcit pas une Croisade de plus de 15 %, Arbre vide au départ', async () => {
+  const sans = (await carriere).croisades
+  for (const [i, series] of avecBanniere.entries()) {
+    (await series).forEach((parties, c) => {
+      const ratio = dureeMoyenne(parties) / dureeMoyenne(sans[c])
+      assert.ok(ratio >= 0.85, `Croisade ${c + 1}, ${STRATEGIES_BANNIERE[i]} : ×${ratio.toFixed(3)}`)
+    })
+  }
+})
+
+test('la bannière garnie ne raccourcit pas une Croisade de plus de 15 %, Arbre complet', async () => {
+  const mesure = (await carriere).banniere
+  const { zone, durees } = dureesAZoneCommune(mesure)
+  for (const [nom, parties] of Object.entries(mesure)) {
+    assert.ok(parties.every(p => p.minutes.length >= zone), `${nom} : une graine n atteint pas la zone ${zone}`)
+  }
+  for (const nom of STRATEGIES_BANNIERE) {
+    const ratio = durees[nom] / durees.sans
+    assert.ok(ratio >= 0.85, `${nom}, zone ${zone} : ×${ratio.toFixed(3)}`)
+  }
+})
+
+test('chaque stratégie de la mesure perche puis relâche chacun des trois oiseaux', async () => {
+  const mesure = (await carriere).banniere
+  for (const nom of STRATEGIES_BANNIERE) {
+    for (const cle of ['perches', 'relaches']) {
+      for (const oiseau of ['aigle', 'coq', 'corbeau']) {
+        assert.ok(mesure[nom].some(p => p[cle][oiseau] > 0), `${nom} : aucun ${oiseau} dans ${cle}`)
+      }
+    }
+  }
+})
+
+test('à graine égale, la bannière ne change ni la suite des visiteurs ni leurs délais', () => {
+  const jouer = (seed, opts) => runUntilZoneCleared([], 10, true, {}, 'croisade', { seed, visiteurs: 'tous', ...opts }).state
+  let perches = 0
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const [sans, avec] = [jouer(seed, {}), jouer(seed, { banniere: 'premier' })]
+    const communs = Math.min(sans.visites.length, avec.visites.length)
+    assert.ok(communs >= 2, `graine ${seed} : ${communs} visites communes`)
+    assert.deepEqual(avec.visites.slice(0, communs), sans.visites.slice(0, communs))
+    assert.deepEqual([sans.perches, sans.garde], [{}, null])
+    perches += Object.values(avec.perches).reduce((a, b) => a + b, 0)
+  }
+  assert.ok(perches > 0)
 })
 
 test('le rythme se sent sans porter un run : 30 % de temps gagné au plus, parfait et sans relâche', async () => {

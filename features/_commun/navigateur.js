@@ -23,7 +23,7 @@ AfterAll(async () => {
 })
 
 export async function ouvrirLeJeu(monde) {
-  monde.contexte = await chrome.newContext({ viewport: VUE })
+  monde.contexte = await chrome.newContext({ viewport: monde.vue ?? VUE })
   await monde.contexte.addInitScript((sauvegarde) => {
     if (sessionStorage.getItem('semee')) return
     sessionStorage.setItem('semee', '1')

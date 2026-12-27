@@ -189,6 +189,7 @@ export function serialize(state) {
     frappeNiveau: state.frappeNiveau ?? 0,
     elan: state.elan ?? null,
     tir: state.tir ?? null,
+    oiseauGarde: state.oiseauGarde ?? null,
     buyMode: state.buyMode ?? 'x1',
     autoRecruitOn: state.autoRecruitOn ?? true,
   }

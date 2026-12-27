@@ -260,6 +260,24 @@ Non couvert : règle dans App.svelte
 - « Serment manqué » au départ suivant (`annoncerSerment`), vu par la sonde.
 - Un Sceau gagné pendant le rattrapage est annoncé sans la scène du boss (`tick`).
 
+### banniere
+Fichiers : `banniere`, `garde`, `envol`.
+Modules : `banniere.js`, `serments.js`, `save.js`. Sondes voisines : `serments.mjs`, `visiteur.mjs`.
+- `logique` La bannière active porte le meilleur Sceau (`banniere.js`)
+- `navigateur` Autant d'étendards que de Sceaux, un seul bouton à la même place, aucun sans Sceau
+- `navigateur` La toucher fait sauter l'armée, sous Serment aussi, au clavier aussi
+- `navigateur` Sans armée, dix touchers ne rapportent rien
+- `navigateur` Avec les animations réduites, elle luit sans que l'armée saute
+- `logique` Chaque Sceau apprend son oiseau, jamais la colombe, l'oie ni le héron (`banniere.js`)
+- `navigateur` L'oiseau appris se pose sur la bannière libre et agit quand on le relâche
+- `navigateur` Bannière occupée ou Serment en cours, il agit tout de suite
+- `navigateur` Le corbeau reste perché tant que toutes les compétences sont prêtes
+- `navigateur` Il survit au rechargement, pas à la Croisade ni à la Légende
+- `navigateur` L'écran des Serments dit quel oiseau apprend chaque Sceau
+- `navigateur` En bois, l'oiseau s'envole au boss suivant, sans rien dire après une absence
+- `navigateur` En or, son départ se fête, une gerbe de plus par étoile, rien avec les animations réduites
+- Sonde `serments.mjs` : 44 px, atteignable au centre et aux bords à 375, 768, 1100 et 1280 px, distincte de la Frappe
+
 ## Lot D. Prestige
 
 ### croisade

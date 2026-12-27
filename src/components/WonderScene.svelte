@@ -1,11 +1,38 @@
 <script>
   import { formatNumber } from '../lib/format.js'
+  import { VISITEURS } from '../lib/visiteur.js'
 
   export let blazing = false
   export let flags = 0
   export let fx = []
 
   const FLAGS_MAX = 5
+  const VOL_MS = 1000
+
+  function voler(node) {
+    const scene = node.closest('.wonder-scene')
+    const origine = scene.getBoundingClientRect()
+    const centre = (selecteur) => {
+      const r = scene.parentElement.querySelector(selecteur)?.getBoundingClientRect()
+      return r
+        ? { x: r.left + r.width / 2 - origine.left, y: r.top + Math.min(r.height, r.width) / 2 - origine.top }
+        : { x: origine.width / 2, y: origine.height / 3 }
+    }
+    const depart = centre('.standard.actif')
+    const cible = centre('.enemy-sprite')
+    const place = (point, echelle) => `translate(${point.x}px, ${point.y}px) scale(${echelle})`
+    node.style.setProperty('--x', `${cible.x}px`)
+    node.style.setProperty('--y', `${cible.y}px`)
+    node.querySelector('.messager').animate(
+      [
+        { transform: place(depart, 1), opacity: 1 },
+        { transform: place({ x: (depart.x + cible.x) / 2, y: Math.max(40, Math.min(depart.y, cible.y) - 60) }, 2), opacity: 1, offset: 0.5 },
+        { transform: place(cible, 1.5), opacity: 1, offset: 0.9 },
+        { transform: place(cible, 2.4), opacity: 0 },
+      ],
+      { duration: VOL_MS, easing: 'ease-in-out', fill: 'forwards' },
+    )
+  }
 </script>
 
 <div class="wonder-scene" aria-hidden="true">
@@ -20,6 +47,16 @@
   {/if}
   {#each fx.filter(f => f.kind === 'charge') as f (f.id)}
     <div class="charge">🐎🐎🐎</div>
+  {/each}
+  {#each fx.filter(f => f.kind === 'envol') as f (f.id)}
+    <div class="envol" use:voler>
+      <div class="messager"><span>{VISITEURS[f.oiseau].sprite}</span></div>
+      {#each Array(f.gerbes) as _, g}
+        <div class="gerbe" style:--delai="{VOL_MS * 0.8 + g * 180}ms" style:--tour="{g * 23}deg">
+          {#each Array(10) as _, i}<span style:--i={i}>🪶</span>{/each}
+        </div>
+      {/each}
+    </div>
   {/each}
   {#each fx.filter(f => f.kind === 'coins') as f (f.id)}
     <div class="coins">{#each Array(10) as _, i}<span style:--i={i}>🪙</span>{/each}</div>
@@ -83,6 +120,34 @@
     white-space: nowrap;
     filter: drop-shadow(0 0 14px rgba(255, 180, 70, 0.9));
     animation: gallop 1.2s ease-in forwards;
+  }
+  .messager, .gerbe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+  }
+  .messager span, .gerbe span {
+    position: absolute;
+    display: block;
+    line-height: 1;
+    translate: -50% -50%;
+  }
+  .messager span {
+    font-size: 2.8rem;
+    filter: drop-shadow(0 0 12px #ffd75a);
+  }
+  .gerbe { transform: translate(var(--x), var(--y)); }
+  .gerbe span {
+    font-size: 1.7rem;
+    opacity: 0;
+    filter: sepia(1) saturate(6) brightness(1.2) drop-shadow(0 0 6px #ffc12e);
+    animation: gerbe 0.7s ease-out var(--delai) forwards;
+  }
+  @keyframes gerbe {
+    0% { opacity: 1; transform: rotate(calc(var(--i) * 36deg + var(--tour))) translateY(0); }
+    100% { opacity: 0; transform: rotate(calc(var(--i) * 36deg + var(--tour))) translateY(-110px); }
   }
   .coins span {
     position: absolute;

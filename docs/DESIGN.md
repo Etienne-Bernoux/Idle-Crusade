@@ -1274,6 +1274,43 @@ Les élans pèsent 1,5 % des dégâts d'un run en moyenne (13 % au pire) et 2,4 
 pire, un run court). `scripts/simulate.test.js` borne les moyennes à 20 %, le raccourcissement d'une
 Croisade à 15 %, et exige que le premier run garde ses dents de scie.
 
+### L'oiseau gardé sur la bannière
+
+Un Sceau apprend un oiseau (Pèlerin : aigle, Mains nues : corbeau, Solde : coq). La bannière le garde
+au lieu de lancer son effet, et le joueur le relâche quand il veut. Aucune durée ni puissance ne
+change : seul l'instant est choisi.
+
+Mesuré sur 200 graines (`node scripts/simulate.mjs --banniere --seeds=200`), joueur qui attrape tout
+et porte les trois Sceaux en or. « Premier boss » relâche au premier boss qui suit la capture,
+« pour le mur » au premier boss dont le combat dépasse la durée de l'élan. Face à ce boss, l'aigle
+attend le Cri de Guerre s'il revient à temps, le coq part quand la fin du combat tient dans son élan,
+le corbeau dès qu'une compétence recharge. Les rapports sont pris contre la même partie sans
+visiteur.
+
+| Arbre vide au départ | visiteurs seuls | premier boss | pour le mur | front (sans, visiteurs, premier, mur) |
+|---|---|---|---|---|
+| Croisade 1 | ×0,986 | ×0,981 | ×0,981 | 7,1 · 7,2 · 7,2 · 7,2 |
+| Croisade 2 | ×1,004 | ×0,999 | ×0,999 | 9,0 · 9,4 · 9,3 · 9,3 |
+| Croisade 3 | ×0,984 | ×0,977 | ×0,978 | 12,3 · 12,4 · 12,3 · 12,3 |
+| Croisade 4 | ×1,005 | ×1,002 | ×1,003 | 12,8 · 12,9 · 12,9 · 12,9 |
+| Croisade 5 | ×1,007 | ×1,007 | ×1,007 | 13,3 · 13,3 · 13,3 · 13,3 |
+| Croisade 6 | ×0,988 | ×0,990 | ×0,990 | 14,5 · 14,8 · 14,7 · 14,7 |
+
+| Arbre complet, jusqu'à la zone 17 | sans visiteur | visiteurs seuls | premier boss | pour le mur |
+|---|---|---|---|---|
+| butin de la veille de l'Arbre fini | 4,89 min | ×0,982 | ×0,988 | ×0,992 |
+| butin de la dixième Croisade | 4,50 min | ×0,984 | ×0,990 | ×0,993 |
+
+La borne des 15 % tient partout, avec de la marge : la bannière ne raccourcit pas plus une Croisade
+que les élans lancés à la capture. `scripts/simulate.test.js` la verrouille. La mesure à l'Arbre
+complet est courte (moins de cinq minutes), donc chaque oiseau n'y est perché qu'environ une fois par
+partie ou moins.
+
+Le Sceau règle la durée de garde et le spectacle, jamais la puissance de l'effet. En bois, l'oiseau
+non relâché part à la chute du boss suivant, un boss déjà engagé comptant comme le suivant ; en
+argent et en or il reste jusqu'à la fin de la Croisade. En or il part avec une gerbe de plumes et une
+charge, plus une gerbe par étoile.
+
 ## Le Pas de tir
 
 Règles dans `src/lib/tir.js`. Une manche dure 12 s, après 1,5 s de décompte.
@@ -1335,7 +1372,7 @@ vite, avec une cible et un trophée durable. Règles dans `src/lib/serments.js`.
 | Ouvert par | la clé d'une branche | l'Arbre complet |
 | Pendant la partie | renoncement et contrepartie | contrainte seule |
 | Cible, record | non | oui |
-| Récompense | Gloire × 1,5 | un Sceau visible, sans aucun bonus chiffré |
+| Récompense | Gloire × 1,5 | un Sceau visible qui apprend un oiseau à la bannière, sans aucun bonus permanent |
 
 **L'un ou l'autre, jamais les deux.** Cumulés, le Vœu de Fer allégerait ou aggraverait un Serment
 sans que le banc l'ait mesuré, et le joueur aurait deux règles à retenir. Pour la même raison, un
@@ -1376,8 +1413,10 @@ la durée jouée est plus longue, avec ou sans Serment.
 
 Facile : retour en zone 1, tout tombe vite. De plus en plus dur : la contrainte pèse jusqu'à la
 cible. Déblocage : le Sceau se plante sur l'armée. Puis la Croisade suivante rend tout ce qui
-dormait, et l'armée avance de nouveau sans effort. Le Sceau lui-même n'accélère rien : l'élan
-vient de la contrainte levée. La cible suivante est plus loin, et le cercle recommence.
+dormait, et l'armée avance de nouveau sans effort. Le Sceau ne porte aucun bonus permanent : l'élan
+vient de la contrainte levée. Il apprend seulement à la bannière à garder un oiseau, dont le joueur
+choisit le moment (§ L'oiseau gardé sur la bannière). La cible suivante est plus loin, et le cercle
+recommence.
 
 ### Écarté
 

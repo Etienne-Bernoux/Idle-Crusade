@@ -2,6 +2,7 @@
   "absence": ["absen*", "rattrap*"],
   "ameliorations": ["amélior*", "frappe", "aiguis*"],
   "arbre": ["arbre", "nœud", "branche", "écho"],
+  "banniere": ["bannière", "étendard"],
   "biomes": ["biome"],
   "carrefour": ["carrefour", "voie", "chemin"],
   "combat": ["ennemi", "coup", "critique", "combat"],

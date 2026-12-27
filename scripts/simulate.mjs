@@ -59,7 +59,8 @@ import { wornReliques, haloMult, bannerMult, rageMult, blazeMult, chargeTicks, a
 import { zoneDeDepart, butinSaute } from '../src/lib/avant-garde.js'
 import { armeeDeDepart, rallier } from '../src/lib/ralliement.js'
 import { patineMult } from '../src/lib/patine.js'
-import { elanNeuf, elanEffets, elanSuivant } from '../src/lib/elan.js'
+import { elanNeuf, elanEffets, elanSuivant, elanTicks } from '../src/lib/elan.js'
+import { peutPercher, apresBoss, peutRelacher } from '../src/lib/banniere.js'
 import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
 import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
 import { COMPAGNONNAGES, compagnonnageMult, compagnonnageReuni, buyCompagnonnage } from '../src/lib/compagnonnages.js'
@@ -68,6 +69,8 @@ import { RYTHME_NEUF, BATTEMENT_MS, jugerFrappe, laisserFiler, degatsDuClic, bon
 import { TELEGRAPHS, TELEGRAPH_THRESHOLDS, BREACH_TICKS, BREACH_DMG_MULT, bossDebuffs } from '../src/lib/boss.js'
 
 export const TICK_MS = 800
+export const SCEAUX_BANNIERE = { pelerin: 15, mains: 17, solde: 17 }
+export const STRATEGIES_BANNIERE = ['premier', 'mur']
 const MAX_TICKS = 20_000_000   // garde-fou anti-boucle infinie
 
 // --- Aléa reproductible ------------------------------------------------------
@@ -599,7 +602,13 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     degatsTir: 0,
     orElan: 0,
     orVisiteur: 0,
+    garde: null,
+    visites: [],
+    perches: {},
+    relaches: {},
   }
+  const banniere = opts.banniere ?? null
+  let bossChoisi = null
   const frappeur = opts.joueur ? joueurDeRythme(JOUEURS[opts.joueur], seed) : null
   const visiteurs = opts.visiteurs ?? null
   const vrng = mulberry32(seed * 31 + 7)
@@ -648,6 +657,34 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     state.orVisiteur += or
   }
 
+  function liberer(id) {
+    if (VISITEURS[id].elan) state.elan = stretchSurge(elanNeuf(VISITEURS[id].elan, TICK_MS), eff.surgePct)
+    else for (const s of Object.values(act)) s.cd = 0
+  }
+
+  const actifsDebloques = () => ACTIVES
+    .filter(x => actives && !muet && isActiveUnlocked(x.id, state.zonesUnlocked, eff.activesUnlocked))
+    .map(x => ({ ready: act[x.id].cd <= 0 }))
+
+  function cestLeMoment(ticksRestants) {
+    if (!peutRelacher(state.garde, actifsDebloques())) return false
+    const elan = VISITEURS[state.garde].elan
+    if (elan === 'marche') return ticksRestants <= elanTicks(elan, TICK_MS)
+    if (elan !== 'ban') return true
+    const cri = act.warcry
+    return cri.left > 0 || cri.cd <= 0 || cri.cd >= ticksRestants
+  }
+
+  function jouerLaBanniere(ecoules, ticksRestants) {
+    const duree = elanTicks(VISITEURS[state.garde].elan ?? 'ban', TICK_MS)
+    bossChoisi ??= banniere === 'premier' || ecoules + ticksRestants > duree
+    if (!bossChoisi || !cestLeMoment(ticksRestants)) return
+    const id = state.garde
+    state.garde = null
+    state.relaches[id] = (state.relaches[id] ?? 0) + 1
+    liberer(id)
+  }
+
   function visiter(z, a) {
     const exclus = [muet && 'corbeau', (!relics || bio.relicDrops <= 0) && 'heron']
     const id = premier ? PREMIER_VISITEUR : tirerVisiteur(vrng(), visiteurs, exclus.filter(Boolean))
@@ -659,9 +696,13 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         relicCrit: state.relicFx.crit, act: { ...NO_BONUS.act, dmgMult: leg.dmgMult } }),
     })), TICK_MS)
     const reference = recompense(z.mobs[0].gold)
-    if (VISITEURS[id].elan) state.elan = stretchSurge(elanNeuf(VISITEURS[id].elan, TICK_MS), eff.surgePct)
+    state.visites.push([state.tick, id])
+    if (banniere && peutPercher(id, { sceaux: SCEAUX_BANNIERE, serment: opts.serment, garde: state.garde })) {
+      state.garde = id
+      state.perches[id] = (state.perches[id] ?? 0) + 1
+      bossChoisi = null
+    } else if (VISITEURS[id].elan || id === 'corbeau') liberer(id)
     else if (id === 'oie') encaisser(butinOie(revenu, reference))
-    else if (id === 'corbeau') for (const s of Object.values(act)) s.cd = 0
     else if (id === 'heron') {
       maybeEquip(state, rollRelique(vrng, rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)), state.tick)
       state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, state.tick)
@@ -758,6 +799,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           attente = delaiVisite(vrng())
           visiter(z, a)
         }
+        if (state.garde && isBoss && hp > 0) jouerLaBanniere(ticks - waveStartTick, hp / Math.max(1, sobre + clic))
       }
       // L'or de la cible est encaissé au tick où elle meurt : la Ferveur ne
       // compte que si elle est active À CE MOMENT, pas en moyenne sur la vague.
@@ -775,6 +817,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       state.wavesCleared += 1
       if (trace) trace.waves.push({ zone, wave, boss: isBoss, ticks: ticks - waveStartTick, counts: { ...state.counts } })
       if (isBoss) {
+        state.garde = apresBoss(state.garde, SCEAUX_BANNIERE)
+        bossChoisi = null
         state.zonesCleared = Math.max(state.zonesCleared, zone)
         state.zonesUnlocked = Math.max(state.zonesUnlocked, zone + 1)
         state.counts = rallier(state.counts, zone + 1, eff).counts
@@ -1309,15 +1353,78 @@ function tableRythme(seeds) {
   }
 }
 
-export function mesurerSerments({ seeds = 4, cycles = 10, patienceSec = 1200, depuis = 'arbre', premiere = 0,
-                                   croisades = campagne({ cycles, seeds, premiere }) } = {}) {
-  const noeuds = TREE.map(n => n.id)
+function bagagesDe(croisades, { depuis, seeds, cycles }) {
   const veille = s => {
     if (depuis === 'dernier') return cycles - 1
     const fini = croisades.findIndex(parties => parties[s].noeuds >= TREE.length)
     return (fini < 0 ? cycles : fini) - 1
   }
-  const bagages = Array.from({ length: seeds }, (_, s) => transmettre(croisades[veille(s)][s].run))
+  return Array.from({ length: seeds }, (_, s) => transmettre(croisades[veille(s)][s].run))
+}
+
+const TIR_BANNIERE = 2000
+
+export function mesurerBanniere({ seeds = 4, cycles = 10, patienceSec = 1200, depuis = 'arbre', premiere = 0,
+                                   croisades = campagne({ cycles, seeds, premiere }) } = {}) {
+  const noeuds = TREE.map(n => n.id)
+  const bagages = bagagesDe(croisades, { depuis, seeds, cycles })
+  const jouer = opts => bagages.map((carry, s) => {
+    const { perZone, state } = runUntilZoneCleared(noeuds, 60, true, {}, 'croisade', {
+      ...opts, carry, tir: TIR_BANNIERE, faille: true, seed: 3 + (premiere + s) * 977, patience: patienceSec * 1000 / TICK_MS,
+    })
+    return {
+      minutes: perZone.filter(p => !p.abandoned).map(p => p.cumulative * TICK_MS / 60000),
+      perches: state.perches,
+      relaches: state.relaches,
+    }
+  })
+  const series = { sans: {}, visiteurs: { visiteurs: 'tous' } }
+  for (const banniere of STRATEGIES_BANNIERE) series[banniere] = { visiteurs: 'tous', banniere }
+  return Object.fromEntries(Object.entries(series).map(([nom, opts]) => [nom, jouer(opts)]))
+}
+
+export function dureesAZoneCommune(mesure) {
+  const zone = Math.min(...mesure.sans.map(partie => partie.minutes.length))
+  const durees = Object.fromEntries(Object.entries(mesure)
+    .map(([nom, parties]) => [nom, mean(parties.map(partie => partie.minutes[zone - 1] ?? Infinity))]))
+  return { zone, durees }
+}
+
+function tableBanniere(seeds) {
+  const cycles = 6
+  const croisades = campagne({ cycles: 10, seeds })
+  const visites = campagne({ cycles, seeds, visiteurs: 'tous' })
+  const gardees = STRATEGIES_BANNIERE.map(banniere => campagne({ cycles, seeds, visiteurs: 'tous', banniere }))
+  const duree = parties => mean(parties.map(p => p.run.ticks))
+  const front = parties => mean(parties.map(p => p.run.state.zonesCleared))
+  console.log(`\n=== La bannière, Arbre vide au départ, ${seeds} graines (rapport à une carrière sans visiteur) ===`)
+  console.log('| Croisade | sans visiteur | visiteurs | premier boss | pour le mur | front : sans, visiteurs, premier, mur |')
+  console.log('|---|---|---|---|---|---|')
+  for (let c = 0; c < cycles; c++) {
+    const sans = duree(croisades[c])
+    const colonnes = [visites, ...gardees].map(serie => `×${(duree(serie[c]) / sans).toFixed(3)}`)
+    const fronts = [croisades, visites, ...gardees].map(serie => front(serie[c]).toFixed(1))
+    console.log(`| ${c + 1} | ${fmtDuration(sans)} | ${colonnes.join(' | ')} | ${fronts.join(', ')} |`)
+  }
+  for (const depuis of ['arbre', 'dernier']) {
+    const mesure = mesurerBanniere({ depuis, seeds, croisades })
+    const { zone, durees } = dureesAZoneCommune(mesure)
+    console.log(`\n=== Arbre complet, butin « ${depuis} », ${seeds} graines, minutes jusqu'à la zone ${zone} ===`)
+    console.log('| série | minutes | rapport | contre les visiteurs seuls | perchés | relâchés |')
+    console.log('|---|---|---|---|---|---|')
+    const compte = (parties, cle) => ['aigle', 'coq', 'corbeau']
+      .map(id => `${id} ${mean(parties.map(p => p[cle][id] ?? 0)).toFixed(2)}`).join(', ')
+    for (const [nom, minutes] of Object.entries(durees)) {
+      console.log(`| ${nom} | ${minutes.toFixed(2)} | ×${(minutes / durees.sans).toFixed(3)} | ×${(minutes / durees.visiteurs).toFixed(3)} | ` +
+        `${compte(mesure[nom], 'perches')} | ${compte(mesure[nom], 'relaches')} |`)
+    }
+  }
+}
+
+export function mesurerSerments({ seeds = 4, cycles = 10, patienceSec = 1200, depuis = 'arbre', premiere = 0,
+                                   croisades = campagne({ cycles, seeds, premiere }) } = {}) {
+  const noeuds = TREE.map(n => n.id)
+  const bagages = bagagesDe(croisades, { depuis, seeds, cycles })
   const profondeur = Math.max(...SERMENT_IDS.map(id => SERMENTS[id].cibles.at(-1)))
   const jouer = serment => bagages.map((carry, s) => {
     const trace = { events: [], waves: [] }
@@ -1406,6 +1513,7 @@ function main() {
   }
   if (flags.has('--banc')) { banc(target, seeds); return }
   if (flags.has('--serments')) { tableSerments(seeds); return }
+  if (flags.has('--banniere')) { tableBanniere(seeds); return }
   if (flags.has('--rythme')) { tableRythme(seeds); return }
   if (flags.has('--tir')) { bancTir(seeds); return }
   if (flags.has('--compagnonnages')) { compareCompagnonnages(seeds); return }

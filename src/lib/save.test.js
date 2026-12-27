@@ -12,7 +12,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
     'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossFired', 'bossKills', 'bossMissed',
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
-    'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oldDoctrines',
+    'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
     'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
   ])
@@ -30,6 +30,7 @@ test('serialize applique des défauts pour les champs absents (forward-compat)',
   assert.deepEqual(out.equipped, { arme: null, armure: null, banniere: null, amulette: null })
   assert.equal(out.nextReliqueUid, 0)
   assert.equal(out.tir, null)
+  assert.equal(out.oiseauGarde, null)
   assert.equal(out.zonesCleared, 0)
   assert.equal(out.gloire, 0)
   assert.deepEqual(out.treeNodes, [])
@@ -320,4 +321,9 @@ test('une save déjà convertie ne rejoue pas la migration', () => {
   assert.deepEqual(second.troopUpgrades, { paysan: 6 })
   assert.deepEqual(second.oldDoctrines, { paysan: 1 })
   assert.equal(second.migrated, undefined)
+})
+
+test('l oiseau gardé sur la bannière traverse le code d export', () => {
+  const code = exportSave(serialize({ gold: 1, oiseauGarde: 'coq' }))
+  assert.equal(parseImport(code).data.oiseauGarde, 'coq')
 })
