@@ -15,8 +15,8 @@ const meta = treeEffects(TOUS, { guerre: 3 })
 test('chaque Serment se présente et vise trois zones de plus en plus profondes', () => {
   assert.equal(SERMENT_IDS.length, 3)
   for (const id of SERMENT_IDS) {
-    const { name, regle, rappel, cibles } = SERMENTS[id]
-    assert.ok(name && regle && rappel, `${id} incomplet`)
+    const { name, regle, rappel, oiseau, cibles } = SERMENTS[id]
+    assert.ok(name && regle && rappel && oiseau, `${id} incomplet`)
     assert.equal(cibles.length, 3)
     assert.deepEqual([...cibles].sort((a, b) => a - b), cibles)
     assert.equal(new Set(cibles).size, 3)
