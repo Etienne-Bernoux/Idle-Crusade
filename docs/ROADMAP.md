@@ -234,7 +234,7 @@ d'offrir un choix.
 - [x] **Sondes navigateur versionnées** dans `scripts/verif/` — 14 sondes. Elles avaient déjà été
       perdues une fois en vivant dans un répertoire temporaire.
 - [ ] **Équilibrage de bout en bout** — le simulateur modélise reliques, actifs, voies et Patine,
-      les clics en rythme (`--rythme`), mais ni les places d'inventaire, ni l'or de fonte.
+      les clics en rythme (`--rythme`) et le rangement du sac (sortes, fusion, fonte).
 - [ ] **Session de test joueur externe** — jamais faite.
 
 ## Le ralliement de l'Héritage

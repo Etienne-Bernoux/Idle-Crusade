@@ -355,8 +355,18 @@ identiques n'auraient plus d'objet, et l'écart résiduel est structurel — les
 > qu'il existe une branche 🪙 **Fortune**. Devenus **Providence I et II**. Les ids des nœuds sont
 > structurels (`reliques-chance1`…), donc aucune save n'est touchée.
 
-**Ce que le simulateur ne voit toujours pas** : les places d'inventaire (`invCapBonus`) et l'or de
-fonte (`meltMult`), donc la Voie du Reliquaire est sous-évaluée par cette mesure.
+**Ce que le simulateur joue désormais** : le rangement du jeu (une place par sorte, fusion sans geste
+des copies non forgées, fonte au-delà de la capacité avec `invCapBonus` et `meltMult`) et le sacrifice
+à deux copies. Front moyen à la Croisade 8, sur 200 graines, borne « la forge déplace le front d'une
+zone au plus » :
+
+| mesure | écart, graines par défaut | `SEED_SET=1` | `SEED_SET=2` |
+|---|---|---|---|
+| avant le sac par sorte | 0,81 | 0,79 | 0,76 |
+| fusion sans geste, sacrifice à une copie | 1,07 | 1,03 | 0,99 |
+| copies forgées exclues, sacrifice à deux copies | 0,99 | 0,99 | 0,93 |
+
+La marge restante est de 0,015 zone : toute puissance ajoutée aux reliques doit repasser cette mesure.
 
 ## La Légende — la deuxième couche de prestige (US 28)
 
