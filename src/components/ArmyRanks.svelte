@@ -14,9 +14,12 @@
   export let enflammee = false
   export let trained = {}
   export let judging = false
+  export let actif = null
+  export let onBanniere = () => {}
 
   const rankEls = {}
   let army
+  let standards
   let ghost = null
 
   $: ranks = armyRanks(counts, order)
@@ -42,12 +45,28 @@
     return fly(node, { y: -60, duration: still() ? 0 : 700 })
   }
 
-  export function hop(id) {
+  export function hop(id, delai = 0) {
     if (still()) return
     rankEls[id]?.animate(
       [{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }],
-      { duration: 260, easing: 'ease-out' },
+      { duration: 260, easing: 'ease-out', delay: delai },
     )
+  }
+
+  export function salut() {
+    const etendard = standards?.querySelector('.standard.actif')
+    if (still()) {
+      etendard?.animate(
+        [{ filter: 'none' }, { filter: 'brightness(1.7) drop-shadow(0 0 7px #ffd75a)' }, { filter: 'none' }],
+        { duration: 600 },
+      )
+      return
+    }
+    etendard?.animate(
+      [{ transform: 'translateY(0)' }, { transform: 'translateY(-9px)' }, { transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }],
+      { duration: 420, easing: 'ease-out' },
+    )
+    ranks.forEach((rank, i) => hop(rank.id, i * 90))
   }
 
   export function strike(id) {
@@ -92,19 +111,20 @@
   onDestroy(() => ghost?.remove())
 </script>
 
-<div class="army-ground" aria-hidden="true">
+<div class="army-ground">
   <div class="army-side" class:etendards={sceaux.length}>
     {#if sceaux.length}
-      <div class="standards">
+      <div class="standards" bind:this={standards}>
         {#each sceaux as s (`${s.id}:${s.niveau}`)}
-          <div class="standard" data-serment={s.id} data-niveau={s.niveau} data-etoiles={s.etoiles} in:plant|global>
+          <div class="standard" class:actif={s.id === actif} aria-hidden="true" data-serment={s.id} data-niveau={s.niveau} data-etoiles={s.etoiles} in:plant|global>
             <Sceau id={s.id} niveau={s.niveau} etoiles={s.etoiles} />
             <span class="standard-hampe"></span>
           </div>
         {/each}
+        <button class="standard-geste" aria-label="Faire réagir l'armée" on:click={onBanniere}></button>
       </div>
     {/if}
-    <div class="army" class:enflammee bind:this={army}>
+    <div class="army" class:enflammee aria-hidden="true" bind:this={army}>
       {#each ranks as rank (rank.id)}
         <div class="army-rank" class:lie={liens.some(l => l.troupes.includes(rank.id) && ranks.some(r => r.id === l.troupes.find(t => t !== rank.id)))} class:juge={judging && rank.id === 'paladin'} data-troop={rank.id} data-rang={rankOf(trained, rank.id)} bind:this={rankEls[rank.id]}>
           {#if rank.banners}
@@ -143,6 +163,7 @@
     align-self: stretch;
     height: 0;
     margin-top: -16px;
+    z-index: 2;
     pointer-events: none;
   }
   .army-side {
@@ -157,8 +178,27 @@
     inset: -30px 0 2px;
     display: flex;
     justify-content: space-evenly;
+    padding-left: 42px;
   }
   .standard { display: flex; flex-direction: column; flex: 0 1 30px; min-width: 0; }
+  .standard.actif { position: absolute; left: 0; top: 0; bottom: 0; width: 34px; }
+  .standard-geste {
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    width: 44px;
+    height: calc(100% + 4px);
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .standard-geste:focus-visible { outline: 2px solid var(--gold); }
   .standard-hampe { flex: 1; width: 11.1%; margin-left: 11.1%; background: linear-gradient(to right, #7a4f2a 50%, #4f3119 50%); }
   .army {
     --rank: 26px;
@@ -300,6 +340,8 @@
   @media (min-width: 1280px) {
     .standards { top: -40px; left: auto; right: 156px; width: 112px; }
     .standard { flex-basis: 36px; }
+    .standard.actif { width: 40px; }
+    .standard-geste { left: -2px; }
   }
   @media (max-width: 900px) {
     .army-side { width: min(140px, calc(50vw - 112px)); }
@@ -312,5 +354,6 @@
       transform: scaleX(-1);
     }
     .standards { top: -36px; }
+    .standard:not(.actif) { flex: 0 0 22px; margin-left: -6px; }
   }
 </style>

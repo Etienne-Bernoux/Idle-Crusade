@@ -99,6 +99,39 @@ for (const vp of [...ECRANS, { width: 1100, height: 900 }, { width: 768, height:
   await ctx.close()
 }
 
+const sansArmee = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
+const toucher = (page) => page.evaluate(() => {
+  const b = document.querySelector('.standard-geste')
+  const r = b.getBoundingClientRect()
+  const points = [[0.5, 0.5], [0.5, 0.08], [0.5, 0.92], [0.08, 0.5], [0.92, 0.5]]
+  return {
+    largeur: Math.round(r.width), hauteur: Math.round(r.height),
+    dehors: r.left < 0 || r.right > innerWidth,
+    rates: points.filter(([x, y]) => document.elementFromPoint(r.left + r.width * x, r.top + r.height * y) !== b).map(String),
+  }
+})
+for (const vp of [...ECRANS, { width: 1100, height: 900 }, { width: 768, height: 900 }]) {
+  for (const [nom, counts] of [['sans armée', sansArmee], ['grande armée', grandeArmee]]) {
+    titre(`2 bis. ${vp.width}, ${nom} : la bannière se touche`)
+    const { ctx, page, erreurs } = await ouvrir(nav, fini({ counts, sceaux: { pelerin: 13, mains: 15, solde: 19 }, currentZone: 9, zonesUnlocked: 9, zonesCleared: 8 }), vp)
+    await page.locator('.standard-geste').evaluate(e => e.scrollIntoView({ block: 'center' }))
+    await jusqua(page, () => page.evaluate(() => [...document.querySelectorAll('.standard')].every(e => e.getAnimations().every(a => a.constructor.name !== 'CSSAnimation'))))
+    await page.waitForTimeout(900)
+    const t = await toucher(page)
+    ck('au moins 44 px sur 44', t.largeur >= 44 && t.hauteur >= 44, `${t.largeur} x ${t.hauteur}`)
+    ck('entière à l\'écran', !t.dehors)
+    ck('le doigt la touche au centre et aux bords', t.rates.length === 0, t.rates.join(' '))
+    const bouge = () => page.locator('.standard.actif').evaluate(e => e.getAnimations().some(a => a.constructor.name === 'Animation'))
+    await page.locator('.enemy-sprite').click({ force: true })
+    ck('frapper l\'ennemi ne la fait pas réagir', !(await bouge()))
+    await page.locator('.standard-geste').click()
+    ck('la toucher la fait réagir', await bouge())
+    await photo(page, `banniere-${nom === 'sans armée' ? 'seule' : 'armee'}`, vp)
+    propre(erreurs)
+    await ctx.close()
+  }
+}
+
 for (const vp of ECRANS) {
   titre(`3. ${vp.width} : la cible tombe, le Sceau arrive`)
   const { ctx, page, erreurs } = await ouvrir(nav, devantBoss(13, { serment: { id: 'pelerin', cible: 13 } }), vp)

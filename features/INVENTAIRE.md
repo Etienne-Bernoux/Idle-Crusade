@@ -260,6 +260,16 @@ Non couvert : règle dans App.svelte
 - « Serment manqué » au départ suivant (`annoncerSerment`), vu par la sonde.
 - Un Sceau gagné pendant le rattrapage est annoncé sans la scène du boss (`tick`).
 
+### banniere
+Fichiers : `banniere`.
+Modules : `banniere.js`, `serments.js`. Sonde voisine : `scripts/verif/serments.mjs`.
+- `logique` La bannière active porte le meilleur Sceau (`banniere.js`)
+- `navigateur` Autant d'étendards que de Sceaux, un seul bouton à la même place, aucun sans Sceau
+- `navigateur` La toucher fait sauter l'armée, sous Serment aussi, au clavier aussi
+- `navigateur` Sans armée, dix touchers ne rapportent rien
+- `navigateur` Avec les animations réduites, elle luit sans que l'armée saute
+- Sonde `serments.mjs` : 44 px, atteignable au centre et aux bords à 375, 768, 1100 et 1280 px, distincte de la Frappe
+
 ## Lot D. Prestige
 
 ### croisade
