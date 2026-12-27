@@ -170,3 +170,10 @@ Fonctionnalité: Ranger et équiper ses reliques
     Et le jeu est ouvert
     Quand la relique équipée reçoit un coup de marteau
     Alors la relique équipée porte le niveau "+1"
+
+  @navigateur
+  Scénario: La relique fondue est nommée avec son or
+    Étant donné l'inventaire est plein de 30 sortes devant le prochain boss
+    Quand le jeu est ouvert
+    Et le butin suivant est joué d'avance
+    Alors la relique perdue "Fondue : Hache Brisée Commun (+" s'annonce dans la transition de zone

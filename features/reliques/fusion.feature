@@ -57,6 +57,36 @@ Fonctionnalité: Fusionner trois reliques identiques
   @navigateur
   Scénario: Une fusion qui donne une légendaire compte pour les succès
     Étant donné la fusion attend trois "Oriflamme" rares à l'inventaire
-    Et le jeu est ouvert
-    Quand la fusion proposée est lancée à l'écran
+    Quand le jeu est ouvert
     Alors la fusion a porté au compte des succès 4 reliques trouvées et 1 relique légendaire
+
+  @navigateur
+  Scénario: La fusion du butin de boss se lit dans la transition
+    Étant donné la fusion attend une troisième "Lame Rouillée" commune au prochain boss
+    Quand le jeu est ouvert
+    Et le butin suivant est joué d'avance
+    Alors la fusion "Lame Rouillée : Commun → Rare" s'annonce dans la transition de zone
+    Et l'inventaire enregistré compte 1 "Lame Rouillée" rare et 0 commune
+
+  @navigateur
+  Scénario: La fusion faite onglet caché s'annonce au retour
+    Étant donné la fusion attend une troisième "Lame Rouillée" commune au prochain boss
+    Quand le jeu est ouvert
+    Et le butin suivant est joué d'avance
+    Et la fusion se joue pendant que l'onglet est caché
+    Alors la fusion "Lame Rouillée : Commun → Rare" s'annonce au retour
+
+  @navigateur
+  Scénario: La fusion au chargement se lit dans un résumé, une seule fois
+    Étant donné la fusion attend à l'inventaire trois "Lame Rouillée" communes et trois "Oriflamme" communes
+    Quand le jeu est ouvert
+    Alors la fusion "et 1 autre fusion" se lit dans le résumé du rangement
+    Quand je relance le jeu
+    Alors la fusion ne laisse aucun résumé du rangement
+
+  @navigateur
+  Scénario: La fusion née d'un échange se lit dans le sac
+    Étant donné la fusion attend la relique portée "Lame Rouillée" commune, deux copies au sac et une "Hache Brisée" rare
+    Quand le jeu est ouvert
+    Et la relique du sac "Hache Brisée" est touchée
+    Alors la fusion "Lame Rouillée : Commun → Rare" se lit dans le sac et la ligne "Lame Rouillée" s'illumine

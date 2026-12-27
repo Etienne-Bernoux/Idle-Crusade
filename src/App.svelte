@@ -1,10 +1,12 @@
 <script>
-  import { onMount } from 'svelte'
+  import { onMount, tick as svelteTick } from 'svelte'
   import { fade } from 'svelte/transition'
   import SettingsModal from './components/SettingsModal.svelte'
   import AchievementToast from './components/AchievementToast.svelte'
   import AchievementsModal from './components/AchievementsModal.svelte'
   import AbsenceBanner from './components/AbsenceBanner.svelte'
+  import RelicFusionToast from './components/RelicFusionToast.svelte'
+  import { cumulRangement, lignesRangement } from './lib/rangement.js'
   import { ABSENCE_MIN_MS, resumeAbsence } from './lib/absence.js'
   import QuestStrip from './components/QuestStrip.svelte'
   import { pickQuests } from './lib/quests.js'
@@ -58,7 +60,7 @@
   import { wearStage } from './lib/wear.js'
   import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, countSortes, BASE_INVENTORY_CAP,
     applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique,
-    stackInventory, fusableGroups, fuseRelique } from './lib/reliques.js'
+    stackInventory } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
   import { BRANCHES, treeEffects, buyNode, buyAllAffordable, nodeById, buyEcho, sanitizeEchoes, branchNodes } from './lib/tree.js'
   import { treeView, nextNode } from './lib/tree-view.js'
@@ -213,7 +215,8 @@
   let neantCrusades = 0
   let deepestNoTree = 0
   let showAchievements = false
-  let achievementToast = null
+  let achievementFile = []
+  $: achievementToast = achievementFile[0] ?? null
   let activesHeight = 0   // mesurée, pas devinée : sert de réserve en bas de page
   // Conseil du retour : des arbitrages rencontrés pendant l'absence. Ce n'est
   // PAS de la progression hors-ligne — le jeu l'exclut délibérément — ce sont
@@ -292,6 +295,13 @@
   let showBarracks = false   // modale des améliorations de troupes
   let showStats = false
   let showBag = false
+  let rangementFile = []
+  let rangementId = 0
+  let rangementCache = null
+  let rangementSac = null
+  let bilanRangement = null
+  let transitionRangement = null
+  $: if (!showBag) rangementSac = null
   let selectedNodeId = null   // nœud mis en avant dans le panneau de détail
 
   // Mode d'achat (×1 / ×10 / MAX). Persisté : c'est une préférence, la
@@ -327,7 +337,7 @@
   // Marge sur le cleanup vs animation CSS (animation: 1s damage, 1.2s gold).
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
-  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, melt: 1300, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600, rythme: 1000, pas: 1200, onde: 1300, technique: 1300, finish: 1500 }
+  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600, rythme: 1000, pas: 1200, onde: 1300, technique: 1300, finish: 1500 }
 
   function pushPop(kind, value, x = Math.random() * 80 - 40, duree = POP_LIFE_MS[kind]) {
     const id = nextPopId++
@@ -356,7 +366,7 @@
     army?.hop(id)
   }
 
-  function addToInventory(arrivals, withAnim, cap = inventoryCap) {
+  function addToInventory(arrivals, cap = inventoryCap) {
     const range = rangeInventory(inventory, arrivals, cap, nextReliqueUid)
     inventory = range.inventory
     nextReliqueUid = range.nextUid
@@ -364,7 +374,33 @@
     legendaryFound += range.fusions.filter(f => f.relic.rarity === 'legendaire').length
     const or = meltGold(range.melted, meta.meltMult)
     gold += or
-    if (or && withAnim) later(() => pushPop('melt', or), 700)
+    return cumulRangement(null, { fusions: range.fusions, melted: range.melted, or })
+  }
+
+  function montrerRangement(rapport, enDirect = true) {
+    if (!rapport) return
+    if (!enDirect || document.hidden) {
+      rangementCache = cumulRangement(rangementCache, rapport)
+      return
+    }
+    if (rapport.fusions.some(f => f.relic.rarity === 'legendaire')) sonner('legendaire')
+    if (showBag) rangementSac = rapport
+    else if (isTransitioning) transitionRangement = cumulRangement(transitionRangement, rapport)
+    else rangementFile = [...rangementFile, { ...rapport, id: ++rangementId }]
+  }
+
+  function remettreRangement() {
+    if (document.hidden) return
+    const rapport = rangementCache
+    rangementCache = null
+    montrerRangement(rapport)
+  }
+
+  function rangerSauvegarde() {
+    const rapport = addToInventory([], Infinity)
+    if (!rapport) return
+    bilanRangement = rapport
+    saveNow(state())
   }
 
   function triggerForgeFx(fx, ms = 1000) {
@@ -405,23 +441,6 @@
     inventory = res.inventory
     equipped = { ...equipped, [slot]: res.relic }
     triggerForgeHit('sacrifice', slot, res.relic.level)
-    saveNow(state())
-  }
-
-  // Fusionner trois exemplaires identiques en une rareté supérieure. La nouvelle
-  // relique passe par addToInventory pour que le cap s'applique normalement.
-  function fuse(defId, rarity) {
-    const res = fuseRelique(inventory, defId, rarity, nextReliqueUid)
-    if (!res) return
-    nextReliqueUid += 1
-    fuseCount += 1
-    if (res.relic.rarity === 'legendaire') legendaryFound += 1
-    inventory = res.inventory
-    addToInventory([res.relic], true)
-    const { level } = res.relic
-    triggerForgeFx({ kind: 'fuse', def: RELIQUES[defId], rarity: res.relic.rarity, key: `${defId}:${res.relic.rarity}:${level}` }, 2200)
-    lecteur.reveiller()
-    sonner(res.relic.rarity === 'legendaire' ? 'legendaire' : 'relique')
     saveNow(state())
   }
 
@@ -473,9 +492,6 @@
 
   $: bagUpgrades = upgradeSlots(equippedRows, inventoryRows)
 
-  // Groupes fusionnables de l'inventaire.
-  $: fusionRows = fusableGroups(inventory).map(g => ({ ...g, def: RELIQUES[g.defId] }))
-
   function equip(relic) {
     // Horodaté à l'équipement : la Patine mûrit à partir d'ici, et repart de
     // zéro si on change d'avis. Sans cette remise à zéro, il n'y a pas de coût
@@ -485,7 +501,7 @@
     const next = equipRelique(inventory, equipped, horodater(relic, Date.now()))
     equipped = next.equipped
     inventory = next.inventory.filter(r => r.uid !== worn?.uid)
-    addToInventory(worn ? [worn] : [], true, cap)
+    montrerRangement(addToInventory(worn ? [worn] : [], cap))
     saveNow(state())           // action utilisateur : persister tout de suite
   }
 
@@ -682,7 +698,7 @@
         drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
       }
       legendaryFound += drops.filter(r => r.rarity === 'legendaire').length
-      addToInventory(drops, true)
+      montrerRangement(addToInventory(drops))
     }
     conseil = conseil.filter(c => c.id !== carteId)
     conseilBilan = { carteId, cote, effet, reliques: drops.map(r => ({ ...r, def: RELIQUES[r.defId] })) }
@@ -1131,6 +1147,7 @@
   // vide et la vraie fournée — celle de la save — sort en rafale.
   let hydrated = false
   let achievementsSettled = false
+  let toutAnnoncer = false
   $: if (hydrated) {
     const gained = newlyUnlocked(achievementSnapshot, achievements)
     if (gained.length) {
@@ -1147,7 +1164,7 @@
       saveNow(state())
       return
     }
-    achievementToast = achievementById(gained[gained.length - 1])
+    achievementFile = [...achievementFile, ...(toutAnnoncer ? gained : gained.slice(-1)).map(achievementById)]
     sonner('succes')
     saveNow(state())
   }
@@ -1209,6 +1226,10 @@
     hydrate(res.data)
     resumeActives(res.data)
     resumeEnemy(res.data)
+    rangementFile = []
+    rangementCache = null
+    bilanRangement = null
+    rangerSauvegarde()
     saveNow(state())
     lastTickAt = performance.now()
     showSettings = false
@@ -1666,7 +1687,7 @@
       sonner(legendaire ? 'legendaire' : 'relique')
       pushPop('relic', relic, 0)
       pushPop('visiteur', `${VISITEURS[id].sprite} ${RELIQUES[relic.defId].name} !`, 0, BUTIN_ANNONCE_MS)
-      addToInventory([relic], true)
+      montrerRangement(addToInventory([relic]))
     }
     saveNow(state())
   }
@@ -1854,7 +1875,9 @@
         legendaryFound += drops.filter(r => r.rarity === 'legendaire').length
         if (withAnim && drops.length) sonner(drops.some(r => r.rarity === 'legendaire') ? 'legendaire' : 'relique')
         const relic = drops[0] ?? null
-        if (drops.length) addToInventory(drops, withAnim)
+        const rangement = drops.length ? addToInventory(drops) : null
+        const enTransition = withAnim && !document.hidden && !showBag
+        if (!enTransition) montrerRangement(rangement, withAnim)
         if (withAnim) {
           triggerShake()
           if (drops.some(r => r.rarity === 'legendaire')) triggerLegendaryFlash()
@@ -1910,6 +1933,7 @@
         if (withAnim) {
           // Live : écran de transition (révèle la relique, gère wave/zone/spawn).
           startZoneTransition(next, relic, capAfter > capBefore ? capAfter / RELIC_TIER_LEVELS : 0, sceau)
+          transitionRangement = enTransition ? rangement : null
           saveNow(state())   // save sur kill boss : ne pas risquer de perdre la relique
           return
         }
@@ -1945,7 +1969,8 @@
     const bilan = resumeAbsence(departAbsence, releveAbsence(Date.now()))
     departAbsence = null
     if (!bilan) return false
-    bilanAbsence = bilan
+    bilanAbsence = { ...bilan, rangement: rangementCache }
+    rangementCache = null
     const my = ++bilanId
     later(() => { if (my === bilanId) bilanAbsence = null }, 12000)
     return true
@@ -1958,6 +1983,7 @@
     }
     tick()
     cloreAbsence()
+    remettreRangement()
   }
 
   // Catch-up : applique tous les ticks dus depuis lastTickAt.
@@ -1990,6 +2016,7 @@
       for (let i = 0; i < n; i++) applyOneTick(false)
       const gained = gold - goldBefore
       const resume = !document.hidden && cloreAbsence()
+      remettreRangement()
       if (gained > 0 && !resume) pushPop('gold', gained, 0)
       const sceau = serment && sceauAmeliore(sceauxAvant, sceaux, serment.id)
       if (sceau) annoncerSerment(sceau)
@@ -2127,6 +2154,11 @@
     // Une save migrée doit être réécrite immédiatement : tant que l'ancien
     // format traîne en localStorage, un rechargement rejouerait la migration.
     if (saved?.migrated) saveNow(state())
+    svelteTick().then(() => {
+      toutAnnoncer = true
+      rangerSauvegarde()
+      return svelteTick()
+    }).then(() => { toutAnnoncer = false })
     lastTickAt = performance.now()   // après hydrate (pas d'offline-progress : voulu)
     let battement
     const battre = () => {
@@ -2248,6 +2280,10 @@
         </button>
       {/if}
     </div>
+    {#if bilanRangement}
+      <AbsenceBanner titre="Ton sac a été rangé" texte={lignesRangement(bilanRangement).join(' · ')}
+        fermer="Fermer le résumé du rangement" onClose={() => bilanRangement = null} />
+    {/if}
     {#if bilanAbsence}
       <AbsenceBanner bilan={bilanAbsence} onClose={() => bilanAbsence = null} />
     {/if}
@@ -2336,10 +2372,14 @@
   <!-- CENTER — COMBAT -->
   <section class="combat" class:shake={isShaking} class:surging={elan} style:--zone-bg={zone.bg}>
     {#if elan}<Elan {elan} {tickMs} surgePct={meta.surgePct} />{/if}
-    <div class="zone-header" class:annoncee={annonce || showVictoryToast || (achievementToast && !fenetreOuverte)}>
+    <div class="zone-header" class:annoncee={annonce || showVictoryToast || ((achievementToast || rangementFile.length) && !fenetreOuverte && !showBag && !isTransitioning)}>
       {#if achievementToast && !fenetreOuverte && !annonce && !showVictoryToast}
         {#key achievementToast.id}
-          <AchievementToast achievement={achievementToast} onDone={() => achievementToast = null} />
+          <AchievementToast achievement={achievementToast} onDone={() => achievementFile = achievementFile.slice(1)} />
+        {/key}
+      {:else if rangementFile.length && !fenetreOuverte && !showBag && !isTransitioning && !annonce && !showVictoryToast}
+        {#key rangementFile[0].id}
+          <RelicFusionToast rangement={rangementFile[0]} onDone={() => rangementFile = rangementFile.slice(1)} />
         {/key}
       {/if}
       {#if annonce}{#key annonce.id}<Annonce texte={annonce.value} duree={annonce.duree} />{/key}{/if}
@@ -2407,7 +2447,6 @@
           {:else if pop.kind === 'charge'}🐎 CHARGE ! −{formatNumber(pop.value)}
           {:else if pop.kind === 'technique'}{pop.value.sprites} {pop.value.crit ? 'CRITIQUE ! ' : ''}−{formatNumber(pop.value.dmg)}
           {:else if pop.kind === 'finish'}{pop.value} ACHEVÉ !
-          {:else if pop.kind === 'melt'}⚗️ relique fondue +{formatNumber(pop.value)} or
           {:else}−{formatNumber(pop.value)}{/if}
         </div>
       {/each}
@@ -2520,6 +2559,11 @@
             </span>
           </div>
         {/if}
+        {#if transitionRangement}
+          <div class="zone-transition-rangement">
+            {#each lignesRangement(transitionRangement) as ligne}<span>{ligne}</span>{/each}
+          </div>
+        {/if}
         {#if transitionTier}
           <div class="zone-transition-forge">🔨 Palier {transitionTier} de la forge ouvert !</div>
         {/if}
@@ -2603,8 +2647,8 @@
     <StatsModal stats={statsState} onClose={() => showStats = false} />
   {/if}
   {#if showBag}
-    <RelicBagModal dorment={reliquesDorment} rows={equippedRows} items={inventoryRows} fusions={fusionRows}
-      fx={forgeFx} onSacrifice={sacrifice} onFuse={fuse} onEquip={equip} onClose={() => showBag = false} />
+    <RelicBagModal dorment={reliquesDorment} rows={equippedRows} items={inventoryRows} rangement={rangementSac}
+      fx={forgeFx} onSacrifice={sacrifice} onEquip={equip} onClose={() => showBag = false} />
   {/if}
 
   {#if showArbre}

@@ -2,18 +2,17 @@
   import { fade } from 'svelte/transition'
   import RelicIcon from './RelicIcon.svelte'
   import ForgeFx from './ForgeFx.svelte'
-  import Sparks from './Sparks.svelte'
   import { formatMult, formatNumber } from '../lib/format.js'
-  import { RARITIES, FUSE_COUNT, SACRIFICE_COUNT, RELIQUE_SLOTS, SLOT_LABELS, SLOT_ICONS, effectLabel } from '../lib/reliques.js'
+  import { RARITIES, SACRIFICE_COUNT, RELIQUE_SLOTS, SLOT_LABELS, SLOT_ICONS, effectLabel } from '../lib/reliques.js'
   import { rankCandidates, VERDICTS } from '../lib/relique-compare.js'
+  import { lignesRangement } from '../lib/rangement.js'
 
   export let dorment = false
   export let rows = []
   export let items = []
-  export let fusions = []
+  export let rangement = null
   export let fx = null
   export let onSacrifice = () => {}
-  export let onFuse = () => {}
   export let onEquip = () => {}
   export let onClose = () => {}
 
@@ -22,6 +21,7 @@
   let armed = null
   let armedId = 0
 
+  $: fused = new Set((rangement?.fusions ?? []).map(f => `${f.defId}:${f.relic.rarity}`))
   $: rowBySlot = Object.fromEntries(rows.map(r => [r.slot, r]))
   $: sections = RELIQUE_SLOTS
     .map(slot => ({ slot, row: rowBySlot[slot], list: rankCandidates(rowBySlot[slot], items.filter(i => i.slot === slot)) }))
@@ -39,8 +39,6 @@
     onEquip(item.relic)
   }
 
-  const reveal = (node) => { node.scrollIntoView({ block: 'nearest' }) }
-
   const bonus = (effect) => `+${formatMult(effect.pct)}${effectLabel(effect)}`
 </script>
 
@@ -50,6 +48,12 @@
 
     {#if dorment}
       <div class="bag-note">💤 Ton Serment les endort : aucun effet pendant cette Croisade.</div>
+    {/if}
+
+    {#if rangement}
+      <div class="bag-note bag-rangement" role="status">
+        {#each lignesRangement(rangement) as ligne}<div>{ligne}</div>{/each}
+      </div>
     {/if}
 
     <div class="bag-list">
@@ -99,7 +103,7 @@
           </div>
 
           {#each list as item, i (item.key)}
-            <button class="relic-item" class:fused={fx?.kind === 'fuse' && fx.key === item.key} class:armed={armed === item.key}
+            <button class="relic-item" class:fused={fused.has(item.key)} class:armed={armed === item.key}
               class:best={i === 0 && item.verdict === 'mieux'}
               on:click={() => pick(item)} style:--relic-color={RARITIES[item.relic.rarity].color}>
               <RelicIcon def={item.def} rarity={item.relic.rarity} size={44} />
@@ -129,34 +133,6 @@
         </section>
       {/each}
 
-      {#if fusions.length || fx?.kind === 'fuse'}
-        <div class="relic-fusions">
-          <div class="relic-fusions-title">Fusionner</div>
-          {#if fx?.kind === 'fuse'}
-            {#key fx.id}
-              <div class="fuse-result" use:reveal style:--relic-color={RARITIES[fx.rarity].color}>
-                <span class="fuse-result-icon">
-                  <RelicIcon def={fx.def} rarity={fx.rarity} size={72} />
-                  <Sparks centered spread={1.4} wait={200} />
-                </span>
-                <span class="fuse-result-name">{fx.def.name}</span>
-                <span class="fuse-result-rarity">{RARITIES[fx.rarity].label} !</span>
-              </div>
-            {/key}
-          {/if}
-          {#each fusions as g (g.defId + g.rarity)}
-            <button class="relic-fuse" on:click={() => onFuse(g.defId, g.rarity)}
-              aria-label="Fusionner {FUSE_COUNT} {g.def.name} : {RARITIES[g.rarity].label} devient {RARITIES[g.into].label}">
-              <span class="relic-fuse-from">
-                {#each { length: FUSE_COUNT } as _, i (i)}<RelicIcon def={g.def} rarity={g.rarity} size={32} />{/each}
-              </span>
-              <span class="relic-fuse-go">→</span>
-              <RelicIcon def={g.def} rarity={g.into} size={44} />
-              <span class="relic-fuse-name">{g.def.name}{#if g.count > FUSE_COUNT}<span class="relic-item-count">×{formatNumber(g.count)}</span>{/if}</span>
-            </button>
-          {/each}
-        </div>
-      {/if}
     </div>
 
     <div class="modal-actions">
@@ -169,6 +145,7 @@
   .bag-screen { display: flex; flex-direction: column; padding: 16px 12px; overflow: hidden; }
   .bag-screen .modal-title { margin-bottom: 10px; }
   .bag-screen .modal-actions { margin-top: 10px; }
+  .bag-rangement { max-height: 30vh; overflow-y: auto; }
   .bag-note { margin-bottom: 8px; padding: 8px; font-size: 0.88rem; color: var(--parchment); background: rgba(47, 111, 196, 0.25); }
   .bag-list { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; text-align: left; }
   .bag-list > * { flex: none; }
@@ -234,60 +211,6 @@
   .relic-sacrifice-count { font-weight: 700; color: var(--gold); }
   .relic-sacrifice-gain { margin-left: auto; font-family: 'Cinzel', serif; font-size: 0.82rem; font-weight: 700; white-space: nowrap; color: var(--gold); }
 
-  .relic-fusions-title {
-    margin-bottom: 4px;
-    font-family: 'Cinzel', serif;
-    font-size: 0.75rem;
-    text-align: center;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--parchment-dim);
-  }
-  .relic-fuse {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 3px 10px;
-    width: 100%;
-    min-height: 44px;
-    margin-bottom: 6px;
-    padding: 6px 8px;
-    font-family: 'EB Garamond', Georgia, serif;
-    color: var(--parchment);
-    background: rgba(212, 175, 55, 0.08);
-    border: 1px dashed var(--gold);
-    border-radius: 6px;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  .relic-fuse:hover { filter: brightness(1.3); }
-  .relic-fuse-from { display: flex; gap: 3px; }
-  .relic-fuse-go { font-size: 1.4rem; line-height: 1; color: var(--gold); }
-  .relic-fuse-name { flex-basis: 100%; font-size: 0.84rem; text-align: center; }
-  .fuse-result {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    margin-bottom: 6px;
-    padding: 14px 8px 10px;
-    overflow: hidden;
-    font-family: 'Cinzel', serif;
-    text-align: center;
-    background: radial-gradient(circle at 50% 35%, rgba(31, 24, 18, 0.35), rgba(31, 24, 18, 0.95) 75%), var(--relic-color);
-    border: 1px solid var(--relic-color);
-    border-radius: 6px;
-  }
-  .fuse-result-icon { position: relative; display: flex; animation: fused 0.7s ease-out; }
-  .fuse-result-name { font-size: 0.9rem; color: var(--parchment); }
-  .fuse-result-rarity { font-size: 1.05rem; font-weight: 800; color: var(--relic-color); }
-  @keyframes fused {
-    0% { transform: scale(0.2) rotate(-200deg); filter: brightness(3); }
-    60% { transform: scale(1.25) rotate(0); filter: brightness(1.6); }
-    100% { transform: scale(1); filter: none; }
-  }
-
   .relic-item {
     display: flex;
     align-items: center;
@@ -323,6 +246,6 @@
   .relic-item-confirm { font-size: 0.82rem; font-weight: 700; color: #ffd9b0; }
 
   @media (prefers-reduced-motion: reduce) {
-    .fuse-result-icon, .relic-item.fused { animation: none; }
+    .relic-item.fused { animation: none; }
   }
 </style>
