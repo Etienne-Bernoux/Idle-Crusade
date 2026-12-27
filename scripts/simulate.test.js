@@ -16,6 +16,7 @@ import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
 import { maxForgeLevel, countSortes, fusableGroups, BASE_INVENTORY_CAP, RELIQUE_SLOTS } from '../src/lib/reliques.js'
+import { ARMEE_COMPTEE } from '../src/lib/regles.js'
 
 // Plafond du butin en sortie zone 5 : 4 slots légendaires forgés au plafond de la zone 11, portés 40 h.
 const PLAFOND_BUTIN = 8
@@ -436,5 +437,20 @@ test('un run bien mené finit par sceller plusieurs compagnonnages', async () =>
   const croisade = (await carriere).croisades[3]
   for (const { run } of croisade) {
     assert.ok(run.state.compagnonnages.length >= 3, run.state.compagnonnages.join(', '))
+  }
+})
+
+test('les tours à règle commencent à la zone 11 : une partie menée jusqu à la zone 10 n en voit rien', () => {
+  const jouer = repos => runUntilZoneCleared([], 10, true, {}, 'croisade', { seed: 1, repos })
+  const [libre, auCamp] = [jouer(undefined), jouer(['paysan'])]
+  assert.equal(auCamp.ticks, libre.ticks)
+  assert.deepEqual(auCamp.state.counts, libre.state.counts)
+})
+
+test('l armée comptée pèse sur de vraies parties : des soldats restent au camp', async () => {
+  const derniere = (await carriere).croisades[9]
+  for (const { run } of derniere) {
+    const possedes = Object.values(run.state.counts).reduce((somme, n) => somme + n, 0)
+    assert.ok(run.state.zonesCleared >= 11 && possedes > ARMEE_COMPTEE.places, `zone ${run.state.zonesCleared}, ${possedes} soldats`)
   }
 })

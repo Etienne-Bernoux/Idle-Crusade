@@ -25,10 +25,10 @@ export function gloryEarned(base, factors) {
   return Math.floor(factors.reduce((v, f) => v * f.mult, base))
 }
 
-export function tierDps(order, troops, counts, upgrades, companions) {
+export function tierDps(order, troops, counts, upgrades, companions, alignes = counts) {
   return Object.fromEntries(order.map(id => [
     id,
-    counts[id] * troops[id].dps * troopDmgMult(upgrades, id, counts[id]) * compagnonnageMult(companions, id, counts),
+    alignes[id] * troops[id].dps * troopDmgMult(upgrades, id, counts[id]) * compagnonnageMult(companions, id, counts),
   ]))
 }
 
