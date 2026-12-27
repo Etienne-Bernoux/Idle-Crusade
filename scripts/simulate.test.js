@@ -16,7 +16,6 @@ import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
 import { maxForgeLevel, countSortes, fusableGroups, BASE_INVENTORY_CAP, RELIQUE_SLOTS } from '../src/lib/reliques.js'
-import { ARMEE_COMPTEE } from '../src/lib/regles.js'
 
 // Plafond du butin en sortie zone 5 : 4 slots légendaires forgés au plafond de la zone 11, portés 40 h.
 const PLAFOND_BUTIN = 8
@@ -450,7 +449,6 @@ test('les tours à règle commencent à la zone 11 : une partie menée jusqu à 
 test('l armée comptée pèse sur de vraies parties : des soldats restent au camp', async () => {
   const derniere = (await carriere).croisades[9]
   for (const { run } of derniere) {
-    const possedes = Object.values(run.state.counts).reduce((somme, n) => somme + n, 0)
-    assert.ok(run.state.zonesCleared >= 11 && possedes > ARMEE_COMPTEE.places, `zone ${run.state.zonesCleared}, ${possedes} soldats`)
+    assert.ok(run.state.auCamp > 0, `zone ${run.state.zonesCleared}, ${run.state.auCamp} soldats au camp`)
   }
 })

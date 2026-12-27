@@ -454,6 +454,7 @@ const NO_BONUS = { relicDmg: 0, relicCrit: 0, critMultFactor: 1, act: { dmgMult:
 const CHOIX_DU_CAMP = Array.from({ length: 2 ** TROOP_ORDER.length - 1 }, (_, masque) => TROOP_ORDER.filter((_, i) => masque & (1 << i)))
 
 const limiteDe = state => reglesDe(state.zone ?? 1, state.serment).limite
+const effectif = counts => TROOP_ORDER.reduce((somme, id) => somme + counts[id], 0)
 
 function campsPossibles(state, limite) {
   if (state.repos !== 'meilleur') return [state.repos ?? []]
@@ -608,6 +609,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     zone: 1,
     serment: opts.serment ?? null,
     repos: opts.repos ?? [],
+    auCamp: 0,
     zonesCleared: 0,
     wavesCleared: 0,
     goldEarned: 0,
@@ -852,6 +854,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       }
       state.orElan += earned - earned / elanOr
       state.wavesCleared += 1
+      if (limiteDe(state)) state.auCamp = Math.max(state.auCamp, effectif(state.counts) - effectif(alignesDe(state, eff)))
       if (trace) trace.waves.push({ zone, wave, boss: isBoss, ticks: ticks - waveStartTick, counts: { ...state.counts } })
       if (isBoss) {
         state.garde = apresBoss(state.garde, SCEAUX_BANNIERE)
