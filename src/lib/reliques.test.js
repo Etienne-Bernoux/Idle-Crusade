@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import {
-  RELIQUES, RARITIES, RELIQUE_SLOTS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
+  RELIQUES, RARITIES, RELIQUE_SLOTS, rollRelique, reliqueEffect, equipRelique, meltValue, rangeInventory, countSortes, meltGold,
   RELIC_LEVEL_LIMIT, forgeProgress, reliquesWithSprites, RELIC_TIER_LEVELS, EFFECT_LABELS, levelMult, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique,
   applyRelicMult, effectLabel, relicDamageMult, warCryDurationMult, sumEffects, WARCRY_DURATION_MAX, NICHE_LABELS,
   sacrificeCandidates, sacrificeRelique, stackInventory, nextRarity, fusableGroups, fuseRelique,
@@ -121,47 +121,98 @@ test('meltValue : croît avec la rareté, 0 si inconnue', () => {
   assert.equal(meltValue('???'), 0)
 })
 
-test('capInventory : sous le cap → inchangé, rien de fondu', () => {
-  const inv = [{ uid: 1, defId: 'lame_rouillee', rarity: 'commun' }]
-  const r = capInventory(inv, 30)
-  assert.equal(r.inventory, inv)
-  assert.deepEqual(r.melted, [])
+let uidSuivant = 0
+const exemplaires = (nombre, rarity, level = 0, defId = 'oriflamme') =>
+  Array.from({ length: nombre }, () => ({ uid: ++uidSuivant, defId, rarity, level }))
+const contenu = inventory => inventory.map(r => `${r.defId} ${r.rarity} ${r.level ?? 0}`).sort()
+
+test('douze communes et une rare de même relique comptent deux sortes', () => {
+  assert.equal(countSortes([...exemplaires(12, 'commun'), ...exemplaires(1, 'rare')]), 2)
+  assert.equal(countSortes([{ uid: 1, defId: 'disparue', rarity: 'rare' }]), 0)
+  assert.equal(countSortes(), 0)
 })
 
-test('capInventory : les doublons partent avant le dernier exemplaire d un type', () => {
-  const inv = [
-    { uid: 1, defId: 'cotte_maille', rarity: 'commun' },
-    { uid: 2, defId: 'oriflamme', rarity: 'legendaire' },
-    { uid: 3, defId: 'oriflamme', rarity: 'rare' },
-    { uid: 4, defId: 'oriflamme', rarity: 'commun' },
-  ]
-  const r = capInventory(inv, 2)
-  assert.deepEqual(r.inventory.map(x => x.uid), [1, 2])
-  assert.deepEqual(r.melted.map(x => x.uid), [4, 3])
+test('la troisième rare née d une fusion fusionne à son tour en légendaire', () => {
+  const sac = [...exemplaires(2, 'rare'), ...exemplaires(2, 'commun')]
+  const range = rangeInventory(sac, exemplaires(1, 'commun'), 30, 500)
+  assert.deepEqual(contenu(range.inventory), ['oriflamme legendaire 0'])
+  assert.deepEqual(range.fusions.map(f => [f.defId, f.from, f.relic.rarity]),
+    [['oriflamme', 'commun', 'rare'], ['oriflamme', 'rare', 'legendaire']])
+  assert.equal(range.nextUid, 502)
 })
 
-test('capInventory : une critique légendaire neuve survit à trente reliques d or', () => {
-  const inv = Array.from({ length: 30 }, (_, i) => ({ uid: i, defId: i % 2 ? 'oriflamme' : 'banniere_loup', rarity: 'rare', level: 3 }))
-  const crit = { uid: 99, defId: 'oeil_faucon', rarity: 'legendaire' }
-  const doublon = { uid: 100, defId: 'oeil_faucon', rarity: 'legendaire' }
-  const r = capInventory([...inv, crit, doublon], 30)
-  assert.equal(r.inventory.length, 30)
-  assert.ok(r.inventory.includes(crit) && r.inventory.includes(doublon))
+test('quatre communes d un coup donnent une rare et une commune', () => {
+  const range = rangeInventory([], exemplaires(4, 'commun'), 30, 500)
+  assert.deepEqual(contenu(range.inventory), ['oriflamme commun 0', 'oriflamme rare 0'])
 })
 
-test('capInventory : le dernier exemplaire de chaque type survit même à un cap nul', () => {
-  const inv = [
-    { uid: 1, defId: 'lame_rouillee', rarity: 'commun' },
-    { uid: 2, defId: 'oriflamme', rarity: 'rare' },
-    { uid: 3, defId: 'oriflamme', rarity: 'rare', level: 1 },
-    { uid: 4, defId: 'disparue', rarity: 'legendaire' },
-  ]
-  const r = capInventory(inv, 0)
-  assert.deepEqual(r.inventory.map(x => x.uid), [1, 3])
-  assert.deepEqual(r.melted.map(x => x.uid), [4, 2])
+test('trois légendaires ne fusionnent jamais sans geste', () => {
+  const sac = exemplaires(3, 'legendaire')
+  const range = rangeInventory(sac, [], 30, 500)
+  assert.equal(range.inventory, sac)
+  assert.deepEqual(range.fusions, [])
 })
 
-test('le catalogue tient sous le plus petit inventaire, donc le cap est toujours respecté', () => {
+test('la relique née d une fusion garde le meilleur niveau consommé', () => {
+  const sac = [...exemplaires(1, 'commun', 0), ...exemplaires(1, 'commun', 2), ...exemplaires(1, 'commun', 4)]
+  assert.deepEqual(contenu(rangeInventory(sac, [], 30, 500).inventory), ['oriflamme rare 4'])
+})
+
+test('sac plein, une sorte plus forte arrive : la plus faible fond avec tous ses exemplaires', () => {
+  const faibles = exemplaires(2, 'commun', 0, 'lame_rouillee')
+  const sac = [...faibles, ...exemplaires(1, 'rare')]
+  const range = rangeInventory(sac, exemplaires(1, 'legendaire', 0, 'oeil_faucon'), 2, 500)
+  assert.deepEqual(contenu(range.inventory), ['oeil_faucon legendaire 0', 'oriflamme rare 0'])
+  assert.deepEqual(range.melted.map(m => [m.defId, m.rarity, m.relics.length]), [['lame_rouillee', 'commun', 2]])
+  assert.equal(meltGold(range.melted), 30)
+  assert.equal(meltGold(range.melted, 1.5), 45)
+})
+
+test('la nouvelle venue fond si elle est la plus faible', () => {
+  const sac = [...exemplaires(1, 'rare'), ...exemplaires(1, 'rare', 0, 'hache_brisee')]
+  const range = rangeInventory(sac, exemplaires(1, 'commun', 0, 'lame_rouillee'), 2, 500)
+  assert.equal(range.inventory.length, 2)
+  assert.deepEqual(range.melted.map(m => m.defId), ['lame_rouillee'])
+})
+
+test('à force égale part la sorte qui a le moins d exemplaires, puis la plus ancienne', () => {
+  const ancienne = exemplaires(1, 'commun', 0, 'hache_brisee')
+  const double = exemplaires(2, 'commun', 0, 'lame_rouillee')
+  const recente = exemplaires(1, 'commun', 0, 'cotte_maille')
+  const arrivee = exemplaires(1, 'rare')
+  assert.deepEqual(rangeInventory([...double, ...ancienne, ...recente], arrivee, 3, 500).melted.map(m => m.defId), ['hache_brisee'])
+})
+
+test('une commune très forgée survit à une rare brute qui vaut moins', () => {
+  const forte = exemplaires(1, 'commun', 11, 'hache_brisee')
+  const range = rangeInventory(forte, exemplaires(1, 'rare', 0, 'hache_brisee'), 1, 500)
+  assert.deepEqual(contenu(range.inventory), ['hache_brisee commun 11'])
+})
+
+test('une arrivée qui complète un triple ne coûte aucune place', () => {
+  const sac = [...exemplaires(2, 'commun'), ...exemplaires(1, 'commun', 0, 'lame_rouillee')]
+  const range = rangeInventory(sac, exemplaires(1, 'commun'), 2, 500)
+  assert.deepEqual(range.melted, [])
+  assert.equal(countSortes(range.inventory), 2)
+})
+
+test('un sac au-dessus de sa capacité ne fond rien tant qu aucune sorte nouvelle n arrive', () => {
+  const sac = Object.keys(RELIQUES).slice(0, 12).flatMap(defId => exemplaires(1, 'commun', 0, defId))
+  assert.deepEqual(rangeInventory(sac, [], 5, 500).melted, [])
+  assert.deepEqual(rangeInventory(sac, exemplaires(1, 'commun', 0, sac[0].defId), 5, 500).melted, [])
+  const nouvelle = rangeInventory(sac, exemplaires(1, 'rare'), 5, 500)
+  assert.equal(countSortes(nouvelle.inventory), 12)
+  assert.equal(nouvelle.melted.length, 1)
+})
+
+test('ranger deux fois donne le même sac et un second rapport vide', () => {
+  const premier = rangeInventory([], [...exemplaires(9, 'commun'), ...exemplaires(2, 'rare')], 1, 500)
+  const second = rangeInventory(premier.inventory, [], 1, premier.nextUid)
+  assert.equal(second.inventory, premier.inventory)
+  assert.deepEqual([second.fusions, second.melted, second.nextUid], [[], [], premier.nextUid])
+})
+
+test('le catalogue tient sous le plus petit inventaire en une seule rareté', () => {
   assert.ok(Object.keys(RELIQUES).length <= 30)
 })
 
@@ -306,15 +357,6 @@ test('la fonte rend davantage sur une relique forgée', () => {
   assert.equal(meltValue('commun'), 15, 'sans niveau précisé, valeur de base')
 })
 
-test('le cap d inventaire sacrifie les reliques les plus FAIBLES, niveaux compris', () => {
-  // Une commune très forgée doit survivre à une rare brute si elle vaut plus.
-  const forte = { uid: 1, defId: 'hache_brisee', rarity: 'commun', level: 11 }
-  const faible = { uid: 2, defId: 'hache_brisee', rarity: 'rare', level: 0 }
-  const { inventory, melted } = capInventory([faible, forte], 1)
-  assert.deepEqual(inventory.map(r => r.uid), [1])
-  assert.deepEqual(melted.map(r => r.uid), [2])
-})
-
 test('BORNE D ÉQUILIBRE : chaque palier de cinq niveaux majore de 75%', () => {
   for (const id of Object.keys(RELIQUES)) {
     for (let level = RELIC_TIER_LEVELS; level <= 100; level += RELIC_TIER_LEVELS) {
@@ -426,7 +468,7 @@ test('le sacrifice refuse au plafond, sans copie, sous légendaire, ou une copie
   assert.deepEqual(sacrificeCandidates(rare, [{ ...rare, uid: 2 }]), [])
 })
 
-test('l inventaire empile les copies identiques, par emplacement puis par effet', () => {
+test('l inventaire tient une ligne par sorte, qui montre l exemplaire le plus forgé', () => {
   const inv = [
     { uid: 1, defId: 'oriflamme', rarity: 'commun' },
     { uid: 2, defId: 'lame_rouillee', rarity: 'commun' },
@@ -436,7 +478,7 @@ test('l inventaire empile les copies identiques, par emplacement puis par effet'
     { uid: 6, defId: 'disparue', rarity: 'rare' },
   ]
   const piles = stackInventory(inv)
-  assert.deepEqual(piles.map(p => [p.relic.uid, p.count]), [[5, 1], [2, 1], [4, 1], [1, 2]])
+  assert.deepEqual(piles.map(p => [p.relic.uid, p.count, p.level]), [[5, 1, 0], [2, 1, 0], [4, 3, 2]])
   assert.equal(new Set(piles.map(p => p.key)).size, piles.length)
   assert.deepEqual(stackInventory(), [])
 })
@@ -454,7 +496,7 @@ test('une save d avant les paliers recharge ses reliques à la même valeur', ()
   assert.deepEqual(reliqueEffect(defId, rarity, level), { type: 'gold', pct: 105 })
   assert.deepEqual(relue.inventory.map(r => reliqueEffect(r.defId, r.rarity, r.level).pct), [5, 7.3])
   assert.equal(forgeCost(rarity, level, maxForgeLevel(5)), null)
-  assert.equal(stackInventory(relue.inventory).length, 2)
+  assert.equal(countSortes(relue.inventory), 2)
 })
 
 test('chaque relique de niche vise un type d ennemi réel, ou les boss', () => {

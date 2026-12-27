@@ -30,6 +30,16 @@ Fonctionnalité: Fusionner trois reliques identiques
       | deux raretés mélangées  | Oriflamme | Commun     | 2        | Oriflamme    | Rare     | 1        |
       | rien après légendaire   | Oriflamme | Légendaire | 3        | Hache Brisée | Commun   | 1        |
 
+  Scénario: Ranger le sac fusionne les triples sans geste, jusqu'au bout de la cascade
+    Étant donné un inventaire de reliques :
+      | relique   | rareté | niveau | nombre |
+      | Oriflamme | Rare   | 0      | 2      |
+      | Oriflamme | Commun | 0      | 2      |
+    Quand une relique "Oriflamme" commune arrive dans un sac de 30 places
+    Alors l'inventaire contient :
+      | relique   | rareté     | niveau | nombre |
+      | Oriflamme | Légendaire | 0      | 1      |
+
   Scénario: La fusion prend les moins forgées et garde leur meilleur niveau
     Étant donné un inventaire de reliques :
       | relique   | rareté | niveau | nombre |

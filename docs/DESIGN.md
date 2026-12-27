@@ -1833,9 +1833,9 @@ Trois voies, volontairement différentes :
 |---|---|---|---|---|
 | 🔨 | **Forger** | or : base × 3^(n mod 5) × 3125^⌊n/5⌋, base 2 000 / 12 000 / 80 000 selon la rareté | 1,75^⌊n/5⌋ × (1 + 0,15 × (n mod 5)) | continue |
 | 🔥 | **Sacrifier** | 1 légendaire identique à la relique portée, pas plus forgée qu'elle | +1 niveau, sous le plafond | par palier |
-| ⚗️ | **Fusionner** | 3 exemplaires identiques | rareté supérieure | par palier |
+| ⚗️ | **Fusion** (sans geste) | 3 communes ou 3 rares de même sorte | rareté supérieure | par palier |
 
-La fusion donne enfin un **usage aux doublons**, qui n'étaient que fondus en or par le cap d'inventaire.
+La fusion donne enfin un **usage aux doublons**, qui ne seraient sinon que du stock.
 
 **Deux garde-fous anti-frustration** : la fusion consomme d'abord les exemplaires les moins forgés, et
 le résultat hérite du meilleur niveau parmi les consommés. Investir dans une relique ne peut jamais se
@@ -1900,10 +1900,12 @@ le serait pas. C'est ce découpage qui a corrigé une première borne posée sur
 > ~~Le simulateur ne modélise pas les reliques.~~ Il les modélise depuis longtemps, Patine comprise
 > depuis l'US 45, et le banc d'US 46 mesure leur plafond en durée de run.
 
-L'inventaire empile les copies identiques (définition, rareté, niveau). Au-delà du cap, il fond les
-doublons d'une même définition en commençant par les plus faibles (rareté × niveaux, sans comparer un
-pourcentage d'or à des points de critique) et ne touche jamais au meilleur exemplaire de chaque
-définition. La fonte rend davantage sur une relique forgée.
+Le sac compte une place par **sorte** (relique et rareté), quel que soit le nombre d'exemplaires. Trois
+communes ou trois rares de même sorte fusionnent sans geste, en cascade, avant toute fonte. Quand une
+sorte nouvelle dépasse la capacité, la sorte la plus faible (rareté × niveaux, sans comparer un
+pourcentage d'or à des points de critique) fond avec tous ses exemplaires ; à force égale part celle qui
+en a le moins, puis la plus ancienne. Un sac déjà au-dessus de sa capacité ne perd rien tant qu'aucune
+sorte nouvelle n'arrive. La fonte rend davantage sur une relique forgée.
 
 ## Compagnonnages
 

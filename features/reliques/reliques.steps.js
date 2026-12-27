@@ -4,7 +4,7 @@ import {
   RELIQUES, RARITIES, SLOT_LABELS, reliqueEffect, effectLabel, relicDamageMult, warCryDurationMult,
   rollRelique, maxForgeLevel, nextForgeCap, forgeCost, forgeProgress, forgeRelique,
   sacrificeCandidates, sacrificeRelique, fusableGroups, fuseRelique,
-  stackInventory, capInventory, equipRelique, meltValue, RELIC_TIER_LEVELS,
+  stackInventory, rangeInventory, equipRelique, meltValue, RELIC_TIER_LEVELS, meltGold, countSortes,
 } from '../../src/lib/reliques.js'
 import { VERDICTS, compareRelic } from '../../src/lib/relique-compare.js'
 import { horodater, patineMult, patinePalier, PATINE_HEURE_MS } from '../../src/lib/patine.js'
@@ -155,10 +155,28 @@ Then('la relique {string} occupe l\'emplacement {string}', function (nom, emplac
   assert.equal(this.equipement[idDe(SLOT_LABELS, 'label', emplacement)]?.defId, definition(nom))
 })
 
-When('l\'inventaire est ramené à {int} place(s)', function (places) {
-  const resultat = capInventory(this.inventaire, places)
-  this.inventaire = resultat.inventory
-  this.relique = resultat.melted[0]
+When('une relique {string} {rarete} arrive dans un sac de {int} place(s)', function (nom, rarity, places) {
+  const arrivee = { uid: PORTEE, defId: definition(nom), rarity, level: 0 }
+  this.rangement = rangeInventory(this.inventaire, [arrivee], places, PORTEE + 1)
+  this.inventaire = this.rangement.inventory
+})
+
+When('l\'inventaire est rangé pour {int} place(s)', function (places) {
+  this.rangement = rangeInventory(this.inventaire, [], places, PORTEE)
+  this.inventaire = this.rangement.inventory
+})
+
+Then('l\'inventaire fond {string} {rarete} pour {nombre} or', function (nom, rarity, or) {
+  assert.deepEqual(this.rangement.melted.map(m => [m.defId, m.rarity]), [[definition(nom), rarity]])
+  assert.equal(meltGold(this.rangement.melted), or)
+})
+
+Then('l\'inventaire ne fond rien', function () {
+  assert.deepEqual(this.rangement.melted, [])
+})
+
+Then('l\'inventaire compte {int} sorte(s)', function (nombre) {
+  assert.equal(countSortes(this.inventaire), nombre)
 })
 
 Then('l\'inventaire contient :', function (table) {

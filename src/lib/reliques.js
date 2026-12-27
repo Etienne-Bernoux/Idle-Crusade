@@ -247,15 +247,20 @@ export function meltValue(rarity, level = 0) {
   return Math.floor(Math.round((MELT_GOLD[rarity] ?? 0) * levelMult(level) * 1e6) / 1e6)
 }
 
+export const BASE_INVENTORY_CAP = 30
+
+export const sorteKey = r => `${r.defId}:${r.rarity}`
+
 export function stackInventory(inventory = []) {
   const stacks = new Map()
   for (const r of inventory) {
     if (!RELIQUES[r.defId]) continue
     const level = r.level ?? 0
-    const key = `${r.defId}:${r.rarity}:${level}`
+    const key = sorteKey(r)
     const stack = stacks.get(key)
-    if (stack) stack.count += 1
-    else stacks.set(key, { key, relic: r, level, count: 1, slot: RELIQUES[r.defId].slot, effect: reliqueEffect(r.defId, r.rarity, level) })
+    const count = (stack?.count ?? 0) + 1
+    if (stack && level <= stack.level) stack.count = count
+    else stacks.set(key, { key, relic: r, level, count, slot: RELIQUES[r.defId].slot, effect: reliqueEffect(r.defId, r.rarity, level) })
   }
   return [...stacks.values()].sort((a, b) =>
     RELIQUE_SLOTS.indexOf(a.slot) - RELIQUE_SLOTS.indexOf(b.slot) ||
@@ -267,21 +272,50 @@ function strength(r) {
   return RELIQUES[r.defId] ? (RARITIES[r.rarity]?.mult ?? 1) * levelMult(r.level) : 0
 }
 
-export function capInventory(inventory, cap) {
-  if (inventory.length <= cap) return { inventory, melted: [] }
-  const best = new Map()
+function sortes(inventory) {
+  const groups = new Map()
   for (const r of inventory) {
     if (!RELIQUES[r.defId]) continue
-    const cur = best.get(r.defId)
-    if (!cur || strength(r) > strength(cur)) best.set(r.defId, r)
+    const key = sorteKey(r)
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(r)
   }
-  const melted = inventory
-    .filter(r => best.get(r.defId) !== r)
-    .reverse()
-    .sort((a, b) => strength(a) - strength(b))
-    .slice(0, inventory.length - cap)
-  const gone = new Set(melted)
-  return { inventory: inventory.filter(r => !gone.has(r)), melted }
+  return [...groups.values()]
+}
+
+export function countSortes(inventory = []) {
+  return sortes(inventory).length
+}
+
+function weakestSorte(inventory) {
+  return sortes(inventory)
+    .map(relics => ({ relics, force: Math.max(...relics.map(strength)), age: Math.min(...relics.map(r => r.uid)) }))
+    .sort((a, b) => a.force - b.force || a.relics.length - b.relics.length || a.age - b.age)[0].relics
+}
+
+export function rangeInventory(inventory, arrivals, cap, nextUid) {
+  const room = Math.max(cap, countSortes(inventory))
+  let bag = arrivals.length ? [...inventory, ...arrivals] : inventory
+  let uid = nextUid
+  const fusions = []
+  for (let group = fusableGroups(bag)[0]; group; group = fusableGroups(bag)[0]) {
+    const res = fuseRelique(bag, group.defId, group.rarity, uid++)
+    bag = [...res.inventory, res.relic]
+    fusions.push({ defId: group.defId, from: group.rarity, relic: res.relic })
+  }
+  const melted = []
+  while (countSortes(bag) > room) {
+    const relics = weakestSorte(bag)
+    const gone = new Set(relics)
+    bag = bag.filter(r => !gone.has(r))
+    melted.push({ defId: relics[0].defId, rarity: relics[0].rarity, relics })
+  }
+  return { inventory: bag, nextUid: uid, fusions, melted }
+}
+
+export function meltGold(melted, mult = 1) {
+  const total = melted.flatMap(m => m.relics).reduce((s, r) => s + meltValue(r.rarity, r.level), 0)
+  return Math.floor(total * mult)
 }
 
 // Équipe une relique (pur, immutable). La retire de l'inventaire, l'installe

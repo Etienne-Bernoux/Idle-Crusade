@@ -56,7 +56,7 @@
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
-  import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, capInventory, meltValue,
+  import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, countSortes, BASE_INVENTORY_CAP,
     applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique,
     stackInventory, fusableGroups, fuseRelique } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
@@ -126,7 +126,6 @@
   const CARREFOUR_MS = 12000
   const BUTIN_ANNONCE_MS = 4500
   const autosaveMs = 10000
-  const BASE_INVENTORY_CAP = 30
   const PREMIERES_RECRUES = 3
 
   // Déclaré AVANT le reste du state : zoneOf() lit `biome` pour choisir le
@@ -357,19 +356,15 @@
     army?.hop(id)
   }
 
-  // Ajoute des reliques à l'inventaire et applique le cap : les doublons
-  // les plus faibles au-delà du cap sont fondus en or. withAnim = feedback live (sinon l'or est
-  // absorbé par le pop welcome-back du catch-up, dérivé de gold).
-  function addToInventory(relics, withAnim) {
-    const { inventory: kept, melted } = capInventory([...inventory, ...relics], inventoryCap)
-    inventory = kept
-    if (melted.length) {
-      const meltGold = Math.floor(melted.reduce((s, r) => s + meltValue(r.rarity, r.level), 0) * meta.meltMult)
-      gold += meltGold
-      // Après le pop de drop (gold +150, relic +450) et en x non centré : la
-      // narration se lit "trouvée → fondue", sans chevaucher les pops centrés.
-      if (withAnim) later(() => pushPop('melt', meltGold), 700)
-    }
+  function addToInventory(arrivals, withAnim, cap = inventoryCap) {
+    const range = rangeInventory(inventory, arrivals, cap, nextReliqueUid)
+    inventory = range.inventory
+    nextReliqueUid = range.nextUid
+    fuseCount += range.fusions.length
+    legendaryFound += range.fusions.filter(f => f.relic.rarity === 'legendaire').length
+    const or = meltGold(range.melted, meta.meltMult)
+    gold += or
+    if (or && withAnim) later(() => pushPop('melt', or), 700)
   }
 
   function triggerForgeFx(fx, ms = 1000) {
@@ -485,11 +480,12 @@
     // Horodaté à l'équipement : la Patine mûrit à partir d'ici, et repart de
     // zéro si on change d'avis. Sans cette remise à zéro, il n'y a pas de coût
     // d'opportunité — donc pas de décision.
+    const cap = Math.max(inventoryCap, countSortes(inventory))
+    const worn = equipped[RELIQUES[relic.defId].slot]
     const next = equipRelique(inventory, equipped, horodater(relic, Date.now()))
     equipped = next.equipped
-    inventory = next.inventory
-    // Le swap renvoie l'ancienne relique en inventaire → ne caper que si ça dépasse.
-    if (inventory.length > inventoryCap) addToInventory([], true)
+    inventory = next.inventory.filter(r => r.uid !== worn?.uid)
+    addToInventory(worn ? [worn] : [], true, cap)
     saveNow(state())           // action utilisateur : persister tout de suite
   }
 
