@@ -427,3 +427,33 @@ Given('le sac de reliques garde :', function (table) {
   const inventory = table.hashes().map((ligne, i) => ({ uid: PORTEE + 1 + i, defId: definition(ligne.relique), rarity: idDe(RARITIES, 'label', ligne['rareté']), level: 0 }))
   this.partie = { ...this.partie, inventory, nextReliqueUid: PORTEE + 1 + inventory.length }
 })
+
+Given('la fusion attend une troisième {string} commune à un boss qui tient quelques secondes', function (nom) {
+  devantLeBoss(this, exemplairesDe(nom, 'commun', 2))
+  this.partie = { ...this.partie, counts: { ...BOSS_PRET, paysan: 60 }, enemyName: 'Roi Gobelin', enemyHp: 700 }
+})
+
+When('la fusion se joue pendant que la fenêtre {string} reste ouverte', async function (nom) {
+  await this.page.locator('.header-btn', { hasText: nom }).click()
+  await this.page.waitForSelector('.modal-backdrop')
+  assert.ok(!(await sauvegardee(this.page)).inventory.some(r => r.rarity === 'rare'), 'le boss est tombé avant la fenêtre')
+  await attendre(this, async () => (await sauvegardee(this.page)).inventory.some(r => r.rarity === 'rare'), 'le boss tient encore')
+  await this.page.waitForSelector('.zone-transition', { state: 'detached', timeout: 20000 })
+  await this.page.locator('.modal-backdrop').getByRole('button', { name: /Fermer/ }).click()
+})
+
+Then('la fusion {string} s\'annonce à la fermeture', async function (texte) {
+  await annonce(this, '.fusion-toast', texte)
+})
+
+Given('la fusion attend deux copies de {string} communes au sac', function (nom) {
+  this.partie = { ...this.partie, inventory: exemplairesDe(nom, 'commun', 2), nextReliqueUid: 100 }
+})
+
+Then('la fusion attend que le gain du Conseil soit refermé', async function () {
+  await this.page.waitForSelector('.conseil-bilan')
+  for (let i = 0; i < 30; i++) {
+    assert.equal(await this.page.locator('.fusion-toast').count(), 0, 'la fusion s\'est annoncée derrière le gain')
+    await this.page.waitForTimeout(200)
+  }
+})

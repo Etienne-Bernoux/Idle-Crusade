@@ -90,3 +90,28 @@ Fonctionnalité: Fusionner trois reliques identiques
     Quand le jeu est ouvert
     Et la relique du sac "Hache Brisée" est touchée
     Alors la fusion "Lame Rouillée : Commun → Rare" se lit dans le sac et la ligne "Lame Rouillée" s'illumine
+
+  @navigateur
+  Plan du Scénario: La fusion faite sous une fenêtre s'annonce à sa fermeture
+    Étant donné la fusion attend une troisième "Lame Rouillée" commune à un boss qui tient quelques secondes
+    Quand le jeu est ouvert
+    Et le butin suivant est joué d'avance
+    Et la fusion se joue pendant que la fenêtre "<fenêtre>" reste ouverte
+    Alors la fusion "Lame Rouillée : Commun → Rare" s'annonce à la fermeture
+
+    Exemples:
+      | fenêtre  |
+      | Réglages |
+      | Stats    |
+
+  @navigateur
+  Scénario: La fusion d'une carte du Conseil attend que le gain soit refermé
+    Étant donné le Conseil attend avec la carte "Une chapelle en ruine" et un camp sans armée à 100 or
+    Et la fusion attend deux copies de "Lame Rouillée" communes au sac
+    Et le jeu est ouvert
+    Et le butin suivant est joué d'avance
+    Quand j'ouvre l'écran "Conseil"
+    Et je clique sur "Fouiller"
+    Alors la fusion attend que le gain du Conseil soit refermé
+    Quand je clique sur "Continuer"
+    Alors la fusion "Lame Rouillée : Commun → Rare" s'annonce à la fermeture

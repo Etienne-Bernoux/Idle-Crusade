@@ -376,13 +376,17 @@
     return cumulRangement(null, { fusions: range.fusions, melted: range.melted, or })
   }
 
+  function sonnerFusion(rapport) {
+    if (rapport?.fusions.some(f => f.relic.rarity === 'legendaire')) sonner('legendaire')
+  }
+
   function montrerRangement(rapport, enDirect = true) {
     if (!rapport) return
     if (!enDirect || document.hidden) {
       rangementCache = cumulRangement(rangementCache, rapport)
       return
     }
-    if (rapport.fusions.some(f => f.relic.rarity === 'legendaire')) sonner('legendaire')
+    sonnerFusion(rapport)
     if (showBag) rangementSac = rapport
     else if (isTransitioning) transitionRangement = cumulRangement(transitionRangement, rapport)
     else rangementFile = [...rangementFile, { ...rapport, id: ++rangementId }]
@@ -402,10 +406,18 @@
     saveNow(state())
   }
 
-  function triggerForgeFx(fx, ms = 1000) {
+  function rangerApresChargement() {
+    svelteTick().then(() => {
+      toutAnnoncer = true
+      rangerSauvegarde()
+      return svelteTick()
+    }).then(() => { toutAnnoncer = false })
+  }
+
+  function triggerForgeFx(fx) {
     const my = ++forgeFxId
     forgeFx = { ...fx, id: my }
-    later(() => { if (my === forgeFxId) forgeFx = null }, ms)
+    later(() => { if (my === forgeFxId) forgeFx = null }, 1000)
   }
 
   function triggerForgeHit(kind, slot, level) {
@@ -822,7 +834,7 @@
   $: effectifTotal = TROOP_ORDER.reduce((s, id) => s + counts[id], 0)
   $: premiersPas = prestigeCount === 0 && legendeCount === 0 && effectifTotal < PREMIERES_RECRUES && troopRows[0].buyCount > 0
   $: fenetreOuverte = showBarracks || showArbre || showSettings || showAchievements || showLegendeScreen
-    || showPrestigeScreen || (showConseil && conseil.length > 0)
+    || showPrestigeScreen || showStats || (showConseil && (conseil.length > 0 || Boolean(conseilBilan)))
 
   $: uniforms = troopsInUniform(TROOPS, troopUpgrades)
 
@@ -1225,10 +1237,12 @@
     hydrate(res.data)
     resumeActives(res.data)
     resumeEnemy(res.data)
+    achievementsSettled = false
+    achievementFile = []
     rangementFile = []
     rangementCache = null
     bilanRangement = null
-    rangerSauvegarde()
+    rangerApresChargement()
     saveNow(state())
     lastTickAt = performance.now()
     showSettings = false
@@ -1875,8 +1889,9 @@
         if (withAnim && drops.length) sonner(drops.some(r => r.rarity === 'legendaire') ? 'legendaire' : 'relique')
         const relic = drops[0] ?? null
         const rangement = drops.length ? addToInventory(drops) : null
-        const enTransition = withAnim && !document.hidden && !showBag
-        if (!enTransition) montrerRangement(rangement, withAnim)
+        const enTransition = withAnim && !document.hidden && !showBag && !fenetreOuverte
+        if (enTransition) sonnerFusion(rangement)
+        else montrerRangement(rangement, withAnim)
         if (withAnim) {
           triggerShake()
           if (drops.some(r => r.rarity === 'legendaire')) triggerLegendaryFlash()
@@ -2153,11 +2168,7 @@
     // Une save migrée doit être réécrite immédiatement : tant que l'ancien
     // format traîne en localStorage, un rechargement rejouerait la migration.
     if (saved?.migrated) saveNow(state())
-    svelteTick().then(() => {
-      toutAnnoncer = true
-      rangerSauvegarde()
-      return svelteTick()
-    }).then(() => { toutAnnoncer = false })
+    rangerApresChargement()
     lastTickAt = performance.now()   // après hydrate (pas d'offline-progress : voulu)
     let battement
     const battre = () => {
@@ -2372,7 +2383,7 @@
   <section class="combat" class:shake={isShaking} class:surging={elan} style:--zone-bg={zone.bg}>
     {#if elan}<Elan {elan} {tickMs} surgePct={meta.surgePct} />{/if}
     <div class="zone-header" class:annoncee={annonce || showVictoryToast || ((achievementFile.length || rangementFile.length) && !fenetreOuverte && !showBag && !isTransitioning)}>
-      {#if achievementFile.length && !fenetreOuverte && !annonce && !showVictoryToast}
+      {#if achievementFile.length && !fenetreOuverte && !showBag && !isTransitioning && !annonce && !showVictoryToast}
         {#key achievementFile[0].id}
           <AchievementToast achievement={achievementFile[0]} onDone={() => achievementFile = achievementFile.slice(1)} />
         {/key}
