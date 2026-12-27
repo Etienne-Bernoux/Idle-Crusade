@@ -1,4 +1,4 @@
-import { SERMENTS, sceauDe, sceauxGagnes } from './serments.js'
+import { SERMENTS, sceauxGagnes } from './serments.js'
 
 export const NOMS_OISEAUX = { aigle: 'l\'aigle', coq: 'le coq', corbeau: 'le corbeau' }
 

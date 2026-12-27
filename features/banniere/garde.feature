@@ -119,3 +119,13 @@ Fonctionnalité: La bannière garde un oiseau
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Croisade"
     Alors la bannière apprend au Pèlerin l'aigle, aux Mains nues le corbeau et à la Solde le coq, sans déborder à 375 px
+
+  @navigateur
+  Scénario: Relâché aussitôt posé, l'oiseau ne laisse pas son annonce revenir
+    Étant donné la bannière d'une armée portant 1 Sceaux
+    Et le jeu est ouvert
+    Quand le visiteur "aigle" se présente
+    Et le visiteur est attrapé
+    Et la bannière est touchée
+    Alors la bannière est libre
+    Et trois secondes plus tard l'écran n'affiche pas "Perché"

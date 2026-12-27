@@ -1565,6 +1565,7 @@
     }
     const id = oiseauGarde
     oiseauGarde = null
+    pops = pops.filter(p => p.kind !== 'visiteur')
     liberer(id)
     lacher(id)
     saveNow(state())
@@ -1572,8 +1573,9 @@
 
   function lacher(id) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    playScene('envol', 1900, { oiseau: id, gerbes: gerbesDEnvol(id, sceaux) })
-    if (etendardActif(sceaux, id).niveau === 3) playScene('charge', 1300)
+    const gerbes = gerbesDEnvol(id, sceaux)
+    playScene('envol', 1900, { oiseau: id, gerbes })
+    if (gerbes) playScene('charge', 1300)
   }
 
   function percher(id) {
