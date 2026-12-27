@@ -2,7 +2,8 @@
 Fonctionnalité: Les règles de tour
   À partir de la zone 11, un tour de cinq zones impose sa règle. Sous l'armée
   comptée, seuls quatre cents soldats combattent : les plus forts d'abord, les
-  autres attendent au camp.
+  autres attendent au camp. Le boss qui ferme un tour à règle paie le Trésor du
+  tour : une relique légendaire et un Ban de guerre.
 
   Plan du Scénario: L'armée comptée vaut pour le troisième tour seulement
     Alors la règle de la zone <zone> laisse "<places>" au combat
@@ -28,6 +29,34 @@ Fonctionnalité: Les règles de tour
 
   Scénario: Une recrue qui franchit un palier utile est achetée
     Alors la règle de la zone 11, champ plein avec "390 soldats, 399 paysans", achète toute seule un "paysan"
+
+  Plan du Scénario: Seul le boss qui ferme un tour à règle paie le Trésor
+    Alors la règle fait du boss de la zone <zone> un boss "<paie>"
+
+    Exemples:
+      | zone | paie      |
+      | 10   | ordinaire |
+      | 14   | ordinaire |
+      | 15   | à Trésor  |
+
+  Scénario: Sous un Serment, aucun Trésor
+    Alors la règle ne réserve aucun Trésor au boss de la zone 15 sous le "Serment du Pèlerin"
+
+  @navigateur
+  Scénario: Le boss de la zone 15 paie le Trésor du tour
+    Étant donné la règle d'une partie calée devant le boss de la zone 15
+    Et le jeu est ouvert
+    Alors l'écran affiche "Trésor du tour : relique légendaire et Ban de guerre !"
+    Et l'écran affiche "Toute l'armée revient !"
+    Et la règle laisse 1 légendaire dans le sac et lance le Ban
+
+  @navigateur
+  Scénario: Au Néant, le Trésor du tour n'a pas de relique
+    Étant donné la règle d'une partie calée devant le boss de la zone 15
+    Et la règle se joue au Néant
+    Et le jeu est ouvert
+    Alors l'écran affiche "Trésor du tour : Ban de guerre !"
+    Et la règle laisse 0 légendaire dans le sac et lance le Ban
 
   @navigateur
   Scénario: La règle s'annonce quand la partie commence en zone 11

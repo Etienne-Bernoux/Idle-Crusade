@@ -85,7 +85,7 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
-  import { ARMEE_COMPTEE, reglesDe, placer, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
+  import { ARMEE_COMPTEE, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
   // Contenu (zones, troupes) : données pures dans src/lib/content.js, résolues
@@ -1947,8 +1947,9 @@
         // ne doit pas être contourné par un nœud.
         const drops = []
         const dropCount = butinsParBoss()
+        const tresor = tresorDuBoss(currentZone, serment?.id)
         for (let d = 0; d < dropCount; d++) {
-          const roll = rollRelique(Math.random, dropWeights)
+          const roll = rollRelique(Math.random, tresor && d === 0 ? TRESOR_DU_TOUR.poids : dropWeights)
           drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
         }
         legendaryFound += drops.filter(r => r.rarity === 'legendaire').length
@@ -1969,13 +1970,16 @@
         zonesBattues += 1
         const elanBefore = elan
         elan = fanfareSurge(elan, meta, strikes, tickMs)
+        if (tresor) elan = stretchSurge(elanNeuf(TRESOR_DU_TOUR.elan, tickMs), meta.surgePct)
         const recharged = meta.refreshActives && drops.length > 0 && Object.values(activeState).some(a => !a.ready)
         if (recharged) activeState = actifsPrets(activeState)
         if (withAnim) {
           feats = [
             currentZone >= TIR_ZONE && !tirDebloque(deepestEver) && { sprite: '🏹', text: 'Le Pas de tir est ouvert !' },
             meta.bossGoldMult > 1 && { sprite: '🎁', text: `+${formatNumber(earned)} or` },
-            elan !== elanBefore && { sprite: '🎺', text: 'Ban de guerre !' },
+            !tresor && elan !== elanBefore && { sprite: '🎺', text: 'Ban de guerre !' },
+            tresor && { sprite: TRESOR_DU_TOUR.sprite, text: `${TRESOR_DU_TOUR.nom} : ${drops.length ? 'relique légendaire et ' : ''}Ban de guerre !` },
+            tresor && { sprite: CAMP.sprite, text: 'Toute l\'armée revient !' },
             recharged && { sprite: '🌠', text: 'Tes compétences sont prêtes !' },
             meta.featPct > 0 && { sprite: '🏆', text: `+${formatExact(meta.featPct * zonesBattues)}\u202f% de Gloire` },
           ].filter(Boolean)

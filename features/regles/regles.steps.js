@@ -1,9 +1,9 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { TROOP_ORDER, TROOPS } from '../../src/lib/content.js'
+import { TROOP_ORDER, TROOPS, zoneAt } from '../../src/lib/content.js'
 import { autoRecruitPick } from '../../src/lib/economy.js'
 import { SERMENTS } from '../../src/lib/serments.js'
-import { reglesDe, placer, gainDeRecrue } from '../../src/lib/regles.js'
+import { reglesDe, placer, tresorDuBoss, gainDeRecrue } from '../../src/lib/regles.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const PLURIELS = { paysan: 'paysans', soldat: 'soldats', chevalier: 'chevaliers', champion: 'champions', paladin: 'paladins' }
@@ -58,7 +58,7 @@ Given('la règle d\'une partie calée en zone {int} avec {string}', function (zo
 })
 
 Given('la règle d\'une partie calée devant le boss de la zone {int}', function (zone) {
-  this.partie = { ...partie(zone, armee('90000 paladins, 90000 champions')), wave: 999 }
+  this.partie = { ...partie(zone, armee('900 paladins')), wave: 999, enemyHp: 1, enemyName: zoneAt(zone).boss.name }
 })
 
 Given('la règle d\'une partie prête à repartir, déjà allée en zone {int}', function (record) {
@@ -127,4 +127,24 @@ Then('le jeton annonce la force de l\'armée', async function () {
 
 Then('le jeton n\'est plus proposé', async function () {
   assert.equal(await this.page.locator('[data-jeton]').count(), 0)
+})
+
+Then('la règle fait du boss de la zone {int} un boss {string}', function (zone, attendu) {
+  assert.equal(tresorDuBoss(zone) ? 'à Trésor' : 'ordinaire', attendu)
+})
+
+Then('la règle ne réserve aucun Trésor au boss de la zone {int} sous le {string}', function (zone, nom) {
+  assert.equal(tresorDuBoss(zone, serment(nom)), false)
+})
+
+Given('la règle se joue au Néant', function () {
+  this.partie = { ...this.partie, biome: 'neant', enemyName: 'Le Néant' }
+})
+
+Then('la règle laisse {int} légendaire dans le sac et lance le Ban', async function (nombre) {
+  const lue = async () => {
+    const partie = await this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+    return partie.inventory.filter(r => r.rarity === 'legendaire').length === nombre && partie.elan?.id === 'ban'
+  }
+  await attendre(this, lue, `${nombre} légendaire et le Ban attendus`)
 })
