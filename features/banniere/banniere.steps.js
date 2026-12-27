@@ -252,7 +252,7 @@ Given('la bannière d\'une armée sous le Serment de la Solde, avec le Sceau du 
   this.partie = { counts: ARMEE, sceaux: { pelerin: 13 }, serment: { id: 'solde', cible: 10 } }
 })
 
-Then('trois secondes plus tard l\'écran n\'affiche pas {string}', async function (texte) {
+Then('la bannière ne réaffiche pas {string} trois secondes plus tard', async function (texte) {
   await this.page.waitForTimeout(3000)
   assert.equal(await this.page.getByText(texte).count(), 0, `« ${texte} » est revenu à l'écran`)
 })

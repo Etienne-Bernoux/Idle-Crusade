@@ -128,4 +128,4 @@ Fonctionnalité: La bannière garde un oiseau
     Et le visiteur est attrapé
     Et la bannière est touchée
     Alors la bannière est libre
-    Et trois secondes plus tard l'écran n'affiche pas "Perché"
+    Et la bannière ne réaffiche pas "Perché" trois secondes plus tard
