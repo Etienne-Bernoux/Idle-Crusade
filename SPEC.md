@@ -184,6 +184,8 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
     quand elle est libre, il s'y pose au lieu d'agir, et un toucher le relâche avec son effet normal.
     Elle n'en garde qu'un, se vide à chaque Croisade et à la Légende, et ne garde rien sous Serment.
     Le corbeau reste perché tant que toutes les compétences sont prêtes. Aucun bonus permanent. ✅
+    Avec un Sceau en bois, l'oiseau non relâché s'envole à la chute du boss suivant ; en argent et en
+    or, il reste jusqu'à la fin de la Croisade. L'or et ses étoiles n'ajoutent que du spectacle. ✅
 
 ### Save
 

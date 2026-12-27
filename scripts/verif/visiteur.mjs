@@ -182,11 +182,37 @@ for (const vp of VUES) {
   ck('et tient dans sa boîte', !perche.coupee)
   ck('la bannière reste tapable', perche.tapable)
   await photo('perche')
+  await forcer(page, 'aigle')
+  await attraper(page)
+  await page.locator('[data-elan]').waitFor()
+  await page.waitForTimeout(500)
+  const caches = await page.evaluate(() => {
+    const boite = (s) => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect())
+    const [elan] = boite('[data-elan]')
+    return ['.perchoir .perche', '.enemy-sprite', '.hp-bar', '.quest', '.active-btn']
+      .filter(s => boite(s).some(o => o.left < elan.right && o.right > elan.left && o.top < elan.bottom && o.bottom > elan.top))
+  })
+  ck('le compteur d\'élan ne cache ni l\'oiseau ni le combat', caches.length === 0, caches.join(', '))
+  await photo('perche-elan')
   await page.locator('.standard-geste').click()
-  await page.waitForTimeout(250)
+  await page.waitForTimeout(450)
   await photo('envol')
   ck('relâché, il lance son élan', await jusqua(page, async () => await page.locator('[data-elan]').count() === 1, { max: 10 }))
   ck('la bannière est libre', await page.locator('.perchoir').count() === 0)
+  ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  await ctx.close()
+}
+
+for (const vp of VUES) {
+  titre(`10. L'envol sous un Sceau en or — ${vp.width}px`)
+  const armee = { paysan: 40, soldat: 12, chevalier: 6, champion: 2, paladin: 0 }
+  const { ctx, page, erreurs } = await ouvrir(nav, SAVE({ counts: armee, sceaux: { pelerin: 18 }, oiseauGarde: 'aigle' }), vp)
+  await page.locator('.standard-geste').click()
+  await page.waitForTimeout(1100)
+  if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/banniere-envol-or-${vp.width}.png` })
+  ck('quatre gerbes pour trois étoiles', await page.locator('.gerbe').count() === 4)
+  ck('pas de débordement horizontal', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  ck('la scène s\'en va', await jusqua(page, async () => await page.locator('.envol').count() === 0, { max: 12 }))
   ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
   await ctx.close()
 }

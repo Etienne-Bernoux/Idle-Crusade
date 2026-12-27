@@ -184,6 +184,8 @@ d'offrir un choix.
 - [x] **La Patine** — une relique portée mûrit ; la jeter coûte sa maturation (US 40)
 - [x] **Serments de Croisade** : Arbre fini, on jure une contrainte et une zone ; trois Serments, trois
   niveaux chacun, et un Sceau en bannière sur l'armée qui survit à la Légende
+- [x] **L'oiseau gardé** : la bannière se touche, chaque Sceau lui apprend un oiseau qu'elle garde et
+  que le joueur relâche quand il veut
 - [x] **Application installable** : icône d'onglet, manifeste et service worker ; le jeu s'installe sur l'écran d'accueil et se relance sans réseau
 - [x] **Sac de reliques** : la gestion des reliques non portées a son écran, avec une invitation à
   l'ouvrir seulement quand il y a mieux à équiper

@@ -1306,6 +1306,11 @@ que les élans lancés à la capture. `scripts/simulate.test.js` la verrouille. 
 complet est courte (moins de cinq minutes), donc chaque oiseau n'y est perché qu'environ une fois par
 partie ou moins.
 
+Le Sceau règle la durée de garde et le spectacle, jamais la puissance de l'effet. En bois, l'oiseau
+non relâché part à la chute du boss suivant, un boss déjà engagé comptant comme le suivant ; en
+argent et en or il reste jusqu'à la fin de la Croisade. En or il part avec une gerbe de plumes et une
+charge, plus une gerbe par étoile.
+
 ## Le Pas de tir
 
 Règles dans `src/lib/tir.js`. Une manche dure 12 s, après 1,5 s de décompte.

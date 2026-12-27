@@ -72,7 +72,7 @@
   import { PANTHEON, LEGENDE_MIN_ZONE, legendeGain, canEnterLegende, emptyPantheon,
     levelOf as pantheonLevel, buyPantheon, pantheonEffects, totalSpent as legendeSpent } from './lib/legende.js'
   import { VOEUX, VOEU_IDS, voeuEffects, unlockedVoeux, resolveVoeu } from './lib/voeux.js'
-  import { etendardActif, peutPercher, peutRelacher, oiseauRepris, dureeDeGarde } from './lib/banniere.js'
+  import { etendardActif, peutPercher, peutRelacher, oiseauRepris, dureeDeGarde, apresBoss, gerbesDEnvol, NOMS_OISEAUX } from './lib/banniere.js'
   import { SERMENTS, MATIERES, sermentEffects, metaSousSerment, sermentsOuverts, sanitizeSceaux, jurer, resolveSerment,
     sermentTenu, noterZone, sceauxGagnes, sceauAmeliore } from './lib/serments.js'
   import { TELEGRAPHS, TELEGRAPH_THRESHOLDS, TELEGRAPH_TICKS, BREACH_DMG_MULT, BREACH_TICKS,
@@ -545,9 +545,9 @@
   }
 
   let sceneFxId = 0
-  function playScene(kind, ms) {
+  function playScene(kind, ms, donnees = {}) {
     const id = ++sceneFxId
-    sceneFx = [...sceneFx, { id, kind }]
+    sceneFx = [...sceneFx, { ...donnees, id, kind }]
     later(() => sceneFx = sceneFx.filter(f => f.id !== id), ms)
   }
 
@@ -1566,7 +1566,14 @@
     const id = oiseauGarde
     oiseauGarde = null
     liberer(id)
+    lacher(id)
     saveNow(state())
+  }
+
+  function lacher(id) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    playScene('envol', 1900, { oiseau: id, gerbes: gerbesDEnvol(id, sceaux) })
+    if (etendardActif(sceaux, id).niveau === 3) playScene('charge', 1300)
   }
 
   function percher(id) {
@@ -1885,6 +1892,11 @@
         if (!biomesSeen.includes(biome)) biomesSeen = [...biomesSeen, biome]
         const sceauxAvant = sceaux
         sceaux = noterZone(sceaux, serment, zonesCleared)
+        if (oiseauGarde && !apresBoss(oiseauGarde, sceaux)) {
+          const nom = NOMS_OISEAUX[oiseauGarde]
+          if (withAnim) feats = [...feats, { sprite: VISITEURS[oiseauGarde].sprite, text: `${nom[0].toUpperCase()}${nom.slice(1)} s'est envolé !` }]
+          oiseauGarde = null
+        }
         const sceau = serment && sceauAmeliore(sceauxAvant, sceaux, serment.id)
         if (sceau && withAnim) sonner('succes')
 

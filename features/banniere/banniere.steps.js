@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { etendardActif } from '../../src/lib/banniere.js'
 import { SERMENTS } from '../../src/lib/serments.js'
 import { TREE } from '../../src/lib/tree.js'
+import { zoneAt } from '../../src/lib/content.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const ARMEE = { paysan: 40, soldat: 12, chevalier: 6, champion: 2, paladin: 0 }
@@ -165,4 +166,84 @@ Then('la bannière apprend au Pèlerin l\'aigle, aux Mains nues le corbeau et à
   const deborde = await this.page.evaluate(() => [...document.querySelectorAll('.serment-oiseau')]
     .some(e => e.getBoundingClientRect().right > innerWidth || e.scrollWidth > e.clientWidth + 1))
   assert.ok(!deborde)
+})
+
+const FORTE = { paysan: 400, soldat: 200, chevalier: 100, champion: 40, paladin: 10 }
+
+function devantBoss(zone, record, counts = FORTE) {
+  const { boss, waves } = zoneAt(zone, 'croisade', 1)
+  return {
+    counts, sceaux: { pelerin: record }, oiseauGarde: 'aigle',
+    currentZone: zone, zonesUnlocked: zone, zonesCleared: zone - 1, deepestEver: 18,
+    wave: waves, enemyName: boss.name, enemyHp: 1,
+  }
+}
+
+Given('la bannière garde un aigle avec un Sceau en bois, devant le boss de la zone {int}', function (zone) {
+  this.partie = devantBoss(zone, 13)
+})
+
+Given('la bannière garde un aigle avec un Sceau en argent, devant le boss de la zone {int}', function (zone) {
+  this.partie = devantBoss(zone, 14)
+})
+
+Given('la bannière d\'un camp sans armée devant un boss presque vaincu', function () {
+  this.partie = { ...devantBoss(3, 13, SANS_ARMEE), oiseauGarde: null }
+})
+
+Given('la bannière garde un aigle avec un Sceau en bois, à quelques ennemis du boss', function () {
+  const { waves } = zoneAt(3, 'croisade', 1)
+  this.partie = { ...devantBoss(3, 13), wave: waves - 3, enemyName: undefined, enemyHp: undefined }
+})
+
+Given('la bannière garde un aigle dont le Sceau du Pèlerin porte le record {int}', function (record) {
+  this.partie = { counts: ARMEE, sceaux: { pelerin: record }, oiseauGarde: 'aigle' }
+})
+
+Given('la bannière est vue sur un téléphone', function () {
+  this.vue = { width: 375, height: 740 }
+})
+
+When('la bannière voit le boss achevé d\'une Frappe', async function () {
+  await this.page.locator('.enemy-sprite').click({ force: true })
+})
+
+When('la bannière est laissée le temps de plusieurs battements', async function () {
+  await this.page.evaluate(() => {
+    const fin = performance.now() + 9000
+    while (performance.now() < fin) {}
+  })
+})
+
+Then('la bannière passe à la zone {int}', async function (zone) {
+  await attendre(this, async () => (await sauvee(this.page)).currentZone === zone, `la zone ${zone} n'est pas atteinte`)
+})
+
+Then('la bannière n\'annonce aucun envol', async function () {
+  assert.equal(await this.page.getByText('envolé').count(), 0)
+})
+
+Then('la bannière laisse les chemins du carrefour tapables sans défiler', async function () {
+  await this.page.locator('.carrefour-voie').first().waitFor()
+  await this.page.waitForTimeout(500)
+  const rates = await this.page.evaluate(() => [...document.querySelectorAll('.carrefour-voie')].filter(b => {
+    const r = b.getBoundingClientRect()
+    return r.bottom > innerHeight || !b.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 6))
+  }).length)
+  assert.equal(rates, 0)
+})
+
+Then('la bannière fait voler l\'aigle avec {int} gerbes de plumes, sans capter le doigt', async function (gerbes) {
+  await this.page.waitForSelector('.envol', { state: 'attached' })
+  assert.equal(await this.page.locator('.envol').count(), 1)
+  assert.equal(await this.page.locator('.gerbe').count(), gerbes)
+  assert.equal(await this.page.locator('.envol .messager').evaluate(e => getComputedStyle(e).pointerEvents), 'none')
+})
+
+Then('la bannière finit par ranger sa scène', async function () {
+  await attendre(this, async () => (await this.page.locator('.envol').count()) === 0, 'la scène reste dans la page')
+})
+
+Then('la bannière ne montre aucune scène d\'envol', async function () {
+  assert.equal(await this.page.locator('.envol, .charge').count(), 0)
 })

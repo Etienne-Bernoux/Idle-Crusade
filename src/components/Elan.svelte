@@ -80,6 +80,17 @@
     background: rgb(var(--teinte));
     transition: width linear;
   }
+  @media (max-width: 600px) {
+    :global(.combat:has(.perchoir)) > .elan {
+      top: 39%;
+      right: auto;
+      left: 6px;
+      padding: 3px 4px 5px;
+    }
+    :global(.combat:has(.perchoir)) > .elan .sprite { font-size: 1.3rem; }
+    :global(.combat:has(.perchoir)) > .elan .mult { font-size: 1.4rem; }
+    :global(.combat:has(.perchoir)) > .elan .reste { font-size: 1rem; }
+  }
   @keyframes souffle {
     from { opacity: 0.6; }
     to { opacity: 1; }

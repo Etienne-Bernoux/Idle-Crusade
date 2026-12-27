@@ -33,3 +33,8 @@ export function oiseauRepris(brut, { sceaux, serment = null }) {
 export function dureeDeGarde(oiseau, sceaux) {
   return apresBoss(oiseau, sceaux) ? 'jusqu\'à la fin de la Croisade' : 'jusqu\'au prochain boss'
 }
+
+export function gerbesDEnvol(oiseau, sceaux) {
+  const sceau = sceauDeLOiseau(oiseau, sceaux)
+  return sceau?.niveau === 3 ? 1 + sceau.etoiles : 0
+}

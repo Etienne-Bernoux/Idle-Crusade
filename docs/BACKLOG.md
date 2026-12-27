@@ -55,7 +55,8 @@ Conventions :
 ### Serments de Croisade
 
 **Livrés** : trois Serments, trois niveaux de Sceau, bannières sur l'armée (DESIGN.md § Serments de
-Croisade). Restent ouverts :
+Croisade), et la bannière qui garde un oiseau (DESIGN.md § L'oiseau gardé sur la bannière).
+Restent ouverts :
 
 - **SER-01** · `[P1/S/balance]` Jouer un Serment d'or à la main : les cibles ne sont prouvées qu'au simulateur.
 - **SER-02** · `[P2/S/ui]` Entre 1100 et 1279 px, la ligne de conseil de composition peut toucher la
@@ -63,6 +64,8 @@ Croisade). Restent ouverts :
 - **SER-03** · `[P2/M/content]` D'autres Serments, chacun mesuré au banc avec ses trois cibles.
 - **SER-04** · `[P2/S/core]` Une automatisation en récompense, écartée au premier lot faute de candidate
   qui ne retire pas une décision.
+- **SER-05** · `[P1/S/ui]` Juger la bannière au doigt avec l'enfant : taille et place de l'étendard et de
+  l'oiseau, libellés des annonces et du refus, force du saut de l'armée, des gerbes et de la charge.
 - **COMP-01** · `[P1/S/ui]` Valider les noms, les prix, les taux et le seuil des six Compagnonnages, choisis sans le joueur.
 - **COMP-02** · `[P2/S/balance]` Le premier run ne raccourcit que de 2 s, et la Croisade 5 dure 24 s de plus
   avec les liens : ils relancent surtout la Croisade 3.

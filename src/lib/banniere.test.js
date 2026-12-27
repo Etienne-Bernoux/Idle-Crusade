@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { oiseauAppris, peutPercher, apresBoss, peutRelacher, etendardActif, oiseauRepris, dureeDeGarde, NOMS_OISEAUX } from './banniere.js'
+import { oiseauAppris, peutPercher, apresBoss, peutRelacher, etendardActif, oiseauRepris, dureeDeGarde, NOMS_OISEAUX, gerbesDEnvol } from './banniere.js'
 import { SERMENTS, SERMENT_IDS } from './serments.js'
 import { VISITEURS } from './visiteur.js'
 
@@ -82,4 +82,12 @@ test('la bannière dit jusqu à quand elle garde l oiseau, et chaque oiseau appr
   assert.equal(dureeDeGarde('aigle', ARGENT), 'jusqu\'à la fin de la Croisade')
   assert.equal(dureeDeGarde('coq', OR), 'jusqu\'à la fin de la Croisade')
   assert.deepEqual(SERMENT_IDS.map(id => NOMS_OISEAUX[SERMENTS[id].oiseau]), ['l\'aigle', 'le corbeau', 'le coq'])
+})
+
+test('seul un Sceau en or ajoute des gerbes à l envol, une de plus par étoile', () => {
+  assert.equal(gerbesDEnvol('aigle', BOIS), 0)
+  assert.equal(gerbesDEnvol('aigle', ARGENT), 0)
+  assert.equal(gerbesDEnvol('aigle', OR), 1)
+  assert.equal(gerbesDEnvol('aigle', { pelerin: 18 }), 4)
+  assert.equal(gerbesDEnvol('aigle', { pelerin: 30 }), 4)
 })
