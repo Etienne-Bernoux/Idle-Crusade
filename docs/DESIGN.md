@@ -1254,6 +1254,26 @@ infaisable. Sans cette modélisation il paraissait gratuit : on aurait mesuré s
 Un renoncement ne doit pas pouvoir rendre une partie injouable. La question reste ouverte, et un
 test verrouille l'état actuel pour que la combler soit une décision et non une dérive.
 
+## Règles de tour — l'armée comptée
+
+Au troisième tour (zones 11 à 15), 400 soldats combattent, les plus forts d'abord ; les autres
+attendent au camp et le joueur choisit qui s'y repose, d'un toucher. Les effectifs possédés gardent
+les prix, les paliers, les compagnonnages et les succès ; les effectifs au combat portent les dégâts,
+les rôles, les techniques et les rangs de l'armée. Sous un Serment, la règle dort. Le boss de la zone
+15 paie le Trésor du tour (une relique légendaire sûre, le Ban de guerre) et l'armée revient entière.
+Règles dans `src/lib/regles.js`.
+
+Fronts par Croisade au banc (200 graines par défaut), avant puis après, meilleur choix du camp :
+
+| | C1 | C2 | C3 | C4 | C5 | C6 | C7 | C8 | C9 | C10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| avant | 7,09 | 8,99 | 12,29 | 12,90 | 13,31 | 14,51 | 17,11 | 17,51 | 17,72 | 17,86 |
+| après | 7,09 | 8,97 | 12,16 | 12,78 | 13,06 | 14,05 | 17,26 | 17,52 | 17,77 | 17,91 |
+
+Les bornes du banc tiennent sur les graines par défaut, avec des marges minces : écart de la forge
+0,990 pour une borne à 1, compagnonnages 1,041 pour 1,05. Sur `SEED_SET=1` l'écart de la forge monte
+à 1,090 après (0,985 avant).
+
 ## Les Présages — élans et envolée
 
 Le Visiteur ne paie plus seulement : il peut lancer un moment. Six passants, tirage en poids

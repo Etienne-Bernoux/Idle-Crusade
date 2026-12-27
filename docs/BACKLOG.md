@@ -285,6 +285,10 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 - **V5-12** · `[P1/M/ui]` L'écran des statistiques : toutes les stats en direct et le calcul des dégâts → **livré**
 - **V5-14** · `[P0/L/economy]` Un seul entraînement par troupe, et des rôles qui évoluent aux niveaux 4, 8 et 12 → **livré** (reliquats ROLE-01 à ROLE-03 plus haut)
 
+- **V5-15** · `[P1/L/content]` Les règles de tour : à partir de la zone 11, chaque tour de la carte impose sa règle
+  - L'armée comptée et le Trésor du tour → **livré**
+  - Le sablier, la route du col étroit, les tours suivants → à faire
+
 Écartés : La Chronique enluminée (casse l'invariant « rien de payé en or n'a d'effet global »),
 Les Lauriers (un par jour, trop lent pour un enfant).
 
