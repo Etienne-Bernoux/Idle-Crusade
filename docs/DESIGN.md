@@ -1720,6 +1720,10 @@ rôle de 38 % et lui apporte une **technique**, qui se voit au combat :
 Les cadences sont comptées, pas tirées au sort : l'enfant peut attendre le coup. Une troupe sans recrue
 ne prête pas sa technique. L'entraînement part avec la Croisade et la Légende.
 
+**L'apparence change une fois.** Aux rangs 1 et 2, la troupe garde son sprite, avec un halo et des étoiles.
+Au rang 3 elle prend son sprite final (`finalSpriteKey` dans `TROOPS`), partout où la troupe s'affiche, et
+la scène d'évolution le dévoile. Une fois l'entraînement remis à zéro, elle retrouve son sprite de base.
+
 **Où tombent les évolutions.** Au premier run, la première arrive en zone 5, la plus lente avec la zone 3,
 et les suivantes en zones 6 et 7. À la Croisade 3, le rang 3 arrive entre les zones 8 et 11.
 

@@ -81,7 +81,7 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
-  import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
+  import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
   // Contenu (zones, troupes) : données pures dans src/lib/content.js, résolues
   // ici avec les URLs d'assets Vite. Voir withSprites().
@@ -811,12 +811,14 @@
   $: fenetreOuverte = showBarracks || showArbre || showSettings || showAchievements || showLegendeScreen
     || showPrestigeScreen || (showConseil && conseil.length > 0)
 
+  $: uniforms = troopsInUniform(TROOPS, troopUpgrades)
+
   $: troopRows = TROOP_ORDER.map(id => {
     const plan = purchaseOf(id, buyMode, meta.costMult)
     return {
       id,
       name: TROOPS[id].name,
-      spriteUrl: TROOPS[id].spriteUrl,
+      spriteUrl: uniforms[id].spriteUrl,
       dps: TROOPS[id].dps,
       hint: TROOPS[id].hint,
       count: counts[id],
@@ -1367,7 +1369,7 @@
   let evolutionId = 0
   function triggerEvolution(id, rank) {
     const my = ++evolutionId
-    evolution = { key: my, id, rank, troop: TROOPS[id].name, spriteUrl: TROOPS[id].spriteUrl,
+    evolution = { key: my, id, rank, troop: TROOPS[id].name, spriteUrl: spriteAtRank(TROOPS[id], rank),
       before: roleName(id, rank - 1), name: roleName(id, rank), effect: techniqueLine(id, rank) }
     lecteur.reveiller()
     sonner('legendaire')
@@ -1425,7 +1427,7 @@
       id,
       ...trainingView(id, level),
       troop: TROOPS[id].name,
-      spriteUrl: TROOPS[id].spriteUrl,
+      spriteUrl: uniforms[id].spriteUrl,
       sprite: ROLES[id].sprite,
       desc: ROLES[id].desc,
       count: counts[id],
@@ -1957,7 +1959,7 @@
   }
 
   $: statsState = showStats ? {
-    maintenant, tickMs, order: TROOP_ORDER, troops: TROOPS, relics: RELIQUES, counts, troopUpgrades, compagnonnages,
+    maintenant, tickMs, order: TROOP_ORDER, troops: uniforms, relics: RELIQUES, counts, troopUpgrades, compagnonnages,
     enemy, enemyHp, isBoss, golden, headerArgs, dps, armyChain, surge: elanFx.dmgMult,
     strikeBase: frappeDamage(frappeNiveau, 1), frappeNiveau,
     strikeArgs: strikeArgs(frappeDegats, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft),
@@ -2284,7 +2286,7 @@
     {/each}
 
     <Compagnonnages liste={COMPAGNONNAGES.filter(c => c.troupes.every(id => troopRows.find(t => t.id === id)?.unlocked))}
-      acquis={compagnonnages} {counts} {gold} troops={TROOPS} onBuy={lierTroupes} />
+      acquis={compagnonnages} {counts} {gold} troops={uniforms} onBuy={lierTroupes} />
   </aside>
 
   <!-- CENTER — COMBAT -->
@@ -2366,7 +2368,7 @@
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} enflammee={tirFx > 1} {counts} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={TROOPS} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} {counts} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} liens={compagnonnages.map(compagnonnageById)} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
@@ -2622,7 +2624,7 @@
 
   {#if tirOuvert}
     <PasDeTir depart={manche} record={tir.record} {enemy} {hpPercent} touche={isHit} decor={zone.bg}
-      {counts} troops={TROOPS} order={TROOP_ORDER} montures={zone.mobs.map(m => m.spriteUrl)}
+      {counts} troops={uniforms} order={TROOP_ORDER} montures={zone.mobs.map(m => m.spriteUrl)}
       onSon={sonnerTir} onPause={garderManche} onFini={finirManche} onRetour={rendreLaMain} />
   {/if}
 

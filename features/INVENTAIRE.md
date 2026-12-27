@@ -144,6 +144,7 @@ Modules : `roles.js`, `techniques.js`, `composition.js`. Sondes voisines : `arme
 - `logique` Les cinq rôles et ce qu'ils apportent (`roles.js`)
 - `logique` Chaque rôle a un plafond (`roles.js`)
 - `logique` Les trois rangs de chaque rôle, leur nom et leur technique (`roles.js`)
+- `logique` La troupe change d'apparence une seule fois, au dernier rang (`content.js`)
 - `logique` Ce que chaque technique fait au combat (`techniques.js`)
 - `logique` Combien de recrues manquent avant le prochain gain (`roles.js`)
 - `logique` La composition se compare à la même armée sans rôles (`composition.js`)

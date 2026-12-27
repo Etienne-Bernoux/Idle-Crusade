@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import {
-  ZONES, TROOPS, TROOP_ORDER, BASE_DPS, withSprites, troopsWithSprites,
+  ZONES, TROOPS, TROOP_ORDER, BASE_DPS, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform,
   zoneAt, cycleOf, themeIndexOf, cycleLabel, THEME_COUNT, ZONE_SCALE, zoneScaleAt,
   ZONE_TEMPLATE, BIOME_IDS,
 } from './content.js'
@@ -115,6 +115,22 @@ test('troopsWithSprites attache une URL à chaque tier', () => {
   const hydrated = troopsWithSprites(TROOPS, urls)
   for (const id of TROOP_ORDER) assert.ok(hydrated[id].spriteUrl, `${id} sans sprite`)
   assert.equal(TROOPS.paysan.spriteUrl, undefined, 'la donnée pure ne doit pas être mutée')
+})
+
+test('chaque troupe a son sprite de rang final sur le disque', () => {
+  const dir = new URL('../assets/sprites/', import.meta.url)
+  for (const id of TROOP_ORDER) assert.ok(existsSync(new URL(`${TROOPS[id].finalSpriteKey}.webp`, dir)), `${id} sans sprite final`)
+})
+
+test('une troupe change d\'apparence au niveau 12, pas avant, et sans toucher aux autres', () => {
+  const troops = troopsWithSprites(TROOPS, { paysan: 'P', paysan_final: 'PF', soldat: 'S', soldat_final: 'SF' })
+  assert.equal(troopsInUniform(troops, { paysan: 11 }).paysan.spriteUrl, 'P')
+  const dressed = troopsInUniform(troops, { paysan: 12, soldat: 8 })
+  assert.deepEqual([dressed.paysan.spriteUrl, dressed.soldat.spriteUrl], ['PF', 'S'])
+})
+
+test('sans sprite final, la troupe garde le sien', () => {
+  assert.equal(spriteAtRank({ spriteUrl: 'P', finalSpriteUrl: null }, 3), 'P')
 })
 
 // ---------- ZONES SANS FIN ----------

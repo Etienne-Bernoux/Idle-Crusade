@@ -46,6 +46,7 @@ const PROFILES = {
   neant_horloge_brisee: BACKGROUND,
   neant_choeur_du_vide: BACKGROUND,
   neant_pur: BACKGROUND,
+  paladin_final: { width: 384, height: 384, quality: 75 },
   __default: { width: 512, height: 512, quality: 85 },
 }
 

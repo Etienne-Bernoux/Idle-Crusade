@@ -5,7 +5,7 @@ import { compositionValue, bestNextStep } from '../../src/lib/composition.js'
 import { techniquesOf, techniqueBlow, withBlow, finished } from '../../src/lib/techniques.js'
 import { RANK_LEVELS, rankAt, roleUpgradeMult } from '../../src/lib/upgrades.js'
 import { BASE_CRIT_CHANCE, BASE_CRIT_MULT, computeHit } from '../../src/lib/combat.js'
-import { TROOPS, TROOP_ORDER } from '../../src/lib/content.js'
+import { TROOPS, TROOP_ORDER, troopsWithSprites, spriteAtRank } from '../../src/lib/content.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const espaces = (texte) => texte.replace(/\s+/g, ' ').trim()
@@ -30,6 +30,12 @@ Then('le rôle du {troupe} au rang {int} s\'appelle {string} : {string}', functi
 
 Then('le rôle du {troupe} entraîné au niveau {int} est au rang {int}', function (troupe, niveau, rang) {
   assert.equal(rankAt(niveau), rang)
+})
+
+Then('le rôle du {troupe} au rang {int} se montre sous son apparence {string}', function (troupe, rang, apparence) {
+  const { spriteKey, finalSpriteKey } = TROOPS[troupe]
+  const troupes = troopsWithSprites(TROOPS, { [spriteKey]: 'de base', [finalSpriteKey]: 'finale' })
+  assert.equal(spriteAtRank(troupes[troupe], rang), apparence)
 })
 
 Given('le rôle du {troupe} au rang {int}', function (troupe, rang) {

@@ -4,6 +4,8 @@
 // donc désignés par des clés (`spriteKey`, `bgSprite`) que l'UI résout en URLs
 // d'assets via withSprites() — jamais d'`import ... from './assets/*.webp'` ici.
 
+import { RANK_LEVELS, rankOf } from './upgrades.js'
+
 // ---------- BARÈME COMMUN DES ZONES ----------
 //
 // Les VALEURS (vagues, PV, or) vivent ici et NULLE PART ailleurs. Chaque biome
@@ -163,11 +165,11 @@ export const BIOME_IDS = Object.keys(BIOME_BESTIARY)
 export const BASE_DPS = 12
 const bossHint = unlockZone => `Bats le boss de la zone ${unlockZone - 1}`
 export const TROOPS = {
-  paysan:    { name: 'Paysan',    spriteKey: 'paysan',    baseCost: 10,    dps: 2,    unlockZone: 1,  hint: '' },
-  soldat:    { name: 'Soldat',    spriteKey: 'soldat',    baseCost: 100,   dps: 16,   unlockZone: 2,  hint: bossHint(2) },
-  chevalier: { name: 'Chevalier', spriteKey: 'chevalier', baseCost: 1000,  dps: 200,  unlockZone: 4,  hint: bossHint(4) },
-  champion:  { name: 'Champion',  spriteKey: 'champion',   baseCost: 10000, dps: 2000, unlockZone: 1,  requiresMeta: 'champion', hint: 'Adoubement du Champion (Arbre)' },
-  paladin:   { name: 'Paladin',   spriteKey: 'paladin',   baseCost: 100000, dps: 25000, unlockZone: 1, requiresMeta: 'paladin', hint: 'Ordre des Paladins (Arbre)' },
+  paysan:    { name: 'Paysan',    spriteKey: 'paysan',    finalSpriteKey: 'paysan_final',    baseCost: 10,    dps: 2,    unlockZone: 1,  hint: '' },
+  soldat:    { name: 'Soldat',    spriteKey: 'soldat',    finalSpriteKey: 'soldat_final',    baseCost: 100,   dps: 16,   unlockZone: 2,  hint: bossHint(2) },
+  chevalier: { name: 'Chevalier', spriteKey: 'chevalier', finalSpriteKey: 'chevalier_final', baseCost: 1000,  dps: 200,  unlockZone: 4,  hint: bossHint(4) },
+  champion:  { name: 'Champion',  spriteKey: 'champion',  finalSpriteKey: 'champion_final',   baseCost: 10000, dps: 2000, unlockZone: 1,  requiresMeta: 'champion', hint: 'Adoubement du Champion (Arbre)' },
+  paladin:   { name: 'Paladin',   spriteKey: 'paladin',   finalSpriteKey: 'paladin_final',   baseCost: 100000, dps: 25000, unlockZone: 1, requiresMeta: 'paladin', hint: 'Ordre des Paladins (Arbre)' },
 }
 export const TROOP_ORDER = ['paysan', 'soldat', 'chevalier', 'champion', 'paladin']
 
@@ -190,9 +192,18 @@ export function withSprites(zones, spriteUrls) {
 export function troopsWithSprites(troops, spriteUrls) {
   const out = {}
   for (const [id, t] of Object.entries(troops)) {
-    out[id] = { ...t, spriteUrl: spriteUrls[t.spriteKey] ?? null }
+    out[id] = { ...t, spriteUrl: spriteUrls[t.spriteKey] ?? null, finalSpriteUrl: spriteUrls[t.finalSpriteKey] ?? null }
   }
   return out
+}
+
+export function spriteAtRank(troop, rank) {
+  return (rank >= RANK_LEVELS.length && troop.finalSpriteUrl) || troop.spriteUrl
+}
+
+export function troopsInUniform(troops, trained) {
+  return Object.fromEntries(Object.entries(troops)
+    .map(([id, t]) => [id, { ...t, spriteUrl: spriteAtRank(t, rankOf(trained, id)) }]))
 }
 
 // ---------- ZONES SANS FIN ----------
