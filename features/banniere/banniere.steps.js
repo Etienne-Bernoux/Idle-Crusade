@@ -247,3 +247,7 @@ Then('la bannière finit par ranger sa scène', async function () {
 Then('la bannière ne montre aucune scène d\'envol', async function () {
   assert.equal(await this.page.locator('.envol, .charge').count(), 0)
 })
+
+Given('la bannière d\'une armée sous le Serment de la Solde, avec le Sceau du Pèlerin', function () {
+  this.partie = { counts: ARMEE, sceaux: { pelerin: 13 }, serment: { id: 'solde', cible: 10 } }
+})

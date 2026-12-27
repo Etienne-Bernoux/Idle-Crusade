@@ -17,6 +17,15 @@ Fonctionnalité: La bannière garde un oiseau
     Et la bannière est libre
 
   @navigateur
+  Scénario: Avec le seul Sceau du Pèlerin, le coq agit comme d'habitude
+    Étant donné la bannière d'une armée portant 1 Sceaux
+    Et le jeu est ouvert
+    Quand le visiteur "coq" se présente
+    Et le visiteur est attrapé
+    Alors la bannière a lancé l'élan "Jour de marché"
+    Et la bannière est libre
+
+  @navigateur
   Scénario: Bannière occupée, le deuxième aigle agit tout de suite
     Étant donné la bannière d'une armée qui garde déjà l'oiseau "aigle"
     Et le jeu est ouvert
@@ -65,12 +74,12 @@ Fonctionnalité: La bannière garde un oiseau
     Et la bannière est libre
 
   @navigateur
-  Scénario: Sous Serment l'oiseau agit tout de suite
-    Étant donné la bannière d'une armée sous le Serment de la Solde
+  Scénario: Sous Serment un oiseau appris agit tout de suite
+    Étant donné la bannière d'une armée sous le Serment de la Solde, avec le Sceau du Pèlerin
     Et le jeu est ouvert
-    Quand le visiteur "coq" se présente
+    Quand le visiteur "aigle" se présente
     Et le visiteur est attrapé
-    Alors la bannière a lancé l'élan "Jour de marché"
+    Alors la bannière a lancé l'élan "Ban de guerre"
     Et la bannière est libre
 
   @navigateur
