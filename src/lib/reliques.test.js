@@ -306,7 +306,7 @@ test('fusableGroups ne propose que ce qui est réellement fusionnable', () => {
   ]
   const groups = fusableGroups(inv)
   assert.equal(groups.length, 1)
-  assert.deepEqual(groups[0], { defId: 'lame_rouillee', rarity: 'commun', count: 3, into: 'rare' })
+  assert.deepEqual(groups[0], { defId: 'lame_rouillee', rarity: 'commun' })
 })
 
 test('fusableGroups ignore les reliques fantômes', () => {

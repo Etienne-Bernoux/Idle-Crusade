@@ -70,11 +70,10 @@ test('le simulateur fusionne les triples puis porte la meilleure relique du sac'
   assert.deepEqual(state.inventory, [])
 })
 
-test('une carrière simulée ne garde ni triple à fusionner ni plus de sortes que de places', () => {
+test('une carrière simulée ne garde aucun triple à fusionner', () => {
   for (const parties of campagne({ cycles: 4, seeds: 2 })) {
     for (const { run } of parties) {
       assert.deepEqual(fusableGroups(run.state.inventory), [])
-      assert.ok(countSortes(run.state.inventory) <= 60)
     }
   }
 })

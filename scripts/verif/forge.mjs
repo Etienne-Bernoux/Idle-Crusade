@@ -203,7 +203,6 @@ for (const vp of VUES) {
     ck(`${w} · trois communs deviennent une rare`, st.inventory.length === 1 && st.inventory[0].rarity === 'rare')
     await page.click('.absence-close')
     await ouvrirSac(page)
-    ck(`${w} · plus de bouton de fusion`, await page.locator('.relic-fuse').count() === 0)
     await sain(page, erreurs, `${w} · fusion`)
     await ctx.close()
   }

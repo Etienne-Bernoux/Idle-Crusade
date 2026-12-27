@@ -65,14 +65,6 @@ export function rollRelique(rng = Math.random, weights = null) {
   return { defId, rarity }
 }
 
-// ---------- AMÉLIORATION DES RELIQUES (US 26) ----------
-//
-// Deux voies, volontairement différentes :
-//   • FORGER — payer de l'or pour ajouter des niveaux.
-//     Progression continue, disponible tout de suite.
-//   • FUSIONNER — sacrifier trois exemplaires identiques pour monter d'une
-//     rareté. Progression par palier, et surtout : ça donne enfin un usage aux
-//     doublons, qui n'étaient jusqu'ici que fondus en or.
 export const RELIC_TIER_LEVELS = 5
 export const RELIC_LEVEL_LIMIT = 500
 export const RELIC_LEVEL_PCT = 15
@@ -160,7 +152,6 @@ export function nextRarity(rarity) {
   return i >= 0 && i < RARITY_LADDER.length - 1 ? RARITY_LADDER[i + 1] : null
 }
 
-// Les instances fusionnables présentes dans un inventaire, groupées.
 const isUnforged = r => !(r.level > 0)
 
 export function fusableGroups(inventory = []) {
@@ -172,9 +163,9 @@ export function fusableGroups(inventory = []) {
   }
   return [...groups.entries()]
     .filter(([, list]) => list.length >= FUSE_COUNT)
-    .map(([key, list]) => {
+    .map(([key]) => {
       const [defId, rarity] = key.split(':')
-      return { defId, rarity, count: list.length, into: nextRarity(rarity) }
+      return { defId, rarity }
     })
 }
 

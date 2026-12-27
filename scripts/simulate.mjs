@@ -31,7 +31,7 @@
 //     joueur simulé les attrape tous, chaîne complète comprise : c'est un
 //     PLAFOND de ce qu'ils apportent ;
 //   - la forge suit le meilleur gain par pièce, une relique d'or comptant pour
-//     le revenu qu'elle ajoute ; le sacrifice est joué dès qu'il est possible ;
+//     le revenu qu'elle ajoute ; le sacrifice est joué dès qu'il est possible.
 // La fidélité de la boucle est calibrée contre le vrai jeu : voir
 // docs/plans/2026-07-27-003-feat-us-15-prestige-balance-plan.md § Calibration.
 
