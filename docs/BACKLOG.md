@@ -93,6 +93,22 @@ Restent ouverts :
 - **SAC-01** · `[P1/M/core]` Le nœud de l'Arbre de Gloire qui porte le sac à 90 places, plus cher que les deux
   Sacoches (proposé : « Grand Coffre », 750 Gloire, sans refermer les Serments). Reporté au lot des reliques à
   pouvoir : avec seize reliques, les deux Sacoches couvrent déjà 60 des 64 sortes possibles.
+- **SAC-02** · `[P1/M/core]` Le rang mythique (trois légendaires pareilles, fusion au toucher, grande scène).
+  Reporté au lot des reliques à pouvoir : la mythique y portera un pouvoir, pas un multiplicateur plus grand.
+  Mesure qui l'a sorti (équipement imposé, patine 1,5, 4 graines ; la forge de départ à 500 000 or) :
+
+  | Borne | Légendaire | ×7,5 à or égal | ×7,5 même niveau | ×7 à or égal | ×7 même niveau |
+  |---|---|---|---|---|---|
+  | Référence zone 5, ×8 (+15, or égal +13) | 7,92 | 7,92 | 8,03 | 7,71 | 7,92 |
+  | Mesuré zone 8, ×15 | 13,01 | 13,12 | 13,70 | 13,01 | 13,46 |
+  | Référence profonde, ×16 (+20, or égal +18) | 15,48 | 16,29 | 18,58 | 14,63 | 18,01 |
+  | Mesuré profond, ×40 | 34,17 | 35,98 | 44,80 | 33,05 | 42,02 |
+
+  Un joueur qui garde ses légendaires atteint des mythiques forgées à +19 ou +20, donc la colonne « même
+  niveau » est celle qui juge. Seul ×6,25 tenait à +20, soit 4 % de plus qu'une légendaire.
+- **SAC-03** · `[P2/S/ui]` Valider à l'usage, choisis sans le joueur : annonce de fusion de 2,2 s, titre
+  « Ton sac a été rangé », phrases « Commun → Rare » et « Fondue », bouton « Sacrifier 2 copies », filtres sur
+  deux rangées sous le titre « 48 / 30 places », filtres oubliés à la fermeture.
 
 ---
 

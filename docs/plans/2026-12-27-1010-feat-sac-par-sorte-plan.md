@@ -25,7 +25,7 @@ execution: code
 
 ## Product Contract
 
-Product Contract preservation : deux règles ont été amendées par le propriétaire pendant l'exécution, après que la borne « la forge déplace le front d'une zone au plus » est tombée à la fin de U2 : R4 (seules les copies non forgées fusionnent) et le sacrifice (deux doubles pour un niveau, R10). Le reste est inchangé.
+Product Contract preservation : deux règles ont été amendées par le propriétaire pendant l'exécution, après que la borne « la forge déplace le front d'une zone au plus » est tombée à la fin de U2 : R4 (seules les copies non forgées fusionnent) et le sacrifice (deux doubles pour un niveau, R10). Le rang mythique (R7, R8, R9, R13, AE4, U4, U5) a ensuite quitté ce lot : à ×7,5 comme au repli ×7, la borne ×16 tombe dès que la mythique est forgée à +19 ou +20. Le reste est inchangé.
 
 ### Summary
 
@@ -64,9 +64,9 @@ Ce plan est le premier de trois lots décidés par Etienne ; les reliques à pou
 
 **Le rang mythique**
 
-- R7. Trois légendaires pareilles dans le sac font apparaître une proposition de fusion en relique mythique, que le joueur lance lui-même.
-- R8. La naissance d'une mythique joue une scène plein écran, à la manière de l'évolution d'une troupe.
-- R9. Une mythique se distingue d'une légendaire au premier regard, dans le sac comme sur l'écran principal.
+- R7. *(Reporté au lot des reliques à pouvoir.)* Trois légendaires pareilles dans le sac font apparaître une proposition de fusion en relique mythique, que le joueur lance lui-même.
+- R8. *(Reporté au lot des reliques à pouvoir.)* La naissance d'une mythique joue une scène plein écran, à la manière de l'évolution d'une troupe.
+- R9. *(Reporté au lot des reliques à pouvoir.)* Une mythique se distingue d'une légendaire au premier regard, dans le sac comme sur l'écran principal.
 - R10. Le sacrifice de légendaires en double à la relique portée reste possible, au choix du joueur ; un niveau de forge coûte deux doubles, et l'écran le dit là où le sacrifice est proposé.
 
 **Capacité**
@@ -76,7 +76,7 @@ Ce plan est le premier de trois lots décidés par Etienne ; les reliques à pou
 **Lire et trier**
 
 - R12. Le joueur peut filtrer le sac par emplacement, par rareté et sur « mieux que ce que je porte ».
-- R13. Le bouton du sac signale une fusion mythique disponible.
+- R13. *(Reporté au lot des reliques à pouvoir.)* Le bouton du sac signale une fusion mythique disponible.
 - R14. Le sac reste lisible et entièrement atteignable à 375 px de large.
 
 **Équilibrage**
@@ -88,7 +88,7 @@ Ce plan est le premier de trois lots décidés par Etienne ; les reliques à pou
 - AE1. **Covers R1.** Douze Lames Rouillées communes et une rare occupent deux places.
 - AE2. **Covers R4, R5.** Un boss lâche la troisième Amulette d'Os commune, sac fermé : une animation montre la fusion et le sac contient une Amulette d'Os rare de plus, zéro commune.
 - AE3. **Covers R4.** La fusion de trois communes crée la troisième rare de la même relique : ces trois rares fusionnent à leur tour en une légendaire.
-- AE4. **Covers R7, R10.** Avec trois Oriflammes légendaires dans le sac et une quatrième portée, le joueur peut soit lancer la fusion mythique, soit sacrifier les doubles deux par deux à celle qu'il porte ; rien ne se déclenche seul.
+- AE4. *(Reporté avec le rang mythique.)* **Covers R7, R10.** Avec trois Oriflammes légendaires dans le sac et une quatrième portée, le joueur peut soit lancer la fusion mythique, soit sacrifier les doubles deux par deux à celle qu'il porte ; rien ne se déclenche seul.
 - AE5. **Covers R3.** Sac plein, une sorte nouvelle plus forte que la plus faible du sac arrive : la plus faible fond et son nom s'affiche avec l'or gagné.
 - AE6. *(Reporté avec R11.)* **Covers R11.** Avec les deux Sacoches et le nouveau noeud, la capacité affichée est 90.
 
@@ -102,6 +102,8 @@ AE1 décrit le comptage des places : dans une partie, ces douze communes auraien
 ### Scope Boundaries
 
 **Reporté aux lots suivants**
+
+- Le rang mythique (R7, R8, R9, R13, AE4, U4, U5, et avec eux KTD6, KTD7, KTD8, KTD12, A2 et A3) part avec le lot des reliques à pouvoir, où une mythique portera un pouvoir plutôt qu'un multiplicateur plus grand. Motif mesuré : la borne ×16 tombe à ×7,5 et à ×7 une fois la mythique forgée à +19 ou +20.
 
 - Le noeud de l'Arbre de Gloire qui porte le sac à 90 places (R11, AE6, U7, et avec lui KTD9 et KTD10) part avec le lot des reliques à pouvoir, sur décision du propriétaire prise après l'écriture de ce plan. Dans ce lot la capacité reste à 30, plus les deux noeuds Sacoche existants.
 
@@ -327,6 +329,8 @@ Paris pris par le plan sans validation d'Etienne. Chacun retient l'option la plu
 
 ### U4. Le rang mythique existe et se mesure
 
+*(Reporté au lot des reliques à pouvoir.)* Arrêtée sur la borne ×16 : rien n'en est livré.
+
 - **Goal:** la rareté mythique est au catalogue, avec un multiplicateur que le banc accepte.
 - **Requirements:** R9, R15 ; KTD6, KTD7, KTD8, KTD12.
 - **Dependencies:** U2, U3.
@@ -345,6 +349,8 @@ Paris pris par le plan sans validation d'Etienne. Chacun retient l'option la plu
 - **Verification:** `docs/DESIGN.md` porte le multiplicateur retenu, les mesures et la Croisade de la première mythique. Condition d'arrêt du Goal Capsule applicable ici.
 
 ### U5. La naissance d'une mythique
+
+*(Reporté au lot des reliques à pouvoir.)*
 
 - **Goal:** le joueur voit qu'une mythique est possible, la lance, et assiste à sa naissance.
 - **Requirements:** R7, R8, R10, R13 ; KTD6.
@@ -365,7 +371,7 @@ Paris pris par le plan sans validation d'Etienne. Chacun retient l'option la plu
 
 - **Goal:** un gros sac se lit en moins d'écrans et se réduit à ce que l'on cherche.
 - **Requirements:** R1, R2, R12, R14.
-- **Dependencies:** U3, U5.
+- **Dependencies:** U3.
 - **Files:** `src/components/RelicBagModal.svelte`, `src/components/RelicPanel.svelte`, `src/components/StatsModal.svelte`, `src/App.svelte`, `src/lib/relique-compare.js`, `src/lib/relique-compare.test.js`, `features/reliques/inventaire.feature`, `features/reliques/reliques.steps.js`, `scripts/verif/forge.mjs`, `scripts/verif/mobile.mjs`, `scripts/verif/stats.mjs`.
 - **Approach:**
   1. Écrire « places prises / capacité » dans le titre, et compter en sortes aux Statistiques et sur le bouton du sac.
@@ -406,7 +412,7 @@ Paris pris par le plan sans validation d'Etienne. Chacun retient l'option la plu
 
 - **Goal:** la PR est prête à juger, avec des docs qui disent ce que fait le jeu.
 - **Requirements:** R14, R15.
-- **Dependencies:** U1, U2, U3, U4, U5, U6, U7.
+- **Dependencies:** U1, U2, U3, U6.
 - **Files:** `docs/BACKLOG.md`, `docs/ROADMAP.md`, `features/INVENTAIRE.md`, `scripts/verif/README.md`, `CLAUDE.md`.
 - **Approach:** retirer de l'inventaire Gherkin les manques désormais couverts, dont les places du sac. Ouvrir `SAC-01` et suivants avec les lignes du tableau des questions. Ne toucher à la liste des sondes de `CLAUDE.md` que si une sonde est ajoutée.
 - **Test scenarios:** aucun test nouveau, cette unité lance la passe complète une seule fois.
@@ -432,7 +438,7 @@ Paris pris par le plan sans validation d'Etienne. Chacun retient l'option la plu
 
 ## Definition of Done
 
-- R1 à R15 sont vrais dans le jeu, et AE1 à AE6 ont chacun un test ou un scénario qui les nomme.
+- R1 à R15, hors exigences reportées (R7, R8, R9, R11, R13), sont vrais dans le jeu, et AE1, AE2, AE3 et AE5 ont chacun un test ou un scénario qui les nomme.
 - Aucune borne existante de `scripts/simulate.test.js` n'a changé de valeur.
 - Les deux critères de succès sont prouvés : hauteur du sac mesurée avant et après, et noms des fontes vérifiés pour chaque ligne du tableau de KTD4 où une fonte peut arriver.
 - Chaque règle visible a son scénario dans le même commit que son code.

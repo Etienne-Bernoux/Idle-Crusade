@@ -40,9 +40,12 @@ Modules : `reliques.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chanc
 - `navigateur` Il faut toucher deux fois pour ranger une relique forgée
 - `navigateur` Le sac a son écran, l'écran principal garde les reliques portées et leur forge
 - `navigateur` Le bouton du sac invite pour une relique meilleure que la portée ou un emplacement vide, jamais pour un doublon moins bon, et ouvrir le sac ne l'acquitte pas (`upgradeSlots`, `relique-compare.js`)
+- `navigateur` Le titre du sac et son bouton comptent les places en sortes
+- `logique` `navigateur` Les filtres d'emplacement, de rareté et « Mieux » se combinent, ne sont pas retenus, et « Tout voir » les retire (`filterSections`, `relique-compare.js`)
+- `navigateur` Une fusion sans geste se lit dans la transition de zone, le sac, le résumé de chargement ou au retour sur l'onglet (`rangement.js`)
 
 Non couvert : règle dans App.svelte
-- L'inventaire compte 30 places, plus celles de l'Arbre (`addToInventory`, 292 ; constante, 94).
+- Les nœuds de l'Arbre qui agrandissent le sac (`addToInventory`).
 - Les nœuds de l'Arbre qui font mieux payer une relique fondue (`addToInventory`, 292).
 - Éclat de forge et message « Palier n ouvert ! » (`triggerForgeFx`, 304 ; `forgeSlot`, 324).
 

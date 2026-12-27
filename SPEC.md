@@ -149,7 +149,8 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Le sac compare chaque relique à celle de son emplacement (mieux, moins bien, pareil, autre effet,
   emplacement libre) ; en ranger une forgée demande de toucher deux fois.
 - L'écran principal ne montre que les reliques portées et leur forge. Le sac a son écran : candidates
-  rangées par emplacement (les meilleures d'abord), relique portée en vue, sacrifice et fusion.
+  rangées par emplacement (les meilleures d'abord), relique portée en vue, sacrifice, places prises sur la
+  capacité, et des filtres par emplacement, rareté et « mieux » qui ne sont pas retenus.
 - Le bouton du sac n'invite que si une relique y est meilleure que la portée (même effet, plus fort)
   ou attend un emplacement vide. Ouvrir le sac ne l'acquitte pas.
 

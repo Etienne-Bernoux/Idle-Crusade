@@ -189,6 +189,8 @@ d'offrir un choix.
 - [x] **Application installable** : icône d'onglet, manifeste et service worker ; le jeu s'installe sur l'écran d'accueil et se relance sans réseau
 - [x] **Sac de reliques** : la gestion des reliques non portées a son écran, avec une invitation à
   l'ouvrir seulement quand il y a mieux à équiper
+- [x] **Sac par sorte** : une place par relique et rareté, fusion sans geste des communes et des rares non
+  forgées, deux doubles pour un niveau de forge, fusions et fontes annoncées, places affichées et filtres
 
 **Definition of Done**
 - [ ] Aucun système du jeu dont la politique optimale soit un automatisme
