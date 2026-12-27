@@ -2043,7 +2043,7 @@
     killGold: recompense(enemy.gold, product(fervorChain(elanFx))),
     revenue: armeeDps > 0 && baseDmgMult && lasting ? revenuCourant() : 0,
     wavesCleared, gloire, gloryChain, pendingGloire, canPrestige, runDepart, zonesBattues,
-    relicCount: butinsParBoss(), dropWeights, inventoryCap, inventoryLength: inventory.length,
+    relicCount: butinsParBoss(), dropWeights, inventoryCap, inventoryLength: inventoryRows.length,
     zonesUnlocked, activeTiming, activeLeft: remaining(activeEnds), cooldownLeft: cooldownsLeft(cooldownEnds, activeState, performance.now()),
     records: { wavesTotal, bossKills, critCount, activesCast, prestigeCount, legendeCount, deepestEver, goldTotal,
       relicsFound: nextReliqueUid, legendaryFound, forgeCount, fuseCount, achievements: achievements.length },
@@ -2596,7 +2596,7 @@
   <RelicPanel dorment={reliquesDorment} rows={equippedRows} totals={relicTotals}
     capNext={forgeCapNext} capNextName={forgeCapNext ? zoneOf(forgeCapNext.zone, biome).name : ''}
     fx={forgeFx} {tierOpened} closed={RELIQUE_SLOTS.slice(usableSlots.length).map(s => SLOT_LABELS[s])}
-    bagCount={inventory.length} upgrades={bagUpgrades}
+    bagCount={inventoryRows.length} upgrades={bagUpgrades}
     waiting={equippedRows.filter(r => !r.relic && bagUpgrades.includes(r.slot)).map(r => r.slot)}
     onForge={forgeSlot} onOpenBag={() => showBag = true} />
 
@@ -2647,7 +2647,7 @@
     <StatsModal stats={statsState} onClose={() => showStats = false} />
   {/if}
   {#if showBag}
-    <RelicBagModal dorment={reliquesDorment} rows={equippedRows} items={inventoryRows} rangement={rangementSac}
+    <RelicBagModal dorment={reliquesDorment} rows={equippedRows} items={inventoryRows} places={inventoryCap} rangement={rangementSac}
       fx={forgeFx} onSacrifice={sacrifice} onEquip={equip} onClose={() => showBag = false} />
   {/if}
 

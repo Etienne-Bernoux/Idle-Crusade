@@ -177,3 +177,58 @@ Fonctionnalité: Ranger et équiper ses reliques
     Quand le jeu est ouvert
     Et le butin suivant est joué d'avance
     Alors la relique perdue "Fondue : Hache Brisée Commun (+" s'annonce dans la transition de zone
+
+  @navigateur
+  Scénario: Le sac compte ses places en sortes, pas en exemplaires
+    Étant donné le sac de reliques garde :
+      | relique | rareté |
+      | Lame Rouillée | Rare |
+      | Lame Rouillée | Commun |
+      | Lame Rouillée | Commun |
+    Et le jeu est ouvert
+    Alors le bouton du sac de reliques compte 2 sortes
+    Quand le sac de reliques est ouvert
+    Alors le sac de reliques compte "2 / 30 places"
+
+  @navigateur
+  Scénario: Les filtres d'emplacement et de rareté se combinent, et ne sont pas retenus
+    Étant donné le sac de reliques garde :
+      | relique | rareté |
+      | Lame Rouillée | Rare |
+      | Hache Brisée | Commun |
+      | Oriflamme | Rare |
+    Et le jeu est ouvert
+    Quand le sac de reliques est ouvert
+    Et le sac de reliques est filtré sur "Rare"
+    Et le sac de reliques est filtré sur "Arme"
+    Alors le sac de reliques montre ces seules lignes :
+      | Lame Rouillée |
+    Quand le sac de reliques est refermé
+    Et le sac de reliques est ouvert
+    Alors le sac de reliques n'a aucun filtre actif
+
+  @navigateur
+  Scénario: Le filtre « Mieux » ne garde que ce qui vaut d'être porté
+    Étant donné la relique "Lame Rouillée" commune à +0 est équipée
+    Et le sac de reliques garde :
+      | relique | rareté |
+      | Lame Rouillée | Rare |
+      | Épée Pourfendeuse | Rare |
+      | Oriflamme | Commun |
+    Et le jeu est ouvert
+    Quand le sac de reliques est ouvert
+    Et le sac de reliques est filtré sur "Mieux"
+    Alors le sac de reliques montre ces seules lignes :
+      | Lame Rouillée |
+      | Oriflamme     |
+
+  @navigateur
+  Scénario: Un filtre sans résultat propose de tout voir
+    Étant donné la relique "Lame Rouillée" commune attend dans le sac
+    Et le jeu est ouvert
+    Quand le sac de reliques est ouvert
+    Et le sac de reliques est filtré sur "Légendaire"
+    Alors le sac de reliques dit qu'aucune relique ne correspond
+    Quand le sac de reliques montre tout à nouveau
+    Alors le sac de reliques montre ces seules lignes :
+      | Lame Rouillée |

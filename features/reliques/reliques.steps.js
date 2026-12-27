@@ -289,7 +289,9 @@ Then('aucune relique du sac n\'est sur l\'écran principal', async function () {
 Then('la relique du sac {string} est proposée face à la relique portée', async function (nom) {
   const carte = this.page.locator('.relic-item', { hasText: nom })
   await attendre(this, async () => (await carte.count()) === 1, `« ${nom} » n'est pas dans le sac`)
-  assert.match(await carte.textContent(), /porté : \+/)
+  const section = this.page.locator('.bag-slot', { has: carte })
+  assert.equal(await section.locator('.bag-worn-name').count(), 1)
+  assert.equal(await carte.locator('.relic-verdict').count(), 1)
 })
 
 Then('le sac de reliques invite à équiper {int} emplacement(s)', async function (nombre) {
@@ -387,4 +389,41 @@ Then('l\'inventaire enregistré compte {int} {string} rare(s) et {int} commune(s
   const compter = async (rarity) => (await sauvegardee(this.page)).inventory
     .filter(r => r.defId === definition(nom) && r.rarity === rarity).length
   await attendre(this, async () => await compter('rare') === rares && await compter('commun') === communes, 'le sac enregistré ne correspond pas')
+})
+
+When('le sac de reliques est filtré sur {string}', async function (filtre) {
+  await this.page.locator('.bag-filter', { hasText: filtre }).click()
+})
+
+Then('le sac de reliques montre ces seules lignes :', async function (table) {
+  const attendues = table.raw().map(([nom]) => nom)
+  const lues = async () => (await this.page.locator('.relic-item-name').allTextContents()).map(t => t.trim()).sort()
+  await attendre(this, async () => String(await lues()) === String([...attendues].sort()), `le sac ne montre pas ${attendues}`)
+})
+
+Then('le sac de reliques n\'a aucun filtre actif', async function () {
+  assert.ok(await this.page.locator('.bag-filter').count() > 0)
+  assert.equal(await this.page.locator('.bag-filter.active').count(), 0)
+})
+
+Then('le sac de reliques dit qu\'aucune relique ne correspond', async function () {
+  await attendre(this, async () => (await this.page.locator('.bag-screen .show-all').count()) === 1, 'le sac ne propose pas « Tout voir »')
+  assert.equal(await this.page.locator('.relic-item').count(), 0)
+})
+
+When('le sac de reliques montre tout à nouveau', async function () {
+  await this.page.locator('.bag-screen .show-all').click()
+})
+
+Then('le sac de reliques compte {string}', async function (places) {
+  await attendre(this, async () => (await this.page.locator('.bag-places').textContent()).trim() === places, `le sac n'affiche pas « ${places} »`)
+})
+
+Then('le bouton du sac de reliques compte {int} sortes', async function (sortes) {
+  await attendre(this, async () => (await this.page.locator('.bag-open').textContent()).includes(`(${sortes})`), `le bouton ne compte pas ${sortes} sortes`)
+})
+
+Given('le sac de reliques garde :', function (table) {
+  const inventory = table.hashes().map((ligne, i) => ({ uid: PORTEE + 1 + i, defId: definition(ligne.relique), rarity: idDe(RARITIES, 'label', ligne['rareté']), level: 0 }))
+  this.partie = { ...this.partie, inventory, nextReliqueUid: PORTEE + 1 + inventory.length }
 })

@@ -425,7 +425,7 @@
         <h3 class="display">💎 Reliques</h3>
         <div class="tiles">
           <div class="tile"><strong>{formatNumber(s.relicCount)}</strong><span>par boss vaincu</span></div>
-          <div class="tile"><strong>{formatNumber(s.inventoryLength)} / {formatNumber(s.inventoryCap)}</strong><span>dans le sac</span></div>
+          <div class="tile"><strong>{formatNumber(s.inventoryLength)} / {formatNumber(s.inventoryCap)}</strong><span>places prises au sac</span></div>
         </div>
         <ul class="pairs">
           {#each Object.entries(s.dropWeights) as [rarity, weight] (rarity)}
