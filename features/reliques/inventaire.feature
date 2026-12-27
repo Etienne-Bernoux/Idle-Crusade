@@ -232,3 +232,11 @@ Fonctionnalité: Ranger et équiper ses reliques
     Quand le sac de reliques montre tout à nouveau
     Alors le sac de reliques montre ces seules lignes :
       | Lame Rouillée |
+
+  @navigateur
+  Scénario: Échanger depuis un sac plein ne fond pas la relique forgée qu'on retire
+    Étant donné la relique "Lame Rouillée" commune à +3 est équipée
+    Et l'inventaire est plein de 30 sortes sans commune, dont deux "Hache Brisée" rares
+    Et le jeu est ouvert
+    Quand la relique du sac "Hache Brisée" rare est touchée deux fois
+    Alors l'inventaire enregistré garde "Lame Rouillée" commune à +3

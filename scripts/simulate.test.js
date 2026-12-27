@@ -54,6 +54,14 @@ test('le simulateur fond la sorte en trop et crédite l or avec le bonus de font
   assert.equal(state.gold, 30)
 })
 
+test('le simulateur garde la relique forgée qu un échange retire d un sac plein', () => {
+  const state = joueurNu([])
+  state.equipped.arme = { uid: 1, defId: 'lame_rouillee', rarity: 'commun', level: 3 }
+  ramasser(state, { invCapBonus: 1 - BASE_INVENTORY_CAP }, [brute('hache_brisee', 'rare'), brute('hache_brisee', 'rare')])
+  assert.equal(state.equipped.arme.defId, 'hache_brisee')
+  assert.deepEqual(state.inventory.map(r => [r.defId, r.level]).sort(), [['hache_brisee', 0], ['lame_rouillee', 3]])
+})
+
 test('le simulateur fusionne les triples puis porte la meilleure relique du sac', () => {
   const state = joueurNu([])
   ramasser(state, {}, Array.from({ length: 3 }, () => brute('oriflamme', 'commun')), 7)

@@ -30,13 +30,15 @@ export function phraseFusions(fusions) {
 export function phraseFontes(melted, or = 0) {
   const sortes = new Map()
   for (const { defId, rarity, relics } of melted) {
-    const key = `${defId}:${rarity}`
-    const sorte = sortes.get(key) ?? { defId, rarity, count: 0 }
-    sorte.count += relics.length
-    sortes.set(key, sorte)
+    for (const { level = 0 } of relics) {
+      const key = `${defId}:${rarity}:${level}`
+      const sorte = sortes.get(key) ?? { defId, rarity, level, count: 0 }
+      sorte.count += 1
+      sortes.set(key, sorte)
+    }
   }
   const noms = [...sortes.values()].map(s =>
-    `${RELIQUES[s.defId].name} ${RARITIES[s.rarity].label}${s.count > 1 ? ` ×${formatNumber(s.count)}` : ''}`)
+    `${RELIQUES[s.defId].name} ${RARITIES[s.rarity].label}${s.level > 0 ? ` +${s.level}` : ''}${s.count > 1 ? ` ×${formatNumber(s.count)}` : ''}`)
   const gain = or ? ` (+${formatNumber(or)} or)` : ''
   return `${noms.length > 1 ? 'Fondues' : 'Fondue'} : ${noms.join(', ')}${gain}`
 }

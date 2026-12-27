@@ -58,8 +58,8 @@
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
-  import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, countSortes, BASE_INVENTORY_CAP,
-    applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique,
+  import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, BASE_INVENTORY_CAP,
+    applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique, SACRIFICE_COUNT,
     stackInventory } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
   import { BRANCHES, treeEffects, buyNode, buyAllAffordable, nodeById, buyEcho, sanitizeEchoes, branchNodes } from './lib/tree.js'
@@ -488,6 +488,7 @@
       saturated,
       ...forgeProgress(level, forgeCap),
       copies: level < forgeCap && !saturated ? sacrificeCandidates(relic, inventory).length : 0,
+      forgeesPrises: sacrificeCandidates(relic, inventory).slice(0, SACRIFICE_COUNT).filter(r => r.level > 0).map(r => r.level),
       cost,
       affordable: cost !== null && gold >= cost,
       funded: cost ? Math.min(1, Math.max(0, gold / cost)) : 1,
@@ -507,12 +508,11 @@
     // Horodaté à l'équipement : la Patine mûrit à partir d'ici, et repart de
     // zéro si on change d'avis. Sans cette remise à zéro, il n'y a pas de coût
     // d'opportunité — donc pas de décision.
-    const cap = Math.max(inventoryCap, countSortes(inventory))
     const worn = equipped[RELIQUES[relic.defId].slot]
     const next = equipRelique(inventory, equipped, horodater(relic, Date.now()))
     equipped = next.equipped
     inventory = next.inventory.filter(r => r.uid !== worn?.uid)
-    montrerRangement(addToInventory(worn ? [worn] : [], cap))
+    montrerRangement(addToInventory(worn ? [worn] : [], Infinity))
     saveNow(state())           // action utilisateur : persister tout de suite
   }
 

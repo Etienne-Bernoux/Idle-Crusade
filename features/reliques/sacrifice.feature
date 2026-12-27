@@ -69,3 +69,10 @@ Fonctionnalité: Sacrifier deux copies d'une relique légendaire
     Et l'inventaire contient :
       | relique       | rareté     | niveau | nombre |
       | Lame Rouillée | Légendaire | 0      | 2      |
+
+  @navigateur
+  Scénario: Le bouton dit le niveau de la copie forgée qu'il va prendre
+    Étant donné la relique est déjà forgée à +3
+    Et la relique portée a au sac une copie à +2 et une copie neuve
+    Et le jeu est ouvert
+    Alors le sacrifice de reliques propose "dont une +2"

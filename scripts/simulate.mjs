@@ -38,7 +38,7 @@
 import { TROOPS, TROOP_ORDER, BASE_DPS, zoneAt } from '../src/lib/content.js'
 import { unitCost, bulkCost, maxAffordable } from '../src/lib/economy.js'
 import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from '../src/lib/prestige.js'
-import { rollRelique, reliqueEffect, equipRelique, forgeCost, maxForgeLevel, sacrificeRelique, rangeInventory, meltGold, countSortes, BASE_INVENTORY_CAP, applyRelicMult, relicDamageMult, warCryDurationMult, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
+import { rollRelique, reliqueEffect, equipRelique, forgeCost, maxForgeLevel, sacrificeRelique, rangeInventory, meltGold, BASE_INVENTORY_CAP, applyRelicMult, relicDamageMult, warCryDurationMult, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
 import { ACTIVES, activeTimings, isActiveUnlocked, passiveEffects } from '../src/lib/actives.js'
 import { biomeEffects, unlockedBiomes } from '../src/lib/biomes.js'
 import { averageHit, BASE_CRIT_CHANCE, BASE_CRIT_MULT } from '../src/lib/combat.js'
@@ -190,12 +190,11 @@ export function ramasser(state, eff, rolled, nowTick = 0) {
   for (;;) {
     const mieux = state.inventory.find(r => val(r) > val(state.equipped[RELIQUES[r.defId].slot]))
     if (!mieux) return
-    const places = Math.max(cap, countSortes(state.inventory))
     const worn = state.equipped[RELIQUES[mieux.defId].slot]
     const res = equipRelique(state.inventory, state.equipped, { ...mieux, equippedAtTick: nowTick })
     state.equipped = res.equipped
     state.inventory = res.inventory.filter(r => r.uid !== worn?.uid)
-    ranger(worn ? [worn] : [], places)
+    ranger(worn ? [worn] : [], Infinity)
   }
 }
 

@@ -38,3 +38,9 @@ test('les fontes sont toutes nommées', () => {
   assert.equal(lignes.length, 1)
   assert.match(lignes[0], /Fondues : Oriflamme Commun, Lame Rouillée Rare$/)
 })
+
+test('une relique forgée fondue est nommée avec son niveau', () => {
+  const forgee = { ...copies(1, 'commun')[0], level: 3 }
+  const melted = [{ defId: 'oriflamme', rarity: 'commun', relics: [forgee, ...copies(2, 'commun', 'oriflamme', 1)] }]
+  assert.equal(phraseFontes(melted), 'Fondues : Oriflamme Commun +3, Oriflamme Commun ×2')
+})

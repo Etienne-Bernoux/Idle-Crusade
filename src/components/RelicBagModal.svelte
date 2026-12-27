@@ -121,9 +121,9 @@
             </div>
             {#if row?.copies >= SACRIFICE_COUNT}
               <button class="relic-sacrifice" on:click={() => onSacrifice(slot)}
-                aria-label="Sacrifier {SACRIFICE_COUNT} copies de {row.def.name} : +{row.level} devient +{row.level + 1}">
+                aria-label="Sacrifier {SACRIFICE_COUNT} copies de {row.def.name}{row.forgeesPrises.map(n => `, dont une +${n}`).join('')} : +{row.level} devient +{row.level + 1}">
                 <span class="relic-sacrifice-count">×{formatNumber(row.copies)}</span>
-                <span>🔥 Sacrifier {SACRIFICE_COUNT} copies</span>
+                <span>🔥 Sacrifier {SACRIFICE_COUNT} copies{row.forgeesPrises.map(n => `, dont une +${n}`).join('')}</span>
                 <span class="relic-sacrifice-gain">+1 🔨</span>
               </button>
             {/if}

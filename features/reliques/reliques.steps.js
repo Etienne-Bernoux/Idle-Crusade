@@ -457,3 +457,35 @@ Then('la fusion attend que le gain du Conseil soit refermé', async function () 
     await this.page.waitForTimeout(200)
   }
 })
+
+Given('l\'inventaire est plein de {int} sortes sans commune, dont deux {string} rares', function (sortes, nom) {
+  const autres = ['rare', 'legendaire'].flatMap(rarity => Object.keys(RELIQUES).map(defId => ({ defId, rarity, level: 0 }))).slice(0, sortes)
+  const inventory = [...autres, { defId: definition(nom), rarity: 'rare', level: 0 }].map((r, i) => ({ uid: PORTEE + 1 + i, ...r }))
+  this.partie = { ...this.partie, inventory, nextReliqueUid: PORTEE + 1 + inventory.length }
+})
+
+When('la relique du sac {string} {rarete} est touchée deux fois', async function (nom, rarity) {
+  await ouvrirLeSac(this)
+  const ligne = this.page.locator('.relic-item', { hasText: nom }).filter({ hasText: RARITIES[rarity].label })
+  await ligne.click()
+  await ligne.click()
+})
+
+Then('l\'inventaire enregistré garde {string} {rarete} à +{int}', async function (nom, rarity, niveau) {
+  await portee(this, 'Hache Brisée')
+  const gardee = (await sauvegardee(this.page)).inventory.some(r => r.defId === definition(nom) && r.rarity === rarity && r.level === niveau)
+  assert.ok(gardee, `« ${nom} » +${niveau} a disparu du sac`)
+})
+
+Given('la relique portée a au sac une copie à +{int} et une copie neuve', function (niveau) {
+  const portee = this.relique
+  const inventory = [niveau, 0].map((level, i) => ({ uid: PORTEE + 1 + i, defId: portee.defId, rarity: portee.rarity, level }))
+  const equipped = { [RELIQUES[portee.defId].slot]: portee }
+  this.partie = { ...this.partie, equipped, inventory, nextReliqueUid: PORTEE + 3 }
+})
+
+Then('le sacrifice de reliques propose {string}', async function (texte) {
+  await ouvrirLeSac(this)
+  const lu = async () => (await this.page.locator('.relic-sacrifice').textContent()).replace(/\s+/g, ' ').includes(texte)
+  await attendre(this, lu, `le sacrifice ne propose pas « ${texte} »`)
+})
