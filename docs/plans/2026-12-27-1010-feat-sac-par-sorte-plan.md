@@ -71,7 +71,7 @@ Ce plan est le premier de trois lots décidés par Etienne ; les reliques à pou
 
 **Capacité**
 
-- R11. Un nouveau noeud de l'Arbre de Gloire, plus cher que les deux Sacoches, porte le sac à 90 places ; aucun autre moyen ne l'agrandit au-delà.
+- R11. *(Reporté au lot des reliques à pouvoir.)* Un nouveau noeud de l'Arbre de Gloire, plus cher que les deux Sacoches, porte le sac à 90 places ; aucun autre moyen ne l'agrandit au-delà.
 
 **Lire et trier**
 
@@ -90,7 +90,7 @@ Ce plan est le premier de trois lots décidés par Etienne ; les reliques à pou
 - AE3. **Covers R4.** La fusion de trois communes crée la troisième rare de la même relique : ces trois rares fusionnent à leur tour en une légendaire.
 - AE4. **Covers R7, R10.** Avec trois Oriflammes légendaires dans le sac et une quatrième portée, le joueur peut soit lancer la fusion mythique, soit sacrifier une à une les doubles à celle qu'il porte ; rien ne se déclenche seul.
 - AE5. **Covers R3.** Sac plein, une sorte nouvelle plus forte que la plus faible du sac arrive : la plus faible fond et son nom s'affiche avec l'or gagné.
-- AE6. **Covers R11.** Avec les deux Sacoches et le nouveau noeud, la capacité affichée est 90.
+- AE6. *(Reporté avec R11.)* **Covers R11.** Avec les deux Sacoches et le nouveau noeud, la capacité affichée est 90.
 
 AE1 décrit le comptage des places : dans une partie, ces douze communes auraient déjà fusionné (R4).
 
@@ -102,6 +102,8 @@ AE1 décrit le comptage des places : dans une partie, ces douze communes auraien
 ### Scope Boundaries
 
 **Reporté aux lots suivants**
+
+- Le noeud de l'Arbre de Gloire qui porte le sac à 90 places (R11, AE6, U7, et avec lui KTD9 et KTD10) part avec le lot des reliques à pouvoir, sur décision du propriétaire prise après l'écriture de ce plan. Dans ce lot la capacité reste à 30, plus les deux noeuds Sacoche existants.
 
 - Les reliques à pouvoir, qui changent une règle au lieu d'ajouter un pourcentage.
 - Les familles à réunir et leurs bonus.
@@ -382,6 +384,8 @@ Paris pris par le plan sans validation d'Etienne. Chacun retient l'option la plu
 - **Verification:** la baisse de hauteur est chiffrée dans la PR.
 
 ### U7. Le noeud des 90 places
+
+*(Reporté au lot des reliques à pouvoir : ne pas exécuter dans ce lot.)*
 
 - **Goal:** l'Arbre propose un dernier agrandissement du sac, sans rien refermer.
 - **Requirements:** R11, R15 ; KTD9, KTD10.

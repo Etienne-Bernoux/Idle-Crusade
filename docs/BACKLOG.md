@@ -88,6 +88,12 @@ Restent ouverts :
   du panneau, ordre par emplacement puis meilleures d'abord, « meilleure » = même effet en plus fort.
   Une meilleure relique qu'on refuse laisse l'invitation allumée.
 
+### Sac de reliques par sorte
+
+- **SAC-01** · `[P1/M/core]` Le nœud de l'Arbre de Gloire qui porte le sac à 90 places, plus cher que les deux
+  Sacoches (proposé : « Grand Coffre », 750 Gloire, sans refermer les Serments). Reporté au lot des reliques à
+  pouvoir : avec seize reliques, les deux Sacoches couvrent déjà 60 des 64 sortes possibles.
+
 ---
 
 ## V1 — MVP jouable ✅ livré
