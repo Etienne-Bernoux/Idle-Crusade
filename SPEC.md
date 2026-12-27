@@ -144,7 +144,8 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 - Équipables : 4 slots (Arme, Armure, Bannière, Amulette).
 - Conservées au prestige.
 - Le sac compte une place par sorte de relique (même relique, même rareté). Trois communes ou trois rares
-  d'une sorte fusionnent sans geste ; quand une sorte nouvelle dépasse la capacité, la plus faible fond en or.
+  non forgées d'une sorte fusionnent sans geste (une relique forgée ne fusionne jamais toute seule) ;
+  deux légendaires en double se sacrifient pour un niveau de forge à la relique portée ; quand une sorte nouvelle dépasse la capacité, la plus faible fond en or.
 - Le sac compare chaque relique à celle de son emplacement (mieux, moins bien, pareil, autre effet,
   emplacement libre) ; en ranger une forgée demande de toucher deux fois.
 - L'écran principal ne montre que les reliques portées et leur forge. Le sac a son écran : candidates

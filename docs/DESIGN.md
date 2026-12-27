@@ -1832,14 +1832,17 @@ Trois voies, volontairement différentes :
 | | Voie | Coût | Effet | Nature |
 |---|---|---|---|---|
 | 🔨 | **Forger** | or : base × 3^(n mod 5) × 3125^⌊n/5⌋, base 2 000 / 12 000 / 80 000 selon la rareté | 1,75^⌊n/5⌋ × (1 + 0,15 × (n mod 5)) | continue |
-| 🔥 | **Sacrifier** | 1 légendaire identique à la relique portée, pas plus forgée qu'elle | +1 niveau, sous le plafond | par palier |
-| ⚗️ | **Fusion** (sans geste) | 3 communes ou 3 rares de même sorte | rareté supérieure | par palier |
+| 🔥 | **Sacrifier** | 2 légendaires identiques à la relique portée, pas plus forgées qu'elle | +1 niveau, sous le plafond | par palier |
+| ⚗️ | **Fusion** (sans geste) | 3 communes ou 3 rares de même sorte, non forgées | rareté supérieure | par palier |
 
 La fusion donne enfin un **usage aux doublons**, qui ne seraient sinon que du stock.
 
-**Deux garde-fous anti-frustration** : la fusion consomme d'abord les exemplaires les moins forgés, et
-le résultat hérite du meilleur niveau parmi les consommés. Investir dans une relique ne peut jamais se
-retourner contre le joueur.
+**Une relique forgée ne fusionne jamais toute seule** : l'or investi ne part pas sans geste, et un niveau
+de forge ne monte pas de rareté gratuitement.
+
+**Le sacrifice coûte deux copies.** Avec la fusion sans geste et un sacrifice à une copie, la forge
+déplaçait le front de 1,07 zone à la Croisade 8, pour 1 zone permise (200 graines). La fusion en était
+la cause principale ; les deux règles ensemble ramènent l'écart sous la borne.
 
 ### Le plafond de forge suit la profondeur
 

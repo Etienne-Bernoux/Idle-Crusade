@@ -132,7 +132,7 @@ Then('aucune fusion n\'est proposée', function () {
   assert.deepEqual(fusableGroups(this.inventaire), [])
 })
 
-When('la relique reçoit le sacrifice d\'une copie', function () {
+When('la relique reçoit le sacrifice de deux copies', function () {
   const resultat = sacrificeRelique(this.relique, this.inventaire, maxForgeLevel(this.record))
   if (!resultat) return
   this.relique = resultat.relic

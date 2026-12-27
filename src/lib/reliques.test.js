@@ -153,9 +153,10 @@ test('trois légendaires ne fusionnent jamais sans geste', () => {
   assert.deepEqual(range.fusions, [])
 })
 
-test('la relique née d une fusion garde le meilleur niveau consommé', () => {
-  const sac = [...exemplaires(1, 'commun', 0), ...exemplaires(1, 'commun', 2), ...exemplaires(1, 'commun', 4)]
-  assert.deepEqual(contenu(rangeInventory(sac, [], 30, 500).inventory), ['oriflamme rare 4'])
+test('le rangement laisse les copies forgées au sac, sous la même sorte', () => {
+  const sac = [...exemplaires(1, 'commun', 3), ...exemplaires(2, 'commun')]
+  const range = rangeInventory(sac, exemplaires(1, 'commun'), 30, 500)
+  assert.deepEqual(contenu(range.inventory), ['oriflamme commun 3', 'oriflamme rare 0'])
 })
 
 test('sac plein, une sorte plus forte arrive : la plus faible fond avec tous ses exemplaires', () => {
@@ -322,26 +323,14 @@ test('fuseRelique consomme trois exemplaires et monte la rareté', () => {
   assert.equal(res.inventory.length, 0)
 })
 
-test('la fusion PROTÈGE l investissement : les moins forgées partent d abord', () => {
-  const inv = [
-    { uid: 1, defId: 'lame_rouillee', rarity: 'commun', level: 0 },
-    { uid: 2, defId: 'lame_rouillee', rarity: 'commun', level: 0 },
-    { uid: 3, defId: 'lame_rouillee', rarity: 'commun', level: 0 },
-    { uid: 4, defId: 'lame_rouillee', rarity: 'commun', level: 4 },
-  ]
-  const res = fuseRelique(inv, 'lame_rouillee', 'commun', 42)
-  assert.deepEqual(res.inventory.map(r => r.uid), [4], 'la relique forgée doit survivre')
+test('une copie forgée ne fusionne jamais toute seule', () => {
+  const copie = (uid, level) => ({ uid, defId: 'oriflamme', rarity: 'commun', level })
+  const inv = [copie(1, 4), copie(2, 0), copie(3, 2), copie(4, 0)]
+  assert.deepEqual(fusableGroups(inv), [])
+  assert.equal(fuseRelique(inv, 'oriflamme', 'commun', 9), null)
+  const res = fuseRelique([...inv, copie(5, 0)], 'oriflamme', 'commun', 9)
+  assert.deepEqual(res.inventory.map(r => r.uid), [1, 3])
   assert.equal(res.relic.level, 0)
-})
-
-test('quand tout doit être consommé, le meilleur niveau est conservé', () => {
-  const inv = [
-    { uid: 1, defId: 'lame_rouillee', rarity: 'commun', level: 1 },
-    { uid: 2, defId: 'lame_rouillee', rarity: 'commun', level: 3 },
-    { uid: 3, defId: 'lame_rouillee', rarity: 'commun', level: 2 },
-  ]
-  const res = fuseRelique(inv, 'lame_rouillee', 'commun', 42)
-  assert.equal(res.relic.level, 3, 'fusionner ne doit jamais faire perdre des niveaux')
 })
 
 test('fuseRelique refuse en dessous de trois, ou au sommet de l échelle', () => {
@@ -422,7 +411,7 @@ test('tout niveau payable vaut plus que le précédent, et un prix infini ne se 
     assert.ok(level >= 430 && level < RELIC_LEVEL_LIMIT, `${rarity} : prix infini dès +${level}`)
     const relic = { uid: 1, defId: 'oriflamme', rarity, level }
     assert.equal(forgeRelique(relic, Infinity, Infinity), null)
-    assert.equal(sacrificeRelique(relic, [{ ...relic, uid: 2 }], Infinity), null)
+    assert.equal(sacrificeRelique(relic, [{ ...relic, uid: 2 }, { ...relic, uid: 3 }], Infinity), null)
   }
 })
 
@@ -447,20 +436,22 @@ test('forgeRelique franchit le premier palier seulement si la profondeur l autor
 
 const legendaire = (uid, level = 0, defId = 'oriflamme') => ({ uid, defId, rarity: 'legendaire', level })
 
-test('le sacrifice consomme la copie la moins forgée et préserve la Patine', () => {
+test('le sacrifice consomme les deux copies les moins forgées et préserve la Patine', () => {
   const portee = { ...legendaire(1, 4), equippedAt: 1234 }
-  const inv = [legendaire(2, 3), legendaire(3, 0), legendaire(4, 0, 'banniere_loup')]
+  const inv = [legendaire(2, 3), legendaire(3, 0), legendaire(4, 0, 'banniere_loup'), legendaire(5, 1)]
   const res = sacrificeRelique(portee, inv, 5)
   assert.deepEqual(res.relic, { ...portee, level: 5 })
   assert.deepEqual(res.inventory.map(r => r.uid), [2, 4])
   assert.equal(portee.level, 4)
-  assert.equal(inv.length, 3)
+  assert.equal(inv.length, 4)
 })
 
 test('le sacrifice refuse au plafond, sans copie, sous légendaire, ou une copie plus forgée', () => {
-  assert.equal(sacrificeRelique(legendaire(1, 5), [legendaire(2)], 5), null)
-  assert.equal(sacrificeRelique(legendaire(1, 15), [legendaire(2)], 15), null)
-  assert.equal(sacrificeRelique(legendaire(1, 15), [legendaire(2)], 20).relic.level, 16)
+  const deux = [legendaire(2), legendaire(3)]
+  assert.equal(sacrificeRelique(legendaire(1), [legendaire(2)], 5), null)
+  assert.equal(sacrificeRelique(legendaire(1, 5), deux, 5), null)
+  assert.equal(sacrificeRelique(legendaire(1, 15), deux, 15), null)
+  assert.equal(sacrificeRelique(legendaire(1, 15), deux, 20).relic.level, 16)
   assert.equal(sacrificeRelique(legendaire(1), [], 5), null)
   assert.equal(sacrificeRelique(null, [legendaire(2)], 5), null)
   assert.equal(sacrificeRelique(legendaire(1, 1), [legendaire(2, 3)], 5), null)

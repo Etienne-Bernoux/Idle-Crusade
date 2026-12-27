@@ -25,7 +25,7 @@ execution: code
 
 ## Product Contract
 
-Product Contract preservation : R1 à R15 et AE1 à AE6 sont inchangés ; seules les questions renvoyées au plan sont résolues, par renvoi aux KTD et aux hypothèses.
+Product Contract preservation : deux règles ont été amendées par le propriétaire pendant l'exécution, après que la borne « la forge déplace le front d'une zone au plus » est tombée à la fin de U2 : R4 (seules les copies non forgées fusionnent) et le sacrifice (deux doubles pour un niveau, R10). Le reste est inchangé.
 
 ### Summary
 
@@ -58,7 +58,7 @@ Ce plan est le premier de trois lots décidés par Etienne ; les reliques à pou
 
 **Fusion automatique**
 
-- R4. Dès que le sac contient trois exemplaires d'une même commune ou d'une même rare, ils fusionnent sans geste en un exemplaire de la rareté suivante.
+- R4. Dès que le sac contient trois exemplaires non forgés d'une même commune ou d'une même rare, ils fusionnent sans geste en un exemplaire de la rareté suivante. Une relique forgée ne fusionne jamais toute seule.
 - R5. Une fusion automatique se voit à l'écran au moment où elle a lieu, y compris quand le sac est fermé.
 - R6. À la première ouverture d'une sauvegarde existante, les triples déjà présents fusionnent et le joueur reçoit un résumé de ce qui a changé.
 
@@ -67,7 +67,7 @@ Ce plan est le premier de trois lots décidés par Etienne ; les reliques à pou
 - R7. Trois légendaires pareilles dans le sac font apparaître une proposition de fusion en relique mythique, que le joueur lance lui-même.
 - R8. La naissance d'une mythique joue une scène plein écran, à la manière de l'évolution d'une troupe.
 - R9. Une mythique se distingue d'une légendaire au premier regard, dans le sac comme sur l'écran principal.
-- R10. Le sacrifice d'une légendaire en double à la relique portée reste possible, au choix du joueur.
+- R10. Le sacrifice de légendaires en double à la relique portée reste possible, au choix du joueur ; un niveau de forge coûte deux doubles, et l'écran le dit là où le sacrifice est proposé.
 
 **Capacité**
 
@@ -88,7 +88,7 @@ Ce plan est le premier de trois lots décidés par Etienne ; les reliques à pou
 - AE1. **Covers R1.** Douze Lames Rouillées communes et une rare occupent deux places.
 - AE2. **Covers R4, R5.** Un boss lâche la troisième Amulette d'Os commune, sac fermé : une animation montre la fusion et le sac contient une Amulette d'Os rare de plus, zéro commune.
 - AE3. **Covers R4.** La fusion de trois communes crée la troisième rare de la même relique : ces trois rares fusionnent à leur tour en une légendaire.
-- AE4. **Covers R7, R10.** Avec trois Oriflammes légendaires dans le sac et une quatrième portée, le joueur peut soit lancer la fusion mythique, soit sacrifier une à une les doubles à celle qu'il porte ; rien ne se déclenche seul.
+- AE4. **Covers R7, R10.** Avec trois Oriflammes légendaires dans le sac et une quatrième portée, le joueur peut soit lancer la fusion mythique, soit sacrifier les doubles deux par deux à celle qu'il porte ; rien ne se déclenche seul.
 - AE5. **Covers R3.** Sac plein, une sorte nouvelle plus forte que la plus faible du sac arrive : la plus faible fond et son nom s'affiche avec l'or gagné.
 - AE6. *(Reporté avec R11.)* **Covers R11.** Avec les deux Sacoches et le nouveau noeud, la capacité affichée est 90.
 
@@ -230,7 +230,7 @@ Paris pris par le plan sans validation d'Etienne. Chacun retient l'option la plu
 - A1. Les fusions automatiques comptent pour les succès de fusion, de reliques trouvées et de légendaires, comme les fusions d'aujourd'hui. Ne pas les compter rendrait la famille presque inaccessible, puisque le joueur ne lance plus que les mythiques. La borne « catalogue complet à ×3 au plus » joue déjà tous les succès acquis.
 - A2. Une mythique ne reçoit pas de sacrifice et ne se sacrifie pas. Elle peut fondre comme toute sorte si elle est la plus faible, ce qui n'arrive presque jamais.
 - A3. Une mythique naît au meilleur niveau des trois exemplaires consommés, règle actuelle de la fusion. Née de copies non forgées, elle est donc souvent plus faible que la légendaire forgée qu'on porte. La proposition le montre avant le toucher ; hériter du niveau porté risque de dépasser la marge de KTD7.
-- A4. Une relique portée ne participe jamais à une fusion. La remettre au sac peut compléter un triple, et elle revient alors une rareté plus haut avec son niveau gardé.
+- A4. Une relique portée ne participe jamais à une fusion. Remise au sac, elle ne complète un triple que si elle n'a jamais été forgée.
 - A5. Les fusions ont aussi lieu quand les reliques dorment ou que des emplacements sont fermés par un Serment ou un Voeu.
 - A6. Les filtres se combinent entre groupes ; toucher un filtre actif le retire.
 - A7. Le premier chargement ne fond rien : un sac d'aujourd'hui tient en exemplaires dans sa capacité, donc aussi en sortes.
@@ -275,7 +275,7 @@ Paris pris par le plan sans validation d'Etienne. Chacun retient l'option la plu
   - Covers AE3. Deux rares et deux communes au sac, une commune arrive : une légendaire, et un rapport de deux fusions.
   - Quatre communes d'un coup : une rare et une commune.
   - Trois légendaires : aucune fusion.
-  - Niveaux 0, 2 et 4 : la rare naît au niveau 4.
+  - Une copie forgée ne fusionne pas ; la rare née d'un triple est au niveau 0.
   - Covers AE5. Sac plein, sorte plus forte qui arrive : la plus faible part avec tous ses exemplaires, nommée au rapport.
   - La nouvelle venue est la plus faible : c'est elle qui fond.
   - Une arrivée complète un triple dans un sac plein : aucune fonte.

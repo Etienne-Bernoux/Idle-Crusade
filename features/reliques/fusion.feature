@@ -40,17 +40,19 @@ Fonctionnalité: Fusionner trois reliques identiques
       | relique   | rareté     | niveau | nombre |
       | Oriflamme | Légendaire | 0      | 1      |
 
-  Scénario: La fusion prend les moins forgées et garde leur meilleur niveau
+  Scénario: Une relique forgée ne fusionne jamais sans geste
     Étant donné un inventaire de reliques :
       | relique   | rareté | niveau | nombre |
       | Oriflamme | Commun | 4      | 1      |
       | Oriflamme | Commun | 2      | 1      |
       | Oriflamme | Commun | 0      | 2      |
-    Quand la fusion réunit les "Oriflamme" de rareté Commun
+    Alors aucune fusion n'est proposée
+    Quand une relique "Oriflamme" commune arrive dans un sac de 30 places
     Alors l'inventaire contient :
       | relique   | rareté | niveau | nombre |
-      | Oriflamme | Rare   | 2      | 1      |
       | Oriflamme | Commun | 4      | 1      |
+      | Oriflamme | Commun | 2      | 1      |
+      | Oriflamme | Rare   | 0      | 1      |
 
   @navigateur
   Scénario: Une fusion qui donne une légendaire compte pour les succès

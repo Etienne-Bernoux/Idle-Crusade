@@ -131,6 +131,8 @@ export function forgeRelique(relic, gold, maxLevel = RELIC_TIER_LEVELS) {
   return { gold: gold - cost, relic: { ...relic, level: level + 1 } }
 }
 
+export const SACRIFICE_COUNT = 2
+
 export function sacrificeCandidates(relic, inventory = []) {
   if (!relic || !RELIQUES[relic.defId] || relic.rarity !== 'legendaire') return []
   const level = relic.level ?? 0
@@ -140,19 +142,16 @@ export function sacrificeCandidates(relic, inventory = []) {
 }
 
 export function sacrificeRelique(relic, inventory, maxLevel = RELIC_TIER_LEVELS) {
-  const [victim] = sacrificeCandidates(relic, inventory)
+  const victims = sacrificeCandidates(relic, inventory).slice(0, SACRIFICE_COUNT)
   const level = forgedLevel(relic?.level)
-  if (!victim || !Number.isFinite(forgeCost(relic.rarity, level, maxLevel))) return null
+  if (victims.length < SACRIFICE_COUNT || !Number.isFinite(forgeCost(relic.rarity, level, maxLevel))) return null
+  const gone = new Set(victims.map(r => r.uid))
   return {
-    inventory: inventory.filter(r => r.uid !== victim.uid),
+    inventory: inventory.filter(r => !gone.has(r.uid)),
     relic: { ...relic, level: level + 1 },
   }
 }
 
-// Fusion : trois exemplaires de MÊME définition et MÊME rareté donnent une
-// rareté supérieure. Deux garde-fous pour ne jamais punir l'investissement :
-// on consomme d'abord les MOINS forgés, et le résultat hérite du meilleur niveau
-// parmi ceux qui ont été consommés.
 export const FUSE_COUNT = 3
 const RARITY_LADDER = ['commun', 'rare', 'legendaire']
 
@@ -162,10 +161,12 @@ export function nextRarity(rarity) {
 }
 
 // Les instances fusionnables présentes dans un inventaire, groupées.
+const isUnforged = r => !(r.level > 0)
+
 export function fusableGroups(inventory = []) {
   const groups = new Map()
   for (const r of inventory) {
-    if (!RELIQUES[r.defId] || !nextRarity(r.rarity)) continue
+    if (!RELIQUES[r.defId] || !nextRarity(r.rarity) || !isUnforged(r)) continue
     const key = `${r.defId}:${r.rarity}`
     groups.set(key, [...(groups.get(key) ?? []), r])
   }
@@ -177,21 +178,15 @@ export function fusableGroups(inventory = []) {
     })
 }
 
-// Fusion pure : renvoie { inventory, relic } ou null si impossible.
 export function fuseRelique(inventory, defId, rarity, nextUid) {
   const target = nextRarity(rarity)
   if (!target || !RELIQUES[defId]) return null
-  const matching = inventory.filter(r => r.defId === defId && r.rarity === rarity)
-  if (matching.length < FUSE_COUNT) return null
-  // On consomme les MOINS forgés et on garde le meilleur niveau : investir dans
-  // une relique ne doit jamais se retourner contre le joueur.
-  const sorted = [...matching].sort((a, b) => (a.level ?? 0) - (b.level ?? 0))
-  const consumed = sorted.slice(0, FUSE_COUNT)
-  const keptLevel = Math.max(...consumed.map(r => r.level ?? 0))
+  const consumed = inventory.filter(r => r.defId === defId && r.rarity === rarity && isUnforged(r)).slice(0, FUSE_COUNT)
+  if (consumed.length < FUSE_COUNT) return null
   const consumedUids = new Set(consumed.map(r => r.uid))
   return {
     inventory: inventory.filter(r => !consumedUids.has(r.uid)),
-    relic: { uid: nextUid, defId, rarity: target, level: keptLevel },
+    relic: { uid: nextUid, defId, rarity: target, level: 0 },
   }
 }
 

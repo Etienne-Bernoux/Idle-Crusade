@@ -4,7 +4,7 @@
   import ForgeFx from './ForgeFx.svelte'
   import Sparks from './Sparks.svelte'
   import { formatMult, formatNumber } from '../lib/format.js'
-  import { RARITIES, FUSE_COUNT, RELIQUE_SLOTS, SLOT_LABELS, SLOT_ICONS, effectLabel } from '../lib/reliques.js'
+  import { RARITIES, FUSE_COUNT, SACRIFICE_COUNT, RELIQUE_SLOTS, SLOT_LABELS, SLOT_ICONS, effectLabel } from '../lib/reliques.js'
   import { rankCandidates, VERDICTS } from '../lib/relique-compare.js'
 
   export let dorment = false
@@ -83,11 +83,11 @@
                 {/if}
               </span>
             </div>
-            {#if row?.copies > 0}
+            {#if row?.copies >= SACRIFICE_COUNT}
               <button class="relic-sacrifice" on:click={() => onSacrifice(slot)}
-                aria-label="Sacrifier une copie de {row.def.name} : +{row.level} devient +{row.level + 1}">
+                aria-label="Sacrifier {SACRIFICE_COUNT} copies de {row.def.name} : +{row.level} devient +{row.level + 1}">
                 <span class="relic-sacrifice-count">×{formatNumber(row.copies)}</span>
-                <span>🔥 Sacrifier 1 copie</span>
+                <span>🔥 Sacrifier {SACRIFICE_COUNT} copies</span>
                 <span class="relic-sacrifice-gain">+1 🔨</span>
               </button>
             {/if}
