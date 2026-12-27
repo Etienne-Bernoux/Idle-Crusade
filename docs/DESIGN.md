@@ -1274,6 +1274,38 @@ Les élans pèsent 1,5 % des dégâts d'un run en moyenne (13 % au pire) et 2,4 
 pire, un run court). `scripts/simulate.test.js` borne les moyennes à 20 %, le raccourcissement d'une
 Croisade à 15 %, et exige que le premier run garde ses dents de scie.
 
+### L'oiseau gardé sur la bannière
+
+Un Sceau apprend un oiseau (Pèlerin : aigle, Mains nues : corbeau, Solde : coq). La bannière le garde
+au lieu de lancer son effet, et le joueur le relâche quand il veut. Aucune durée ni puissance ne
+change : seul l'instant est choisi.
+
+Mesuré sur 200 graines (`node scripts/simulate.mjs --banniere --seeds=200`), joueur qui attrape tout
+et porte les trois Sceaux en or. « Premier boss » relâche au premier boss qui suit la capture,
+« pour le mur » au premier boss dont le combat dépasse la durée de l'élan. Face à ce boss, l'aigle
+attend le Cri de Guerre s'il revient à temps, le coq part quand la fin du combat tient dans son élan,
+le corbeau dès qu'une compétence recharge. Les rapports sont pris contre la même partie sans
+visiteur.
+
+| Arbre vide au départ | visiteurs seuls | premier boss | pour le mur | front (sans, visiteurs, premier, mur) |
+|---|---|---|---|---|
+| Croisade 1 | ×0,986 | ×0,981 | ×0,981 | 7,1 · 7,2 · 7,2 · 7,2 |
+| Croisade 2 | ×1,004 | ×0,999 | ×0,999 | 9,0 · 9,4 · 9,3 · 9,3 |
+| Croisade 3 | ×0,984 | ×0,977 | ×0,978 | 12,3 · 12,4 · 12,3 · 12,3 |
+| Croisade 4 | ×1,005 | ×1,002 | ×1,003 | 12,8 · 12,9 · 12,9 · 12,9 |
+| Croisade 5 | ×1,007 | ×1,007 | ×1,007 | 13,3 · 13,3 · 13,3 · 13,3 |
+| Croisade 6 | ×0,988 | ×0,990 | ×0,990 | 14,5 · 14,8 · 14,7 · 14,7 |
+
+| Arbre complet, jusqu'à la zone 17 | sans visiteur | visiteurs seuls | premier boss | pour le mur |
+|---|---|---|---|---|
+| butin de la veille de l'Arbre fini | 4,89 min | ×0,982 | ×0,988 | ×0,992 |
+| butin de la dixième Croisade | 4,50 min | ×0,984 | ×0,990 | ×0,993 |
+
+La borne des 15 % tient partout, avec de la marge : la bannière ne raccourcit pas plus une Croisade
+que les élans lancés à la capture. `scripts/simulate.test.js` la verrouille. La mesure à l'Arbre
+complet est courte (moins de cinq minutes), donc chaque oiseau n'y est perché qu'environ une fois par
+partie ou moins.
+
 ## Le Pas de tir
 
 Règles dans `src/lib/tir.js`. Une manche dure 12 s, après 1,5 s de décompte.

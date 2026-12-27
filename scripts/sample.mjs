@@ -1,6 +1,6 @@
 import { Worker, isMainThread, parentPort } from 'node:worker_threads'
 import { availableParallelism } from 'node:os'
-import { campagne, mesurerSerments, dureesDeRun, meilleurStuff, runUntilZoneCleared, mesurerRythme } from './simulate.mjs'
+import { campagne, mesurerSerments, dureesDeRun, meilleurStuff, runUntilZoneCleared, mesurerRythme, mesurerBanniere } from './simulate.mjs'
 
 export const SEEDS = Number(process.env.SEEDS ?? 200)
 const FIRST = Number(process.env.SEED_SET ?? 0) * SEEDS
@@ -13,7 +13,8 @@ const JOBS = {
   career: ({ first, seeds }) => {
     const croisades = campagne({ cycles: 10, premiere: first, seeds })
     const [arbre, dernier] = ['arbre', 'dernier'].map(depuis => mesurerSerments({ depuis, seeds, premiere: first, croisades }))
-    return { croisades: withoutTrace(croisades), arbre, dernier }
+    const banniere = mesurerBanniere({ seeds, premiere: first, croisades })
+    return { croisades: withoutTrace(croisades), arbre, dernier, banniere }
   },
   durations: ({ first, seeds, options }) => dureesDeRun({ ...options, premiere: first, seeds }),
   bestGear: ({ args }) => meilleurStuff(...args),
@@ -80,12 +81,16 @@ const mergeOaths = chunks => chunks[0].map(({ id, cibles }, i) => ({
   })),
 }))
 
+const mergeSeries = chunks => Object.fromEntries(Object.keys(chunks[0])
+  .map(nom => [nom, chunks.flatMap(series => series[nom])]))
+
 export const sampleCampaign = options => inChunks('campaign', { options }).then(mergeCampaigns)
 
 export const sampleCareer = () => inChunks('career').then(chunks => ({
   croisades: mergeCampaigns(chunks.map(c => c.croisades)),
   arbre: mergeOaths(chunks.map(c => c.arbre)),
   dernier: mergeOaths(chunks.map(c => c.dernier)),
+  banniere: mergeSeries(chunks.map(c => c.banniere)),
 }))
 
 export const sampleRhythm = () => inChunks('rhythm').then(chunks => chunks[0].map(({ cycle, joueurs }, i) => ({
