@@ -16,6 +16,7 @@
   "quetes": ["quête"],
   "recrutement": ["recru*", "troupe", "bourse"],
   "reglages": ["réglage", "volume", "sonore"],
+  "regles": ["règle", "sablier", "jeton"],
   "reliques": ["relique", "forg*", "fusion*", "sacrifi*", "inventaire", "fond*", "patine", "butin"],
   "roles": ["rôle", "composition", "rang"],
   "rythme": ["rythme", "cadence", "tambour"],

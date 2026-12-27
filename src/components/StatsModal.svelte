@@ -66,7 +66,7 @@
   function rolesSource(s) {
     return Object.entries(ROLES)
       .filter(([, r]) => r.effect === 'armyDmgPct')
-      .map(([id]) => ({ id, value: roleValue(id, s.counts[id], s.roleMults[id]) }))
+      .map(([id]) => ({ id, value: roleValue(id, s.alignes[id], s.roleMults[id]) }))
       .filter(x => x.value > 0)
       .map(x => `${currentRole(s, x.id)} +${percent(x.value)}`).join(' · ')
   }
@@ -141,19 +141,19 @@
   }
 
   function troopRows(s) {
-    const rows = s.order.filter(id => s.counts[id] > 0).map(id => {
+    const rows = s.order.filter(id => s.alignes[id] > 0).map(id => {
       const factors = troopFactors(id, s.counts, s.troopUpgrades, s.compagnonnages, s.enemy.type)
       return {
         id,
         troop: s.troops[id],
-        count: s.counts[id],
+        count: s.alignes[id],
         unit: perSecond(s.troops[id].dps, s.tickMs),
         factors: factors.filter(f => f.mult !== 1).map(f => ({
           ...f,
           icon: TROOP_FACTOR_NAMES[f.id][0],
           name: f.id !== 'affinity' ? TROOP_FACTOR_NAMES[f.id][1] : `${f.mult > 1 ? 'Fort' : 'Faible'} contre ${ENEMY_TYPES[s.enemy.type].name}`,
         })),
-        total: perSecond(s.troops[id].dps * s.counts[id] * product(factors), s.tickMs),
+        total: perSecond(s.troops[id].dps * s.alignes[id] * product(factors), s.tickMs),
       }
     })
     const max = Math.max(...rows.map(r => r.total), 1)
@@ -163,7 +163,7 @@
   $: s = stats
   $: tickSeconds = formatExact(s.tickMs / 1000)
   $: troops = troopRows(s)
-  $: techniqueRows = s.order.filter(id => s.counts[id] > 0 && rankOf(s.troopUpgrades, id))
+  $: techniqueRows = s.order.filter(id => s.alignes[id] > 0 && rankOf(s.troopUpgrades, id))
     .map(id => ({ id, icon: ROLES[id].sprite, name: currentRole(s, id), effect: techniqueLine(id, rankOf(s.troopUpgrades, id)) }))
   $: chain = damageChain(s.headerArgs, s.armyChain, s.surge)
   $: steps = chain.steps.map(f => describe(SOURCES, s, f))

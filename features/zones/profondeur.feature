@@ -25,5 +25,5 @@ Fonctionnalité: Le voyage n'a pas de fin
       | 6      | 2 187 500     | 3 125 000     |
       | 11     | 6 835 937 500 | 9 765 625 000 |
 
-  Scénario: Seules la vie et la paie changent d'un tour à l'autre
+  Scénario: Au deuxième tour, seules la vie et la paie changent
     Alors en profondeur, la zone 8 garde les vagues, l'armure et les habitants de la zone 3

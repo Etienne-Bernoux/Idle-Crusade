@@ -84,6 +84,7 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
+  import { ARMEE_COMPTEE, reglesDe, placer, gainDeRecrue } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
   // Contenu (zones, troupes) : données pures dans src/lib/content.js, résolues
@@ -151,6 +152,7 @@
 
   let gold = 0
   let counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
+  let repos = []
   let currentZone = 1
   let wave = 1
   let zonesUnlocked = 1
@@ -594,8 +596,10 @@
   // Ce que la COMPOSITION apporte, en plus du dps : chance de critique
   // (paysans), dégâts d'armée (soldats), pénétration (chevaliers),
   // multiplicateur de critique (champions).
-  $: roleFx = roleEffects(counts, roleMults)
-  $: techniques = techniquesOf(counts, troopUpgrades)
+  $: regleDuTour = reglesDe(currentZone, serment?.id)
+  $: alignes = placer(counts, regleDuTour.limite, repos)
+  $: roleFx = roleEffects(alignes, roleMults)
+  $: techniques = techniquesOf(alignes, troopUpgrades)
   $: roleMults = TROOP_ORDER.reduce((acc, id) => ({
     ...acc, [id]: roleUpgradeMult(troopUpgrades, id, oldDoctrines),
   }), {})
@@ -603,7 +607,7 @@
   // les bonus globaux et l'Arbre s'appliquent ensuite sur le total.
   // dps PAR TIER : les affinités se calculent tier par tier, une somme globale
   // ne permettrait pas de dire « tes paysans sont faibles ici ».
-  $: troopDpsByTier = tierDps(TROOP_ORDER, TROOPS, counts, troopUpgrades, compagnonnages)
+  $: troopDpsByTier = tierDps(TROOP_ORDER, TROOPS, counts, troopUpgrades, compagnonnages, alignes)
 
   // Multiplicateur global : tout ce qui ne dépend pas du tier ni de la cible.
   $: legFx = pantheonEffects(pantheon)
@@ -750,11 +754,11 @@
     ignoreArmor: activeFx.ignoreArmor,
     globalMult: globalDmgMult * lasting,
   }
-  $: compo = compositionValue(counts, roleMults, compoCtx)
+  $: compo = compositionValue(alignes, roleMults, compoCtx)
   $: compoRows = troopRows
     .filter(t => t.unlocked && compo.per[t.id])
     .map(t => ({ ...t, ...compo.per[t.id] }))
-  $: compoAdvice = bestNextStep(counts, roleMults, compoCtx,
+  $: compoAdvice = bestNextStep(alignes, roleMults, compoCtx,
     troopRows.filter(t => t.unlocked).map(t => t.id))
   // Le chiffre qui monte doit se voir monter : c'est le seul retour visuel du
   // levier le plus profond du jeu.
@@ -1358,6 +1362,7 @@
     // L'horloge du catch-up repart d'ici : sinon les ticks accumulés pendant que
     // l'écran de prestige était ouvert s'appliqueraient au nouveau run.
     lastTickAt = performance.now()
+    annoncerRegle()
     triggerCrusadeToast(manque)
     saveNow(state())
   }
@@ -1705,13 +1710,38 @@
     saveNow(state())
   }
 
+  function rangerArmee() {
+    alignes = placer(counts, reglesDe(currentZone, serment?.id).limite, repos)
+    roleFx = roleEffects(alignes, roleMults)
+    techniques = techniquesOf(alignes, troopUpgrades)
+    troopDpsByTier = tierDps(TROOP_ORDER, TROOPS, counts, troopUpgrades, compagnonnages, alignes)
+    armeeDps = TROOP_ORDER.reduce((s, id) => s + (troopDpsByTier[id] ?? 0), 0)
+  }
+
+  function annoncerRegle() {
+    const { limite } = reglesDe(currentZone, serment?.id)
+    if (limite) pushPop('visiteur', `${ARMEE_COMPTEE.sprite} ${annonceArmee(limite)}`, 0)
+  }
+
+  function annonceArmee(limite) {
+    return `${ARMEE_COMPTEE.nom} : ${formatNumber(limite)} au combat`
+  }
+
+  function forceDeRecrue(id, limite) {
+    if (!limite) {
+      return TROOPS[id].dps * troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts)
+    }
+    return gainDeRecrue({ troops: TROOPS, counts, limite, repos, upgrades: troopUpgrades, companions: compagnonnages }, id)
+  }
+
   function autoRecruit(withAnim) {
     const bought = {}
+    const { limite } = reglesDe(currentZone, serment?.id)
     for (let i = 0; i < AUTO_RECRUIT_PER_TICK; i++) {
       const options = TROOP_ORDER.filter(id => isTroopUnlocked(id)).map(id => ({
         id,
         cost: purchaseOf(id, 'x1', meta.costMult).displayCost,
-        dps: TROOPS[id].dps * troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts),
+        dps: forceDeRecrue(id, limite),
       }))
       const id = autoRecruitPick(options, gold)
       if (!id) break
@@ -1943,6 +1973,9 @@
           counts = ralliement.counts
           if (withAnim) feats = [...ralliement.arrivees.map(annonceDeRalliement), ...feats]
         }
+        if (withAnim && cycleOf(next) > cycleOf(currentZone) && reglesDe(next, serment?.id).limite) {
+          feats = [...feats, { sprite: ARMEE_COMPTEE.sprite, text: annonceArmee(reglesDe(next, serment?.id).limite) }]
+        }
         zonesUnlocked = Math.max(zonesUnlocked, next)
         if (withAnim) {
           // Live : écran de transition (révèle la relique, gère wave/zone/spawn).
@@ -1951,9 +1984,11 @@
           saveNow(state())   // save sur kill boss : ne pas risquer de perdre la relique
           return
         }
+        const limiteAvant = reglesDe(currentZone, serment?.id).limite
         currentZone = next   // Catch-up : avance sèche, sans écran.
         wave = 1
         voie = 'directe'     // Un pari se prend en jouant, jamais hors ligne.
+        if (reglesDe(next, serment?.id).limite !== limiteAvant) rangerArmee()
       } else {
         wave += 1
       }
@@ -2043,7 +2078,7 @@
   }
 
   $: statsState = showStats ? {
-    maintenant, tickMs, order: TROOP_ORDER, troops: uniforms, relics: RELIQUES, counts, troopUpgrades, compagnonnages,
+    maintenant, tickMs, order: TROOP_ORDER, troops: uniforms, relics: RELIQUES, counts, alignes, troopUpgrades, compagnonnages,
     enemy, enemyHp, isBoss, golden, headerArgs, dps, armyChain, surge: elanFx.dmgMult,
     strikeBase: frappeDamage(frappeNiveau, 1), frappeNiveau,
     strikeArgs: strikeArgs(frappeDegats, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft),
@@ -2170,6 +2205,7 @@
     if (saved?.migrated) saveNow(state())
     rangerApresChargement()
     lastTickAt = performance.now()   // après hydrate (pas d'offline-progress : voulu)
+    annoncerRegle()
     let battement
     const battre = () => {
       battement = setTimeout(() => {
@@ -2397,7 +2433,7 @@
         <div class="victory-toast" transition:fade={{ duration: 300 }}>{victoryMessage}</div>
       {/if}
       <div class="zone-name display">{zone.name}</div>
-      <ZonePuces voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
+      <ZonePuces regle={regleDuTour.limite ? { sprite: ARMEE_COMPTEE.sprite, texte: `${formatNumber(regleDuTour.limite)} au combat` } : null} voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
       <div class="zone-progress">
         {#if isBoss}
           👑 <span class="display" style="color: var(--blood-bright)">BOSS · {enemy.name}</span>
@@ -2461,7 +2497,7 @@
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} enflammee={tirFx > 1} {counts} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} />
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
