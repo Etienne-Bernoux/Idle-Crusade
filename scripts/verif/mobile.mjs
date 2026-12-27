@@ -312,6 +312,36 @@ for (const vp of [tel(), BUREAU]) {
   await ctx.close()
 }
 
+titre('Les jetons de l\'armée comptée')
+for (const w of [320, 375, 768]) {
+  const { ctx, page, erreurs } = await ouvrir(nav, SAVE({
+    gold: 0, counts: { paysan: 12000, soldat: 600, chevalier: 150, champion: 20, paladin: 3 },
+    currentZone: 11, zonesUnlocked: 11, zonesCleared: 10, deepestEver: 10,
+  }), { width: w, height: 740, hasTouch: true, isMobile: w < 600 })
+  const mesure = () => page.evaluate(() => [...document.querySelectorAll('[data-jeton]')].map(j => {
+    j.scrollIntoView({ block: 'center' })
+    const r = j.getBoundingClientRect()
+    const points = [[r.width / 2, r.height / 2], [6, r.height / 2], [r.width - 6, r.height / 2], [r.width / 2, 6], [r.width / 2, r.height - 6]]
+    return {
+      largeur: Math.round(r.width), hauteur: Math.round(r.height), dedans: r.left >= 0 && r.right <= innerWidth,
+      touche: points.every(([x, y]) => j.contains(document.elementFromPoint(r.left + x, r.top + y))),
+      coupe: [...j.querySelectorAll('span')].some(s => s.getBoundingClientRect().width > r.width),
+    }
+  }))
+  const jetons = await mesure()
+  const mini = w <= 320 ? 48 : 56
+  ck(`${w} · cinq jetons d'au moins ${mini} px`, jetons.length === 5 && jetons.every(j => j.largeur >= mini && j.hauteur >= mini), JSON.stringify(jetons))
+  ck(`${w} · tous dans l'écran, sans texte qui dépasse`, jetons.every(j => j.dedans && !j.coupe), JSON.stringify(jetons))
+  ck(`${w} · le point touché est bien le jeton`, jetons.every(j => j.touche), JSON.stringify(jetons))
+  ck(`${w} · aucun débordement horizontal`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.locator('[data-jeton="chevalier"]').focus()
+  await page.keyboard.press('Enter')
+  ck(`${w} · au clavier, la troupe part au camp`, await jusqua(page, async () => (await page.locator('[data-jeton="chevalier"][aria-pressed="true"]').count()) === 1))
+  ck(`${w} · le jeton dit comment la rappeler`, (await page.locator('[data-jeton="chevalier"]').getAttribute('aria-label')) === 'Rappeler les chevaliers')
+  ck(`${w} · aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  await ctx.close()
+}
+
 titre('Lot 1 · l\'annonce de Croisade ne couvre rien')
 {
   const { ctx, page } = await ouvrir(nav, TARD({ bossPending: null, bossTicksLeft: 0, zonesCleared: 11, wavesCleared: 400 }), tel())

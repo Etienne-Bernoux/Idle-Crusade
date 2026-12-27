@@ -58,7 +58,7 @@ Given('la règle d\'une partie calée en zone {int} avec {string}', function (zo
 })
 
 Given('la règle d\'une partie calée devant le boss de la zone {int}', function (zone) {
-  this.partie = { ...partie(zone, armee('900 paladins, 900 champions')), wave: 999 }
+  this.partie = { ...partie(zone, armee('90000 paladins, 90000 champions')), wave: 999 }
 })
 
 Given('la règle d\'une partie prête à repartir, déjà allée en zone {int}', function (record) {
@@ -102,4 +102,29 @@ Then('la règle laisse au combat {string}', async function (texte) {
     const lue = async () => (await ligne.innerText()).replace(/\s/g, '').includes(`:${nombre}×`)
     await attendre(this, lue, `${id} : ${nombre} au combat introuvable`)
   }
+})
+
+const jeton = (monde, troupe) => monde.page.locator(`[data-jeton="${troupe}"]`)
+
+When('le jeton {string} est touché', async function (troupe) {
+  await jeton(this, troupe).click()
+})
+
+Then('le jeton {string} montre {string} au combat et {string} au camp', async function (troupe, combat, camp) {
+  const lue = async () => {
+    const cible = jeton(this, troupe)
+    const auCombat = (await cible.locator('.jeton-combat').innerText()).trim()
+    const auCamp = (await cible.locator('.jeton-camp').textContent()).replace(/\D/g, '')
+    return auCombat === combat && auCamp === camp
+  }
+  await attendre(this, lue, `${troupe} : ${combat} au combat et ${camp} au camp attendus`)
+})
+
+Then('le jeton annonce la force de l\'armée', async function () {
+  const lue = async () => /Force de l'armée : [+−]/.test(await this.page.locator('.jetons-message').innerText())
+  await attendre(this, lue, 'aucun message de force')
+})
+
+Then('le jeton n\'est plus proposé', async function () {
+  assert.equal(await this.page.locator('[data-jeton]').count(), 0)
 })

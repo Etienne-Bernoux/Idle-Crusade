@@ -13,7 +13,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
-    'pantheon', 'prestigeCount', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
+    'pantheon', 'prestigeCount', 'repos', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
   ])
   assert.equal(out.version, SAVE_VERSION)
@@ -326,4 +326,9 @@ test('une save déjà convertie ne rejoue pas la migration', () => {
 test('l oiseau gardé sur la bannière traverse le code d export', () => {
   const code = exportSave(serialize({ gold: 1, oiseauGarde: 'coq' }))
   assert.equal(parseImport(code).data.oiseauGarde, 'coq')
+})
+
+test('le camp : le choix survit à la sauvegarde, une sauvegarde ancienne part sans repos', () => {
+  assert.deepEqual(serialize({ repos: ['chevalier'] }).repos, ['chevalier'])
+  assert.deepEqual(serialize({}).repos, [])
 })

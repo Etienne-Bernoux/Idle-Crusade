@@ -54,9 +54,43 @@ Fonctionnalité: Les règles de tour
     Et la règle reste affichée : "400 au combat"
 
   @navigateur
+  Scénario: Un jeton touché envoie sa troupe au camp, un second toucher la rappelle
+    Étant donné la règle d'une partie calée en zone 11 avec "150 chevaliers, 600 soldats, 100 paysans"
+    Et le jeu est ouvert
+    Quand le jeton "chevalier" est touché
+    Alors le jeton "chevalier" montre "0" au combat et "150" au camp
+    Et le jeton "soldat" montre "400" au combat et "200" au camp
+    Et le jeton annonce la force de l'armée
+    Quand le jeton "chevalier" est touché
+    Alors le jeton "chevalier" montre "150" au combat et "0" au camp
+
+  @navigateur
+  Scénario: La dernière troupe au combat refuse le camp
+    Étant donné la règle d'une partie calée en zone 11 avec "20 chevaliers"
+    Et le jeu est ouvert
+    Quand le jeton "chevalier" est touché
+    Alors le jeton "chevalier" montre "20" au combat et "0" au camp
+
+  @navigateur
+  Scénario: Le choix du camp est gardé au rechargement
+    Étant donné la règle d'une partie calée en zone 11 avec "150 chevaliers, 600 soldats"
+    Et le jeu est ouvert
+    Quand le jeton "chevalier" est touché
+    Et je relance le jeu
+    Alors le jeton "chevalier" montre "0" au combat et "150" au camp
+
+  @navigateur
+  Scénario: Passé le tour compté, les jetons disparaissent
+    Étant donné la règle d'une partie calée en zone 16 avec "150 chevaliers, 600 soldats"
+    Et le jeu est ouvert
+    Alors la règle n'affiche rien
+    Et le jeton n'est plus proposé
+
+  @navigateur
   Scénario: Sous un Serment, ni pastille ni camp
     Étant donné la règle d'une partie calée en zone 11 avec "3 paladins, 1000 paysans"
     Et la règle est tue par un serment
     Et le jeu est ouvert
     Alors la règle laisse au combat "3 paladins, 1000 paysans"
     Et la règle n'affiche rien
+    Et le jeton n'est plus proposé

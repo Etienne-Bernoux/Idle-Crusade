@@ -31,6 +31,7 @@
   import PluieDeFleches from './components/PluieDeFleches.svelte'
   import Annonce from './components/Annonce.svelte'
   import ZonePuces from './components/ZonePuces.svelte'
+  import JetonsArmee from './components/JetonsArmee.svelte'
   import Tambour from './components/Tambour.svelte'
   import Recharge from './components/Recharge.svelte'
   import WonderFoe from './components/WonderFoe.svelte'
@@ -84,7 +85,7 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
-  import { ARMEE_COMPTEE, reglesDe, placer, gainDeRecrue } from './lib/regles.js'
+  import { ARMEE_COMPTEE, reglesDe, placer, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
   // Contenu (zones, troupes) : données pures dans src/lib/content.js, résolues
@@ -153,6 +154,9 @@
   let gold = 0
   let counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
   let repos = []
+  let campMessage = null
+  let campSecoue = null
+  let campId = 0
   let currentZone = 1
   let wave = 1
   let zonesUnlocked = 1
@@ -837,6 +841,14 @@
 
   $: effectifTotal = TROOP_ORDER.reduce((s, id) => s + counts[id], 0)
   $: premiersPas = prestigeCount === 0 && legendeCount === 0 && effectifTotal < PREMIERES_RECRUES && troopRows[0].buyCount > 0
+  $: jetons = TROOP_ORDER.filter(id => counts[id] > 0).map(id => ({
+    id,
+    pluriel: `${id}s`,
+    spriteUrl: uniforms[id].spriteUrl,
+    auCombat: alignes[id],
+    auCamp: counts[id] - alignes[id],
+    repos: repos.includes(id),
+  }))
   $: fenetreOuverte = showBarracks || showArbre || showSettings || showAchievements || showLegendeScreen
     || showPrestigeScreen || showStats || (showConseil && (conseil.length > 0 || Boolean(conseilBilan)))
 
@@ -1286,6 +1298,7 @@
     runDepart = 1
     gold = 0
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
+    repos = []
     troopUpgrades = {}
     oldDoctrines = {}
     compagnonnages = []
@@ -1336,6 +1349,7 @@
     const orPorte = orDesReliques(effetsPortes(usableSlots, equipped, depart.relicEffectMult * legFx.relicMult * achFx.relicMult * vowFx.relicMult, maintenant))
     gold = depart.startGold + Math.floor(butinSaute(runDepart, biome) * orPorte * depart.goldMult * legFx.goldMult * achFx.goldMult)
     counts = armeeDeDepart(runDepart, depart)
+    repos = []
     troopUpgrades = {}
     oldDoctrines = {}
     compagnonnages = []
@@ -1716,6 +1730,28 @@
     techniques = techniquesOf(alignes, troopUpgrades)
     troopDpsByTier = tierDps(TROOP_ORDER, TROOPS, counts, troopUpgrades, compagnonnages, alignes)
     armeeDps = TROOP_ORDER.reduce((s, id) => s + (troopDpsByTier[id] ?? 0), 0)
+  }
+
+  async function toucherJeton(id) {
+    const my = ++campId
+    campMessage = null
+    campSecoue = null
+    const suivant = basculerRepos(counts, repos, id)
+    if (!suivant) {
+      await svelteTick()
+      if (my !== campId) return
+      campSecoue = id
+      later(() => { if (my === campId) campSecoue = null }, 400)
+      return
+    }
+    const avant = dps
+    repos = suivant
+    saveNow(state())
+    await svelteTick()
+    if (my !== campId || !(avant > 0)) return
+    const ecart = Math.round((dps / avant - 1) * 100)
+    campMessage = { cle: my, texte: `Force de l'armée : ${ecart < 0 ? '−' : '+'}${formatNumber(Math.abs(ecart))}\u202f%` }
+    later(() => { if (my === campId) campMessage = null }, 2500)
   }
 
   function annoncerRegle() {
@@ -2105,7 +2141,7 @@
       mobIdx, enemyName: enemy.name, enemyHp,
       ...bossSnapshot({ isBoss, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
-      gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
+      gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
       biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau,
@@ -2119,6 +2155,7 @@
   function hydrate(raw) {
     gold = raw.gold ?? 0
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0, ...(raw.counts ?? {}) }
+    repos = sanitizeRepos(raw.repos, counts)
     currentZone = Number.isFinite(raw.currentZone) && raw.currentZone >= 1 ? Math.floor(raw.currentZone) : 1
     // Clamp défensif : wave dans [1, waves de la zone]. spawnNextEnemy (appelé
     // ensuite dans onMount) reconstruit l'ennemi cohérent (mob ou boss).
@@ -2552,7 +2589,11 @@
         </button>
       {/if}
       {#if effectifTotal > 0}
-        <CompositionReadout ratio={compo.ratio} rows={compoRows} advice={compoAdvice} up={isCompoUp} />
+        <CompositionReadout ratio={compo.ratio} rows={regleDuTour.limite ? [] : compoRows} advice={regleDuTour.limite ? null : compoAdvice} up={isCompoUp} />
+        {#if regleDuTour.limite}
+          <JetonsArmee jetons={jetons} auCombat={TROOP_ORDER.reduce((s, id) => s + alignes[id], 0)} total={effectifTotal}
+            message={campMessage} secoue={campSecoue} onToucher={toucherJeton} />
+        {/if}
       {/if}
     </div>
 

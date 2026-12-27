@@ -1,5 +1,6 @@
 import { chromium, ouvrir, ck, titre, bilan, jusqua, SAVE } from './_socle.mjs'
 import { MILESTONES } from '../../src/lib/upgrades.js'
+import { zoneAt } from '../../src/lib/content.js'
 
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
 const [P1, P2, P3] = MILESTONES
@@ -79,6 +80,24 @@ for (const [nom, troupes] of CAS) {
     ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
     await ctx.close()
   }
+}
+
+titre('armee comptee : le rattrapage qui entre en zone 11 applique la limite')
+{
+  const { ctx, page, erreurs } = await ouvrir(nav, SAVE({
+    gold: 0, counts: { paysan: 0, soldat: 0, chevalier: 0, champion: 100000, paladin: 0 },
+    currentZone: 10, zonesUnlocked: 10, zonesCleared: 9, deepestEver: 9, wave: 999,
+  }))
+  await page.clock.install()
+  await page.reload()
+  await page.waitForSelector('.game')
+  await page.clock.fastForward(80000)
+  const zone = async () => (await page.textContent('.zone-name')).trim()
+  await jusqua(page, async () => (await zone()) !== zoneAt(10).name)
+  ck('cent battements rattrapes s arretent au tour compte', (await zone()) === zoneAt(11).name, await zone())
+  ck('la pastille de la regle est affichee', (await page.locator('.puce-regle').count()) === 1)
+  ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  await ctx.close()
 }
 
 await nav.close()
