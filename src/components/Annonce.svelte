@@ -3,7 +3,7 @@
   export let duree = 2300
 </script>
 
-<div class="annonce visiteur-pop" role="status" style:animation-duration="{duree}ms">{texte}</div>
+<div class="annonce visiteur-pop" class:longue={texte.length > 34} role="status" style:animation-duration="{duree}ms">{texte}</div>
 
 <style>
   .annonce {
@@ -26,6 +26,7 @@
     pointer-events: none;
     animation: annoncer 2.3s linear forwards;
   }
+  .longue { font-size: clamp(1rem, 4.6vw, 1.3rem); }
   @keyframes annoncer {
     0% { opacity: 0; transform: scale(0.85); }
     6% { opacity: 1; transform: scale(1); }

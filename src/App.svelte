@@ -72,7 +72,7 @@
   import { PANTHEON, LEGENDE_MIN_ZONE, legendeGain, canEnterLegende, emptyPantheon,
     levelOf as pantheonLevel, buyPantheon, pantheonEffects, totalSpent as legendeSpent } from './lib/legende.js'
   import { VOEUX, VOEU_IDS, voeuEffects, unlockedVoeux, resolveVoeu } from './lib/voeux.js'
-  import { etendardActif } from './lib/banniere.js'
+  import { etendardActif, peutPercher, peutRelacher, oiseauRepris, dureeDeGarde } from './lib/banniere.js'
   import { SERMENTS, MATIERES, sermentEffects, metaSousSerment, sermentsOuverts, sanitizeSceaux, jurer, resolveSerment,
     sermentTenu, noterZone, sceauxGagnes, sceauAmeliore } from './lib/serments.js'
   import { TELEGRAPHS, TELEGRAPH_THRESHOLDS, TELEGRAPH_TICKS, BREACH_DMG_MULT, BREACH_TICKS,
@@ -146,6 +146,7 @@
   let serment = null
   let pendingSerment = null
   let sceaux = {}
+  let oiseauGarde = null
 
   let gold = 0
   let counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
@@ -1243,6 +1244,7 @@
     pendingVoeu = null
     serment = null
     pendingSerment = null
+    oiseauGarde = null
     legendeDeepest = 0
     biome = DEFAULT_BIOME
     pendingBiome = DEFAULT_BIOME
@@ -1290,6 +1292,7 @@
     const manque = serment && !sermentTenu(serment, zonesCleared) ? serment.id : null
     serment = sermentsOuverts(treeNodes) ? jurer(pendingSerment, sceaux) : null
     pendingSerment = null
+    oiseauGarde = null
     biome = serment ? DEFAULT_BIOME : resolveBiome(pendingBiome, deepestEver)
     voeu = serment ? null : resolveVoeu(pendingVoeu, treeNodes)
     // Le départ du nouveau run est celui que l'Arbre a payé : or, troupes et
@@ -1554,7 +1557,35 @@
   function toucherBanniere() {
     lecteur.reveiller()
     army?.salut()
-    sonner('recrutement')
+    const debloques = ACTIVES.filter(a => isActiveUnlocked(a.id, zonesUnlocked, meta.activesUnlocked)).map(a => activeState[a.id])
+    if (!peutRelacher(oiseauGarde, debloques)) {
+      if (oiseauGarde) pushPop('visiteur', 'Tout est déjà prêt !', 0)
+      sonner('recrutement')
+      return
+    }
+    const id = oiseauGarde
+    oiseauGarde = null
+    liberer(id)
+    saveNow(state())
+  }
+
+  function percher(id) {
+    oiseauGarde = id
+    pushPop('visiteur', `${VISITEURS[id].sprite} Perché ${dureeDeGarde(id, sceaux)} !`, 0, BUTIN_ANNONCE_MS)
+    sonner('succes')
+  }
+
+  function liberer(id) {
+    if (VISITEURS[id].elan) {
+      elan = stretchSurge(elanNeuf(VISITEURS[id].elan, tickMs), meta.surgePct)
+      const { sprite, nom, stat, goldMult, dmgMult } = ELANS[elan.id]
+      pushPop('visiteur', `${sprite} ${nom} ! ${stat} ×${goldMult * dmgMult}`, 0)
+      sonner('faille')
+    } else {
+      activeState = actifsPrets(activeState)
+      pushPop('visiteur', '✉️ Toutes tes compétences sont prêtes !', 0)
+      sonner('succes')
+    }
   }
 
   function avancerVisiteur() {
@@ -1603,11 +1634,10 @@
     const { id, rang } = visiteur
     visiteur = null
     lecteur.reveiller()
-    if (VISITEURS[id].elan) {
-      elan = stretchSurge(elanNeuf(VISITEURS[id].elan, tickMs), meta.surgePct)
-      const { sprite, nom, stat, goldMult, dmgMult } = ELANS[elan.id]
-      pushPop('visiteur', `${sprite} ${nom} ! ${stat} ×${goldMult * dmgMult}`, 0)
-      sonner('faille')
+    if (peutPercher(id, { sceaux, serment, garde: oiseauGarde })) {
+      percher(id)
+    } else if (VISITEURS[id].elan || id === 'corbeau') {
+      liberer(id)
     } else if (VISITEURS[id].chaine) {
       const butin = butinColombe(revenuCourant(), recompense(enemy.gold, 1, 1), rang)
       gold += butin
@@ -1620,10 +1650,6 @@
       gold += butin
       goldTotal += butin
       pushPop('visiteur', `🪿 +${formatNumber(butin)} or !`, 0)
-      sonner('succes')
-    } else if (id === 'corbeau') {
-      activeState = actifsPrets(activeState)
-      pushPop('visiteur', '✉️ Toutes tes compétences sont prêtes !', 0)
       sonner('succes')
     } else {
       const relic = { uid: nextReliqueUid++, ...rollRelique(Math.random, dropWeights) }
@@ -1995,7 +2021,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
-      biome, voeu, serment, sceaux, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
+      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, tir, golden, vein,
@@ -2044,6 +2070,7 @@
     biome = resolveBiome(raw.biome, deepestEver)
     sceaux = sanitizeSceaux(raw.sceaux)
     serment = resolveSerment(raw.serment, sceaux)
+    oiseauGarde = oiseauRepris(raw.oiseauGarde, { sceaux, serment })
     elan = elanRepris(raw.elan, tickMs, currentMeta().surgePct)
     tir = tirRepris(raw.tir, tickMs, Date.now() - raw.savedAt)
     pendingSerment = null
@@ -2375,7 +2402,7 @@
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} enflammee={tirFx > 1} {counts} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux)?.id} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} />
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} {counts} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>

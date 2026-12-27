@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { oiseauAppris, peutPercher, apresBoss, peutRelacher, etendardActif, oiseauRepris } from './banniere.js'
+import { oiseauAppris, peutPercher, apresBoss, peutRelacher, etendardActif, oiseauRepris, dureeDeGarde, NOMS_OISEAUX } from './banniere.js'
 import { SERMENTS, SERMENT_IDS } from './serments.js'
 import { VISITEURS } from './visiteur.js'
 
@@ -75,4 +75,11 @@ test('la reprise ne rend que l oiseau que la partie pouvait garder', () => {
   assert.equal(oiseauRepris('colombe', { sceaux: OR }), null)
   assert.equal(oiseauRepris('coq', { sceaux: { pelerin: 13 } }), null)
   assert.equal(oiseauRepris('aigle', { sceaux: OR, serment: { id: 'solde', cible: 17 } }), null)
+})
+
+test('la bannière dit jusqu à quand elle garde l oiseau, et chaque oiseau appris a un nom', () => {
+  assert.equal(dureeDeGarde('aigle', BOIS), 'jusqu\'au prochain boss')
+  assert.equal(dureeDeGarde('aigle', ARGENT), 'jusqu\'à la fin de la Croisade')
+  assert.equal(dureeDeGarde('coq', OR), 'jusqu\'à la fin de la Croisade')
+  assert.deepEqual(SERMENT_IDS.map(id => NOMS_OISEAUX[SERMENTS[id].oiseau]), ['l\'aigle', 'le corbeau', 'le coq'])
 })

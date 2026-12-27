@@ -179,6 +179,11 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
   - Le Sceau est en bois, en argent puis en or, et gagne jusqu'à trois étoiles au-delà.
   - Un Serment ou un Vœu, jamais les deux. Un Serment part de la zone 1, dans les Terres de Croisade.
   - Les Sceaux survivent à la Légende ; le Serment en cours, non.
+  - **La bannière** : un étendard derrière l'armée se touche à tout moment, sans rien rapporter.
+    Chaque Sceau lui apprend un oiseau (Pèlerin : aigle, Mains nues : corbeau, Solde : coq). Attrapé
+    quand elle est libre, il s'y pose au lieu d'agir, et un toucher le relâche avec son effet normal.
+    Elle n'en garde qu'un, se vide à chaque Croisade et à la Légende, et ne garde rien sous Serment.
+    Le corbeau reste perché tant que toutes les compétences sont prêtes. Aucun bonus permanent. ✅
 
 ### Save
 
@@ -232,7 +237,7 @@ bouton rond près de l'ennemi ouvre un écran de tir ; le combat continue dans u
 - **Relique** : équipement permanent à effets passifs.
 - **Vœu** : règle changée contre un renoncement, pour une Croisade, payée en Gloire.
 - **Serment** : contrainte jurée pour une Croisade, avec une zone à vaincre.
-- **Sceau** : trophée d'un Serment tenu, bannière permanente au-dessus de l'armée.
+- **Sceau** : trophée d'un Serment tenu, étendard permanent au-dessus de l'armée ; il apprend un oiseau à la bannière, sans aucun bonus permanent.
 - **Volée** : renfort temporaire de toute l'armée, gagné au Pas de tir.
 
 ## Hors-périmètre (V1-V4)

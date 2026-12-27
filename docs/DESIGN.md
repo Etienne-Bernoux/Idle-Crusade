@@ -1367,7 +1367,7 @@ vite, avec une cible et un trophée durable. Règles dans `src/lib/serments.js`.
 | Ouvert par | la clé d'une branche | l'Arbre complet |
 | Pendant la partie | renoncement et contrepartie | contrainte seule |
 | Cible, record | non | oui |
-| Récompense | Gloire × 1,5 | un Sceau visible, sans aucun bonus chiffré |
+| Récompense | Gloire × 1,5 | un Sceau visible qui apprend un oiseau à la bannière, sans aucun bonus permanent |
 
 **L'un ou l'autre, jamais les deux.** Cumulés, le Vœu de Fer allégerait ou aggraverait un Serment
 sans que le banc l'ait mesuré, et le joueur aurait deux règles à retenir. Pour la même raison, un
@@ -1408,8 +1408,10 @@ la durée jouée est plus longue, avec ou sans Serment.
 
 Facile : retour en zone 1, tout tombe vite. De plus en plus dur : la contrainte pèse jusqu'à la
 cible. Déblocage : le Sceau se plante sur l'armée. Puis la Croisade suivante rend tout ce qui
-dormait, et l'armée avance de nouveau sans effort. Le Sceau lui-même n'accélère rien : l'élan
-vient de la contrainte levée. La cible suivante est plus loin, et le cercle recommence.
+dormait, et l'armée avance de nouveau sans effort. Le Sceau ne porte aucun bonus permanent : l'élan
+vient de la contrainte levée. Il apprend seulement à la bannière à garder un oiseau, dont le joueur
+choisit le moment (§ L'oiseau gardé sur la bannière). La cible suivante est plus loin, et le cercle
+recommence.
 
 ### Écarté
 

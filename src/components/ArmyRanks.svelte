@@ -3,6 +3,8 @@
   import { fly } from 'svelte/transition'
   import { armyRanks } from '../lib/army.js'
   import { rankOf } from '../lib/upgrades.js'
+  import { NOMS_OISEAUX } from '../lib/banniere.js'
+  import { VISITEURS } from '../lib/visiteur.js'
   import Sceau from './Sceau.svelte'
   import RankStars from './RankStars.svelte'
 
@@ -15,6 +17,7 @@
   export let trained = {}
   export let judging = false
   export let actif = null
+  export let oiseau = null
   export let onBanniere = () => {}
 
   const rankEls = {}
@@ -39,6 +42,10 @@
 
   function enter(node) {
     return fly(node, { x: -24, duration: still() ? 0 : 350 })
+  }
+
+  function arriver(node) {
+    return fly(node, { x: 90, y: -70, duration: still() ? 0 : 700 })
   }
 
   function plant(node) {
@@ -119,9 +126,12 @@
           <div class="standard" class:actif={s.id === actif} aria-hidden="true" data-serment={s.id} data-niveau={s.niveau} data-etoiles={s.etoiles} in:plant|global>
             <Sceau id={s.id} niveau={s.niveau} etoiles={s.etoiles} />
             <span class="standard-hampe"></span>
+            {#if oiseau && s.id === actif}
+              <span class="perchoir" data-oiseau={oiseau} in:arriver><span class="perche">{VISITEURS[oiseau].sprite}</span></span>
+            {/if}
           </div>
         {/each}
-        <button class="standard-geste" aria-label="Faire réagir l'armée" on:click={onBanniere}></button>
+        <button class="standard-geste" aria-label={oiseau ? `Relâcher ${NOMS_OISEAUX[oiseau]}` : 'Faire réagir l\'armée'} on:click={onBanniere}></button>
       </div>
     {/if}
     <div class="army" class:enflammee aria-hidden="true" bind:this={army}>
@@ -182,6 +192,22 @@
   }
   .standard { display: flex; flex-direction: column; flex: 0 1 30px; min-width: 0; }
   .standard.actif { position: absolute; left: 0; top: 0; bottom: 0; width: 34px; }
+  .perchoir {
+    position: absolute;
+    top: -20px;
+    left: -6px;
+    right: -6px;
+    display: flex;
+    justify-content: center;
+    font-size: 30px;
+    line-height: 1;
+    filter: drop-shadow(0 0 5px #ffd75a) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9));
+  }
+  .perche { display: block; animation: couve 1.6s ease-in-out infinite; }
+  @keyframes couve { 50% { transform: scale(1.18) translateY(-2px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .perche { animation: none; }
+  }
   .standard-geste {
     position: absolute;
     left: -4px;

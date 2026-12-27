@@ -1,5 +1,7 @@
 import { SERMENTS, sceauDe, sceauxGagnes } from './serments.js'
 
+export const NOMS_OISEAUX = { aigle: 'l\'aigle', coq: 'le coq', corbeau: 'le corbeau' }
+
 const sceauDeLOiseau = (oiseau, sceaux) => sceauxGagnes(sceaux).find(s => SERMENTS[s.id].oiseau === oiseau) ?? null
 
 export function oiseauAppris(oiseau, sceaux) {
@@ -26,4 +28,8 @@ export function etendardActif(sceaux, garde = null) {
 
 export function oiseauRepris(brut, { sceaux, serment = null }) {
   return peutPercher(brut, { sceaux, serment }) ? brut : null
+}
+
+export function dureeDeGarde(oiseau, sceaux) {
+  return apresBoss(oiseau, sceaux) ? 'jusqu\'à la fin de la Croisade' : 'jusqu\'au prochain boss'
 }

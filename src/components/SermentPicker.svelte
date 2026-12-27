@@ -1,5 +1,7 @@
 <script>
   import Sceau from './Sceau.svelte'
+  import { NOMS_OISEAUX } from '../lib/banniere.js'
+  import { VISITEURS } from '../lib/visiteur.js'
   import { SERMENTS, SERMENT_IDS, MATIERES, noeudsManquants, prochaineCible, sceauDe, sermentsEnVue, sermentsOuverts } from '../lib/serments.js'
 
   export let sceaux = {}
@@ -36,6 +38,7 @@
         <span class="serment-texte">
           <span class="serment-titre">{s.name}</span>
           <span class="serment-regle">{s.regle}</span>
+          <span class="serment-oiseau">{VISITEURS[s.oiseau].sprite} Son Sceau te laisse garder {NOMS_OISEAUX[s.oiseau]} sur ta bannière.</span>
           <span class="serment-paliers">
             {#each s.cibles as cible, i (cible)}
               <span class="serment-palier" class:gagne={s.niveau > i} class:vise={s.niveau === i}>
@@ -79,7 +82,7 @@
   .aucun { justify-content: center; }
   .serment-texte { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
   .serment-titre { font-family: 'Cinzel', serif; font-weight: 700; }
-  .serment-regle, .serment-record { font-size: 0.88rem; line-height: 1.25; }
+  .serment-regle, .serment-oiseau, .serment-record { font-size: 0.88rem; line-height: 1.25; }
   .serment-record { color: var(--gold); }
   .serment-paliers { display: flex; flex-wrap: wrap; gap: 4px 12px; }
   .serment-palier { display: flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--parchment-dim); }

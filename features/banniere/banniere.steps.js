@@ -2,6 +2,7 @@ import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import { etendardActif } from '../../src/lib/banniere.js'
 import { SERMENTS } from '../../src/lib/serments.js'
+import { TREE } from '../../src/lib/tree.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const ARMEE = { paysan: 40, soldat: 12, chevalier: 6, champion: 2, paladin: 0 }
@@ -21,6 +22,11 @@ const chiffres = (page) => page.evaluate(() => ({
   ennemi: document.querySelector('.hp-label').textContent,
   competences: [...document.querySelectorAll('.active-btn')].map(b => b.disabled),
 }))
+
+const OISEAUX = { aigle: 'pelerin', corbeau: 'mains', coq: 'solde' }
+
+const sauvee = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+const gardien = (oiseau) => ({ counts: ARMEE, sceaux: { [OISEAUX[oiseau]]: 15 }, oiseauGarde: oiseau })
 
 Then('la bannière des records {int}, {int} et {int} montre le {string}', function (pelerin, mains, solde, nom) {
   const actif = etendardActif({ pelerin, mains, solde })
@@ -103,4 +109,60 @@ Then('la bannière luit sans que l\'armée saute', async function () {
     .flatMap(a => a.effect.getKeyframes()).map(k => Object.keys(k)).flat())
   assert.ok(effets.includes('filter') && !effets.includes('transform'), effets.join())
   assert.equal(await sauts(this.page), 0)
+})
+
+Given('la bannière d\'une armée qui garde déjà l\'oiseau {string}', function (oiseau) {
+  this.partie = gardien(oiseau)
+})
+
+Given('la bannière d\'une armée portant le Sceau de la Solde en argent', function () {
+  this.partie = { counts: ARMEE, sceaux: { solde: 15 } }
+})
+
+Given('la bannière d\'une armée qui garde l\'oiseau {string} devant un départ', function (oiseau) {
+  this.partie = {
+    ...gardien(oiseau), treeNodes: TREE.map(n => n.id),
+    currentZone: 6, zonesUnlocked: 6, zonesCleared: 5, wavesCleared: 70, deepestEver: 18, legendeDeepest: 18, prestigeCount: 7,
+  }
+})
+
+Given('la bannière d\'une armée devant le choix d\'un Serment', function () {
+  this.partie = {
+    counts: ARMEE, treeNodes: TREE.map(n => n.id),
+    currentZone: 6, zonesUnlocked: 6, zonesCleared: 5, wavesCleared: 70, deepestEver: 18, legendeDeepest: 18, prestigeCount: 7,
+  }
+})
+
+When('la bannière est touchée deux fois de suite', async function () {
+  await bouton(this.page).click()
+  await bouton(this.page).click()
+})
+
+Then('la bannière porte l\'oiseau {string}', async function (oiseau) {
+  await attendre(this, async () => (await this.page.locator(`.standard.actif .perchoir[data-oiseau="${oiseau}"]`).count()) === 1,
+    `pas de ${oiseau} sur la bannière`)
+})
+
+Then('la bannière est libre', async function () {
+  await attendre(this, async () => (await this.page.locator('.perchoir').count()) === 0 && (await sauvee(this.page)).oiseauGarde == null,
+    'un oiseau est resté sur la bannière')
+})
+
+Then('la bannière n\'a lancé aucun élan', async function () {
+  assert.equal(await this.page.locator('[data-elan]').count(), 0)
+})
+
+Then('la bannière a lancé l\'élan {string}', async function (nom) {
+  const elan = this.page.getByRole('timer', { name: nom })
+  await attendre(this, async () => (await elan.count()) === 1, `l'élan « ${nom} » n'est pas lancé`)
+})
+
+Then('la bannière apprend au Pèlerin l\'aigle, aux Mains nues le corbeau et à la Solde le coq, sans déborder à 375 px', async function () {
+  await this.page.setViewportSize({ width: 375, height: 740 })
+  await this.page.locator('.section-serments summary').click()
+  const lignes = await this.page.locator('.serment-oiseau').allTextContents()
+  assert.deepEqual(lignes.map(l => l.match(/garder (.+) sur ta bannière/)[1]), ['l\'aigle', 'le corbeau', 'le coq'])
+  const deborde = await this.page.evaluate(() => [...document.querySelectorAll('.serment-oiseau')]
+    .some(e => e.getBoundingClientRect().right > innerWidth || e.scrollWidth > e.clientWidth + 1))
+  assert.ok(!deborde)
 })
