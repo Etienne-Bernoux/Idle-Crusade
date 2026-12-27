@@ -1263,16 +1263,18 @@ les rôles, les techniques et les rangs de l'armée. Sous un Serment, la règle 
 15 paie le Trésor du tour (une relique légendaire sûre, le Ban de guerre) et l'armée revient entière.
 Règles dans `src/lib/regles.js`.
 
-Fronts par Croisade au banc (200 graines par défaut), avant puis après, meilleur choix du camp :
+Fronts par Croisade au banc (1 000 graines, joueur qui ne choisit pas son camp), avant puis après :
 
 | | C1 | C2 | C3 | C4 | C5 | C6 | C7 | C8 | C9 | C10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| avant | 7,09 | 8,99 | 12,29 | 12,90 | 13,31 | 14,51 | 17,11 | 17,51 | 17,72 | 17,86 |
-| après | 7,09 | 8,97 | 12,16 | 12,78 | 13,06 | 14,05 | 17,26 | 17,52 | 17,77 | 17,91 |
+| avant | 7,09 | 8,93 | 12,27 | 12,90 | 13,31 | 14,48 | 17,10 | 17,49 | 17,71 | 17,88 |
+| après | 7,09 | 8,91 | 12,18 | 12,80 | 13,06 | 13,99 | 17,21 | 17,52 | 17,82 | 17,91 |
 
-Les bornes du banc tiennent sur les graines par défaut, avec des marges minces : écart de la forge
-0,990 pour une borne à 1, compagnonnages 1,041 pour 1,05. Sur `SEED_SET=1` l'écart de la forge monte
-à 1,090 après (0,985 avant).
+Deux bornes du banc ne sont pas acquises. Sur 1 000 graines, l'écart de front dû à la forge vaut
+0,982 ± 0,035 pour une borne à 1, et les compagnonnages rapportent un rapport de durée de
+1,067 ± 0,008 pour une borne à 1,05 : à zone égale le joueur qui lie reste plus rapide, mais la limite
+élargit l'écart de front et il va assez loin pour que sa Croisade dure plus longtemps. Les 200 graines
+verrouillées passent (compagnonnages 1,0455, forge 0,980), sans que cela prouve la borne.
 
 ## Les Présages — élans et envolée
 

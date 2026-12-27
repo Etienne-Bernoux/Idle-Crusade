@@ -492,13 +492,14 @@ Modules : `regles.js`. Sondes voisines : `armee.mjs`, `mobile.mjs`, `fin.mjs`.
 - `logique` Seul le troisième tour porte une règle, et un Serment la fait dormir (`reglesDe`)
 - `logique` Les plus forts prennent les places, le camp choisi est écarté, le champ ne se vide pas (`placer`, `basculerRepos`)
 - `logique` Seul le boss qui ferme un tour à règle paie le Trésor (`tresorDuBoss`)
-- `navigateur` La règle s'annonce à l'entrée en zone 11, au chargement, et reste affichée
+- `navigateur` La règle s'annonce à l'entrée en zone 11, en jeu, au chargement, après une absence et à l'import, et reste affichée
+- `navigateur` Le camp est vidé à la Croisade et à la Légende
+- `navigateur` Sans personne au camp, le Trésor n'annonce aucun retour
 - `navigateur` Un jeton envoie sa troupe au camp ou la rappelle, le choix survit au rechargement
 - `navigateur` Le Trésor donne la relique légendaire et le Ban, sans relique au Néant
 
 Non couvert : règle dans App.svelte
 - Le recrutement automatique ignore une recrue qui n'ajouterait rien au combat (`forceDeRecrue`).
-- Le camp est vidé à la Croisade et à la Légende.
 
 ## Écarts entre le jeu et ce qu'il annonce
 
