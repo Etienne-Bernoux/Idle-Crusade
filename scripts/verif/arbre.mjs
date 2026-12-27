@@ -384,7 +384,7 @@ titre('9. Une ancienne partie : la Gloire des noeuds disparus revient')
   const anciens = ['racine', 'champion', 'guerre-tronc1', 'guerre-tronc2', 'guerre-lame1', 'guerre-lame2', 'guerre-lame3', 'guerre-lame4']
   const { ctx, page } = await ouvrir(nav, SAVE({ version: 4, gloire: 7, treeNodes: anciens }))
   const lue = await save(page)
-  ck('190 Gloire rendue, sept noeuds gardes', lue.version === 5 && lue.gloire === 197 && lue.treeNodes.length === 7, `${lue.gloire} ${lue.treeNodes}`)
+  ck('190 Gloire rendue, sept noeuds gardes', lue.version === 6 && lue.gloire === 197 && lue.treeNodes.length === 7, `${lue.gloire} ${lue.treeNodes}`)
   ck('elle s affiche', (await page.textContent('.resource.gloire .value')) === formatNumber(197))
   await ctx.close()
 }

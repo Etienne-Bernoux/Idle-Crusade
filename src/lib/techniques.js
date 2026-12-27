@@ -10,6 +10,8 @@ export function techniquesOf(counts = {}, troopUpgrades = {}) {
   return out
 }
 
+export const NO_BLOW = { struck: [], mult: 1, pierce: false, crit: false }
+
 const falls = (technique, beat) => !!technique && beat % technique.value === 0
 
 export function techniqueBlow(techniques, { beat, strikes, isBoss, armorPct }) {
