@@ -216,7 +216,6 @@
   let deepestNoTree = 0
   let showAchievements = false
   let achievementFile = []
-  $: achievementToast = achievementFile[0] ?? null
   let activesHeight = 0   // mesurée, pas devinée : sert de réserve en bas de page
   // Conseil du retour : des arbitrages rencontrés pendant l'absence. Ce n'est
   // PAS de la progression hors-ligne — le jeu l'exclut délibérément — ce sont
@@ -2372,10 +2371,10 @@
   <!-- CENTER — COMBAT -->
   <section class="combat" class:shake={isShaking} class:surging={elan} style:--zone-bg={zone.bg}>
     {#if elan}<Elan {elan} {tickMs} surgePct={meta.surgePct} />{/if}
-    <div class="zone-header" class:annoncee={annonce || showVictoryToast || ((achievementToast || rangementFile.length) && !fenetreOuverte && !showBag && !isTransitioning)}>
-      {#if achievementToast && !fenetreOuverte && !annonce && !showVictoryToast}
-        {#key achievementToast.id}
-          <AchievementToast achievement={achievementToast} onDone={() => achievementFile = achievementFile.slice(1)} />
+    <div class="zone-header" class:annoncee={annonce || showVictoryToast || ((achievementFile.length || rangementFile.length) && !fenetreOuverte && !showBag && !isTransitioning)}>
+      {#if achievementFile.length && !fenetreOuverte && !annonce && !showVictoryToast}
+        {#key achievementFile[0].id}
+          <AchievementToast achievement={achievementFile[0]} onDone={() => achievementFile = achievementFile.slice(1)} />
         {/key}
       {:else if rangementFile.length && !fenetreOuverte && !showBag && !isTransitioning && !annonce && !showVictoryToast}
         {#key rangementFile[0].id}
