@@ -58,6 +58,7 @@ import { armeeDeDepart, rallier } from '../src/lib/ralliement.js'
 import { patineMult } from '../src/lib/patine.js'
 import { elanNeuf, elanEffets, elanSuivant, elanTicks } from '../src/lib/elan.js'
 import { peutPercher, apresBoss, peutRelacher } from '../src/lib/banniere.js'
+import { verreNeuf, ecouler, retourner } from '../src/lib/sablier.js'
 import { reglesDe, placer, tresorDuBoss, TRESOR_DU_TOUR } from '../src/lib/regles.js'
 import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
 import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
@@ -610,6 +611,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     serment: opts.serment ?? null,
     repos: opts.repos ?? [],
     auCamp: 0,
+    retournements: 0,
     zonesCleared: 0,
     wavesCleared: 0,
     goldEarned: 0,
@@ -764,6 +766,9 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       let coups = 0
       if (!isBoss) hp = reapedHp(hp, eff.reapPct, surplus)
       surplus = 0
+      const pvDepart = hp
+      const { sable } = reglesDe(zone, state.serment)
+      let verre = sable ? verreNeuf(isBoss ? sable.ticksBoss : sable.ticks) : null
       // Trois seuils de télégraphe par boss (boss.js). Chacun raté applique son
       // malus jusqu'à la fin du combat.
       // Ne tirer QUE si des contres peuvent échouer : sinon on consommerait le
@@ -832,6 +837,16 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         surplus = Math.max(0, dmg - Math.max(0, hp))
         hp -= dmg + clic
         if (finished(techniques, hp, pvMax)) hp = 0
+        if (verre && hp > 0) {
+          verre = ecouler(verre)
+          if (verre.reste <= 0) {
+            verre = retourner(verre)
+            hp = pvDepart
+            faille = 0
+            coups = 0
+            state.retournements += 1
+          }
+        }
         ticks += 1
         if (ticks > maxTicks) throw new Error(`hors budget : zone ${zone} vague ${wave}`)
         if (visiteurs && --attente <= 0) {

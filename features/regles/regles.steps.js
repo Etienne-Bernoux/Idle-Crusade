@@ -5,6 +5,7 @@ import { autoRecruitPick } from '../../src/lib/economy.js'
 import { SERMENTS } from '../../src/lib/serments.js'
 import { reglesDe, placer, tresorDuBoss, gainDeRecrue } from '../../src/lib/regles.js'
 import { exportSave } from '../../src/lib/save.js'
+import { verreNeuf, ecouler, retourner } from '../../src/lib/sablier.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const PLURIELS = { paysan: 'paysans', soldat: 'soldats', chevalier: 'chevaliers', champion: 'champions', paladin: 'paladins' }
@@ -34,6 +35,25 @@ function choixAutomatique(zone, texte, troupe) {
 
 Then('la règle de la zone {int} laisse {string} au combat', function (zone, attendu) {
   assert.equal(places(reglesDe(zone).limite), attendu)
+})
+
+const duree = (ticks) => `${ticks * 0.8} s`
+
+Then('la règle de la zone {int} retourne le sablier après {string} et {string} au boss', function (zone, ennemi, boss) {
+  const { sable } = reglesDe(zone)
+  assert.deepEqual(sable ? [duree(sable.ticks), duree(sable.ticksBoss)] : ['jamais', 'jamais'], [ennemi, boss])
+})
+
+Then('la règle du sablier de la zone {int} se vide après {string}', function (zone, attendu) {
+  let verre = verreNeuf(reglesDe(zone).sable.ticks)
+  const vides = []
+  while (vides.length < attendu.split(', ').length) {
+    verre = ecouler(verre)
+    if (verre.reste > 0) continue
+    vides.push(duree(verre.taille))
+    verre = retourner(verre)
+  }
+  assert.equal(vides.join(', '), attendu)
 })
 
 Then('la règle de la zone {int}, sur {string}, aligne {string}', function (zone, possedes, alignes) {

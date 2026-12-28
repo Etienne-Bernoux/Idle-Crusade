@@ -453,6 +453,12 @@ test('les tours à règle commencent à la zone 11 : une partie menée jusqu à 
   assert.deepEqual(auCamp.state.counts, libre.state.counts)
 })
 
+test('le sablier pèse sur de vraies parties : à partir de la Croisade 7, un run retourne son verre', async () => {
+  for (const croisade of (await carriere).croisades.slice(6)) {
+    for (const { run } of croisade) assert.ok(run.state.retournements > 0, `zone ${run.state.zonesCleared}`)
+  }
+})
+
 test('l armée comptée pèse sur de vraies parties : des soldats restent au camp', async () => {
   const derniere = (await carriere).croisades[9]
   for (const { run } of derniere) {

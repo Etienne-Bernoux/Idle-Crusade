@@ -1,11 +1,14 @@
 # language: fr
 Fonctionnalité: Les règles de tour
-  À partir de la zone 11, un tour de cinq zones impose sa règle. Sous l'armée
-  comptée, seuls quatre cents soldats combattent : les plus forts d'abord, les
-  autres attendent au camp. Le boss qui ferme un tour à règle paie le Trésor du
+  À partir de la zone 11, chaque tour de cinq zones impose sa règle : l'armée
+  comptée, puis le sablier, puis les deux à la fois, et le cycle recommence.
+  Sous l'armée comptée, une partie seulement des soldats combat : les plus forts
+  d'abord, les autres attendent au camp. Sous le sablier, l'ennemi qui n'est pas
+  abattu avant la fin du sable reprend ses forces, et le verre suivant dure deux
+  fois plus longtemps. Le boss qui ferme un tour à règle paie le Trésor du
   tour : une relique légendaire et un Ban de guerre.
 
-  Plan du Scénario: L'armée comptée vaut pour le troisième tour seulement
+  Plan du Scénario: La règle de l'armée comptée revient un tour sur trois, puis sur deux d'affilée
     Alors la règle de la zone <zone> laisse "<places>" au combat
 
     Exemples:
@@ -14,6 +17,23 @@ Fonctionnalité: Les règles de tour
       | 11   | 400 soldats   |
       | 15   | 400 soldats   |
       | 16   | tout le monde |
+      | 21   | 1200 soldats  |
+      | 26   | 1600 soldats  |
+      | 31   | tout le monde |
+
+  Plan du Scénario: La règle du sablier donne à chaque ennemi son temps
+    Alors la règle de la zone <zone> retourne le sablier après "<ennemi>" et "<boss>" au boss
+
+    Exemples:
+      | zone | ennemi | boss  |
+      | 11   | jamais | jamais |
+      | 16   | 12 s   | 60 s   |
+      | 21   | 12 s   | 60 s   |
+      | 26   | jamais | jamais |
+      | 31   | 12 s   | 60 s   |
+
+  Scénario: Un sablier vidé revient deux fois plus long
+    Alors la règle du sablier de la zone 16 se vide après "12 s, 24 s, 48 s"
 
   Scénario: Les plus forts partent au combat d'abord
     Alors la règle de la zone 11, sur "3 paladins, 20 champions, 150 chevaliers, 300 soldats, 1000 paysans", aligne "3 paladins, 20 champions, 150 chevaliers, 227 soldats"
