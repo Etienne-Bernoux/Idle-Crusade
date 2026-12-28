@@ -1254,6 +1254,38 @@ infaisable. Sans cette modélisation il paraissait gratuit : on aurait mesuré s
 Un renoncement ne doit pas pouvoir rendre une partie injouable. La question reste ouverte, et un
 test verrouille l'état actuel pour que la combler soit une décision et non une dérive.
 
+## Règles de tour — l'armée comptée
+
+Au troisième tour (zones 11 à 15), 400 soldats combattent, les plus forts d'abord ; les autres
+attendent au camp et le joueur choisit qui s'y repose, d'un toucher. Les effectifs possédés gardent
+les prix, les paliers, les compagnonnages et les succès ; les effectifs au combat portent les dégâts,
+les rôles, les techniques et les rangs de l'armée. Sous un Serment, la règle dort. Le boss de la zone
+15 paie le Trésor du tour (une relique légendaire sûre, le Ban de guerre) et l'armée revient entière.
+Règles dans `src/lib/regles.js`.
+
+Fronts par Croisade au banc (1 000 graines, joueur qui ne choisit pas son camp), avant puis après :
+
+| | C1 | C2 | C3 | C4 | C5 | C6 | C7 | C8 | C9 | C10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| avant | 7,09 | 8,93 | 12,27 | 12,90 | 13,31 | 14,48 | 17,10 | 17,49 | 17,71 | 17,88 |
+| après | 7,09 | 8,91 | 12,18 | 12,80 | 13,06 | 13,99 | 17,21 | 17,52 | 17,82 | 17,91 |
+
+La borne des compagnonnages se mesure à zones égales : le temps mis, avec et sans liens, pour vaincre
+la zone la plus profonde que les deux parties de même graine atteignent dans la Croisade. La durée
+totale du run comptait contre le lien les zones qu'il permettait de gagner en plus. Le seuil reste à
+1,05. Pire Croisade, avant puis après la règle :
+
+| graines | durée totale, avant | après | à zones égales, avant | après |
+|---|---|---|---|---|
+| verrouillées (200) | 1,045 | 1,046 | 0,954 | 0,935 |
+| `SEED_SET=1` | 1,014 | 1,069 | 0,963 | 0,934 |
+| `SEED_SET=2` | 1,036 | 1,104 | 0,970 | 0,935 |
+| 1 000 graines | 1,035 ± 0,006 | 1,067 ± 0,008 | 0,965 ± 0,003 | 0,935 ± 0,002 |
+
+La borne de la forge n'est pas acquise : sur 1 000 graines l'écart de front vaut 0,982 ± 0,035 pour
+une borne à 1, les 200 graines verrouillées passent (0,980) et `SEED_SET=1` échoue à la Croisade 6
+(13,005 à 14,075).
+
 ## Les Présages — élans et envolée
 
 Le Visiteur ne paie plus seulement : il peut lancer un moment. Six passants, tirage en poids
@@ -1959,10 +1991,17 @@ donc à la troupe ancienne, qui en avait besoin.
 | au meilleur rendement | 6:42 | 14:02 (z9,4) | 12:01 (z12,3) | 10:47 (z12,9) | 10:30 (z13,5) | 10:12 (z14,9) | 10:21 (z17,2) |
 | dès que payable | 7:19 | 14:01 (z9,5) | 12:18 (z12,3) | 10:46 (z12,9) | 10:32 (z13,5) | 10:22 (z15,1) | 10:23 (z17,2) |
 
-`node scripts/simulate.mjs --compagnonnages --seeds=200`, Arbre des Merveilles. Critère retenu : aucune Croisade allongée de
-plus de 5 %, aucun front qui recule, la Croisade 3 raccourcie, et au premier run un écart d'au moins
+`node scripts/simulate.mjs --compagnonnages --seeds=200`, Arbre des Merveilles. Critère retenu : à zones égales,
+aucune Croisade ralentie de plus de 5 % par les liens, aucun front qui recule, la Croisade 3
+raccourcie, et au premier run un écart d'au moins
 15 s entre acheter au meilleur rendement et acheter dès que possible (bornes dans
 `scripts/simulate.test.js`).
+
+Ce que la borne à zones égales attrape : un lien qui coûte plus qu'il ne rapporte et qu'on achète
+quand même (liens sans effet achetés dès que payables : 1,115). Elle ne voit pas des liens trop forts
+(effets triplés : 0,840), et le joueur du banc, qui n'achète que ce qui rapporte, ne la fait sauter ni
+avec des liens dix fois plus faibles (0,993) ni vingt fois plus chers (0,990) : la Croisade 3
+raccourcie couvre le lien trop faible.
 
 Deux limites. Le réglage est à la marge : les réglages voisins un peu plus généreux font échouer une
 borne de forge d'environ un huitième de zone. Et le premier run ne bouge presque pas (-2 s) : le lien

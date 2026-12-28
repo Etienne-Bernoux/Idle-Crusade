@@ -1,0 +1,163 @@
+# language: fr
+Fonctionnalité: Les règles de tour
+  À partir de la zone 11, un tour de cinq zones impose sa règle. Sous l'armée
+  comptée, seuls quatre cents soldats combattent : les plus forts d'abord, les
+  autres attendent au camp. Le boss qui ferme un tour à règle paie le Trésor du
+  tour : une relique légendaire et un Ban de guerre.
+
+  Plan du Scénario: L'armée comptée vaut pour le troisième tour seulement
+    Alors la règle de la zone <zone> laisse "<places>" au combat
+
+    Exemples:
+      | zone | places        |
+      | 10   | tout le monde |
+      | 11   | 400 soldats   |
+      | 15   | 400 soldats   |
+      | 16   | tout le monde |
+
+  Scénario: Les plus forts partent au combat d'abord
+    Alors la règle de la zone 11, sur "3 paladins, 20 champions, 150 chevaliers, 300 soldats, 1000 paysans", aligne "3 paladins, 20 champions, 150 chevaliers, 227 soldats"
+
+  Scénario: Avec moins de soldats que de places, tout le monde combat
+    Alors la règle de la zone 11, sur "20 soldats, 100 paysans", aligne "20 soldats, 100 paysans"
+
+  Scénario: Sous un Serment, la règle dort
+    Alors la règle de la zone 11 laisse "tout le monde" au combat sous le "Serment du Pèlerin"
+
+  Scénario: Une recrue qui resterait au camp n'est pas achetée toute seule
+    Alors la règle de la zone 11, champ plein avec "200 paladins, 200 champions", n'achète aucun "paysan"
+
+  Scénario: Une recrue qui franchit un palier utile est achetée
+    Alors la règle de la zone 11, champ plein avec "390 soldats, 399 paysans", achète toute seule un "paysan"
+
+  Plan du Scénario: Seul le boss qui ferme un tour à règle paie le Trésor
+    Alors la règle fait du boss de la zone <zone> un boss "<paie>"
+
+    Exemples:
+      | zone | paie      |
+      | 10   | ordinaire |
+      | 14   | ordinaire |
+      | 15   | à Trésor  |
+
+  Scénario: Sous un Serment, aucun Trésor
+    Alors la règle ne réserve aucun Trésor au boss de la zone 15 sous le "Serment du Pèlerin"
+
+  @navigateur
+  Scénario: Le boss de la zone 15 paie le Trésor du tour
+    Étant donné la règle d'une partie calée devant le boss de la zone 15
+    Et le jeu est ouvert
+    Alors l'écran affiche "Trésor du tour : relique légendaire et Ban de guerre !"
+    Et l'écran affiche "Toute l'armée revient !"
+    Et la règle laisse 1 légendaire dans le sac et lance le Ban
+
+  @navigateur
+  Scénario: Au Néant, le Trésor du tour n'a pas de relique
+    Étant donné la règle d'une partie calée devant le boss de la zone 15
+    Et la règle se joue au Néant
+    Et le jeu est ouvert
+    Alors l'écran affiche "Trésor du tour : Ban de guerre !"
+    Et la règle laisse 0 légendaire dans le sac et lance le Ban
+
+  @navigateur
+  Scénario: Sans personne au camp, le Trésor n'annonce aucun retour
+    Étant donné la règle d'une partie calée devant le boss de la zone 15 avec "300 paladins"
+    Et le jeu est ouvert
+    Alors l'écran affiche "Trésor du tour : relique légendaire et Ban de guerre !"
+    Et la règle n'annonce aucun retour du camp
+
+  @navigateur
+  Scénario: La règle s'annonce quand on entre en zone 11 pendant une absence
+    Étant donné la règle d'une partie calée devant le boss de la zone 10
+    Et le jeu est ouvert
+    Quand la règle commence pendant que le joueur est absent
+    Alors l'écran affiche "L'armée comptée : 400 au combat"
+
+  @navigateur
+  Scénario: La règle s'annonce quand on charge une partie de la zone 12
+    Étant donné la règle d'une partie calée en zone 1 avec "20 paysans"
+    Et le jeu est ouvert
+    Quand la règle arrive avec le code d'une partie de la zone 12
+    Alors l'écran affiche "L'armée comptée : 400 au combat"
+
+  @navigateur
+  Scénario: La Croisade vide le camp
+    Étant donné la règle d'une partie prête à repartir, les "chevaliers" au camp
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Croisade"
+    Et la règle repart après confirmation
+    Alors la règle n'a plus personne au camp
+
+  @navigateur
+  Scénario: La Légende vide le camp
+    Étant donné la règle d'une partie prête à repartir, les "chevaliers" au camp
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Légende"
+    Et la règle repart après confirmation
+    Alors la règle n'a plus personne au camp
+
+  @navigateur
+  Scénario: La règle s'annonce quand la partie commence en zone 11
+    Étant donné la règle d'une partie calée en zone 11 avec "3 paladins, 1000 paysans"
+    Et le jeu est ouvert
+    Alors l'écran affiche "L'armée comptée : 400 au combat"
+    Et la règle reste affichée : "400 au combat"
+    Et la règle laisse au combat "3 paladins, 397 paysans"
+
+  @navigateur
+  Scénario: La règle s'annonce quand le boss de la zone 10 tombe
+    Étant donné la règle d'une partie calée devant le boss de la zone 10
+    Et le jeu est ouvert
+    Alors l'écran affiche "L'armée comptée : 400 au combat"
+    Et la règle reste affichée : "400 au combat"
+
+  @navigateur
+  Scénario: La règle s'annonce quand l'Avant-garde part dans son tour
+    Étant donné la règle d'une partie prête à repartir, déjà allée en zone 16
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Croisade"
+    Et la règle attend après le choix de l'Avant-garde
+    Alors l'écran affiche "L'armée comptée : 400 au combat"
+    Et la règle reste affichée : "400 au combat"
+
+  @navigateur
+  Scénario: Un jeton touché envoie sa troupe au camp, un second toucher la rappelle
+    Étant donné la règle d'une partie calée en zone 11 avec "150 chevaliers, 600 soldats, 100 paysans"
+    Et le jeu est ouvert
+    Quand le jeton "chevalier" est touché
+    Alors le jeton "chevalier" montre "0" au combat et "150" au camp
+    Et le jeton "soldat" montre "400" au combat et "200" au camp
+    Et le jeton annonce la force de l'armée
+    Quand le jeton "chevalier" est touché
+    Alors le jeton "chevalier" montre "150" au combat et "0" au camp
+
+  @navigateur
+  Scénario: La dernière troupe au combat refuse le camp
+    Étant donné la règle d'une partie calée en zone 11 avec "20 chevaliers"
+    Et le jeu est ouvert
+    Quand le jeton "chevalier" est touché
+    Alors le jeton "chevalier" refuse le camp
+    Et le jeton "chevalier" montre "20" au combat et "0" au camp
+
+  @navigateur
+  Scénario: Le choix du camp est gardé au rechargement
+    Étant donné la règle d'une partie calée en zone 11 avec "150 chevaliers, 600 soldats"
+    Et le jeu est ouvert
+    Quand le jeton "chevalier" est touché
+    Et je relance le jeu
+    Alors le jeton "chevalier" montre "0" au combat et "150" au camp
+
+  @navigateur
+  Scénario: Passé le tour compté, les jetons disparaissent
+    Étant donné la règle d'une partie calée en zone 16 avec "150 chevaliers, 600 soldats"
+    Et le jeu est ouvert
+    Alors la règle n'affiche rien
+    Et le jeton n'est plus proposé
+
+  @navigateur
+  Scénario: Sous un Serment, ni pastille ni camp
+    Étant donné la règle d'une partie calée en zone 11 avec "3 paladins, 1000 paysans"
+    Et la règle est tue par un serment
+    Et le jeu est ouvert
+    Alors la règle laisse au combat "3 paladins, 1000 paysans"
+    Et la règle n'affiche rien
+    Et le jeton n'est plus proposé

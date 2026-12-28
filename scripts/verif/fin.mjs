@@ -117,5 +117,29 @@ titre('5. Telephone : cinq actifs et le bouton Auto tiennent dans l ecran')
   await ctx.close()
 }
 
+titre('6. Tresor du tour : le boss de la zone 15 paie aussi pendant un rattrapage, sans ecran')
+{
+  const { ctx, page, erreurs } = await ouvrir(nav, SAVE({
+    gold: 0, counts: { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 1000000000 },
+    currentZone: 15, zonesUnlocked: 15, zonesCleared: 14, deepestEver: 14, wave: 999, enemyHp: 1, enemyName: 'Seigneur des Enfers',
+  }))
+  await page.clock.install()
+  await page.reload()
+  await page.waitForSelector('.game')
+  await page.clock.fastForward(8000)
+  await page.clock.runFor(100)
+  const partie = () => page.evaluate(() => {
+    window.dispatchEvent(new Event('beforeunload'))
+    return JSON.parse(localStorage.getItem('croisade.save'))
+  })
+  await jusqua(page, async () => (await partie()).currentZone > 15)
+  const s = await partie()
+  ck('le boss de la zone 15 est tombe', s.currentZone > 15, String(s.currentZone))
+  ck('une relique legendaire est dans le sac', s.inventory.some(r => r.rarity === 'legendaire'))
+  ck('aucun ecran de Tresor', (await page.getByText('Trésor du tour').count()) === 0)
+  ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  await ctx.close()
+}
+
 await nav.close()
 bilan()

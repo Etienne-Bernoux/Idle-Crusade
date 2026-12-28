@@ -1,5 +1,6 @@
 import { chromium, ouvrir, ck, titre, bilan, jusqua, SAVE } from './_socle.mjs'
 import { MILESTONES } from '../../src/lib/upgrades.js'
+import { zoneAt } from '../../src/lib/content.js'
 
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
 const [P1, P2, P3] = MILESTONES
@@ -79,6 +80,48 @@ for (const [nom, troupes] of CAS) {
     ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
     await ctx.close()
   }
+}
+
+titre('armee comptee : le rattrapage qui entre en zone 11 applique la limite')
+{
+  const { ctx, page, erreurs } = await ouvrir(nav, SAVE({
+    gold: 0, counts: { paysan: 0, soldat: 0, chevalier: 0, champion: 100000, paladin: 0 },
+    currentZone: 10, zonesUnlocked: 10, zonesCleared: 9, deepestEver: 9, wave: 999,
+  }))
+  await page.clock.install()
+  await page.reload()
+  await page.waitForSelector('.game')
+  await page.clock.fastForward(80000)
+  const zone = async () => (await page.textContent('.zone-name')).trim()
+  await jusqua(page, async () => (await zone()) !== zoneAt(10).name)
+  ck('cent battements rattrapes s arretent au tour compte', (await zone()) === zoneAt(11).name, await zone())
+  ck('la pastille de la regle est affichee', (await page.locator('.puce-regle').count()) === 1)
+  ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  await ctx.close()
+}
+
+titre('armee comptee : franchir la zone 11 en rattrapage ne garde pas les roles des soldats au camp')
+{
+  const counts = { paysan: 1000, soldat: 250, chevalier: 150, champion: 0, paladin: 0 }
+  const apresRattrapage = async (partie, battements) => {
+    const { ctx, page } = await ouvrir(nav, SAVE({ gold: 0, counts, zonesUnlocked: 11, ...partie }))
+    await ctx.addInitScript(() => { Math.random = () => 0.2 })
+    await page.clock.install()
+    await page.clock.pauseAt(Date.now() + 500)
+    await page.reload()
+    await page.waitForSelector('.game')
+    await page.clock.fastForward(battements * 800 + 100)
+    const lue = await page.evaluate(() => {
+      window.dispatchEvent(new Event('beforeunload'))
+      return JSON.parse(localStorage.getItem('croisade.save'))
+    })
+    await ctx.close()
+    return lue
+  }
+  const franchie = await apresRattrapage({ currentZone: 10, zonesCleared: 10, deepestEver: 10, wave: 999, enemyHp: 1, enemyName: zoneAt(10).boss.name }, 10)
+  const dedans = await apresRattrapage({ currentZone: 11, zonesCleared: 10, deepestEver: 10 }, 9)
+  const etat = s => `z${s.currentZone} v${s.wave} ${s.enemyName} ${Math.round(s.enemyHp)}`
+  ck('neuf battements en zone 11 font les memes degats, qu on y arrive ou qu on y soit', etat(franchie) === etat(dedans), `${etat(franchie)} / ${etat(dedans)}`)
 }
 
 await nav.close()

@@ -58,6 +58,7 @@ import { armeeDeDepart, rallier } from '../src/lib/ralliement.js'
 import { patineMult } from '../src/lib/patine.js'
 import { elanNeuf, elanEffets, elanSuivant, elanTicks } from '../src/lib/elan.js'
 import { peutPercher, apresBoss, peutRelacher } from '../src/lib/banniere.js'
+import { reglesDe, placer, tresorDuBoss, TRESOR_DU_TOUR } from '../src/lib/regles.js'
 import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
 import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
 import { COMPAGNONNAGES, compagnonnageMult, compagnonnageReuni, buyCompagnonnage } from '../src/lib/compagnonnages.js'
@@ -268,7 +269,7 @@ function dpsGainOfRecruit(state, eff, bio, id, bruteActuelle = () => troupeBrute
   const before = state.counts[id]
   const cost = unitCost(t.baseCost, before, eff.costMult * bio.troopCostMult * VOW_COST)
   if (cost > state.gold) return null
-  const gain = state.compagnonnages.length
+  const gain = state.compagnonnages.length || limiteDe(state)
     ? troupeBrute({ ...state, counts: { ...state.counts, [id]: before + 1 } }) - bruteActuelle()
     : t.dps * ((before + 1) * tierMult(state, id, before + 1) - before * tierMult(state, id, before))
   return { kind: 'recruit', id, cost, ratio: gain / cost }
@@ -295,8 +296,12 @@ function trainingSteps(state, id) {
 }
 
 function troupeBrute(state) {
-  return TROOP_ORDER.reduce((s, id) => s + state.counts[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id])
-    * compagnonnageMult(state.compagnonnages, id, state.counts), 0)
+  const limite = limiteDe(state)
+  return Math.max(...campsPossibles(state, limite).map(repos => {
+    const alignes = placer(state.counts, limite, repos)
+    return TROOP_ORDER.reduce((s, id) => s + alignes[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id])
+      * compagnonnageMult(state.compagnonnages, id, state.counts), 0)
+  }))
 }
 
 function compagnonnagesOuverts(state) {
@@ -338,7 +343,7 @@ function invest(state, eff, bio) {
       if (BANNED.includes(id)) continue
       if (t.requiresMeta && !eff.troopsUnlocked.includes(t.requiresMeta)) continue
       const r = dpsGainOfRecruit(state, eff, bio, id, bruteActuelle)
-      if (r) options.push(r)
+      if (r && (r.ratio > 0 || !limiteDe(state))) options.push(r)
       const u = dpsGainOfTraining(state, eff, id, dpsActuel)
       if (u) options.push(u)
     }
@@ -361,7 +366,10 @@ function invest(state, eff, bio) {
       state.spentOnUpgrades = (state.spentOnUpgrades ?? 0) + best.cost
     } else {
       const t = TROOPS[best.id]
-      const { count, cost } = maxAffordable(t.baseCost, state.counts[best.id], state.gold, eff.costMult * bio.troopCostMult * VOW_COST)
+      const prix = eff.costMult * bio.troopCostMult * VOW_COST
+      const { count, cost } = limiteDe(state)
+        ? { count: 1, cost: unitCost(t.baseCost, state.counts[best.id], prix) }
+        : maxAffordable(t.baseCost, state.counts[best.id], state.gold, prix)
       if (count === 0) return
       state.gold -= cost
       state.counts[best.id] += count
@@ -443,17 +451,37 @@ function esperanceTechniques({ volley, opener, finish, judgment }) {
 const TELEGRAPH_IDS_SIM = Object.keys(TELEGRAPHS)
 const NO_DEBUFF = { armorPts: 0, dmgTakenMult: 1, goldMult: 1, critMult: 1 }
 const NO_BONUS = { relicDmg: 0, relicCrit: 0, critMultFactor: 1, act: { dmgMult: 1, goldMult: 1, critBonus: 0, ignoreArmor: false } }
+const CHOIX_DU_CAMP = Array.from({ length: 2 ** TROOP_ORDER.length - 1 }, (_, masque) => TROOP_ORDER.filter((_, i) => masque & (1 << i)))
+
+const limiteDe = state => reglesDe(state.zone ?? 1, state.serment).limite
+const effectif = counts => TROOP_ORDER.reduce((somme, id) => somme + counts[id], 0)
+
+function campsPossibles(state, limite) {
+  if (state.repos !== 'meilleur') return [state.repos ?? []]
+  const deborde = limite && TROOP_ORDER.reduce((s, id) => s + state.counts[id], 0) > limite
+  return deborde ? CHOIX_DU_CAMP : [[]]
+}
+
+function alignesDe(state, eff, enemy = null) {
+  const limite = limiteDe(state)
+  const choix = campsPossibles(state, limite).map(repos => placer(state.counts, limite, repos))
+  if (choix.length === 1) return choix[0]
+  const force = choix.map(alignes => dpsOf(state, eff, enemy, { ...NO_BONUS, alignes }))
+  return choix[force.indexOf(Math.max(...force))]
+}
+
 function dpsOf(state, eff, enemy = null, bonus = NO_BONUS) {
+  const alignes = bonus.alignes ?? alignesDe(state, eff, enemy)
   const troopDps = {}
   for (const id of TROOP_ORDER) {
-    troopDps[id] = state.counts[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id])
+    troopDps[id] = alignes[id] * TROOPS[id].dps * tierMult(state, id, state.counts[id])
       * compagnonnageMult(state.compagnonnages, id, state.counts) * (bonus.surge ?? 1)
   }
   // Les rôles de composition comptent : ils modifient chance et puissance des
   // critiques, la pénétration, et les dégâts d'armée.
   const rangs = {}
   for (const id of ORDER) rangs[id] = roleUpgradeMult(state.upgrades, id)
-  const roles = roleEffects(state.counts, rangs)
+  const roles = roleEffects(alignes, rangs)
   const coup = {
     heroDps: bonus.hero ?? BASE_DPS,
     troopDps: bonus.sansTroupes ? {} : troopDps,
@@ -469,7 +497,7 @@ function dpsOf(state, eff, enemy = null, bonus = NO_BONUS) {
   }
   const critique = { ...coup, critChancePct: Math.max(100, coup.critChancePct) }
   if (enemy) return averageHit(bonus.sureCrit ? critique : coup)
-  const techniques = techniquesOf(state.counts, state.upgrades)
+  const techniques = techniquesOf(alignes, state.upgrades)
   const part = techniques.sureCrit ? 1 / techniques.sureCrit.value : 0
   return ((1 - part) * averageHit(coup) + (part && part * averageHit(critique))) * esperanceTechniques(techniques)
 }
@@ -578,6 +606,10 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     gold: eff.startGold,
     counts: armeeDeDepart(opts.depart ?? 1, eff),
     zonesUnlocked: 1,
+    zone: 1,
+    serment: opts.serment ?? null,
+    repos: opts.repos ?? [],
+    auCamp: 0,
     zonesCleared: 0,
     wavesCleared: 0,
     goldEarned: 0,
@@ -718,6 +750,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
 
   run: for (let zone = depart; zone <= targetZone; zone++) {
     const z = zoneAt(zone, biomeId, bio.waveMult * route.waveMult)
+    state.zone = zone
     for (let wave = 1; wave <= z.waves; wave++) {
       const isBoss = wave === z.waves
       const enemy = isBoss ? z.boss : z.mobs[(wave - 1) % z.mobs.length]
@@ -766,7 +799,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         if (opts.tir && state.record >= TIR_ZONE) viser()
         goldFx = a.goldMult * surge.goldMult
         elanOr = surge.goldMult
-        const techniques = techniquesOf(state.counts, state.upgrades)
+        const alignes = alignesDe(state, eff, enemy)
+        const techniques = techniquesOf(alignes, state.upgrades)
         const geste = techniqueBlow(techniques, { beat: ++battement, strikes: coups, isBoss, armorPct: enemy.armor })
         let elanArbre = geste.mult * haloMult(eff.haloPct, portees()) * bannerMult(eff.bannerPct, state.zonesCleared)
           * rageMult(eff.ragePct, coups++) * blazeMult(eff.blazePct, muet ? 0 : ACTIVES.filter(x => act[x.id].left > 0).length)
@@ -776,7 +810,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           derniereCharge = ticks
         }
         const armeeVide = !TROOP_ORDER.some(id => state.counts[id] > 0)
-        const bonus = { hero: frappeur && !armeeVide ? 0 : BASE_DPS, relicDmg: (relicDamageMult(state.relicFx.effects, enemy.type, isBoss) - 1) * 100, relicCrit: state.relicFx.crit + (frappeur ? bonusCritique(frappeur.points()) : 0), critMultFactor: rates.critMult, sureCrit: geste.crit,
+        const bonus = { alignes, hero: frappeur && !armeeVide ? 0 : BASE_DPS, relicDmg: (relicDamageMult(state.relicFx.effects, enemy.type, isBoss) - 1) * 100, relicCrit: state.relicFx.crit + (frappeur ? bonusCritique(frappeur.points()) : 0), critMultFactor: rates.critMult, sureCrit: geste.crit,
                         act: { ...a, ignoreArmor: a.ignoreArmor || geste.pierce, dmgMult: a.dmgMult * leg.dmgMult * elanArbre } }
         const cible = { ...enemy, armor: armure * (1 - (a.armorCut ?? 0)) }
         const seul = armeeVide && frappeur?.seul
@@ -820,6 +854,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       }
       state.orElan += earned - earned / elanOr
       state.wavesCleared += 1
+      if (limiteDe(state)) state.auCamp = Math.max(state.auCamp, effectif(state.counts) - effectif(alignesDe(state, eff)))
       if (trace) trace.waves.push({ zone, wave, boss: isBoss, ticks: ticks - waveStartTick, counts: { ...state.counts } })
       if (isBoss) {
         state.garde = apresBoss(state.garde, SCEAUX_BANNIERE)
@@ -830,12 +865,14 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         state.record = Math.max(state.record, zone)
         exploits += 1
         state.elan = fanfareSurge(state.elan, eff, ticks - waveStartTick, TICK_MS)
+        if (tresorDuBoss(zone, state.serment)) state.elan = stretchSurge(elanNeuf(TRESOR_DU_TOUR.elan, TICK_MS), eff.surgePct)
         if (relics) {
           // Même règle que le jeu : le biome fixe le nombre de drops, l'Arbre
           // en ajoute, et un biome à zéro drop le reste.
           const n = bio.relicDrops > 0 ? bio.relicDrops + (eff.relicDrops ?? 0) + vow.relicDrops + route.relicDrops : 0
           const weights = rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)
-          ramasser(state, eff, Array.from({ length: n }, () => rollRelique(rng, weights)), ticks)
+          const tresor = tresorDuBoss(zone, state.serment)
+          ramasser(state, eff, Array.from({ length: n }, (_, i) => rollRelique(rng, tresor && i === 0 ? TRESOR_DU_TOUR.poids : weights)), ticks)
           if (eff.refreshActives && n > 0) for (const s of Object.values(act)) s.cd = 0
           sacrifier(state)
           state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, ticks)

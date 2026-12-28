@@ -417,10 +417,17 @@ const dureeEtFront = parties => ({
   front: moyenne(parties.map(p => p.run.state.zonesCleared)),
 })
 
-test('les compagnonnages n allongent aucune Croisade au-delà de 5 % et n en font reculer aucun front', async () => {
-  const [sans, avec] = [await sansCompagnonnages, (await carriere).croisades.slice(0, 7)].map(croisades => croisades.map(dureeEtFront))
+const tempsAuxZonesCommunes = (parties, temoins) => moyenne(parties.map(({ run }, i) => {
+  const zone = Math.min(run.state.zonesCleared, temoins[i].run.state.zonesCleared)
+  return run.perZone.find(p => p.zone === zone).cumulative
+}))
+
+test('à zones égales les compagnonnages ne ralentissent aucune Croisade de plus de 5 %, sans recul de front, et la Croisade 3 raccourcit', async () => {
+  const parties = [await sansCompagnonnages, (await carriere).croisades.slice(0, 7)]
+  const [sans, avec] = parties.map(croisades => croisades.map(dureeEtFront))
   avec.forEach((c, i) => {
-    assert.ok(c.ticks <= sans[i].ticks * 1.05, `Croisade ${i + 1} : ${Math.round(sans[i].ticks)} → ${Math.round(c.ticks)} ticks`)
+    const [seul, lie] = [tempsAuxZonesCommunes(parties[0][i], parties[1][i]), tempsAuxZonesCommunes(parties[1][i], parties[0][i])]
+    assert.ok(lie <= seul * 1.05, `Croisade ${i + 1} : ${Math.round(seul)} → ${Math.round(lie)} ticks aux mêmes zones`)
     assert.ok(c.front >= sans[i].front - 0.1, `Croisade ${i + 1} : front ${sans[i].front} → ${c.front}`)
   })
   assert.ok(avec[2].ticks < sans[2].ticks * 0.97, `la Croisade 3 ne raccourcit pas : ${Math.round(avec[2].ticks)} ticks`)
@@ -436,5 +443,19 @@ test('un run bien mené finit par sceller plusieurs compagnonnages', async () =>
   const croisade = (await carriere).croisades[3]
   for (const { run } of croisade) {
     assert.ok(run.state.compagnonnages.length >= 3, run.state.compagnonnages.join(', '))
+  }
+})
+
+test('les tours à règle commencent à la zone 11 : une partie menée jusqu à la zone 10 n en voit rien', () => {
+  const jouer = repos => runUntilZoneCleared([], 10, true, {}, 'croisade', { seed: 1, repos })
+  const [libre, auCamp] = [jouer(undefined), jouer(['paysan'])]
+  assert.equal(auCamp.ticks, libre.ticks)
+  assert.deepEqual(auCamp.state.counts, libre.state.counts)
+})
+
+test('l armée comptée pèse sur de vraies parties : des soldats restent au camp', async () => {
+  const derniere = (await carriere).croisades[9]
+  for (const { run } of derniere) {
+    assert.ok(run.state.auCamp > 0, `zone ${run.state.zonesCleared}, ${run.state.auCamp} soldats au camp`)
   }
 })

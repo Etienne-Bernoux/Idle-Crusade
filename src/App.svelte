@@ -31,6 +31,7 @@
   import PluieDeFleches from './components/PluieDeFleches.svelte'
   import Annonce from './components/Annonce.svelte'
   import ZonePuces from './components/ZonePuces.svelte'
+  import JetonsArmee from './components/JetonsArmee.svelte'
   import Tambour from './components/Tambour.svelte'
   import Recharge from './components/Recharge.svelte'
   import WonderFoe from './components/WonderFoe.svelte'
@@ -84,6 +85,7 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
+  import { ARMEE_COMPTEE, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
   // Contenu (zones, troupes) : données pures dans src/lib/content.js, résolues
@@ -151,6 +153,10 @@
 
   let gold = 0
   let counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
+  let repos = []
+  let campMessage = null
+  let campSecoue = null
+  let campId = 0
   let currentZone = 1
   let wave = 1
   let zonesUnlocked = 1
@@ -594,8 +600,10 @@
   // Ce que la COMPOSITION apporte, en plus du dps : chance de critique
   // (paysans), dégâts d'armée (soldats), pénétration (chevaliers),
   // multiplicateur de critique (champions).
-  $: roleFx = roleEffects(counts, roleMults)
-  $: techniques = techniquesOf(counts, troopUpgrades)
+  $: regleDuTour = reglesDe(currentZone, serment?.id)
+  $: alignes = placer(counts, regleDuTour.limite, repos)
+  $: roleFx = roleEffects(alignes, roleMults)
+  $: techniques = techniquesOf(alignes, troopUpgrades)
   $: roleMults = TROOP_ORDER.reduce((acc, id) => ({
     ...acc, [id]: roleUpgradeMult(troopUpgrades, id, oldDoctrines),
   }), {})
@@ -603,7 +611,7 @@
   // les bonus globaux et l'Arbre s'appliquent ensuite sur le total.
   // dps PAR TIER : les affinités se calculent tier par tier, une somme globale
   // ne permettrait pas de dire « tes paysans sont faibles ici ».
-  $: troopDpsByTier = tierDps(TROOP_ORDER, TROOPS, counts, troopUpgrades, compagnonnages)
+  $: troopDpsByTier = tierDps(TROOP_ORDER, TROOPS, counts, troopUpgrades, compagnonnages, alignes)
 
   // Multiplicateur global : tout ce qui ne dépend pas du tier ni de la cible.
   $: legFx = pantheonEffects(pantheon)
@@ -750,11 +758,11 @@
     ignoreArmor: activeFx.ignoreArmor,
     globalMult: globalDmgMult * lasting,
   }
-  $: compo = compositionValue(counts, roleMults, compoCtx)
+  $: compo = compositionValue(alignes, roleMults, compoCtx)
   $: compoRows = troopRows
     .filter(t => t.unlocked && compo.per[t.id])
     .map(t => ({ ...t, ...compo.per[t.id] }))
-  $: compoAdvice = bestNextStep(counts, roleMults, compoCtx,
+  $: compoAdvice = bestNextStep(alignes, roleMults, compoCtx,
     troopRows.filter(t => t.unlocked).map(t => t.id))
   // Le chiffre qui monte doit se voir monter : c'est le seul retour visuel du
   // levier le plus profond du jeu.
@@ -833,6 +841,14 @@
 
   $: effectifTotal = TROOP_ORDER.reduce((s, id) => s + counts[id], 0)
   $: premiersPas = prestigeCount === 0 && legendeCount === 0 && effectifTotal < PREMIERES_RECRUES && troopRows[0].buyCount > 0
+  $: jetons = TROOP_ORDER.filter(id => counts[id] > 0).map(id => ({
+    id,
+    pluriel: `${id}s`,
+    spriteUrl: uniforms[id].spriteUrl,
+    auCombat: alignes[id],
+    auCamp: counts[id] - alignes[id],
+    repos: repos.includes(id),
+  }))
   $: fenetreOuverte = showBarracks || showArbre || showSettings || showAchievements || showLegendeScreen
     || showPrestigeScreen || showStats || (showConseil && (conseil.length > 0 || Boolean(conseilBilan)))
 
@@ -1249,6 +1265,7 @@
     victoryMessage = '📥 PARTIE CHARGÉE'
     showVictoryToast = true
     later(() => showVictoryToast = false, 2500)
+    annoncerRegle()
   }
 
   function buyPantheonPath(id) {
@@ -1282,6 +1299,7 @@
     runDepart = 1
     gold = 0
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
+    repos = []
     troopUpgrades = {}
     oldDoctrines = {}
     compagnonnages = []
@@ -1332,6 +1350,7 @@
     const orPorte = orDesReliques(effetsPortes(usableSlots, equipped, depart.relicEffectMult * legFx.relicMult * achFx.relicMult * vowFx.relicMult, maintenant))
     gold = depart.startGold + Math.floor(butinSaute(runDepart, biome) * orPorte * depart.goldMult * legFx.goldMult * achFx.goldMult)
     counts = armeeDeDepart(runDepart, depart)
+    repos = []
     troopUpgrades = {}
     oldDoctrines = {}
     compagnonnages = []
@@ -1358,6 +1377,7 @@
     // L'horloge du catch-up repart d'ici : sinon les ticks accumulés pendant que
     // l'écran de prestige était ouvert s'appliqueraient au nouveau run.
     lastTickAt = performance.now()
+    annoncerRegle()
     triggerCrusadeToast(manque)
     saveNow(state())
   }
@@ -1705,13 +1725,63 @@
     saveNow(state())
   }
 
+  function rangerArmee() {
+    alignes = placer(counts, reglesDe(currentZone, serment?.id).limite, repos)
+    const rolesAvant = roleFx
+    roleFx = roleEffects(alignes, roleMults)
+    ;({ critChance, critMult, baseDmgMult } = recalerRoles({ critChance, critMult, baseDmgMult }, rolesAvant, roleFx))
+    globalDmgMult = baseDmgMult * relicDmgMult
+    techniques = techniquesOf(alignes, troopUpgrades)
+    troopDpsByTier = tierDps(TROOP_ORDER, TROOPS, counts, troopUpgrades, compagnonnages, alignes)
+    armeeDps = TROOP_ORDER.reduce((s, id) => s + (troopDpsByTier[id] ?? 0), 0)
+  }
+
+  async function toucherJeton(id) {
+    const my = ++campId
+    campMessage = null
+    campSecoue = null
+    const suivant = basculerRepos(counts, repos, id)
+    if (!suivant) {
+      await svelteTick()
+      if (my !== campId) return
+      campSecoue = id
+      later(() => { if (my === campId) campSecoue = null }, 400)
+      return
+    }
+    const avant = dps
+    repos = suivant
+    saveNow(state())
+    await svelteTick()
+    if (my !== campId || !(avant > 0)) return
+    const ecart = Math.round((dps / avant - 1) * 100)
+    campMessage = { cle: my, texte: `Force de l'armée : ${ecart < 0 ? '−' : '+'}${formatNumber(Math.abs(ecart))}\u202f%` }
+    later(() => { if (my === campId) campMessage = null }, 2500)
+  }
+
+  function annoncerRegle() {
+    const { limite } = reglesDe(currentZone, serment?.id)
+    if (limite) pushPop('visiteur', `${ARMEE_COMPTEE.sprite} ${annonceArmee(limite)}`, 0)
+  }
+
+  function annonceArmee(limite) {
+    return `${ARMEE_COMPTEE.nom} : ${formatNumber(limite)} au combat`
+  }
+
+  function forceDeRecrue(id, limite) {
+    if (!limite) {
+      return TROOPS[id].dps * troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts)
+    }
+    return gainDeRecrue({ troops: TROOPS, counts, limite, repos, upgrades: troopUpgrades, companions: compagnonnages }, id)
+  }
+
   function autoRecruit(withAnim) {
     const bought = {}
+    const { limite } = reglesDe(currentZone, serment?.id)
     for (let i = 0; i < AUTO_RECRUIT_PER_TICK; i++) {
       const options = TROOP_ORDER.filter(id => isTroopUnlocked(id)).map(id => ({
         id,
         cost: purchaseOf(id, 'x1', meta.costMult).displayCost,
-        dps: TROOPS[id].dps * troopDmgMult(troopUpgrades, id, counts[id]) * compagnonnageMult(compagnonnages, id, counts),
+        dps: forceDeRecrue(id, limite),
       }))
       const id = autoRecruitPick(options, gold)
       if (!id) break
@@ -1881,8 +1951,10 @@
         // ne doit pas être contourné par un nœud.
         const drops = []
         const dropCount = butinsParBoss()
+        const tresor = tresorDuBoss(currentZone, serment?.id)
+        const retourDuCamp = tresor && TROOP_ORDER.some(id => counts[id] > alignes[id])
         for (let d = 0; d < dropCount; d++) {
-          const roll = rollRelique(Math.random, dropWeights)
+          const roll = rollRelique(Math.random, tresor && d === 0 ? TRESOR_DU_TOUR.poids : dropWeights)
           drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
         }
         legendaryFound += drops.filter(r => r.rarity === 'legendaire').length
@@ -1903,13 +1975,16 @@
         zonesBattues += 1
         const elanBefore = elan
         elan = fanfareSurge(elan, meta, strikes, tickMs)
+        if (tresor) elan = stretchSurge(elanNeuf(TRESOR_DU_TOUR.elan, tickMs), meta.surgePct)
         const recharged = meta.refreshActives && drops.length > 0 && Object.values(activeState).some(a => !a.ready)
         if (recharged) activeState = actifsPrets(activeState)
         if (withAnim) {
           feats = [
             currentZone >= TIR_ZONE && !tirDebloque(deepestEver) && { sprite: '🏹', text: 'Le Pas de tir est ouvert !' },
             meta.bossGoldMult > 1 && { sprite: '🎁', text: `+${formatNumber(earned)} or` },
-            elan !== elanBefore && { sprite: '🎺', text: 'Ban de guerre !' },
+            !tresor && elan !== elanBefore && { sprite: '🎺', text: 'Ban de guerre !' },
+            tresor && { sprite: TRESOR_DU_TOUR.sprite, text: `${TRESOR_DU_TOUR.nom} : ${drops.length ? 'relique légendaire et ' : ''}Ban de guerre !` },
+            retourDuCamp && { sprite: CAMP.sprite, text: 'Toute l\'armée revient !' },
             recharged && { sprite: '🌠', text: 'Tes compétences sont prêtes !' },
             meta.featPct > 0 && { sprite: '🏆', text: `+${formatExact(meta.featPct * zonesBattues)}\u202f% de Gloire` },
           ].filter(Boolean)
@@ -1943,6 +2018,9 @@
           counts = ralliement.counts
           if (withAnim) feats = [...ralliement.arrivees.map(annonceDeRalliement), ...feats]
         }
+        if (withAnim && cycleOf(next) > cycleOf(currentZone) && reglesDe(next, serment?.id).limite) {
+          feats = [...feats, { sprite: ARMEE_COMPTEE.sprite, text: annonceArmee(reglesDe(next, serment?.id).limite) }]
+        }
         zonesUnlocked = Math.max(zonesUnlocked, next)
         if (withAnim) {
           // Live : écran de transition (révèle la relique, gère wave/zone/spawn).
@@ -1951,9 +2029,11 @@
           saveNow(state())   // save sur kill boss : ne pas risquer de perdre la relique
           return
         }
+        const limiteAvant = reglesDe(currentZone, serment?.id).limite
         currentZone = next   // Catch-up : avance sèche, sans écran.
         wave = 1
         voie = 'directe'     // Un pari se prend en jouant, jamais hors ligne.
+        if (reglesDe(next, serment?.id).limite !== limiteAvant) rangerArmee()
       } else {
         wave += 1
       }
@@ -2026,6 +2106,7 @@
       // (5 ans) prend ça pour un bug.
       const goldBefore = gold
       const sceauxAvant = sceaux
+      const limiteAvant = reglesDe(currentZone, serment?.id).limite
       if (elapsed >= ABSENCE_MIN_MS) departAbsence ??= releveAbsence(Date.now() - elapsed)
       for (let i = 0; i < n; i++) applyOneTick(false)
       const gained = gold - goldBefore
@@ -2034,6 +2115,7 @@
       if (gained > 0 && !resume) pushPop('gold', gained, 0)
       const sceau = serment && sceauAmeliore(sceauxAvant, sceaux, serment.id)
       if (sceau) annoncerSerment(sceau)
+      if (reglesDe(currentZone, serment?.id).limite !== limiteAvant) annoncerRegle()
     }
   }
 
@@ -2043,7 +2125,7 @@
   }
 
   $: statsState = showStats ? {
-    maintenant, tickMs, order: TROOP_ORDER, troops: uniforms, relics: RELIQUES, counts, troopUpgrades, compagnonnages,
+    maintenant, tickMs, order: TROOP_ORDER, troops: uniforms, relics: RELIQUES, counts, alignes, troopUpgrades, compagnonnages,
     enemy, enemyHp, isBoss, golden, headerArgs, dps, armyChain, surge: elanFx.dmgMult,
     strikeBase: frappeDamage(frappeNiveau, 1), frappeNiveau,
     strikeArgs: strikeArgs(frappeDegats, enemy, bossFx, activeFx, critChance, critMult, roleFx, breachTicksLeft),
@@ -2070,7 +2152,7 @@
       mobIdx, enemyName: enemy.name, enemyHp,
       ...bossSnapshot({ isBoss, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
-      gold, counts, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
+      gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
       biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau,
@@ -2084,6 +2166,7 @@
   function hydrate(raw) {
     gold = raw.gold ?? 0
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0, ...(raw.counts ?? {}) }
+    repos = sanitizeRepos(raw.repos, counts)
     currentZone = Number.isFinite(raw.currentZone) && raw.currentZone >= 1 ? Math.floor(raw.currentZone) : 1
     // Clamp défensif : wave dans [1, waves de la zone]. spawnNextEnemy (appelé
     // ensuite dans onMount) reconstruit l'ennemi cohérent (mob ou boss).
@@ -2170,6 +2253,7 @@
     if (saved?.migrated) saveNow(state())
     rangerApresChargement()
     lastTickAt = performance.now()   // après hydrate (pas d'offline-progress : voulu)
+    annoncerRegle()
     let battement
     const battre = () => {
       battement = setTimeout(() => {
@@ -2397,7 +2481,7 @@
         <div class="victory-toast" transition:fade={{ duration: 300 }}>{victoryMessage}</div>
       {/if}
       <div class="zone-name display">{zone.name}</div>
-      <ZonePuces voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
+      <ZonePuces regle={regleDuTour.limite ? { sprite: ARMEE_COMPTEE.sprite, texte: `${formatNumber(regleDuTour.limite)} au combat` } : null} voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
       <div class="zone-progress">
         {#if isBoss}
           👑 <span class="display" style="color: var(--blood-bright)">BOSS · {enemy.name}</span>
@@ -2461,7 +2545,7 @@
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} enflammee={tirFx > 1} {counts} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} />
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
@@ -2516,7 +2600,11 @@
         </button>
       {/if}
       {#if effectifTotal > 0}
-        <CompositionReadout ratio={compo.ratio} rows={compoRows} advice={compoAdvice} up={isCompoUp} />
+        <CompositionReadout ratio={compo.ratio} rows={regleDuTour.limite ? [] : compoRows} advice={regleDuTour.limite ? null : compoAdvice} up={isCompoUp} />
+        {#if regleDuTour.limite}
+          <JetonsArmee jetons={jetons} auCombat={TROOP_ORDER.reduce((s, id) => s + alignes[id], 0)} total={effectifTotal}
+            message={campMessage} secoue={campSecoue} onToucher={toucherJeton} />
+        {/if}
       {/if}
     </div>
 
@@ -2722,7 +2810,7 @@
 
   {#if tirOuvert}
     <PasDeTir depart={manche} record={tir.record} {enemy} {hpPercent} touche={isHit} decor={zone.bg}
-      {counts} troops={uniforms} order={TROOP_ORDER} montures={zone.mobs.map(m => m.spriteUrl)}
+      counts={alignes} troops={uniforms} order={TROOP_ORDER} montures={zone.mobs.map(m => m.spriteUrl)}
       onSon={sonnerTir} onPause={garderManche} onFini={finirManche} onRetour={rendreLaMain} />
   {/if}
 

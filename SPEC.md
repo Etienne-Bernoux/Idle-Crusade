@@ -136,6 +136,10 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 > profondeur** : zone 6 = « Forêt Sombre II », etc. Il y a toujours une zone suivante. Voir
 > `docs/DESIGN.md` § Zones sans fin.
 
+**Au troisième tour, une règle** : zones 11 à 15, l'armée comptée, 400 soldats au combat et les autres
+au camp, au choix du joueur. Le boss de la zone 15 paie le Trésor du tour (une relique légendaire et
+un Ban de guerre) et toute l'armée revient. Voir `docs/DESIGN.md` § Règles de tour.
+
 ### Reliques
 
 - Drop garanti à la mort du boss de zone (sauf dans le Néant).

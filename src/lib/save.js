@@ -192,6 +192,7 @@ export function serialize(state) {
     oiseauGarde: state.oiseauGarde ?? null,
     buyMode: state.buyMode ?? 'x1',
     autoRecruitOn: state.autoRecruitOn ?? true,
+    repos: state.repos ?? [],
   }
 }
 
@@ -242,7 +243,7 @@ const NUMBERS = [
   'wavesTotal', 'critCount', 'activesCast', 'forgeCount', 'fuseCount', 'goldTotal', 'neantCrusades',
   'deepestNoTree', 'savedAt', 'frappeNiveau',
 ]
-const LISTS = ['inventory', 'treeNodes', 'achievements', 'biomesSeen', 'conseil', 'compagnonnages', 'bossFired', 'bossMissed']
+const LISTS = ['repos', 'inventory', 'treeNodes', 'achievements', 'biomesSeen', 'conseil', 'compagnonnages', 'bossFired', 'bossMissed']
 const MAPS = ['counts', 'cooldowns', 'equipped', 'sceaux', 'troopUpgrades', 'oldDoctrines', 'pantheon']
 
 const isMap = v => typeof v === 'object' && v !== null && !Array.isArray(v)

@@ -120,3 +120,13 @@ test('le recrutement automatique prend le meilleur dps par pièce d or, parmi ce
   assert.equal(autoRecruitPick([], 5000), null)
   assert.equal(autoRecruitPick([{ id: 'x', cost: 0, dps: 5 }], 10), null)
 })
+
+test('autoRecruitPick : une recrue qui n\'ajoute aucune force n\'est pas achetée', () => {
+  const options = [
+    { id: 'paysan', cost: 10, dps: 0 },
+    { id: 'soldat', cost: 100, dps: -3 },
+    { id: 'paladin', cost: 1000, dps: 500 },
+  ]
+  assert.equal(autoRecruitPick(options, 500), null)
+  assert.equal(autoRecruitPick(options, 5000), 'paladin')
+})

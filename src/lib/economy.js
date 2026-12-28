@@ -78,7 +78,7 @@ export const AUTO_RECRUIT_PER_TICK = 10
 export function autoRecruitPick(options, gold) {
   let best = null
   for (const o of options) {
-    if (!(o.cost > 0) || o.cost > gold) continue
+    if (!(o.cost > 0) || o.cost > gold || !(o.dps > 0)) continue
     if (!best || o.dps / o.cost > best.dps / best.cost) best = o
   }
   return best ? best.id : null

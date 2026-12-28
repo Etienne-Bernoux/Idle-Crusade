@@ -196,6 +196,13 @@ d'offrir un choix.
 - [ ] Aucun système du jeu dont la politique optimale soit un automatisme
 - [ ] Deux runs consécutifs se jouent différemment
 
+## Les règles de tour — l'armée comptée
+
+- [x] Zones 11 à 15, 400 soldats combattent ; un jeton par troupe l'envoie au camp ou la rappelle.
+  Le boss de la zone 15 paie le Trésor du tour et l'armée revient.
+- [ ] Le sablier, la route du col étroit et les règles des tours suivants
+  ([plan](plans/2026-12-27-1700-feat-regles-de-tour-plan.md)).
+
 ## Idées V5+ (parking)
 
 À reconsidérer après V4 stable. Pas d'engagement.
