@@ -44,9 +44,9 @@ for (const [zone, pastille] of [[16, '⌛ 12 s par ennemi'], [21, 'au combat · 
     const ecoule = page.getByText('Le sable est écoulé')
     await jusqua(page, async () => await ecoule.count() > 0, { pas: 200, max: 100 })
     ck('le verre vide est annonce', await ecoule.count() > 0)
-    const boite = await ecoule.first().boundingBox()
+    const boite = await ecoule.count() ? await ecoule.first().boundingBox() : null
     ck('l annonce tient dans l ecran', !!boite && boite.x >= 0 && boite.x + boite.width <= vp.width, boite && `${Math.round(boite.x)} + ${Math.round(boite.width)}`)
-    ck('le verre double', (await page.locator('.sablier-double').textContent().catch(() => '')) === '×2')
+    ck('le verre double', (await page.locator('.sablier-double').allTextContents()).join() === '×2')
     ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
     await ctx.close()
   }

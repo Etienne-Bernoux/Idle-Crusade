@@ -220,6 +220,7 @@ Non couvert : règle dans App.svelte
 ### carrefour
 Module : `route.js`. Sonde voisine : `route.mjs`.
 - `logique` Un carrefour propose toujours la voie directe et deux autres (`route.js`)
+- `logique` À partir des tours à règle, le col étroit prend la place d'un des deux paris (`voiesPour`)
 - `logique` Le même carrefour propose toujours les mêmes voies (`route.js`)
 - `logique` Ce que chaque voie donne et ce qu'elle coûte (`route.js`)
 - `logique` Une voie inconnue ramène à la voie directe (`route.js`)
@@ -488,8 +489,9 @@ Non couvert : règle dans App.svelte
 ## Lot I. Règles de tour
 
 ### regles
-Modules : `regles.js`. Sondes voisines : `armee.mjs`, `mobile.mjs`, `fin.mjs`.
-- `logique` Seul le troisième tour porte une règle, et un Serment la fait dormir (`reglesDe`)
+Modules : `regles.js`, `sablier.js`, `route.js`. Sondes : `sablier.mjs`, `armee.mjs`, `mobile.mjs`, `fin.mjs`.
+- `logique` À partir du tour III, armée comptée, sablier puis les deux, et un Serment fait dormir la règle (`reglesDe`)
+- `logique` Le verre vidé double (`ecouler`, `retourner`), le col étroit resserre la règle
 - `logique` Les plus forts prennent les places, le camp choisi est écarté, le champ ne se vide pas (`placer`, `basculerRepos`)
 - `logique` Seul le boss qui ferme un tour à règle paie le Trésor (`tresorDuBoss`)
 - `navigateur` La règle s'annonce à l'entrée en zone 11, en jeu, au chargement, après une absence et à l'import, et reste affichée
@@ -497,9 +499,14 @@ Modules : `regles.js`. Sondes voisines : `armee.mjs`, `mobile.mjs`, `fin.mjs`.
 - `navigateur` Sans personne au camp, le Trésor n'annonce aucun retour
 - `navigateur` Un jeton envoie sa troupe au camp ou la rappelle, le choix survit au rechargement
 - `navigateur` Le Trésor donne la relique légendaire et le Ban, sans relique au Néant
+- `navigateur` Un sablier vidé rend à l'ennemi toute sa vie et double ; il efface les annonces du boss
+- `navigateur` Le sable attend pendant une absence, dans un onglet caché et sous les Réglages, les Statistiques et le Sac
+- `navigateur` Le col étroit est proposé à partir de la zone 11, pas sous un Serment ni au Néant, et son boss lâche une légendaire
 
 Non couvert : règle dans App.svelte
 - Le recrutement automatique ignore une recrue qui n'ajouterait rien au combat (`forceDeRecrue`).
+- Le sable attend pendant le Pas de tir, la transition et la fenêtre de Croisade (`sableCoule`).
+- Le coup qui tue au dernier grain compte : le sable ne coule que sur un ennemi vivant.
 
 ## Écarts entre le jeu et ce qu'il annonce
 
