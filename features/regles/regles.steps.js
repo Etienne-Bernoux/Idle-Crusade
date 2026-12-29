@@ -6,7 +6,7 @@ import { SERMENTS } from '../../src/lib/serments.js'
 import { reglesDe, placer, tresorDuBoss, gainDeRecrue } from '../../src/lib/regles.js'
 import { exportSave } from '../../src/lib/save.js'
 import { verreNeuf, ecouler, retourner } from '../../src/lib/sablier.js'
-import { attendre } from '../_commun/navigateur.js'
+import { attendre, apresRechargement, ouvrirLeJeu } from '../_commun/navigateur.js'
 
 const PLURIELS = { paysan: 'paysans', soldat: 'soldats', chevalier: 'chevaliers', champion: 'champions', paladin: 'paladins' }
 
@@ -103,7 +103,7 @@ When('la règle attend après le choix de l\'Avant-garde', async function () {
 const pastille = (monde) => monde.page.locator('.puce-regle')
 
 Then('la règle reste affichée : {string}', async function (texte) {
-  const lue = async () => (await pastille(this).count()) === 1 && (await pastille(this).innerText()).includes(texte)
+  const lue = async () => (await pastille(this).count()) === 1 && (await pastille(this).innerText()).replace(/\u202f/g, ' ').includes(texte)
   await attendre(this, lue, `la pastille « ${texte} » manque`)
 })
 
@@ -218,3 +218,132 @@ Then('la règle n\'a plus personne au camp', async function () {
   }
   await attendre(this, lue, 'le camp n\'a pas été vidé')
 })
+
+const BLESSURE = 0.5
+
+const entamee = (zone, counts, cible, boss) => ({
+  ...partie(zone, counts), enemyName: cible.name, enemyHp: Math.round(cible.hpMax * BLESSURE),
+  ...(boss ? { wave: 999 } : {}),
+})
+
+Given('la règle d\'une partie entamée en zone {int} avec {string}', function (zone, texte) {
+  this.partie = entamee(zone, armee(texte), zoneAt(zone).mobs[0], false)
+})
+
+Given('la règle d\'une partie entamée contre le boss de la zone {int}, deux annonces passées', function (zone) {
+  this.partie = { ...entamee(zone, armee('10 paysans'), zoneAt(zone).boss, true), bossFired: [0, 1], bossMissed: ['carapace'] }
+})
+
+Given('la règle rend cet ennemi doré', function () {
+  this.partie = { ...this.partie, golden: true }
+})
+
+Given('le jeu est ouvert, horloge du sablier en main', async function () {
+  await ouvrirLeJeu(this)
+  await this.page.clock.install()
+  await apresRechargement(this, () => this.page.reload())
+  await this.page.clock.pauseAt(Date.now() + 500)
+})
+
+const temps = (monde) => monde.page.locator('.sablier-temps')
+const lireTemps = async (monde) => (await temps(monde).innerText()).replace(/\u202f/g, ' ').trim()
+const vie = (monde) => monde.page.locator('.hp-fill').evaluate(e => parseFloat(e.style.width))
+
+When('le sablier de la règle s\'écoule pendant {int} secondes', async function (secondes) {
+  await this.page.clock.runFor(secondes * 1000)
+})
+
+When('le sablier de la règle saute {int} minutes d\'absence', async function (minutes) {
+  await this.page.clock.fastForward(minutes * 60000)
+})
+
+When('le sablier de la règle attend {int} secondes dans un onglet caché', async function (secondes) {
+  const cacher = (valeur) => this.page.evaluate((cache) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => cache })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, valeur)
+  await cacher(true)
+  await this.page.clock.runFor(secondes * 1000)
+  await cacher(false)
+})
+
+const FENETRES = {
+  'Réglages': { ouvrir: '.header-btn[title^="Sauvegarder"]', fermer: '.modal .modal-btn.ghost:has-text("Fermer")' },
+  'Statistiques': { ouvrir: '.header-btn.stats', fermer: '.stats-close' },
+  'Sac': { ouvrir: '.bag-open', fermer: '.modal-btn.ghost:has-text("Fermer")' },
+}
+
+When('la règle attend {int} secondes derrière la fenêtre {string}', async function (secondes, nom) {
+  this.fenetre = FENETRES[nom]
+  await this.page.locator(this.fenetre.ouvrir).click()
+  await this.page.clock.runFor(1000)
+  this.avantAttente = await lireTemps(this)
+  await this.page.clock.runFor(secondes * 1000)
+  assert.equal(await lireTemps(this), this.avantAttente)
+})
+
+Then('le sablier de la règle reprend une fois la fenêtre fermée', async function () {
+  await this.page.locator(this.fenetre.fermer).last().click()
+  await this.page.clock.runFor(4000)
+  assert.ok(parseInt(await lireTemps(this), 10) < parseInt(this.avantAttente, 10))
+})
+
+Then('le sablier de la règle affiche {string}', async function (attendu) {
+  await attendre(this, async () => (await lireTemps(this)) === attendu, `le sablier n'affiche pas ${attendu}`)
+})
+
+Then('le sablier de la règle compte au plus {string}', async function (plafond) {
+  const lu = async () => {
+    if (await this.page.locator('.sablier').count() !== 1) return false
+    const reste = parseInt(await lireTemps(this), 10)
+    return reste > 0 && reste <= parseInt(plafond, 10)
+  }
+  await attendre(this, lu, `le sablier ne compte pas au plus ${plafond}`)
+})
+
+When('le sablier de la règle coule en temps réel pendant {int} secondes', async function (secondes) {
+  await this.page.waitForTimeout(secondes * 1000)
+})
+
+Then('le sablier de la règle n\'est pas là', async function () {
+  assert.equal(await this.page.locator('.sablier').count(), 0)
+})
+
+Then('le sablier de la règle est marqué {string}', async function (marque) {
+  assert.equal((await this.page.locator('.sablier-double').innerText()).trim(), marque)
+})
+
+Then('le sablier de la règle n\'est pas doublé', async function () {
+  assert.equal(await this.page.locator('.sablier-double').count(), 0)
+})
+
+Then('le sablier de la règle voit l\'ennemi reprendre ses forces', async function () {
+  assert.ok(await vie(this) > 99, `PV à ${await vie(this)} %`)
+})
+
+Then('le sablier de la règle voit l\'ennemi garder ses blessures', async function () {
+  const reste = await vie(this)
+  assert.ok(reste > 0 && reste < 100 * BLESSURE + 0.01, `PV à ${reste} %`)
+})
+
+Then('le sablier de la règle a oublié les annonces du boss', async function () {
+  assert.equal(await this.page.locator('.telegraph, .breach').count(), 0)
+  await this.page.clock.runFor(10000)
+  const sauvee = await this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+  assert.deepEqual([sauvee.bossFired, sauvee.bossMissed], [[], []])
+})
+
+Then('le sablier de la règle laisse à l\'ennemi son or', async function () {
+  assert.equal(await this.page.locator('.enemy-sprite.golden').count(), 1)
+})
+
+When('la règle se joue sans animations', async function () {
+  await this.page.emulateMedia({ reducedMotion: 'reduce' })
+})
+
+Then('le sablier de la règle presse sans trembler', async function () {
+  const barre = this.page.locator('.sablier.presse')
+  assert.equal(await barre.count(), 1)
+  assert.equal(await barre.evaluate(e => getComputedStyle(e).animationName), 'none')
+})
+

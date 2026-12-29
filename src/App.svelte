@@ -85,7 +85,9 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
-  import { ARMEE_COMPTEE, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
+  import { verreNeuf, ecouler, retourner } from './lib/sablier.js'
+  import Sablier from './components/Sablier.svelte'
+  import { ARMEE_COMPTEE, SABLIER, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
   // Contenu (zones, troupes) : données pures dans src/lib/content.js, résolues
@@ -166,6 +168,9 @@
   let isBoss = false
   let isHit = false
   let isRespawning = false
+  let verre = null
+  let verreBase = 0
+  let pvDepart = 0
   let isFlashing = false
   let showVictoryToast = false
   let army
@@ -934,6 +939,31 @@
     bossTicksLeft = 0
     breachTicksLeft = 0
     herald = null
+    armerLeSablier()
+  }
+
+  function armerLeSablier() {
+    pvDepart = enemyHp
+    const { sable } = reglesDe(currentZone, serment?.id)
+    verreBase = sable ? (isBoss ? sable.ticksBoss : sable.ticks) : 0
+    verre = sable ? verreNeuf(verreBase) : null
+  }
+
+  function sableCoule(withAnim) {
+    return withAnim && !document.hidden && !tirOuvert && !isTransitioning && !fenetreOuverte && !showBag
+  }
+
+  function retournerLeVerre() {
+    verre = retourner(verre)
+    enemyHp = pvDepart
+    surplus = 0
+    strikes = 0
+    bossFired = []
+    bossMissed = []
+    bossTelegraph = null
+    bossTicksLeft = 0
+    breachTicksLeft = 0
+    pushPop('visiteur', `${SABLIER.sprite} Le sable est écoulé ! L'ennemi reprend des forces.`, 0)
   }
 
   function resumeEnemy(saved) {
@@ -1759,8 +1789,32 @@
   }
 
   function annoncerRegle() {
-    const { limite } = reglesDe(currentZone, serment?.id)
-    if (limite) pushPop('visiteur', `${ARMEE_COMPTEE.sprite} ${annonceArmee(limite)}`, 0)
+    const annonces = annoncesDeRegle(currentZone)
+    if (annonces.length) pushPop('visiteur', annonces.map(a => `${a.sprite} ${a.text}`).join(' · '), 0)
+  }
+
+  function annoncesDeRegle(zone) {
+    const { limite, sable } = reglesDe(zone, serment?.id)
+    return [
+      limite && { sprite: ARMEE_COMPTEE.sprite, text: annonceArmee(limite) },
+      sable && { sprite: SABLIER.sprite, text: `${SABLIER.nom} : ${secondesDe(sable.ticks)}\u202fs par ennemi` },
+    ].filter(Boolean)
+  }
+
+  function secondesDe(ticks) {
+    return formatNumber(Math.ceil(ticks * tickMs / 1000))
+  }
+
+  function regleEnClair() {
+    return JSON.stringify(reglesDe(currentZone, serment?.id))
+  }
+
+  function puceDeRegle({ limite, sable }) {
+    const places = limite && `${formatNumber(limite)} au combat`
+    if (!sable) return places ? { sprite: ARMEE_COMPTEE.sprite, texte: places } : null
+    const temps = `${secondesDe(sable.ticks)}\u202fs par ennemi`
+    if (!places) return { sprite: SABLIER.sprite, texte: temps }
+    return { sprite: ARMEE_COMPTEE.sprite, texte: `${places} · ${SABLIER.sprite} ${secondesDe(sable.ticks)}\u202fs` }
   }
 
   function annonceArmee(limite) {
@@ -1928,6 +1982,11 @@
       }
     }
 
+    if (verre && enemyHp > 0 && sableCoule(withAnim)) {
+      verre = ecouler(verre)
+      if (verre.reste <= 0) retournerLeVerre()
+    }
+
     if (enemyHp <= 0) {
       herald = null
       const earned = recompense(enemy.gold, product(fervorChain(surge)))
@@ -2018,9 +2077,7 @@
           counts = ralliement.counts
           if (withAnim) feats = [...ralliement.arrivees.map(annonceDeRalliement), ...feats]
         }
-        if (withAnim && cycleOf(next) > cycleOf(currentZone) && reglesDe(next, serment?.id).limite) {
-          feats = [...feats, { sprite: ARMEE_COMPTEE.sprite, text: annonceArmee(reglesDe(next, serment?.id).limite) }]
-        }
+        if (withAnim && cycleOf(next) > cycleOf(currentZone)) feats = [...feats, ...annoncesDeRegle(next)]
         zonesUnlocked = Math.max(zonesUnlocked, next)
         if (withAnim) {
           // Live : écran de transition (révèle la relique, gère wave/zone/spawn).
@@ -2106,7 +2163,7 @@
       // (5 ans) prend ça pour un bug.
       const goldBefore = gold
       const sceauxAvant = sceaux
-      const limiteAvant = reglesDe(currentZone, serment?.id).limite
+      const regleAvant = regleEnClair()
       if (elapsed >= ABSENCE_MIN_MS) departAbsence ??= releveAbsence(Date.now() - elapsed)
       for (let i = 0; i < n; i++) applyOneTick(false)
       const gained = gold - goldBefore
@@ -2115,7 +2172,7 @@
       if (gained > 0 && !resume) pushPop('gold', gained, 0)
       const sceau = serment && sceauAmeliore(sceauxAvant, sceaux, serment.id)
       if (sceau) annoncerSerment(sceau)
-      if (reglesDe(currentZone, serment?.id).limite !== limiteAvant) annoncerRegle()
+      if (regleEnClair() !== regleAvant) annoncerRegle()
     }
   }
 
@@ -2481,7 +2538,7 @@
         <div class="victory-toast" transition:fade={{ duration: 300 }}>{victoryMessage}</div>
       {/if}
       <div class="zone-name display">{zone.name}</div>
-      <ZonePuces regle={regleDuTour.limite ? { sprite: ARMEE_COMPTEE.sprite, texte: `${formatNumber(regleDuTour.limite)} au combat` } : null} voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
+      <ZonePuces regle={puceDeRegle(regleDuTour)} voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
       <div class="zone-progress">
         {#if isBoss}
           👑 <span class="display" style="color: var(--blood-bright)">BOSS · {enemy.name}</span>
@@ -2579,6 +2636,9 @@
         <div class="hp-bar" class:low={isBoss && hpPercent < 25}>
           <div class="hp-fill" style="width: {hpPercent}%"></div>
         </div>
+        {#if verre}
+          <Sablier reste={verre.reste} taille={verre.taille} base={verreBase} {tickMs} />
+        {/if}
       </div>
       <div class="dps-readout">
         <!-- `dps` passe par averageHit, qui plancher à 1 : sans armée il

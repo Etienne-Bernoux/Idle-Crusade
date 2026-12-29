@@ -170,7 +170,7 @@ Fonctionnalité: Les règles de tour
   Scénario: Passé le tour compté, les jetons disparaissent
     Étant donné la règle d'une partie calée en zone 16 avec "150 chevaliers, 600 soldats"
     Et le jeu est ouvert
-    Alors la règle n'affiche rien
+    Alors la règle reste affichée : "12 s par ennemi"
     Et le jeton n'est plus proposé
 
   @navigateur
@@ -181,3 +181,105 @@ Fonctionnalité: Les règles de tour
     Alors la règle laisse au combat "3 paladins, 1000 paysans"
     Et la règle n'affiche rien
     Et le jeton n'est plus proposé
+
+  @navigateur
+  Scénario: Le sablier s'annonce quand le boss de la zone 15 tombe
+    Étant donné la règle d'une partie calée devant le boss de la zone 15
+    Et le jeu est ouvert
+    Alors l'écran affiche "Le sablier : 12 s par ennemi"
+    Et la règle reste affichée : "12 s par ennemi"
+    Et le sablier de la règle compte au plus "12 s"
+
+  @navigateur
+  Scénario: Le cinquième tour affiche ses deux règles
+    Étant donné la règle d'une partie calée en zone 21 avec "3 paladins, 2000 paysans"
+    Et le jeu est ouvert
+    Alors la règle reste affichée : "1 200 au combat · ⌛ 12 s"
+    Et le sablier de la règle compte au plus "12 s"
+    Et la règle laisse au combat "3 paladins, 1197 paysans"
+
+  @navigateur
+  Scénario: Sous un Serment, aucun sablier
+    Étant donné la règle d'une partie calée en zone 16 avec "10 paysans"
+    Et la règle est tue par un serment
+    Et le jeu est ouvert
+    Alors la règle n'affiche rien
+    Et le sablier de la règle n'est pas là
+
+  @navigateur
+  Scénario: Un sablier vidé rend à l'ennemi toute sa vie et double
+    Étant donné la règle d'une partie entamée en zone 16 avec "10 paysans"
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle s'écoule pendant 13 secondes
+    Alors l'écran affiche "Le sable est écoulé ! L'ennemi reprend des forces."
+    Et le sablier de la règle voit l'ennemi reprendre ses forces
+    Et le sablier de la règle est marqué "×2"
+
+  @navigateur
+  Scénario: Un rattrapage à travers la zone 16 ne relance jamais un ennemi
+    Étant donné la règle d'une partie entamée en zone 16 avec "10 paysans"
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle saute 3 minutes d'absence
+    Alors le sablier de la règle voit l'ennemi garder ses blessures
+    Et le sablier de la règle affiche "12 s"
+    Et le sablier de la règle n'est pas doublé
+
+  @navigateur
+  Scénario: Dans un onglet caché, le sable ne coule pas
+    Étant donné la règle d'une partie entamée en zone 16 avec "10 paysans"
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle attend 40 secondes dans un onglet caché
+    Alors le sablier de la règle voit l'ennemi garder ses blessures
+    Et le sablier de la règle affiche "12 s"
+    Et le sablier de la règle n'est pas doublé
+
+  @navigateur
+  Plan du Scénario: Une fenêtre ouverte arrête le sable
+    Étant donné la règle d'une partie entamée en zone 16 avec "10 paysans"
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand la règle attend 30 secondes derrière la fenêtre "<fenêtre>"
+    Alors le sablier de la règle n'est pas doublé
+    Et le sablier de la règle reprend une fois la fenêtre fermée
+
+    Exemples:
+      | fenêtre      |
+      | Réglages     |
+      | Statistiques |
+      | Sac          |
+
+  @navigateur
+  Scénario: Un sablier vidé devant un boss efface ses annonces
+    Étant donné la règle d'une partie entamée contre le boss de la zone 16, deux annonces passées
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle s'écoule pendant 62 secondes
+    Alors le sablier de la règle voit l'ennemi reprendre ses forces
+    Et le sablier de la règle a oublié les annonces du boss
+    Et le sablier de la règle est marqué "×2"
+
+  @navigateur
+  Scénario: Un ennemi doré le reste quand le sablier se vide
+    Étant donné la règle d'une partie entamée en zone 16 avec "10 paysans"
+    Et la règle rend cet ennemi doré
+    Et le jeu est ouvert
+    Quand le sablier de la règle coule en temps réel pendant 14 secondes
+    Alors le sablier de la règle est marqué "×2"
+    Et le sablier de la règle laisse à l'ennemi son or
+
+  @navigateur
+  Scénario: Recharger rend un sablier neuf et garde les blessures
+    Étant donné la règle d'une partie entamée en zone 16 avec "10 paysans"
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle s'écoule pendant 8 secondes
+    Et je relance le jeu
+    Alors le sablier de la règle affiche "12 s"
+    Et le sablier de la règle voit l'ennemi garder ses blessures
+
+  @navigateur
+  Scénario: Sans animations, le sablier ne tremble pas mais prévient
+    Étant donné la règle d'une partie entamée en zone 16 avec "10 paysans"
+    Et le jeu est ouvert, horloge du sablier en main
+    Et la règle se joue sans animations
+    Quand le sablier de la règle s'écoule pendant 10 secondes
+    Alors le sablier de la règle presse sans trembler
+    Quand le sablier de la règle s'écoule pendant 3 secondes
+    Alors l'écran affiche "Le sable est écoulé ! L'ennemi reprend des forces."
