@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { verreNeuf, ecouler, retourner } from './sablier.js'
+import { verreNeuf, ecouler, retourner, sableCoule } from './sablier.js'
 import { reglesDe } from './regles.js'
 
 function retournements(taille, fin) {
@@ -25,12 +25,29 @@ test('a player who is too weak always gets through in the end', () => {
   for (const besoin of [1, 16, 1000, 1e6]) {
     let verre = verreNeuf(15)
     let flips = 0
-    while (verre.taille < besoin) {
+    while (verre.taille < besoin && flips <= 64) {
       verre = retourner(verre)
       flips += 1
     }
     assert.ok(flips <= Math.ceil(Math.log2(besoin)), String(flips))
   }
+})
+
+const COMBAT = { pv: 1, anime: true, cache: false, tir: false, transition: false, fenetre: false }
+
+test('the sand runs on a watched fight', () => {
+  assert.equal(sableCoule(COMBAT), true)
+})
+
+test('the sand waits during a catch-up, a hidden tab, the archery range, a transition and behind a window, the Crusade screen included', () => {
+  for (const arret of [{ anime: false }, { cache: true }, { tir: true }, { transition: true }, { fenetre: true }]) {
+    assert.equal(sableCoule({ ...COMBAT, ...arret }), false, Object.keys(arret)[0])
+  }
+})
+
+test('the blow that kills on the last grain wins: the glass does not flip', () => {
+  assert.equal(sableCoule({ ...COMBAT, pv: 0 }), false)
+  assert.equal(sableCoule({ ...COMBAT, pv: -40 }), false)
 })
 
 test('pouring does not change the size of the glass', () => {

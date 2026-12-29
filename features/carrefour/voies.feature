@@ -27,6 +27,20 @@ Fonctionnalité: Les voies d'un carrefour
       | 13   | Le sentier de traverse |
       | 14   | Les terres hantées     |
 
+  Plan du Scénario: Le col étroit n'est pas proposé devant un boss qui paie le Trésor
+    Alors le carrefour qui ouvre la zone <zone> répond "<offre>" au col étroit
+
+    Exemples:
+      | zone | offre |
+      | 10   | non   |
+      | 11   | oui   |
+      | 14   | oui   |
+      | 15   | non   |
+      | 16   | oui   |
+      | 20   | non   |
+      | 25   | non   |
+      | 26   | oui   |
+
   Plan du Scénario: Le col étroit resserre la règle de la zone
     Alors la voie "Le col étroit" laisse à la zone <zone> "<places>" places et "<sable>" de sable
 

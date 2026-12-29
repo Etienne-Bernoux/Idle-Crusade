@@ -59,7 +59,7 @@ import { patineMult } from '../src/lib/patine.js'
 import { elanNeuf, elanEffets, elanSuivant, elanTicks } from '../src/lib/elan.js'
 import { peutPercher, apresBoss, peutRelacher } from '../src/lib/banniere.js'
 import { verreNeuf, ecouler, retourner } from '../src/lib/sablier.js'
-import { reglesDe, placer, tresorDuBoss, TRESOR_DU_TOUR } from '../src/lib/regles.js'
+import { reglesDe, placer, colOuvert, tresorDuBoss, TRESOR_DU_TOUR } from '../src/lib/regles.js'
 import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
 import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
 import { COMPAGNONNAGES, compagnonnageMult, compagnonnageReuni, buyCompagnonnage } from '../src/lib/compagnonnages.js'
@@ -754,6 +754,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   run: for (let zone = depart; zone <= targetZone; zone++) {
     const z = zoneAt(zone, biomeId, bio.waveMult * route.waveMult)
     state.zone = zone
+    state.marche = opts.voie === 'etroit' && !colOuvert(zone, state.serment) ? voieEffects('directe') : route
     for (let wave = 1; wave <= z.waves; wave++) {
       const isBoss = wave === z.waves
       const enemy = isBoss ? z.boss : z.mobs[(wave - 1) % z.mobs.length]
@@ -768,7 +769,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       if (!isBoss) hp = reapedHp(hp, eff.reapPct, surplus)
       surplus = 0
       const pvDepart = hp
-      const { sable } = reglesDe(zone, state.serment, route)
+      const { sable } = reglesDe(zone, state.serment, state.marche)
       let verre = sable ? verreNeuf(isBoss ? sable.ticksBoss : sable.ticks) : null
       // Trois seuils de télégraphe par boss (boss.js). Chacun raté applique son
       // malus jusqu'à la fin du combat.
@@ -887,7 +888,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           // en ajoute, et un biome à zéro drop le reste.
           const n = bio.relicDrops > 0 ? bio.relicDrops + (eff.relicDrops ?? 0) + vow.relicDrops + route.relicDrops : 0
           const weights = rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)
-          const sure = tresorDuBoss(zone, state.serment) || (route.reliqueSure && reglesDe(zone, state.serment).ids.length > 0)
+          const sure = tresorDuBoss(zone, state.serment) || (state.marche.reliqueSure && reglesDe(zone, state.serment).ids.length > 0)
           ramasser(state, eff, Array.from({ length: n }, (_, i) => rollRelique(rng, sure && i === 0 ? TRESOR_DU_TOUR.poids : weights)), ticks)
           if (eff.refreshActives && n > 0) for (const s of Object.values(act)) s.cd = 0
           sacrifier(state)
@@ -1135,6 +1136,10 @@ function compareVoies(seeds, target, opts) {
   console.log('|---|---|---|---|---|')
   let ref = null, refOr = null
   for (const id of Object.keys(VOIES)) {
+    if (id === 'etroit' && !reglesDe(target).ids.length) {
+      console.log(`| ${VOIES[id].nom} | aucune règle jusqu'à la zone ${target} : non mesurée (--zone=20) | | | |`)
+      continue
+    }
     const runs = Array.from({ length: seeds }, (_, i) =>
       runUntilZoneCleared([], target, true, {}, 'croisade', { ...opts, voie: id, seed: 1 + i * 977 }))
     const ticks = runs.reduce((a, r) => a + r.ticks, 0) / runs.length

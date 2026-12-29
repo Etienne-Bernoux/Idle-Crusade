@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { TROOP_ORDER, TROOPS, zoneAt } from '../../src/lib/content.js'
 import { autoRecruitPick } from '../../src/lib/economy.js'
 import { SERMENTS } from '../../src/lib/serments.js'
+import { TREE } from '../../src/lib/tree.js'
 import { reglesDe, placer, tresorDuBoss, gainDeRecrue } from '../../src/lib/regles.js'
 import { exportSave } from '../../src/lib/save.js'
 import { verreNeuf, ecouler, retourner } from '../../src/lib/sablier.js'
@@ -233,6 +234,26 @@ Given('la règle d\'une partie entamée en zone {int} avec {string}', function (
 
 Given('la règle d\'une partie entamée contre le boss de la zone {int}, deux annonces passées', function (zone) {
   this.partie = { ...entamee(zone, armee('10 paysans'), zoneAt(zone).boss, true), bossFired: [0, 1], bossMissed: ['carapace'] }
+})
+
+const eveil = (id) => {
+  const noeud = TREE.find(n => n.id === id)
+  return [...[noeud.requires ?? []].flat().flatMap(eveil), id]
+}
+
+Given('la règle d\'une partie au boss de la zone {int} affaibli par {int} reliques portées', function (zone, nombre) {
+  const portees = [
+    ['arme', 'lame_rouillee'], ['armure', 'cotte_maille'],
+  ].slice(0, nombre).map(([slot, defId], uid) => [slot, { uid: uid + 1, defId, rarity: 'commun', level: 0, equippedAt: 0 }])
+  this.partie = {
+    ...partie(zone, armee('10 paysans')), wave: 999, treeNodes: eveil('reliques-merveille3'),
+    equipped: Object.fromEntries(portees), nextReliqueUid: nombre + 1,
+  }
+})
+
+Then('le sablier de la règle voit l\'ennemi revenir à {int} % de sa vie', async function (part) {
+  const lu = await vie(this)
+  assert.ok(Math.abs(lu - part) < 0.5, `PV à ${lu} %`)
 })
 
 Given('la règle rend cet ennemi doré', function () {

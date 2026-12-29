@@ -63,6 +63,10 @@ export function tresorDuBoss(zone, serment = null) {
   return reglesDe(zone, serment).ids.length > 0 && cycleOf(zone + 1) > cycleOf(zone)
 }
 
+export function colOuvert(zone, serment = null) {
+  return reglesDe(zone, serment).ids.length > 0 && !tresorDuBoss(zone, serment)
+}
+
 export function sanitizeRepos(raw, counts = {}) {
   if (!Array.isArray(raw)) return []
   const repos = TROOP_ORDER.filter(id => raw.includes(id))

@@ -90,8 +90,8 @@ prix, gain) et les deux rangs liés marchent sous un fanion commun sur le champ 
 ### Carrefour
 
 À l'entrée d'une zone, trois voies sont proposées pendant 12 s, avec une barre de temps. Sans choix,
-la voie directe est prise et annoncée. À partir de la zone 11, sauf sous un Serment ou au Néant, Le col
-étroit remplace un des deux paris : moins de soldats, moins de sable, une relique légendaire au boss. La voie prise et le Vœu en cours restent nommés sous le nom de
+la voie directe est prise et annoncée. À partir de la zone 11, sauf sous un Serment, au Néant ou devant un
+boss qui paie le Trésor du tour, Le col étroit remplace un des deux paris : moins de soldats, moins de sable, une relique légendaire au boss. La voie prise et le Vœu en cours restent nommés sous le nom de
 la zone.
 
 ### Actifs

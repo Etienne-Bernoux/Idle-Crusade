@@ -314,9 +314,16 @@ Fonctionnalité: Les règles de tour
     Alors la règle laisse 1 légendaire dans le sac
 
   @navigateur
-  Scénario: Au boss qui ferme le tour, le col ne paie pas une seconde légendaire
-    Étant donné la règle d'une partie calée devant le boss de la zone 15 avec "900 paladins"
-    Et la règle passe par le col
+  Scénario: Devant le boss qui ferme le tour, pas de col étroit
+    Étant donné la règle d'une partie calée devant le boss de la zone 14 avec "900 paladins"
     Et le jeu est ouvert
-    Alors la règle laisse 1 légendaire dans le sac et lance le Ban
+    Alors la règle n'offre pas le col au carrefour
+
+  @navigateur
+  Scénario: Un sablier vidé rend au boss affaibli sa vie de départ, pas sa vie pleine
+    Étant donné la règle d'une partie au boss de la zone 16 affaibli par 2 reliques portées
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle s'écoule pendant 62 secondes
+    Alors le sablier de la règle voit l'ennemi revenir à 98 % de sa vie
+    Et le sablier de la règle est marqué "×2"
 

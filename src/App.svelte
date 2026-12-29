@@ -87,7 +87,7 @@
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
   import { verreNeuf, ecouler, retourner } from './lib/sablier.js'
   import Sablier from './components/Sablier.svelte'
-  import { ARMEE_COMPTEE, SABLIER, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
+  import { ARMEE_COMPTEE, SABLIER, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, colOuvert, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
 
   // Contenu (zones, troupes) : données pures dans src/lib/content.js, résolues
@@ -949,10 +949,6 @@
     verre = sable ? verreNeuf(verreBase) : null
   }
 
-  function sableCoule(withAnim) {
-    return withAnim && !document.hidden && !tirOuvert && !isTransitioning && !fenetreOuverte && !showBag
-  }
-
   function retournerLeVerre() {
     verre = retourner(verre)
     enemyHp = pvDepart
@@ -1022,7 +1018,7 @@
     // Carrefour : on choisit sa voie pendant la transition, qui est déjà une
     // pause. Ne pas choisir n'immobilise rien — la voie directe s'applique.
     voie = 'directe'
-    carrefour = voiesPour(next, { etroit: colOuvert(next) })
+    carrefour = voiesPour(next, { etroit: colOuvert(next, serment?.id) && biomeEffects(biome).relicDrops > 0 })
     rendreLaMain()
     if (cycleOf(next) > cycleOf(next - 1)) triggerDepthMilestone(cycleOf(next))
     // Avance la zone DURABLEMENT tout de suite (l'écran la couvre) : un saveNow
@@ -1792,10 +1788,6 @@
     return reglesDe(currentZone, serment?.id, voieEffects(voie))
   }
 
-  function colOuvert(zone) {
-    return reglesDe(zone, serment?.id).ids.length > 0 && biomeEffects(biome).relicDrops > 0
-  }
-
   function annoncerRegle() {
     const annonces = annoncesDeRegle(currentZone)
     if (annonces.length) pushPop('visiteur', annonces.map(a => `${a.sprite} ${a.text}`).join(' · '), 0)
@@ -1990,7 +1982,8 @@
       }
     }
 
-    if (verre && enemyHp > 0 && sableCoule(withAnim)) {
+    const combatRegarde = { pv: enemyHp, anime: withAnim, cache: document.hidden, tir: tirOuvert, transition: isTransitioning, fenetre: fenetreOuverte || showBag }
+    if (verre && sableCoule(combatRegarde)) {
       verre = ecouler(verre)
       if (verre.reste <= 0) retournerLeVerre()
     }

@@ -1327,9 +1327,10 @@ plus de battements qu'avant le sablier (1 433 à 2 903, 39,5 retournements), san
 
 À partir du tour III, sauf sous un Serment ou au Néant, le col prend au carrefour la place d'un des
 deux paris : limite ×0,875 (350 soldats au tour III), sable ×0,5 (6 s et 30 s), et le boss lâche une
-relique légendaire. Au boss qui ferme un tour à règle, le Trésor en paie déjà une : le col n'en ajoute
-pas. Comme les quatre autres paris, il n'est borné que par la voie directe. Pris à chaque zone, sur les
-200 graines verrouillées :
+relique légendaire. Devant un boss qui paie le Trésor (zones 15, 20, 25...), le col n'est pas proposé :
+sa légendaire serait déjà acquise, et le second pari habituel revient. Comme les quatre autres paris,
+il n'est borné que par la voie directe. Pris à chaque carrefour qui le propose (la voie directe
+ailleurs), sur les 200 graines verrouillées :
 
 | Voie prise partout | front C4 | front C10 | forge, pire écart | liens, pire rapport |
 |---|---|---|---|---|
@@ -1341,7 +1342,9 @@ pas. Comme les quatre autres paris, il n'est borné que par la voie directe. Pri
 | marche forcée | 12,78 | 17,34 | 1,385 | 0,979 |
 
 Ces chiffres se refont avec `sampleCampaign({ cycles: 10, voie })`, avec et sans `forge: false`, et
-`sampleCampaign({ cycles: 7, voie, compagnonnages: false })`.
+`sampleCampaign({ cycles: 7, voie, compagnonnages: false })`. Le tableau est une mesure manuelle : la
+suite ne verrouille que le front du col sous la voie directe des Croisades 3 à 7. `--voies` ne mesure
+le col que si la zone de sortie porte une règle (`--zone=20`).
 
 ## Les Présages — élans et envolée
 
