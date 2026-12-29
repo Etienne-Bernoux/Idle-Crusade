@@ -30,6 +30,11 @@ for (const [zone, pastille] of [[16, '⌛ 12 s par ennemi'], [21, 'au combat · 
     const debord = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     ck('pas de debordement horizontal', debord <= 0, String(debord))
 
+    if (vp.width <= 600 && await page.locator('.jeton').count()) {
+      const marge = await page.evaluate(() => Math.round(document.querySelector('.actives').getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('.jeton')].map(j => j.getBoundingClientRect().bottom))))
+      ck('les jetons restent au-dessus de la barre des competences', marge >= 0, String(marge))
+    }
+
     const plein = await reste(page)
     await jusqua(page, async () => await reste(page) < plein - 20)
     ck('le sable coule pendant le combat', await reste(page) < plein, `${plein} -> ${await reste(page)}`)
