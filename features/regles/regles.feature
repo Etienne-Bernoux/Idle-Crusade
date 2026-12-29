@@ -283,3 +283,40 @@ Fonctionnalité: Les règles de tour
     Alors le sablier de la règle presse sans trembler
     Quand le sablier de la règle s'écoule pendant 3 secondes
     Alors l'écran affiche "Le sable est écoulé ! L'ennemi reprend des forces."
+
+  @navigateur
+  Scénario: Passé la zone 11, le carrefour propose le col étroit
+    Étant donné la règle d'une partie calée devant le boss de la zone 11 avec "900 paladins"
+    Et le jeu est ouvert
+    Quand la règle offre le carrefour et le col est pris
+    Alors la règle reste affichée : "350 au combat"
+    Et la règle garde la voie "Le col étroit" près de la zone
+
+  @navigateur
+  Scénario: Sous un Serment, pas de col étroit
+    Étant donné la règle d'une partie calée devant le boss de la zone 11 avec "900 paladins"
+    Et la règle est tue par un serment
+    Et le jeu est ouvert
+    Alors la règle n'offre pas le col au carrefour
+
+  @navigateur
+  Scénario: Au Néant, pas de col étroit
+    Étant donné la règle d'une partie calée devant le boss de la zone 11 avec "900 paladins"
+    Et la règle se joue au Néant
+    Et le jeu est ouvert
+    Alors la règle n'offre pas le col au carrefour
+
+  @navigateur
+  Scénario: Par le col, le boss lâche une relique légendaire
+    Étant donné la règle d'une partie calée devant le boss de la zone 12 avec "900 paladins"
+    Et la règle passe par le col
+    Et le jeu est ouvert
+    Alors la règle laisse 1 légendaire dans le sac
+
+  @navigateur
+  Scénario: Au boss qui ferme le tour, le col ne paie pas une seconde légendaire
+    Étant donné la règle d'une partie calée devant le boss de la zone 15 avec "900 paladins"
+    Et la règle passe par le col
+    Et le jeu est ouvert
+    Alors la règle laisse 1 légendaire dans le sac et lance le Ban
+

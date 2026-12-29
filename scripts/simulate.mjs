@@ -454,7 +454,7 @@ const NO_DEBUFF = { armorPts: 0, dmgTakenMult: 1, goldMult: 1, critMult: 1 }
 const NO_BONUS = { relicDmg: 0, relicCrit: 0, critMultFactor: 1, act: { dmgMult: 1, goldMult: 1, critBonus: 0, ignoreArmor: false } }
 const CHOIX_DU_CAMP = Array.from({ length: 2 ** TROOP_ORDER.length - 1 }, (_, masque) => TROOP_ORDER.filter((_, i) => masque & (1 << i)))
 
-const limiteDe = state => reglesDe(state.zone ?? 1, state.serment).limite
+const limiteDe = state => reglesDe(state.zone ?? 1, state.serment, state.marche).limite
 const effectif = counts => TROOP_ORDER.reduce((somme, id) => somme + counts[id], 0)
 
 function campsPossibles(state, limite) {
@@ -612,6 +612,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     repos: opts.repos ?? [],
     auCamp: 0,
     retournements: 0,
+    marche: route,
     zonesCleared: 0,
     wavesCleared: 0,
     goldEarned: 0,
@@ -767,7 +768,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       if (!isBoss) hp = reapedHp(hp, eff.reapPct, surplus)
       surplus = 0
       const pvDepart = hp
-      const { sable } = reglesDe(zone, state.serment)
+      const { sable } = reglesDe(zone, state.serment, route)
       let verre = sable ? verreNeuf(isBoss ? sable.ticksBoss : sable.ticks) : null
       // Trois seuils de télégraphe par boss (boss.js). Chacun raté applique son
       // malus jusqu'à la fin du combat.
@@ -886,8 +887,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           // en ajoute, et un biome à zéro drop le reste.
           const n = bio.relicDrops > 0 ? bio.relicDrops + (eff.relicDrops ?? 0) + vow.relicDrops + route.relicDrops : 0
           const weights = rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)
-          const tresor = tresorDuBoss(zone, state.serment)
-          ramasser(state, eff, Array.from({ length: n }, (_, i) => rollRelique(rng, tresor && i === 0 ? TRESOR_DU_TOUR.poids : weights)), ticks)
+          const sure = tresorDuBoss(zone, state.serment) || (route.reliqueSure && reglesDe(zone, state.serment).ids.length > 0)
+          ramasser(state, eff, Array.from({ length: n }, (_, i) => rollRelique(rng, sure && i === 0 ? TRESOR_DU_TOUR.poids : weights)), ticks)
           if (eff.refreshActives && n > 0) for (const s of Object.values(act)) s.cd = 0
           sacrifier(state)
           state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, ticks)

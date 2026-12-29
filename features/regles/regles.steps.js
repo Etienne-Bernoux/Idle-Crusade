@@ -161,7 +161,7 @@ Then('la règle ne réserve aucun Trésor au boss de la zone {int} sous le {stri
 })
 
 Given('la règle se joue au Néant', function () {
-  this.partie = { ...this.partie, biome: 'neant', enemyName: 'Le Néant' }
+  this.partie = { ...this.partie, biome: 'neant', deepestEver: 11, enemyName: 'Dernier Gardien' }
 })
 
 Then('la règle laisse {int} légendaire dans le sac et lance le Ban', async function (nombre) {
@@ -345,5 +345,32 @@ Then('le sablier de la règle presse sans trembler', async function () {
   const barre = this.page.locator('.sablier.presse')
   assert.equal(await barre.count(), 1)
   assert.equal(await barre.evaluate(e => getComputedStyle(e).animationName), 'none')
+})
+
+const col = (monde) => monde.page.locator('.carrefour-voie', { hasText: 'Le col étroit' })
+
+When('la règle offre le carrefour et le col est pris', async function () {
+  await col(this).click({ timeout: 20000 })
+})
+
+Then('la règle n\'offre pas le col au carrefour', async function () {
+  await this.page.locator('.carrefour-voie').first().waitFor({ timeout: 20000 })
+  assert.equal(await col(this).count(), 0)
+})
+
+Then('la règle garde la voie {string} près de la zone', async function (nom) {
+  await attendre(this, async () => (await this.page.locator('.puce-voie', { hasText: nom }).count()) === 1, `${nom} n'est pas nommé`)
+})
+
+Given('la règle passe par le col', function () {
+  this.partie = { ...this.partie, voie: 'etroit' }
+})
+
+Then('la règle laisse {int} légendaire dans le sac', async function (nombre) {
+  const lue = async () => {
+    const partie = await this.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+    return partie.inventory.length > 0 && partie.inventory.filter(r => r.rarity === 'legendaire').length === nombre
+  }
+  await attendre(this, lue, `${nombre} légendaire attendu`)
 })
 

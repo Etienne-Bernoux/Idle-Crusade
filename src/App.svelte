@@ -605,7 +605,7 @@
   // Ce que la COMPOSITION apporte, en plus du dps : chance de critique
   // (paysans), dégâts d'armée (soldats), pénétration (chevaliers),
   // multiplicateur de critique (champions).
-  $: regleDuTour = reglesDe(currentZone, serment?.id)
+  $: regleDuTour = reglesDe(currentZone, serment?.id, voieEffects(voie))
   $: alignes = placer(counts, regleDuTour.limite, repos)
   $: roleFx = roleEffects(alignes, roleMults)
   $: techniques = techniquesOf(alignes, troopUpgrades)
@@ -944,7 +944,7 @@
 
   function armerLeSablier() {
     pvDepart = enemyHp
-    const { sable } = reglesDe(currentZone, serment?.id)
+    const { sable } = regleIci()
     verreBase = sable ? (isBoss ? sable.ticksBoss : sable.ticks) : 0
     verre = sable ? verreNeuf(verreBase) : null
   }
@@ -1022,7 +1022,7 @@
     // Carrefour : on choisit sa voie pendant la transition, qui est déjà une
     // pause. Ne pas choisir n'immobilise rien — la voie directe s'applique.
     voie = 'directe'
-    carrefour = voiesPour(next)
+    carrefour = voiesPour(next, { etroit: colOuvert(next) })
     rendreLaMain()
     if (cycleOf(next) > cycleOf(next - 1)) triggerDepthMilestone(cycleOf(next))
     // Avance la zone DURABLEMENT tout de suite (l'écran la couvre) : un saveNow
@@ -1756,7 +1756,7 @@
   }
 
   function rangerArmee() {
-    alignes = placer(counts, reglesDe(currentZone, serment?.id).limite, repos)
+    alignes = placer(counts, regleIci().limite, repos)
     const rolesAvant = roleFx
     roleFx = roleEffects(alignes, roleMults)
     ;({ critChance, critMult, baseDmgMult } = recalerRoles({ critChance, critMult, baseDmgMult }, rolesAvant, roleFx))
@@ -1786,6 +1786,14 @@
     const ecart = Math.round((dps / avant - 1) * 100)
     campMessage = { cle: my, texte: `Force de l'armée : ${ecart < 0 ? '−' : '+'}${formatNumber(Math.abs(ecart))}\u202f%` }
     later(() => { if (my === campId) campMessage = null }, 2500)
+  }
+
+  function regleIci() {
+    return reglesDe(currentZone, serment?.id, voieEffects(voie))
+  }
+
+  function colOuvert(zone) {
+    return reglesDe(zone, serment?.id).ids.length > 0 && biomeEffects(biome).relicDrops > 0
   }
 
   function annoncerRegle() {
@@ -1830,7 +1838,7 @@
 
   function autoRecruit(withAnim) {
     const bought = {}
-    const { limite } = reglesDe(currentZone, serment?.id)
+    const { limite } = regleIci()
     for (let i = 0; i < AUTO_RECRUIT_PER_TICK; i++) {
       const options = TROOP_ORDER.filter(id => isTroopUnlocked(id)).map(id => ({
         id,
@@ -2012,8 +2020,9 @@
         const dropCount = butinsParBoss()
         const tresor = tresorDuBoss(currentZone, serment?.id)
         const retourDuCamp = tresor && TROOP_ORDER.some(id => counts[id] > alignes[id])
+        const sure = tresor || (voieEffects(voie).reliqueSure && regleIci().ids.length > 0)
         for (let d = 0; d < dropCount; d++) {
-          const roll = rollRelique(Math.random, tresor && d === 0 ? TRESOR_DU_TOUR.poids : dropWeights)
+          const roll = rollRelique(Math.random, sure && d === 0 ? TRESOR_DU_TOUR.poids : dropWeights)
           drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
         }
         legendaryFound += drops.filter(r => r.rarity === 'legendaire').length
@@ -2086,11 +2095,11 @@
           saveNow(state())   // save sur kill boss : ne pas risquer de perdre la relique
           return
         }
-        const limiteAvant = reglesDe(currentZone, serment?.id).limite
+        const limiteAvant = regleIci().limite
         currentZone = next   // Catch-up : avance sèche, sans écran.
         wave = 1
         voie = 'directe'     // Un pari se prend en jouant, jamais hors ligne.
-        if (reglesDe(next, serment?.id).limite !== limiteAvant) rangerArmee()
+        if (regleIci().limite !== limiteAvant) rangerArmee()
       } else {
         wave += 1
       }

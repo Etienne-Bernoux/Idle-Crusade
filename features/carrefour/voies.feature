@@ -13,9 +13,28 @@ Fonctionnalité: Les voies d'un carrefour
       | 4    | La route marchande     | Le sentier de traverse |
       | 5    | Le sentier de traverse | Les terres hantées     |
 
-  Scénario: Le carrefour d'une zone est toujours le même, et revient toutes les quatre zones
+  Scénario: Jusqu'à la zone 10, le carrefour d'une zone est toujours le même, et revient toutes les quatre zones
     Alors le carrefour de la zone 6 propose "La voie directe", "Les terres hantées" et "La marche forcée"
     Et le carrefour de la zone 10 propose "La voie directe", "Les terres hantées" et "La marche forcée"
+
+  Plan du Scénario: À partir des tours à règle, le col étroit prend la place d'un pari
+    Alors le carrefour à règle de la zone <zone> propose "La voie directe", "<pari>" et "Le col étroit"
+
+    Exemples:
+      | zone | pari                   |
+      | 11   | La marche forcée       |
+      | 12   | La route marchande     |
+      | 13   | Le sentier de traverse |
+      | 14   | Les terres hantées     |
+
+  Plan du Scénario: Le col étroit resserre la règle de la zone
+    Alors la voie "Le col étroit" laisse à la zone <zone> "<places>" places et "<sable>" de sable
+
+    Exemples:
+      | zone | places | sable       |
+      | 12   | 350    | aucun       |
+      | 17   | aucune | 6 s et 30 s |
+      | 22   | 1050   | 6 s et 30 s |
 
   Plan du Scénario: Chaque voie annonce son marché
     Alors la voie "<voie>" est présentée par "<annonce>"
@@ -27,6 +46,7 @@ Fonctionnalité: Les voies d'un carrefour
       | Le sentier de traverse | Deux fois moins de vagues — donc deux fois moins de butin en chemin |
       | Les terres hantées     | Des poches vides (or ×0,75) et un boss blindé (+25 points d'armure), mais 1 relique de plus       |
       | La marche forcée       | Ennemis coriaces (PV ×1,6), mais chaque zone franchie ainsi rapporte sa Gloire ×1,5 |
+      | Le col étroit          | Moins de soldats, moins de sable. Le boss lâche une relique légendaire. |
 
   Plan du Scénario: Ce que chaque voie change
     Alors la voie "<voie>" multiplie l'or par <or>, les points de vie par <vie> et la Gloire par <gloire>
@@ -39,6 +59,7 @@ Fonctionnalité: Les voies d'un carrefour
       | Le sentier de traverse | 1    | 1   | 1      | 0      | 0        |
       | Les terres hantées     | 0,75 | 1   | 1      | 25     | 1        |
       | La marche forcée       | 1    | 1,6 | 1,5    | 0      | 0        |
+      | Le col étroit          | 1    | 1   | 1      | 0      | 0        |
 
   Plan du Scénario: Le sentier de traverse coupe les vagues de moitié
     Alors la voie "La voie directe" laisse à la zone <zone> <normales> vagues

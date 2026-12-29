@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { VOIES, voiesPour, voieEffects, resolveVoie, voieById, gloireMarche } from '../../src/lib/route.js'
 import { zoneAt } from '../../src/lib/content.js'
 import { gloireGain } from '../../src/lib/prestige.js'
+import { reglesDe } from '../../src/lib/regles.js'
 import { attendre, apresRechargement } from '../_commun/navigateur.js'
 
 const BOSS = { 1: ['Roi Gobelin', 10], 3: ['Comte Vampire', 14] }
@@ -15,6 +16,16 @@ const voie = (nom) => {
 
 Then('le carrefour de la zone {int} propose {string}, {string} et {string}', function (zone, premiere, deuxieme, troisieme) {
   assert.deepEqual(voiesPour(zone).map(id => voieById(id).nom), [premiere, deuxieme, troisieme])
+})
+
+Then('le carrefour à règle de la zone {int} propose {string}, {string} et {string}', function (zone, premiere, deuxieme, troisieme) {
+  assert.deepEqual(voiesPour(zone, { etroit: true }).map(id => voieById(id).nom), [premiere, deuxieme, troisieme])
+})
+
+Then('la voie {string} laisse à la zone {int} {string} places et {string} de sable', function (nom, zone, places, sable) {
+  const regle = reglesDe(zone, null, voieEffects(voie(nom)))
+  const temps = regle.sable ? [regle.sable.ticks, regle.sable.ticksBoss].map(t => `${t * 0.8} s`).join(' et ') : 'aucun'
+  assert.deepEqual([regle.limite ? String(regle.limite) : 'aucune', temps], [places, sable])
 })
 
 Then('la voie {string} est présentée par {string}', function (nom, annonce) {
