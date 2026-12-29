@@ -23,9 +23,9 @@ test('aucune voie n a QUE des avantages', () => {
     const fx = voieEffects(id)
     // `waveMult < 1` compte des DEUX côtés : moins de vagues, c'est plus vite
     // ET moins de butin total. C'est un troc à lui tout seul.
-    const gagne = fx.goldMult > 1 || fx.gloireMult > 1 || fx.relicDrops > 0 || fx.waveMult < 1
+    const gagne = fx.goldMult > 1 || fx.gloireMult > 1 || fx.relicDrops > 0 || fx.waveMult < 1 || fx.reliqueSure
     const paie = fx.hpMult > 1 || fx.goldMult < 1 || fx.bossArmorPts > 0
-                 || fx.gloireMult < 1 || fx.waveMult < 1
+                 || fx.gloireMult < 1 || fx.waveMult < 1 || fx.limiteMult < 1 || fx.sableMult < 1
     assert.ok(gagne, `${id} ne rapporte rien`)
     assert.ok(paie, `${id} ne coûte rien`)
   }
@@ -35,6 +35,7 @@ test('les voies gagnent sur des axes DIFFÉRENTS', () => {
   // Deux voies qui gagneraient sur le même axe se classeraient, et on aurait
   // reproduit le défaut de l'Arbre que les Vœux ont corrigé.
   const axe = (fx) => {
+    if (fx.reliqueSure) return 'rareté'
     if (fx.relicDrops > 0) return 'butin'
     if (fx.gloireMult > 1) return 'gloire'
     if (fx.waveMult < 1) return 'temps'
@@ -55,6 +56,14 @@ test('un carrefour propose toujours de ne rien parier', () => {
   }
 })
 
+test('le col étroit prend la place d un des deux paris, et seulement quand on le demande', () => {
+  for (const z of [11, 12, 13, 14, 37]) {
+    const [directe, pari] = voiesPour(z)
+    assert.deepEqual(voiesPour(z, { etroit: true }), [directe, pari, 'etroit'], `zone ${z}`)
+    assert.ok(!voiesPour(z).includes('etroit'), `zone ${z}`)
+  }
+})
+
 test('les voies d une zone sont DÉTERMINISTES', () => {
   // On apprend une route, on ne subit pas un tirage — même principe que les
   // annonces de boss.
@@ -64,7 +73,7 @@ test('les voies d une zone sont DÉTERMINISTES', () => {
 
 test('les effets partent d un neutre complet', () => {
   const n = voieEffects('directe')
-  assert.deepEqual(n, { goldMult: 1, hpMult: 1, waveMult: 1, gloireMult: 1, bossArmorPts: 0, relicDrops: 0 })
+  assert.deepEqual(n, { goldMult: 1, hpMult: 1, waveMult: 1, gloireMult: 1, bossArmorPts: 0, relicDrops: 0, limiteMult: 1, sableMult: 1, reliqueSure: false })
   assert.deepEqual(voieEffects('inconnue'), n, 'un id inconnu ne doit rien changer')
 })
 
@@ -77,6 +86,8 @@ test('les facteurs restent dans des ordres de grandeur mesurés', () => {
     assert.ok(fx.goldMult >= 0.5 && fx.goldMult <= 2, `${id} : or ×${fx.goldMult}`)
     assert.ok(fx.waveMult >= 0.4 && fx.waveMult <= 2, `${id} : vagues ×${fx.waveMult}`)
     assert.ok(fx.bossArmorPts <= 40, `${id} : +${fx.bossArmorPts} pts d armure`)
+    assert.ok(fx.limiteMult >= 0.5 && fx.limiteMult <= 1, `${id} : places ×${fx.limiteMult}`)
+    assert.ok(fx.sableMult >= 0.5 && fx.sableMult <= 1, `${id} : sable ×${fx.sableMult}`)
   }
 })
 

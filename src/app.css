@@ -1246,6 +1246,8 @@ header {
 
 @media (max-width: 600px) {
   .combat { padding-top: 8px; padding-bottom: 12px; }
+  .combat:has(.sablier):has(.jetons) .hp-container { gap: 3px; }
+  .combat:has(.sablier):has(.jetons) .compo { margin-top: 0.2rem; padding-block: 0.15rem; }
   .header-actions { width: 100%; gap: 6px 2px; }
   .header-btn { flex: 1 0 auto; min-width: 44px; max-width: 64px; padding-inline: 2px; }
   .enemy { gap: 8px; }

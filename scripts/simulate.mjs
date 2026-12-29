@@ -58,7 +58,8 @@ import { armeeDeDepart, rallier } from '../src/lib/ralliement.js'
 import { patineMult } from '../src/lib/patine.js'
 import { elanNeuf, elanEffets, elanSuivant, elanTicks } from '../src/lib/elan.js'
 import { peutPercher, apresBoss, peutRelacher } from '../src/lib/banniere.js'
-import { reglesDe, placer, tresorDuBoss, TRESOR_DU_TOUR } from '../src/lib/regles.js'
+import { verreNeuf, ecouler, retourner } from '../src/lib/sablier.js'
+import { reglesDe, placer, colOuvert, tresorDuBoss, TRESOR_DU_TOUR } from '../src/lib/regles.js'
 import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
 import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
 import { COMPAGNONNAGES, compagnonnageMult, compagnonnageReuni, buyCompagnonnage } from '../src/lib/compagnonnages.js'
@@ -453,7 +454,7 @@ const NO_DEBUFF = { armorPts: 0, dmgTakenMult: 1, goldMult: 1, critMult: 1 }
 const NO_BONUS = { relicDmg: 0, relicCrit: 0, critMultFactor: 1, act: { dmgMult: 1, goldMult: 1, critBonus: 0, ignoreArmor: false } }
 const CHOIX_DU_CAMP = Array.from({ length: 2 ** TROOP_ORDER.length - 1 }, (_, masque) => TROOP_ORDER.filter((_, i) => masque & (1 << i)))
 
-const limiteDe = state => reglesDe(state.zone ?? 1, state.serment).limite
+const limiteDe = state => reglesDe(state.zone ?? 1, state.serment, state.marche).limite
 const effectif = counts => TROOP_ORDER.reduce((somme, id) => somme + counts[id], 0)
 
 function campsPossibles(state, limite) {
@@ -610,6 +611,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     serment: opts.serment ?? null,
     repos: opts.repos ?? [],
     auCamp: 0,
+    retournements: 0,
+    marche: route,
     zonesCleared: 0,
     wavesCleared: 0,
     goldEarned: 0,
@@ -751,6 +754,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   run: for (let zone = depart; zone <= targetZone; zone++) {
     const z = zoneAt(zone, biomeId, bio.waveMult * route.waveMult)
     state.zone = zone
+    state.marche = opts.voie === 'etroit' && !colOuvert(zone, state.serment) ? voieEffects('directe') : route
     for (let wave = 1; wave <= z.waves; wave++) {
       const isBoss = wave === z.waves
       const enemy = isBoss ? z.boss : z.mobs[(wave - 1) % z.mobs.length]
@@ -764,6 +768,9 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       let coups = 0
       if (!isBoss) hp = reapedHp(hp, eff.reapPct, surplus)
       surplus = 0
+      const pvDepart = hp
+      const { sable } = reglesDe(zone, state.serment, state.marche)
+      let verre = sable ? verreNeuf(isBoss ? sable.ticksBoss : sable.ticks) : null
       // Trois seuils de télégraphe par boss (boss.js). Chacun raté applique son
       // malus jusqu'à la fin du combat.
       // Ne tirer QUE si des contres peuvent échouer : sinon on consommerait le
@@ -832,6 +839,16 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         surplus = Math.max(0, dmg - Math.max(0, hp))
         hp -= dmg + clic
         if (finished(techniques, hp, pvMax)) hp = 0
+        if (verre && hp > 0) {
+          verre = ecouler(verre)
+          if (verre.reste <= 0) {
+            verre = retourner(verre)
+            hp = pvDepart
+            faille = 0
+            coups = 0
+            state.retournements += 1
+          }
+        }
         ticks += 1
         if (ticks > maxTicks) throw new Error(`hors budget : zone ${zone} vague ${wave}`)
         if (visiteurs && --attente <= 0) {
@@ -871,8 +888,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           // en ajoute, et un biome à zéro drop le reste.
           const n = bio.relicDrops > 0 ? bio.relicDrops + (eff.relicDrops ?? 0) + vow.relicDrops + route.relicDrops : 0
           const weights = rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)
-          const tresor = tresorDuBoss(zone, state.serment)
-          ramasser(state, eff, Array.from({ length: n }, (_, i) => rollRelique(rng, tresor && i === 0 ? TRESOR_DU_TOUR.poids : weights)), ticks)
+          const sure = tresorDuBoss(zone, state.serment) || (state.marche.reliqueSure && reglesDe(zone, state.serment).ids.length > 0)
+          ramasser(state, eff, Array.from({ length: n }, (_, i) => rollRelique(rng, sure && i === 0 ? TRESOR_DU_TOUR.poids : weights)), ticks)
           if (eff.refreshActives && n > 0) for (const s of Object.values(act)) s.cd = 0
           sacrifier(state)
           state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, ticks)
@@ -1119,6 +1136,10 @@ function compareVoies(seeds, target, opts) {
   console.log('|---|---|---|---|---|')
   let ref = null, refOr = null
   for (const id of Object.keys(VOIES)) {
+    if (id === 'etroit' && !reglesDe(target).ids.length) {
+      console.log(`| ${VOIES[id].nom} | aucune règle jusqu'à la zone ${target} : non mesurée (--zone=20) | | | |`)
+      continue
+    }
     const runs = Array.from({ length: seeds }, (_, i) =>
       runUntilZoneCleared([], target, true, {}, 'croisade', { ...opts, voie: id, seed: 1 + i * 977 }))
     const ticks = runs.reduce((a, r) => a + r.ticks, 0) / runs.length

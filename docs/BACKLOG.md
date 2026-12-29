@@ -287,7 +287,7 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 
 - **V5-15** · `[P1/L/content]` Les règles de tour : à partir de la zone 11, chaque tour de la carte impose sa règle
   - L'armée comptée et le Trésor du tour → **livré**
-  - Le sablier, la route du col étroit, les tours suivants → à faire
+  - Le sablier, le tour aux deux règles et la route du col étroit → **livré**
 
 Écartés : La Chronique enluminée (casse l'invariant « rien de payé en or n'a d'effet global »),
 Les Lauriers (un par jour, trop lent pour un enfant).

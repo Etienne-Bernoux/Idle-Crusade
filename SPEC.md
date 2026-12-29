@@ -90,7 +90,8 @@ prix, gain) et les deux rangs liés marchent sous un fanion commun sur le champ 
 ### Carrefour
 
 À l'entrée d'une zone, trois voies sont proposées pendant 12 s, avec une barre de temps. Sans choix,
-la voie directe est prise et annoncée. La voie prise et le Vœu en cours restent nommés sous le nom de
+la voie directe est prise et annoncée. À partir de la zone 11, sauf sous un Serment, au Néant ou devant un
+boss qui paie le Trésor du tour, Le col étroit remplace un des deux paris : moins de soldats, moins de sable, une relique légendaire au boss. La voie prise et le Vœu en cours restent nommés sous le nom de
 la zone.
 
 ### Actifs
@@ -138,7 +139,11 @@ Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 
 **Au troisième tour, une règle** : zones 11 à 15, l'armée comptée, 400 soldats au combat et les autres
 au camp, au choix du joueur. Le boss de la zone 15 paie le Trésor du tour (une relique légendaire et
-un Ban de guerre) et toute l'armée revient. Voir `docs/DESIGN.md` § Règles de tour.
+un Ban de guerre) et toute l'armée revient.
+
+Zones 16 à 20, le sablier : 12 s par ennemi, 60 s par boss ; verre vidé, l'ennemi reprend ses forces et
+le verre double. Zones 21 à 25, les deux règles à la fois, puis le cycle recommence avec 400 places de
+plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESIGN.md` § Règles de tour.
 
 ### Reliques
 

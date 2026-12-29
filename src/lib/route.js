@@ -59,6 +59,11 @@ export const VOIES = {
     desc: `Ennemis coriaces (PV ×${formatExact(SANGLANTE.hpMult)}), mais chaque zone franchie ainsi rapporte sa Gloire ×${formatExact(SANGLANTE.gloireMult)}`,
     fx: SANGLANTE,
   },
+  etroit: {
+    id: 'etroit', sprite: '🏔️', nom: 'Le col étroit',
+    desc: 'Moins de soldats, moins de sable. Le boss lâche une relique légendaire.',
+    fx: { limiteMult: 0.875, sableMult: 0.5, reliqueSure: true },
+  },
 }
 
 export const VOIE_IDS = Object.keys(VOIES)
@@ -72,17 +77,17 @@ export function voieById(id) {
 // route, on ne subit pas un tirage — même principe que les annonces de boss.
 // « La voie directe » est toujours offerte : refuser un pari doit rester
 // possible, sinon ce n'est plus un choix mais un impôt.
-export function voiesPour(zone = 1) {
-  const paris = VOIE_IDS.filter(id => id !== 'directe')
+export function voiesPour(zone = 1, { etroit = false } = {}) {
+  const paris = VOIE_IDS.filter(id => id !== 'directe' && id !== 'etroit')
   const depart = Math.abs(Math.floor(zone)) % paris.length
   const retenus = []
   for (let i = 0; i < CHOIX_PAR_CARREFOUR - 1; i++) {
     retenus.push(paris[(depart + i) % paris.length])
   }
-  return ['directe', ...retenus]
+  return etroit ? ['directe', retenus[0], 'etroit'] : ['directe', ...retenus]
 }
 
-const NEUTRE = { goldMult: 1, hpMult: 1, waveMult: 1, gloireMult: 1, bossArmorPts: 0, relicDrops: 0 }
+const NEUTRE = { goldMult: 1, hpMult: 1, waveMult: 1, gloireMult: 1, bossArmorPts: 0, relicDrops: 0, limiteMult: 1, sableMult: 1, reliqueSure: false }
 
 export function voieEffects(id) {
   const v = VOIES[id]

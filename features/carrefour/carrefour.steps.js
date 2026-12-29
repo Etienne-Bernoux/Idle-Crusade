@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { VOIES, voiesPour, voieEffects, resolveVoie, voieById, gloireMarche } from '../../src/lib/route.js'
 import { zoneAt } from '../../src/lib/content.js'
 import { gloireGain } from '../../src/lib/prestige.js'
+import { reglesDe, colOuvert } from '../../src/lib/regles.js'
 import { attendre, apresRechargement } from '../_commun/navigateur.js'
 
 const BOSS = { 1: ['Roi Gobelin', 10], 3: ['Comte Vampire', 14] }
@@ -17,6 +18,16 @@ Then('le carrefour de la zone {int} propose {string}, {string} et {string}', fun
   assert.deepEqual(voiesPour(zone).map(id => voieById(id).nom), [premiere, deuxieme, troisieme])
 })
 
+Then('le carrefour à règle de la zone {int} propose {string}, {string} et {string}', function (zone, premiere, deuxieme, troisieme) {
+  assert.deepEqual(voiesPour(zone, { etroit: true }).map(id => voieById(id).nom), [premiere, deuxieme, troisieme])
+})
+
+Then('la voie {string} laisse à la zone {int} {string} places et {string} de sable', function (nom, zone, places, sable) {
+  const regle = reglesDe(zone, null, voieEffects(voie(nom)))
+  const temps = regle.sable ? [regle.sable.ticks, regle.sable.ticksBoss].map(t => `${t * 0.8} s`).join(' et ') : 'aucun'
+  assert.deepEqual([regle.limite ? String(regle.limite) : 'aucune', temps], [places, sable])
+})
+
 Then('la voie {string} est présentée par {string}', function (nom, annonce) {
   assert.equal(voieById(voie(nom)).desc, annonce)
 })
@@ -26,6 +37,10 @@ Then('la voie {string} multiplie l\'or par {nombre}, les points de vie par {nomb
     const { goldMult, hpMult, gloireMult } = voieEffects(voie(nom))
     assert.deepEqual([goldMult, hpMult, gloireMult], [or, vie, gloire])
   })
+
+Then('le carrefour qui ouvre la zone {int} répond {string} au col étroit', function (zone, reponse) {
+  assert.equal(colOuvert(zone) ? 'oui' : 'non', reponse)
+})
 
 Then('la voie {string} ajoute {int} points d\'armure au boss et {int} relique au butin', function (nom, armure, reliques) {
   const { bossArmorPts, relicDrops } = voieEffects(voie(nom))

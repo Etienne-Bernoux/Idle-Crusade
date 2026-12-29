@@ -1141,6 +1141,7 @@ rien décider. **Le carrefour occupe cette pause** — trois voies, un choix, la
 | 🏃 Le sentier de traverse | ×0,5 vagues, ×0,55 or | traverser vite, encaisser moins |
 | 👻 Les terres hantées | +25 pts d'armure au boss, +1 relique | un mur contre du butin |
 | 🩸 La marche forcée | ×1,6 PV, ×1,5 Gloire | souffrir maintenant, prestiger mieux |
+| 🏔️ Le col étroit | 350 soldats, sable ×0,5, relique légendaire | serrer la règle contre du butin, à partir de la zone 11 (§ Règles de tour) |
 
 **Trois voies tirées sur cinq, la directe toujours offerte.** Le tirage est déterministe par zone —
 même profondeur, même carrefour — pour qu'un joueur puisse planifier plutôt que relancer. Et la
@@ -1254,7 +1255,7 @@ infaisable. Sans cette modélisation il paraissait gratuit : on aurait mesuré s
 Un renoncement ne doit pas pouvoir rendre une partie injouable. La question reste ouverte, et un
 test verrouille l'état actuel pour que la combler soit une décision et non une dérive.
 
-## Règles de tour — l'armée comptée
+## Règles de tour
 
 Au troisième tour (zones 11 à 15), 400 soldats combattent, les plus forts d'abord ; les autres
 attendent au camp et le joueur choisit qui s'y repose, d'un toucher. Les effectifs possédés gardent
@@ -1285,6 +1286,65 @@ totale du run comptait contre le lien les zones qu'il permettait de gagner en pl
 La borne de la forge n'est pas acquise : sur 1 000 graines l'écart de front vaut 0,982 ± 0,035 pour
 une borne à 1, les 200 graines verrouillées passent (0,980) et `SEED_SET=1` échoue à la Croisade 6
 (13,005 à 14,075).
+
+### Le sablier, et le cycle
+
+Les règles se suivent par tour et recommencent tous les trois tours :
+
+| Tour | Zones | Règle |
+|---|---|---|
+| III | 11 à 15 | 400 soldats au combat |
+| IV | 16 à 20 | le sablier : 12 s par ennemi, 60 s par boss |
+| V | 21 à 25 | les deux, avec 1 200 soldats au combat |
+| VI et suivants | 26 et au-delà | le même cycle, la limite montant de 400 par tour |
+
+Verre vidé, l'ennemi reprend toute sa vie et le verre double : 12, 24, 48 s. Le sable coûte du temps,
+pas le mur : l'or des victimes continue de tomber et personne ne reste bloqué. Il ne coule que pendant
+un combat regardé ; en rattrapage, dans un onglet caché, pendant une transition, une Croisade, une
+manche du Pas de tir ou sous une fenêtre, il attend. Le banc le fait couler à chaque battement, c'est
+la borne haute. Le verre n'est pas sauvegardé : recharger en rend un neuf et garde les blessures.
+
+Banc sur 1 000 graines, à l'arrivée de l'armée comptée puis avec le sablier (`sampleCampaign` de
+`scripts/sample.mjs`, `SEEDS=1000`, 10 Croisades) :
+
+| | C1 | C2 | C3 | C4 | C5 | C6 | C7 | C8 | C9 | C10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| front, sans sablier | 7,09 | 8,91 | 12,18 | 12,80 | 13,06 | 13,99 | 17,21 | 17,52 | 17,82 | 17,91 |
+| front, avec | 7,09 | 8,91 | 12,18 | 12,80 | 13,06 | 13,98 | 16,99 | 17,21 | 17,38 | 17,52 |
+
+La marge de la forge reste mince : son pire écart de front passe de 0,982 à 0,994 ± 0,023 sur 1 000
+graines, pour une borne à 1. Les graines verrouillées passent (`node --test scripts/simulate.test.js`),
+`SEED_SET=1` échoue à la Croisade 6 (13,005 à 14,055, déjà le cas avant) et `SEED_SET=2` à la
+Croisade 10 (16,51 à 17,545). Les compagnonnages à zones égales restent à 0,935.
+
+Deux mesures sans borne. En Légende (`node scripts/simulate.mjs 7 5 --legende --seeds=6`), les
+profondeurs par cycle passent de 20 · 23 · 27 · 33 · 40 · 50 · 60 sans règle à
+19 · 22 · 27 · 32 · 40 · 49 · 60 avec les trois. Sous le Vœu de Silence, Arbre complet et départ en
+zone 16 (8 graines, `runUntilZoneCleared` avec `depart: 16`), les zones 16 et 17 prennent deux fois
+plus de battements qu'avant le sablier (1 433 à 2 903, 39,5 retournements), sans run bloqué.
+
+### Le col étroit
+
+À partir du tour III, sauf sous un Serment ou au Néant, le col prend au carrefour la place d'un des
+deux paris : limite ×0,875 (350 soldats au tour III), sable ×0,5 (6 s et 30 s), et le boss lâche une
+relique légendaire. Devant un boss qui paie le Trésor (zones 15, 20, 25...), le col n'est pas proposé :
+sa légendaire serait déjà acquise, et le second pari habituel revient. Comme les quatre autres paris,
+il n'est borné que par la voie directe. Pris à chaque carrefour qui le propose (la voie directe
+ailleurs), sur les 200 graines verrouillées :
+
+| Voie prise partout | front C4 | front C10 | forge, pire écart | liens, pire rapport |
+|---|---|---|---|---|
+| directe | 12,78 | 17,48 | 0,975 | 0,935 |
+| col étroit | 12,45 | 17,36 | 0,960 | 0,935 |
+| marchande | 12,27 | 17,23 | 3,040 | 0,947 |
+| sentier | 12,89 | 17,88 | 0,875 | 0,926 |
+| hantée | 12,82 | 17,62 | 1,135 | 0,952 |
+| marche forcée | 12,78 | 17,34 | 1,385 | 0,979 |
+
+Ces chiffres se refont avec `sampleCampaign({ cycles: 10, voie })`, avec et sans `forge: false`, et
+`sampleCampaign({ cycles: 7, voie, compagnonnages: false })`. Le tableau est une mesure manuelle : la
+suite ne verrouille que le front du col sous la voie directe des Croisades 3 à 7. `--voies` ne mesure
+le col que si la zone de sortie porte une règle (`--zone=20`).
 
 ## Les Présages — élans et envolée
 

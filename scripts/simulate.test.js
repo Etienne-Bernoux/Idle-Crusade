@@ -39,6 +39,7 @@ const TIR_PARFAIT = 2000
 const premiersRunsAuTir = parPolitique({ ...PREMIER_RUN, tir: TIR_PARFAIT })
 const premiersRunsAuTirVisites = parPolitique({ ...PREMIER_RUN, tir: TIR_PARFAIT, visiteurs: 'tous' })
 const avecTir = sampleCampaign({ cycles: 6, tir: TIR_PARFAIT })
+const parLeCol = sampleCampaign({ cycles: 7, voie: 'etroit' })
 
 const joueurNu = inventory => ({
   inventory, equipped: Object.fromEntries(RELIQUE_SLOTS.map(slot => [slot, null])), nextUid: 100, gold: 0, biomeId: 'croisade',
@@ -208,6 +209,14 @@ test('la forge reste un choix d or après la première Croisade, sans la ralenti
   assert.ok(part(croisades[0]) <= 0.1, `${(100 * part(croisades[0])).toFixed(0)} % de l or à la première`)
   for (const c of [2, 3, 4, 5, 6, 7, 8]) {
     assert.ok(part(croisades[c]) >= 0.2, `${(100 * part(croisades[c])).toFixed(0)} % de l or, Croisade ${c + 1}`)
+  }
+})
+
+test('le col étroit pris à chaque carrefour coûte du front dès que les règles veillent', async () => {
+  const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
+  const [col, direct] = [await parLeCol, (await carriere).croisades]
+  for (const c of [2, 3, 4, 5, 6]) {
+    assert.ok(front(col[c]) < front(direct[c]), `Croisade ${c + 1} : ${front(direct[c])} → ${front(col[c])}`)
   }
 })
 
@@ -451,6 +460,12 @@ test('les tours à règle commencent à la zone 11 : une partie menée jusqu à 
   const [libre, auCamp] = [jouer(undefined), jouer(['paysan'])]
   assert.equal(auCamp.ticks, libre.ticks)
   assert.deepEqual(auCamp.state.counts, libre.state.counts)
+})
+
+test('le sablier pèse sur de vraies parties : à partir de la Croisade 7, un run retourne son verre', async () => {
+  for (const croisade of (await carriere).croisades.slice(6)) {
+    for (const { run } of croisade) assert.ok(run.state.retournements > 0, `zone ${run.state.zonesCleared}`)
+  }
 })
 
 test('l armée comptée pèse sur de vraies parties : des soldats restent au camp', async () => {

@@ -7,14 +7,15 @@ import { reglesDe, placer, basculerRepos, forceAlignee, tresorDuBoss, sanitizeRe
 const ARMEE = { paysan: 383, soldat: 143, chevalier: 137, champion: 124, paladin: 6 }
 const total = counts => TROOP_ORDER.reduce((s, id) => s + counts[id], 0)
 
-test('counted army applies to the third turn only', () => {
-  assert.deepEqual([1, 10, 11, 15, 16, 21, 26].map(zone => reglesDe(zone).limite), [null, null, 400, 400, null, null, null])
+test('the rules cycle every three turns from zone 11, and the limit grows with depth', () => {
+  assert.deepEqual([1, 10, 11, 15, 16, 21, 26, 36, 41].map(zone => reglesDe(zone).limite), [null, null, 400, 400, null, 1200, 1600, 2400, 2800])
   assert.deepEqual(reglesDe(10).ids, [])
-  assert.deepEqual(reglesDe(11).ids, ['armee'])
+  assert.deepEqual([11, 16, 21, 26, 31, 36].map(zone => reglesDe(zone).ids.join('+')), ['armee', 'sablier', 'armee+sablier', 'armee', 'sablier', 'armee+sablier'])
+  assert.deepEqual([15, 16, 21].map(zone => reglesDe(zone).sable), [null, { ticks: 15, ticksBoss: 75 }, { ticks: 15, ticksBoss: 75 }])
 })
 
 test('an Oath puts the rules to sleep', () => {
-  assert.deepEqual(reglesDe(15, 'solde'), { ids: [], limite: null })
+  assert.deepEqual(reglesDe(15, 'solde'), { ids: [], limite: null, sable: null })
   assert.equal(tresorDuBoss(15, 'solde'), false)
 })
 
@@ -57,7 +58,7 @@ test('a recalled troop strikes with the milestone of everyone owned', () => {
 })
 
 test('the boss closing a ruled turn gives the treasure', () => {
-  assert.deepEqual([10, 14, 15, 20].map(zone => tresorDuBoss(zone)), [false, false, true, false])
+  assert.deepEqual([10, 14, 15, 20].map(zone => tresorDuBoss(zone)), [false, false, true, true])
 })
 
 test('a change of roles moves the crit and army shares of the fight with it', () => {
