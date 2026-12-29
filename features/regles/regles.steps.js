@@ -161,7 +161,8 @@ Then('la règle ne réserve aucun Trésor au boss de la zone {int} sous le {stri
 })
 
 Given('la règle se joue au Néant', function () {
-  this.partie = { ...this.partie, biome: 'neant', deepestEver: 11, enemyName: 'Dernier Gardien' }
+  const { currentZone, deepestEver } = this.partie
+  this.partie = { ...this.partie, biome: 'neant', deepestEver: Math.max(deepestEver, 11), enemyName: zoneAt(currentZone, 'neant').boss.name }
 })
 
 Then('la règle laisse {int} légendaire dans le sac et lance le Ban', async function (nombre) {
