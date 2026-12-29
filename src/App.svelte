@@ -85,7 +85,7 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
-  import { verreNeuf, ecouler, retourner } from './lib/sablier.js'
+  import { verreNeuf, ecouler, retourner, sableCoule } from './lib/sablier.js'
   import Sablier from './components/Sablier.svelte'
   import { ARMEE_COMPTEE, SABLIER, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, colOuvert, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
