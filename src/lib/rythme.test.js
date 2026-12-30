@@ -66,6 +66,21 @@ test('un rattrapage fait tomber la cadence d autant de battements, sans jamais e
   assert.equal(laisserFiler(RYTHME_NEUF, 5000, 6), RYTHME_NEUF)
 })
 
+test('les Tambours font attendre quatre battements de silence avant le premier point perdu', () => {
+  const apres = n => Array.from({ length: n }, (_, i) => (i + 1) * BATTEMENT_MS)
+    .reduce((r, repere) => laisserFiler(r, repere, 1, 4), plein(13)).points
+  assert.deepEqual([3, 4, 5, 6].map(apres), [16, 16, 15, 14])
+  assert.equal(laisserFiler(plein(13), 10 * BATTEMENT_MS, 10, 4).points, 10)
+})
+
+test('les Tambours complets remplissent l anneau deux fois plus vite, sans dépasser le cran ouvert ni adoucir un raté', () => {
+  const coup = (rythme, instant, record = 13) => jugerFrappe(rythme, instant, 0, record, 2)
+  assert.equal(coup(RYTHME_NEUF, BATTEMENT_MS + 100).rythme.points, 2)
+  assert.equal(coup(RYTHME_NEUF, BATTEMENT_MS).rythme.points, 4)
+  assert.equal(coup({ ...RYTHME_NEUF, points: 3 }, BATTEMENT_MS, 0).rythme.points, 4)
+  assert.equal(coup({ ...plein(13), points: 12 }, 1200).rythme.points, jugerFrappe({ ...plein(13), points: 12 }, 1200, 0, 13).rythme.points)
+})
+
 test('une pause du combat suspend la cadence', () => {
   const repris = suspendre(plein(13), 9 * BATTEMENT_MS)
   assert.equal(laisserFiler(repris, 10 * BATTEMENT_MS).points, 16)

@@ -24,6 +24,7 @@
   export let closed = []
   export let familles = []
   export let tirOuvert = true
+  export let muet = false
   export let equipped = {}
   export let slots = []
   export let inventory = []
@@ -54,7 +55,7 @@
       {/if}
     </button>
   </div>
-  <FamillesPortees {familles} {equipped} {slots} {inventory} {tirOuvert} />
+  <FamillesPortees {familles} {equipped} {slots} {inventory} {tirOuvert} {muet} />
   {#if dorment}
     <div class="relic-dorment">💤 Ton Serment les endort : aucun effet pendant cette Croisade.</div>
   {/if}

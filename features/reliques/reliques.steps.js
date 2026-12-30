@@ -8,6 +8,9 @@ import {
 } from '../../src/lib/reliques.js'
 import { VERDICTS, compareRelic, upgradeSlots } from '../../src/lib/relique-compare.js'
 import { FAMILLES, famillesPortees, effetsDeFamille, changementsSiPortee, texteChangement } from '../../src/lib/familles.js'
+import { BATTEMENT_MS, RYTHME_NEUF, jugerFrappe, laisserFiler } from '../../src/lib/rythme.js'
+import { BREACH_TICKS, TELEGRAPH_TICKS, issueAnnonce } from '../../src/lib/boss.js'
+import { treeEffects } from '../../src/lib/tree.js'
 import { voeuEffects } from '../../src/lib/voeux.js'
 import { horodater, patineMult, patinePalier, PATINE_HEURE_MS } from '../../src/lib/patine.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
@@ -743,6 +746,79 @@ Then('la relique portée retient l\'oie {string} et la première colombe {string
 Then('la relique portée ramène l\'oiseau suivant après {string} de l\'attente', function (part) {
   const { attenteMult } = effetsPortes(this)
   assert.equal(`${attenteTicks(0.5, 800, 0, attenteMult) / attenteTicks(0.5, 800) * 100} %`, part)
+})
+
+Then('la relique portée laisse passer {int} battements avant le premier point perdu', function (battements) {
+  const { silence } = effetsPortes(this)
+  let rythme = { ...RYTHME_NEUF, points: 4, dernierBattement: 0 }
+  let passes = 0
+  while (rythme.points === 4) rythme = laisserFiler(rythme, ++passes * BATTEMENT_MS, 1, silence)
+  assert.equal(passes - 1, battements)
+})
+
+Then('la relique portée donne {int} en rythme et {int} parfait', function (rythme, parfait) {
+  const { remplissage } = effetsPortes(this)
+  const gain = ecart => jugerFrappe(RYTHME_NEUF, BATTEMENT_MS + ecart, 0, 13, remplissage).rythme.points
+  assert.deepEqual([gain(100), gain(0)], [rythme, parfait])
+})
+
+Then('la relique portée laisse parer l\'annonce jusqu\'au battement {int}', function (dernier) {
+  const { sursis } = effetsPortes(this)
+  let ticksLeft = TELEGRAPH_TICKS
+  while (issueAnnonce({ ticksLeft, paree: false, sursis }) === 'attend') ticksLeft--
+  assert.equal(TELEGRAPH_TICKS - ticksLeft, dernier)
+})
+
+Then('la relique portée ouvre une faille de {int} coups, {int} avec la Riposte', function (coups, riposte) {
+  const { failleTicks } = effetsPortes(this)
+  const ouverture = noeuds => BREACH_TICKS + treeEffects(noeuds).breachTicks + failleTicks
+  assert.deepEqual([ouverture([]), ouverture(['guerre-merveille1'])], [coups, riposte])
+})
+
+Given('la relique attend le boss qui lance sa carapace', function () {
+  const { boss, waves } = zoneAt(1)
+  this.partie = {
+    ...this.partie, gold: 0, currentZone: 1, zonesUnlocked: 4, deepestEver: 4, wave: waves, enemyName: boss.name,
+    enemyHp: Math.floor(boss.hpMax * 0.6), bossFired: [0, 1], bossMissed: [], bossPending: 'carapace', bossTicksLeft: 6,
+    counts: { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 },
+  }
+})
+
+Given('la relique attend sous le Vœu de Silence', function () {
+  this.partie = { ...this.partie, voeu: 'silence', treeNodes: ['guerre-apex'] }
+})
+
+When('la relique laisse passer le temps habituel de la parade', async function () {
+  await this.page.locator('.telegraph.foudre').waitFor()
+  await attendre(this, async () => (await this.page.locator('.telegraph-reste i').count()) <= 2, 'le sursis n\'arrive pas')
+  assert.equal(await this.page.locator('.telegraph').count(), 1)
+})
+
+When('la relique pare l\'annonce en retard', async function () {
+  await this.page.locator('.telegraph').waitFor()
+  await this.page.locator('.active-btn', { hasText: 'Percée' }).click({ force: true })
+})
+
+Then('la relique ouvre la faille, sans éclair', async function () {
+  await this.page.locator('.breach').waitFor({ timeout: 4000 })
+  assert.equal(await this.page.locator('.faille-eclair').count(), 0)
+})
+
+Then('la relique ouvre la faille, fendue d\'un éclair', async function () {
+  await this.page.locator('.breach.foudre').waitFor({ timeout: 8000 })
+  assert.equal(await this.page.locator('.faille-eclair').count(), 1)
+})
+
+Then('la relique des Tambours met des baguettes sous l\'anneau, sans second cercle', async function () {
+  await attendre(this, async () => (await this.page.locator('.tambour .baguettes').count()) === 1, 'pas de baguettes')
+  assert.equal(await this.page.locator('.tambour .second').count(), 0)
+})
+
+Then('la relique des Tambours met des baguettes sous l\'anneau et un second cercle qui bat', async function () {
+  await attendre(this, async () => (await this.page.locator('.tambour .baguettes').count()) === 1, 'pas de baguettes')
+  const second = this.page.locator('.tambour .second')
+  await attendre(this, async () => (await second.count()) === 1, 'pas de second cercle')
+  assert.equal(await second.evaluate(noeud => noeud.getAnimations()[0]?.playState), 'running')
 })
 
 Given('le jeu des reliques est ouvert avec ses oiseaux à la demande', async function () {

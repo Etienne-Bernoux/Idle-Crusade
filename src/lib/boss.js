@@ -104,6 +104,12 @@ export function isCountered(telegraphId, activeState = {}) {
   return !!activeState[t.counter]?.active
 }
 
+export function issueAnnonce({ ticksLeft, paree, sursis = 0 }) {
+  if (ticksLeft > 0) return 'attend'
+  if (paree) return 'faille'
+  return ticksLeft > -sursis ? 'attend' : 'manquee'
+}
+
 // Effets cumulés des annonces ratées. Contrat identique aux autres agrégateurs
 // du projet : les points s'additionnent, les multiplicateurs se multiplient.
 export function bossDebuffs(missed = []) {

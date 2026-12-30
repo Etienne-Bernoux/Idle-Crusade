@@ -1069,6 +1069,23 @@ header {
   to   { transform: scale(1.12); filter: brightness(1.5); }
 }
 
+.telegraph.foudre {
+  position: relative;
+  width: fit-content;
+  max-width: 86%;
+  margin-inline: auto;
+  padding: 0 10px 4px;
+  border: 2px solid #ff6a6a;
+  border-radius: 10px;
+  box-shadow: 0 0 10px #ff6a6a, inset 0 0 8px rgba(255, 106, 106, 0.5);
+}
+.telegraph.foudre::before, .telegraph.foudre::after { content: '⚡'; position: absolute; top: -10px; font-size: 1.1rem; }
+.telegraph.foudre::before { left: -9px; }
+.telegraph.foudre::after { right: -9px; }
+.telegraph-reste { position: absolute; left: 0; right: 0; bottom: -5px; display: flex; justify-content: center; gap: 3px; }
+.telegraph-reste i { width: 8px; height: 8px; border-radius: 50%; background: #ffe28a; border: 1px solid #5a1c1c; }
+.breach.foudre .breach-beats i { background: #ff6a6a; box-shadow: 0 0 6px #ff6a6a; }
+
 .breach-beats { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
 .breach-beats i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); }
 .breach {

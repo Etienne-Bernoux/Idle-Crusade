@@ -562,7 +562,7 @@ function gigue(alea) {
   return Math.sqrt(-2 * Math.log(1 - alea())) * Math.cos(2 * Math.PI * alea())
 }
 
-function joueurDeRythme(joueur, seed) {
+function joueurDeRythme(joueur, seed, { silence, remplissage }) {
   const alea = mulberry32(seed * 71 + 5)
   let rythme = RYTHME_NEUF
   return {
@@ -570,11 +570,11 @@ function joueurDeRythme(joueur, seed) {
     points: () => rythme.points,
     battre(tick, record, coups) {
       const repere = tick * BATTEMENT_MS
-      rythme = laisserFiler(rythme, repere)
+      rythme = laisserFiler(rythme, repere, 1, silence)
       if (joueur.clicsParSeconde) return coups.clic * joueur.clicsParSeconde * BATTEMENT_MS / 1000
       const pause = coups.armee > 0 && tick % (joueur.joue + joueur.pause) >= joueur.joue
       if (!joueur.joue || pause || alea() < joueur.oubli) return 0
-      const verdict = jugerFrappe(rythme, repere + BATTEMENT_MS + joueur.gigueMs * gigue(alea), repere, record)
+      const verdict = jugerFrappe(rythme, repere + BATTEMENT_MS + joueur.gigueMs * gigue(alea), repere, record, remplissage)
       rythme = verdict.rythme
       return degatsDuClic({ ...verdict, points: rythme.points, base: coups.clic, armee: coups.armee })
         + verdict.effets.reduce((s, e) => s + coups[e.id] * e.armeePct / 100, 0)
@@ -696,13 +696,13 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   let reserve = 0
   const banniere = opts.banniere ?? null
   let bossChoisi = null
-  const frappeur = opts.joueur ? joueurDeRythme(JOUEURS[opts.joueur], seed) : null
   const visiteurs = opts.visiteurs ?? null
   const vrng = mulberry32(seed * 31 + 7)
   const mrng = mulberry32(seed * 53 + 11)
   const portees = () => SANS_RELIQUES ? [] : wornReliques(state.equipped, LIMITED_SLOTS ?? RELIQUE_SLOTS)
   const auButin = () => wornReliques(state.equipped, LIMITED_SLOTS ?? RELIQUE_SLOTS)
   const familles = famillesImposees(opts.famille, opts.famillePieces, opts.serment)
+  const frappeur = opts.joueur ? joueurDeRythme(JOUEURS[opts.joueur], seed, familles) : null
   const delaiVisite = tirage => attenteTicks(tirage, TICK_MS, eff.lurePct, familles.attenteMult)
   let derniereCharge = 0
   let battement = 0
@@ -886,7 +886,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         state.degats += Math.min(dmg + clic, hp)
         state.degatsElan += Math.max(0, Math.min(elance, hp) - sobre)
         state.degatsTir += Math.max(0, Math.min(dmg, hp) - elance)
-        if (seuils.some(p => hp > p && hp - dmg - clic <= p)) faille = BREACH_TICKS + eff.breachTicks
+        if (seuils.some(p => hp > p && hp - dmg - clic <= p)) faille = BREACH_TICKS + eff.breachTicks + familles.failleTicks
         surplus = Math.max(0, dmg - Math.max(0, hp))
         hp -= dmg + clic
         if (finished(techniques, hp, pvMax)) hp = 0
@@ -1431,13 +1431,13 @@ export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300
 
 export const MOMENTS_DU_RYTHME = [1, 3, 10]
 
-export function mesurerRythme({ seeds = 4, premiere = 0, moments = MOMENTS_DU_RYTHME, joueurs = Object.keys(JOUEURS) } = {}) {
+export function mesurerRythme({ seeds = 4, premiere = 0, moments = MOMENTS_DU_RYTHME, joueurs = Object.keys(JOUEURS), famille, famillePieces } = {}) {
   const mesures = moments.map(cycle => ({ cycle, zones: [], joueurs: Object.fromEntries(joueurs.map(id => [id, []])) }))
   for (let s = premiere; s < premiere + seeds; s++) {
     let nodes = [], echoes = {}, purse = 0, carry = null
     for (let cycle = 1; cycle <= Math.max(...moments); cycle++) {
       const partir = (joueur, target, patience) => runUntilZoneCleared(nodes, target, true, echoes, 'croisade',
-        { joueur, patience, carry: carry && { ...carry, frappe: FRAPPE_MAX }, seed: 2 + s * 1000 + cycle })
+        { joueur, patience, famille, famillePieces, carry: carry && { ...carry, frappe: FRAPPE_MAX }, seed: 2 + s * 1000 + cycle })
       const temoin = partir('absent', 60, 300000 / TICK_MS)
       const mesure = mesures.find(m => m.cycle === cycle)
       if (mesure) {

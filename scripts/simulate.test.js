@@ -332,6 +332,45 @@ test('le rythme se sent sans porter un run : 30 % de temps gagné au plus, parfa
   }
 })
 
+test('les Tambours gardent le rythme dans ses bornes, à deux pièces comme à quatre', async () => {
+  for (const famillePieces of [2, 4]) {
+    for (const { cycle, joueurs } of await sampleRhythm({ famille: 'tambours', famillePieces })) {
+      const [absent, occasionnel, parfait] = ['absent', 'occasionnel', 'parfait'].map(id => moyenne(joueurs[id].map(r => r.secondes)))
+      const gain = joueur => 1 - joueur / absent
+      const qui = `Tambours ${famillePieces}, Croisade ${cycle}`
+      assert.ok(gain(parfait) <= 0.3 && gain(parfait) >= 0.1, `${qui} : parfait ${(100 * gain(parfait)).toFixed(1)} %`)
+      assert.ok(gain(occasionnel) <= gain(parfait) * 0.6, `${qui} : occasionnel ${(100 * gain(occasionnel)).toFixed(1)} %`)
+    }
+  }
+})
+
+test('les Tambours ne déplacent le front que d une zone au plus', async () => {
+  const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
+  for (const joueur of ['occasionnel', 'parfait']) {
+    const sans = await sampleCampaign({ cycles: 6, joueur })
+    for (const famillePieces of [2, 4]) {
+      const avec = await sampleCampaign({ cycles: 6, joueur, famille: 'tambours', famillePieces })
+      avec.forEach((parties, c) => assert.ok(Math.abs(front(parties) - front(sans[c])) <= 1,
+        `${joueur}, ${famillePieces} pièces, Croisade ${c + 1} : ${front(sans[c])} → ${front(parties)}`))
+    }
+  }
+})
+
+test('les Pourfendeurs complets écourtent les combats de boss sans les emporter, avec ou sans Riposte', async () => {
+  const sansRiposte = TREE.map(n => n.id).filter(id => id !== 'guerre-merveille1')
+  for (const [qui, noeuds] of [['sans Riposte', sansRiposte], ['avec Riposte', TREE.map(n => n.id)]]) {
+    const [sans, avec] = await Promise.all([{}, { famille: 'pourfendeurs' }].map(async options => moyenne(await sampleBossTicks(noeuds, true, options))))
+    assert.ok(avec < sans && avec >= 0.9 * sans, `${qui} : ${sans} → ${avec} coups`)
+  }
+})
+
+test('les Pourfendeurs complets ne déplacent le front que d une zone au plus', async () => {
+  const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
+  const [sans, avec] = await Promise.all([{}, { famille: 'pourfendeurs' }].map(options => sampleCampaign({ cycles: 6, faille: true, ...options })))
+  avec.forEach((parties, c) => assert.ok(Math.abs(front(parties) - front(sans[c])) <= 1,
+    `Croisade ${c + 1} : ${front(sans[c])} → ${front(parties)}`))
+})
+
 test('sans armée, même un clic parfait à la Frappe maximale ne remplace pas l armée', () => {
   const duree = (recrute, joueur) => runUntilZoneCleared([], 5, recrute, {}, 'croisade',
     { joueur, carry: { frappe: recrute ? 0 : 6 }, relics: false, actives: false, seed: 3 }).perZone.map(z => z.ticks)

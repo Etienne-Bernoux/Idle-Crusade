@@ -14,9 +14,27 @@ Fonctionnalité: Les familles de reliques
       | Peau de Loup, Bannière du Loup, Arc Lunaire                  | 3      | 2      |
       | Peau de Loup, Bannière du Loup, Arc Lunaire, Amulette d'Os   | 4      | 4      |
 
-  Scénario: une famille dont les effets arrivent compte ses pièces sans s'éveiller
-    Quand les reliques portées sont "Masse du Briseur, Gantelet Brisé, Timbales de Guerre, Grelots du Fou"
-    Alors la relique compte 4 pièces pour la famille "Les Tambours", au palier 0
+  Plan du Scénario: les Pourfendeurs laissent plus de temps pour parer, puis élargissent la faille
+    Quand les reliques portées sont "<reliques>"
+    Alors la relique portée laisse parer l'annonce jusqu'au battement <dernier>
+    Et la relique portée ouvre une faille de <faille> coups, <riposte> avec la Riposte
+
+    Exemples:
+      | reliques                                                                                    | dernier | faille | riposte |
+      | Épée Pourfendeuse                                                                           | 6       | 6      | 10      |
+      | Épée Pourfendeuse, Heaume du Tueur de Rois                                                  | 8       | 6      | 10      |
+      | Épée Pourfendeuse, Heaume du Tueur de Rois, Étendard de la Foudre, Pierre de Foudre         | 8       | 8      | 12      |
+
+  Plan du Scénario: les Tambours font attendre la cadence, puis la font monter deux fois plus vite
+    Quand les reliques portées sont "<reliques>"
+    Alors la relique portée laisse passer <silence> battements avant le premier point perdu
+    Et la relique portée donne <rythme> en rythme et <parfait> parfait
+
+    Exemples:
+      | reliques                                                              | silence | rythme | parfait |
+      | Masse du Briseur                                                      | 2       | 1      | 2       |
+      | Masse du Briseur, Gantelet Brisé                                      | 4       | 1      | 2       |
+      | Masse du Briseur, Gantelet Brisé, Timbales de Guerre, Grelots du Fou  | 4       | 2      | 4       |
 
   Scénario: sous un Serment les familles dorment
     Quand les reliques portées sous Serment sont "Peau de Loup, Bannière du Loup, Arc Lunaire, Amulette d'Os"
@@ -100,13 +118,22 @@ Fonctionnalité: Les familles de reliques
     Et la relique de famille annonce "s’éveille avec le Pas de tir"
 
   @navigateur
-  Scénario: une famille dont les effets arrivent le dit sans rien promettre
+  Scénario: deux pièces des Tambours croisent les baguettes sous l'anneau
     Étant donné la relique "Masse du Briseur" rare à +0 est équipée
     Et la relique "Gantelet Brisé" rare à +0 est équipée
     Et le jeu est ouvert
-    Alors la relique compte à l'écran "🪘 2/4" et le sol de l'armée reste nu
+    Alors la relique des Tambours met des baguettes sous l'anneau, sans second cercle
     Quand la relique pastille "🪘 2/4" est touchée
-    Alors la relique de famille annonce "Ses effets arrivent bientôt."
+    Alors la relique de famille annonce "Ta cadence attend quand tu t’arrêtes."
+
+  @navigateur
+  Scénario: quatre pièces des Tambours font battre un second cercle
+    Étant donné la relique "Masse du Briseur" rare à +0 est équipée
+    Et la relique "Gantelet Brisé" rare à +0 est équipée
+    Et la relique "Timbales de Guerre" rare à +0 est équipée
+    Et la relique "Grelots du Fou" rare à +0 est équipée
+    Et le jeu est ouvert
+    Alors la relique des Tambours met des baguettes sous l'anneau et un second cercle qui bat
 
   @navigateur
   Scénario: la Meute complète se voit au Pas de tir
@@ -118,3 +145,33 @@ Fonctionnalité: Les familles de reliques
     Et le jeu est ouvert
     Quand la relique est mise à l’épreuve au Pas de tir
     Alors la relique de la Meute montre une cible cerclée d'argent et une cible de lune
+
+  @navigateur
+  Scénario: deux pièces des Pourfendeurs sauvent une parade tardive
+    Étant donné la relique attend le boss qui lance sa carapace
+    Et la relique "Épée Pourfendeuse" rare à +0 est équipée
+    Et la relique "Heaume du Tueur de Rois" rare à +0 est équipée
+    Et le jeu est ouvert
+    Quand la relique laisse passer le temps habituel de la parade
+    Et la relique pare l'annonce en retard
+    Alors la relique ouvre la faille, sans éclair
+
+  @navigateur
+  Scénario: quatre pièces des Pourfendeurs fendent le boss d'un éclair tant que la faille dure
+    Étant donné la relique attend le boss qui lance sa carapace
+    Et la relique "Épée Pourfendeuse" rare à +0 est équipée
+    Et la relique "Heaume du Tueur de Rois" rare à +0 est équipée
+    Et la relique "Étendard de la Foudre" rare à +0 est équipée
+    Et la relique "Pierre de Foudre" rare à +0 est équipée
+    Et le jeu est ouvert
+    Quand la relique pare l'annonce en retard
+    Alors la relique ouvre la faille, fendue d'un éclair
+
+  @navigateur
+  Scénario: sous le Vœu de Silence les Pourfendeurs le disent
+    Étant donné la relique "Épée Pourfendeuse" rare à +0 est équipée
+    Et la relique "Heaume du Tueur de Rois" rare à +0 est équipée
+    Et la relique attend sous le Vœu de Silence
+    Et le jeu est ouvert
+    Quand la relique pastille "🌩️ 2/4" est touchée
+    Alors la relique de famille annonce "pas d’annonce sous Silence"

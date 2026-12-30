@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   TELEGRAPHS, TELEGRAPH_IDS, TELEGRAPH_THRESHOLDS, TELEGRAPH_TICKS,
   BREACH_DMG_MULT, BREACH_TICKS, WORST_CASE_DMG_FLOOR,
-  telegraphsFor, isCountered, bossDebuffs, telegraphById,
+  telegraphsFor, isCountered, issueAnnonce, bossDebuffs, telegraphById,
 } from './boss.js'
 import { ACTIVES, ACTIVE_IDS, isActiveUnlocked } from './actives.js'
 import { averageHit } from './combat.js'
@@ -139,4 +139,16 @@ test('et ça reste vrai quelle que soit la chance de critique', () => {
     assert.ok(rate >= contre * WORST_CASE_DMG_FLOOR,
       `${pts} pts → ${(rate / contre * 100).toFixed(1)}%`)
   }
+})
+
+test('sans sursis, une annonce se juge au sixième battement', () => {
+  assert.equal(issueAnnonce({ ticksLeft: 1, paree: true }), 'attend')
+  assert.equal(issueAnnonce({ ticksLeft: 0, paree: true }), 'faille')
+  assert.equal(issueAnnonce({ ticksLeft: 0, paree: false }), 'manquee')
+})
+
+test('le sursis laisse deux battements de plus, et la faille s ouvre dès que la parade est là', () => {
+  const issues = paree => [1, 0, -1, -2].map(ticksLeft => issueAnnonce({ ticksLeft, paree, sursis: 2 }))
+  assert.deepEqual(issues(false), ['attend', 'attend', 'attend', 'manquee'])
+  assert.deepEqual(issues(true), ['attend', 'faille', 'faille', 'faille'])
 })

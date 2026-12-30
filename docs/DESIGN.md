@@ -2202,3 +2202,58 @@ graines verrouillées, l'écart de forge vaut 0,850, 1,130, 1,210 puis **1,330 �
 à 10 : il dépasse la borne, que les tests ne lisent pas sur lui. Il la dépassait déjà sans aucune
 mythique, en portant une légendaire possédée en trois exemplaires (1,273 ± 0,024 sur 1000 graines, mesure
 du plan). Au front de la Croisade 10, il atteint 18,4 zones contre 17,6 pour le prudent.
+
+## Familles de reliques
+
+Quatre familles de quatre pièces, une par emplacement, aucune partagée (`src/lib/familles.js`). Seules
+les pièces portées comptent, quelle que soit leur rareté. Un Serment les endort, le Vœu de Fer n'en
+laisse compter qu'une pièce. Chaque effet est lu quand la chose commence (passage d'un oiseau, manche,
+coup, battement d'annonce, ouverture de faille).
+
+| Famille | 2 pièces | 4 pièces |
+|---|---|---|
+| Les Oiseleurs | un oiseau reste une fois et demie plus longtemps, un petit n'apparaît pas encore | un petit vole à côté, et le suivant revient après 80 % de l'attente |
+| La Meute | une deuxième cible dorée par manche | une troisième, et toutes les cibles à 125 % |
+| Les Tambours | la cadence attend 4 battements de silence au lieu de 2 | +2 en rythme et +4 parfait |
+| Les Pourfendeurs | 8 battements pour parer au lieu de 6 | faille à 8 coups au lieu de 6, 12 avec la Riposte |
+
+La part des joueurs qui tiennent chaque palier se lit avec
+`node scripts/simulate.mjs --familles --seeds=200` : à la première Croisade, de 20 % à 28 % par famille
+à 2 pièces pour le chercheur et aucune à 4 ; à la sixième, au moins 97 % à 4.
+
+### Bornes des Tambours et des Pourfendeurs
+
+Les bornes sont tenues par `node --test scripts/simulate.test.js`. Les chiffres viennent de
+`sampleRhythm`, `sampleBossTicks` et `sampleCampaign` (`scripts/sample.mjs`), 200 graines, famille
+imposée par `{ famille, famillePieces }`.
+
+| Mesure | Sans famille | Avec |
+|---|---|---|
+| Tambours 4, temps gagné par le joueur parfait (Croisades 1, 3, 10) | 26,6 %, 17,3 %, 11,4 % | inchangé |
+| Tambours 4, part occasionnel / parfait | 0,430, 0,184, 0,137 | 0,429, 0,198, 0,176 |
+| Pourfendeurs 4, coups de boss sans Riposte | 526,4 | 518,3 (×0,984) |
+| Pourfendeurs 4, coups de boss avec Riposte | 509,1 | 501,1 (×0,984) |
+
+Le front bouge au plus de 0,02 zone avec les Tambours et de 0,08 zone avec les Pourfendeurs, sur les
+Croisades 1 à 6. Les effets sont petits en run : ils changent le geste plus que la durée. Le sursis
+des Pourfendeurs n'est pas modélisé, le banc pare toujours à temps.
+
+### Tout allumé
+
+`sampleCampaign({ cycles: 10, visiteurs: 'tous', tir: 2000, faille: true, joueur: 'occasionnel' })`,
+avec et sans forge, `SEEDS=1000` sur `SEED_SET=0` puis `SEED_SET=1`. On compare graine par graine
+l'écart de forge avec et sans famille.
+
+- Tambours 4 : à la cinquième Croisade l'écart monte de 0,017 ± 0,006 puis de 0,014 ± 0,007 zone, au
+  delà de deux erreurs types les deux fois. Aux septième et dixième, le second jeu de graines dépasse
+  aussi (0,025 ± 0,009 et 0,018 ± 0,007), pas le premier.
+- Pourfendeurs 4 : aucune hausse au delà de deux erreurs types.
+
+- Les quatre familles ensemble : hausse à la cinquième Croisade sur les deux jeux (0,045 ± 0,011 puis
+  0,050 ± 0,012).
+
+La valeur de repli du plan (un point de plus par coup au lieu du doublement) a été mesurée sur les
+mêmes graines et ne suffit pas : 0,017 ± 0,006 à la cinquième Croisade du premier jeu, 0,018 ± 0,008
+à la septième et 0,013 ± 0,006 à la dixième du second. Le plan demande alors de s'arrêter. Les valeurs
+écrites sont gardées en attendant un arbitrage.
+

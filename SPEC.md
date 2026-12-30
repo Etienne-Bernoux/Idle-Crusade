@@ -163,6 +163,9 @@ plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESI
   verre suivant (amulette). Elle ne tombe jamais au butin, ne se sacrifie pas et ne fond jamais.
 - Le sac compare chaque relique à celle de son emplacement (mieux, moins bien, pareil, autre effet,
   emplacement libre) ; en ranger une forgée demande de toucher deux fois.
+- Quatre familles de quatre reliques, une par emplacement. Porter deux puis quatre pièces d'une famille
+  change un geste : les oiseaux, le Pas de tir, la Frappe en rythme ou l'annonce du boss. Voir
+  `docs/DESIGN.md` § Familles de reliques.
 - L'écran principal ne montre que les reliques portées et leur forge. Le sac a son écran : candidates
   rangées par emplacement (les meilleures d'abord), relique portée en vue, sacrifice, places prises sur la
   capacité, et des filtres par emplacement, rareté et « mieux » qui ne sont pas retenus.

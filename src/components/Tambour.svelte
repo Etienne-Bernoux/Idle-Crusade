@@ -13,10 +13,12 @@
   export let boss = false
   export let away = false
   export let discret = false
+  export let palier = 0
 
   let anneau
   let eclat
   let animations = []
+  let fixe = false
 
   function point(degres) {
     const angle = (degres - 90) * Math.PI / 180
@@ -32,6 +34,21 @@
     liste.forEach(a => { a.startTime = phase })
   }
 
+  function doubler(noeud) {
+    const animation = noeud.animate([
+      { transform: fixe ? 'scale(1)' : 'scale(1.3)', opacity: 0 },
+      { opacity: 0.45, offset: 0.4 },
+      { transform: 'scale(1)', opacity: 1 },
+    ], { duration: BATTEMENT_MS, iterations: Infinity })
+    animations = [...animations, animation]
+    return {
+      destroy() {
+        animation.cancel()
+        animations = animations.filter(a => a !== animation)
+      },
+    }
+  }
+
   $: arcs = CRANS.map((c, i) => ({
     id: c.id,
     trace: arc(i),
@@ -43,10 +60,11 @@
   $: caler(phase, animations)
 
   onMount(() => {
-    const fixe = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    fixe = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const zoom = n => fixe ? 'scale(1)' : `scale(${n})`
     const options = { duration: BATTEMENT_MS, iterations: Infinity }
     animations = [
+      ...animations,
       anneau.animate([
         { transform: zoom(1.5), opacity: 0 },
         { opacity: 0.5, offset: 0.4 },
@@ -62,9 +80,9 @@
   })
 </script>
 
-<svg class="tambour" class:boss class:away class:discret={discret && !points} class:comble class:transe={comble && ouverts === CRANS.length}
+<svg class="tambour" class:boss class:away class:discret={discret && !points} class:comble class:transe={comble && ouverts === CRANS.length} class:tambours={palier >= 2}
   viewBox="-100 -100 200 200" role="img" aria-label="Cadence {points} sur {ouverts * POINTS_PAR_CRAN}"
-  data-points={points} data-verdict={coup?.verdict}>
+  data-points={points} data-verdict={coup?.verdict} data-palier={palier}>
   <circle class="halo" r="83" />
   {#each arcs as a (a.id)}
     <path class="fond" class:ferme={!a.ouvert} d={a.trace} />
@@ -76,6 +94,29 @@
   <g class="anneau" bind:this={anneau}><circle class="ombre" r={RAYON} /><circle r={RAYON} /></g>
   {#if coup}
     {#key coup.cle}<circle class="coup {coup.verdict}" r={RAYON} />{/key}
+  {/if}
+  {#if palier >= 2}
+    <g class="baguettes" transform="translate(0 84)">
+      {#each [-58, 58] as angle}
+        <g transform="rotate({angle})">
+          <path class="bord" d="M 0 34 L 0 -26" />
+          <path d="M 0 34 L 0 -26" />
+          <circle cx="0" cy="-32" r="10" />
+        </g>
+      {/each}
+    </g>
+  {/if}
+  {#if palier >= 4}
+    <g class="second" use:doubler><circle r="93" /></g>
+    {#if coup && coup.verdict !== 'rate'}
+      {#key coup.cle}
+        <g class="etincelle" transform="translate(0 86)">
+          {#each [0, 45, 90, 135, 180, 225, 270, 315] as angle}
+            <g transform="rotate({angle})"><path d="M 0 -14 L 0 -30" /></g>
+          {/each}
+        </g>
+      {/key}
+    {/if}
   {/if}
   {#if onde}
     {#key onde}<circle class="onde" r={RAYON} />{/key}
@@ -109,6 +150,17 @@
   .anneau circle { stroke: #fff6dc; stroke-width: 4; }
   .anneau .ombre { stroke: rgba(0, 0, 0, 0.55); stroke-width: 8; }
   .eclat circle { stroke: #fff6dc; stroke-width: 9; }
+  .tambours.comble .plein { stroke: #ff9a3d; }
+  .tambours.comble .halo { fill: rgba(255, 154, 61, 0.42); }
+  .baguettes .bord { stroke: #3a2412; stroke-width: 13; }
+  .baguettes path { stroke: #e8c38a; stroke-width: 8; }
+  .baguettes circle { fill: #ff9a3d; stroke: #3a2412; stroke-width: 3; }
+  .second circle { stroke: #ff9a3d; stroke-width: 5; }
+  .etincelle path { stroke: #ffd84a; stroke-width: 5; opacity: 0; animation: etincelle 0.4s ease-out; }
+  @keyframes etincelle {
+    0% { opacity: 1; transform: translateY(6px); }
+    100% { opacity: 0; transform: translateY(-14px); }
+  }
   .coup { opacity: 0; animation: frappe 0.45s ease-out; }
   .coup.parfait { stroke: #ffd84a; stroke-width: 16; }
   .coup.rythme { stroke: #fff6dc; stroke-width: 9; }
@@ -129,6 +181,7 @@
     100% { opacity: 0; transform: scale(4); stroke-width: 3; }
   }
   @media (prefers-reduced-motion: reduce) {
+    .etincelle { display: none; }
     .coup, .coup.rate { animation: fondu 0.45s ease-out; }
     .onde { animation: fondu 0.75s ease-out; }
     @keyframes fondu {

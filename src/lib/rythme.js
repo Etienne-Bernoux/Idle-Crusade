@@ -40,7 +40,7 @@ export const pointsMax = record => cransOuverts(record).length * POINTS_PAR_CRAN
 export const cranDe = points => Math.floor(points / POINTS_PAR_CRAN)
 export const bonusCritique = points => CRANS.reduce((s, c) => s + (cranDe(points) >= c.cran ? c.critPts ?? 0 : 0), 0)
 
-export function jugerFrappe(rythme, instant, repere, record = 0) {
+export function jugerFrappe(rythme, instant, repere, record = 0, remplissage = 1) {
   const ecart = decalage(instant, repere)
   const battement = instant - ecart
   const depuis = rythme.dernierClic === null ? Infinity : Math.max(0, instant - rythme.dernierClic)
@@ -51,7 +51,7 @@ export function jugerFrappe(rythme, instant, repere, record = 0) {
     return { verdict: 'rate', ecart, force, effets: [], rythme: { ...rythme, points, serie: 0, dernierClic: instant } }
   }
   const parfait = Math.abs(ecart) <= PARFAIT_MS
-  const points = Math.min(pointsMax(record), rythme.points + (parfait ? GAIN_PARFAIT : GAIN_RYTHME))
+  const points = Math.min(pointsMax(record), rythme.points + (parfait ? GAIN_PARFAIT : GAIN_RYTHME) * remplissage)
   const serie = rythme.serie + 1
   return {
     verdict: parfait ? 'parfait' : 'rythme',
@@ -62,9 +62,9 @@ export function jugerFrappe(rythme, instant, repere, record = 0) {
   }
 }
 
-export function laisserFiler(rythme, repere, battements = 1) {
+export function laisserFiler(rythme, repere, battements = 1, silence = 2) {
   if (!rythme.points || rythme.dernierBattement === null) return rythme
-  const manques = Math.round((repere - rythme.dernierBattement) / BATTEMENT_MS) - 2
+  const manques = Math.round((repere - rythme.dernierBattement) / BATTEMENT_MS) - silence
   const perdus = Math.min(battements, manques)
   return perdus > 0 ? { ...rythme, points: Math.max(0, rythme.points - perdus), serie: 0 } : rythme
 }

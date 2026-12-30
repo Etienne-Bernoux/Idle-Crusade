@@ -7,6 +7,7 @@
   export let slots = []
   export let inventory = []
   export let tirOuvert = true
+  export let muet = false
 
   const ETATS = { portee: 'portée', sac: 'dans le sac', manque: 'à trouver', fermee: '⛓️ fermé' }
 
@@ -32,16 +33,13 @@
       <div class="famille-detail" style:--couleur={detail.couleur}>
         <div class="famille-nom">{detail.emoji} {detail.nom}</div>
         {#if detail.dort}<div class="famille-sommeil">💤 ton Serment la fait dormir</div>{/if}
-        {#if detail.aVenir}
-          <div class="famille-attente">Ses effets arrivent bientôt.</div>
-        {:else}
-          {#each PALIERS as seuil (seuil)}
-            <div class="famille-phrase" class:endormie={detail.palier < seuil}>
-              <strong>{seuil} pièces</strong> · {detail.paliers[seuil].phrase}
-            </div>
-          {/each}
-          {#if detail.id === 'meute' && !tirOuvert}<div class="famille-attente">🏹 s’éveille avec le Pas de tir</div>{/if}
-        {/if}
+        {#each PALIERS as seuil (seuil)}
+          <div class="famille-phrase" class:endormie={detail.palier < seuil}>
+            <strong>{seuil} pièces</strong> · {detail.paliers[seuil].phrase}
+          </div>
+        {/each}
+        {#if detail.id === 'meute' && !tirOuvert}<div class="famille-attente">🏹 s’éveille avec le Pas de tir</div>{/if}
+        {#if detail.id === 'pourfendeurs' && muet}<div class="famille-attente">🤫 pas d’annonce sous Silence</div>{/if}
         <ul class="famille-pieces">
           {#each lignes as ligne (ligne.slot)}
             <li class="famille-piece {ligne.etat}">
