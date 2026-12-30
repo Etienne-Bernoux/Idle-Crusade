@@ -32,6 +32,14 @@ export const RELIQUES = {
   heaume_tueur_rois: { name: 'Heaume du Tueur de Rois', slot: 'armure', sprite: '👑', effect: { type: 'dmg',   base: 10, contre: 'boss' } },
   lanterne_veilleur: { name: 'Lanterne du Veilleur', slot: 'amulette', sprite: '🏮', effect: { type: 'dmg',    base: 12, contre: 'ombre' } },
   cor_heraut:        { name: 'Cor du Héraut',        slot: 'banniere', sprite: '📯', effect: { type: 'warcry', base: 14 } },
+  arc_lunaire:       { name: 'Arc Lunaire',           slot: 'arme',     sprite: '🏹', effect: { type: 'dmg',    base: 5 } },
+  cape_plumes:       { name: 'Cape de Plumes',        slot: 'armure',   sprite: '🧥', effect: { type: 'crit',   base: 2 } },
+  peau_loup:         { name: 'Peau de Loup',          slot: 'armure',   sprite: '🐺', effect: { type: 'dmg',    base: 4 } },
+  etendard_aile:     { name: 'Étendard Ailé',         slot: 'banniere', sprite: '🪽', effect: { type: 'gold',   base: 9 } },
+  timbales_guerre:   { name: 'Timbales de Guerre',    slot: 'banniere', sprite: '🥁', effect: { type: 'warcry', base: 14 } },
+  etendard_foudre:   { name: 'Étendard de la Foudre', slot: 'banniere', sprite: '🏳️', effect: { type: 'gold',   base: 8 } },
+  grelots_fou:       { name: 'Grelots du Fou',        slot: 'amulette', sprite: '🛎️', effect: { type: 'gold',   base: 8 } },
+  pierre_foudre:     { name: 'Pierre de Foudre',      slot: 'amulette', sprite: '🪁', effect: { type: 'crit',   base: 2 } },
 }
 
 export const RELIQUE_SLOTS = ['arme', 'armure', 'banniere', 'amulette']

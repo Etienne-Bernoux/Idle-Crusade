@@ -216,6 +216,23 @@ test('ranger deux fois donne le même sac et un second rapport vide', () => {
   assert.deepEqual([second.fusions, second.melted, second.nextUid], [[], [], premier.nextUid])
 })
 
+test('le catalogue compte vingt-quatre sortes, six par emplacement', () => {
+  const defs = Object.values(RELIQUES)
+  assert.equal(defs.length, 24)
+  assert.deepEqual(RELIQUE_SLOTS.map(slot => defs.filter(d => d.slot === slot).length), [6, 6, 6, 6])
+})
+
+test('aucune relique générique ne dépasse le meilleur nombre de sa nature dans son emplacement', () => {
+  const plafonds = {
+    arme: { dmg: 6, crit: 3 }, armure: { dmg: 4, crit: 2 },
+    banniere: { gold: 10, warcry: 14 }, amulette: { gold: 9, crit: 2 },
+  }
+  for (const [id, { slot, effect }] of Object.entries(RELIQUES)) {
+    if (effect.contre) continue
+    assert.ok(effect.base <= (plafonds[slot][effect.type] ?? 0), `${id} : ${effect.type} ${effect.base}`)
+  }
+})
+
 test('le catalogue tient sous le plus petit inventaire en une seule rareté', () => {
   assert.ok(Object.keys(RELIQUES).length <= 30)
 })
