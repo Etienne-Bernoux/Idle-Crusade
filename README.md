@@ -31,12 +31,14 @@ npm run preview    # sert ./dist en local pour tester
 ## Vérifier et outiller
 
 ```bash
-npm test                              # logique pure (node:test) puis scénarios Gherkin
+npm test                              # logique pure (node:test) puis scénarios Gherkin, en quelques secondes
+npm run banc                          # bornes d'équilibrage verrouillées, plusieurs minutes
+npm run test:tout                     # les deux, avant une PR
 npm run features                      # scénarios seuls, en toutes lettres
 npm run features:navigateur -- <port> <playwright>   # parcours dans le vrai jeu
 npm run features:ecarts               # écarts connus entre le jeu et ce qu'il annonce
 node scripts/simulate.mjs             # courbe des cycles
-node scripts/simulate.mjs --banc      # banc des invariants
+node scripts/simulate.mjs --banc      # banc des invariants, en lecture
 npm run sprites                       # convertit les PNG détourés en WebP
 ```
 
