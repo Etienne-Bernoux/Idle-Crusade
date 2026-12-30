@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import {
   RELIQUES, RARITIES, RELIQUE_SLOTS, rollRelique, reliqueEffect, equipRelique, meltValue, rangeInventory, countSortes, meltGold,
-  RELIC_LEVEL_LIMIT, forgeProgress, reliquesWithSprites, RELIC_TIER_LEVELS, EFFECT_LABELS, levelMult, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique,
+  RELIC_LEVEL_LIMIT, forgeProgress, reliquesWithSprites, RELIC_TIER_LEVELS, EFFECT_LABELS, levelMult, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, forgeReliqueMax,
   applyRelicMult, effectLabel, relicDamageMult, warCryDurationMult, sumEffects, WARCRY_DURATION_MAX, NICHE_LABELS,
   sacrificeCandidates, sacrificeRelique, stackInventory, nextRarity, fusableGroups, fuseRelique,
   fusionsMythiques, forgerMythique, WORN_DROP_SHARE,
@@ -709,4 +709,22 @@ test('the worn share takes no extra roll and stays in the catalogue at both ends
 
 test('a ghost relic worn draws nothing', () => {
   assert.deepEqual(tally(worn(['disparue'])), tally([]))
+})
+
+test('forging to the max buys every level the gold allows, up to the cap', () => {
+  const lame = { uid: 1, defId: 'lame_rouillee', rarity: 'commun', level: 0 }
+  assert.deepEqual(forgeReliqueMax(lame, 10000, 5), { gold: 2000, relic: { ...lame, level: 2 }, levels: 2, cost: 8000 })
+  assert.deepEqual(forgeReliqueMax(lame, 1e9, 5), { gold: 1e9 - 242000, relic: { ...lame, level: 5 }, levels: 5, cost: 242000 })
+  assert.equal(forgeReliqueMax(lame, 1999, 5), null)
+  assert.equal(forgeReliqueMax({ ...lame, level: 5 }, 1e9, 5), null)
+  assert.equal(forgeReliqueMax(null, 1e9, 5), null)
+})
+
+test('forging to the max stops where the effect stops growing', () => {
+  const cor = { uid: 1, defId: 'cor_heraut', rarity: 'legendaire', level: 0 }
+  const lot = forgeReliqueMax(cor, 1e18, 25)
+  const pct = level => applyRelicMult(reliqueEffect('cor_heraut', 'legendaire', level)).pct
+  assert.ok(lot.relic.level < 25)
+  assert.equal(pct(lot.relic.level + 1), pct(lot.relic.level))
+  assert.ok(pct(lot.relic.level - 1) < pct(lot.relic.level))
 })

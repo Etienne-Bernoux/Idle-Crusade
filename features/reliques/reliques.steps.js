@@ -2,7 +2,7 @@ import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import {
   RELIQUES, RARITIES, SLOT_LABELS, RELIQUE_SLOTS, reliqueEffect, effectLabel, relicDamageMult, warCryDurationMult,
-  rollRelique, maxForgeLevel, nextForgeCap, forgeCost, forgeProgress, forgeRelique,
+  rollRelique, maxForgeLevel, nextForgeCap, forgeCost, forgeProgress, forgeRelique, forgeReliqueMax,
   sacrificeCandidates, sacrificeRelique, fusableGroups, fuseRelique,
   stackInventory, rangeInventory, equipRelique, meltValue, RELIC_TIER_LEVELS, meltGold, countSortes,
 } from '../../src/lib/reliques.js'
@@ -783,4 +783,27 @@ When('la relique est mise à l’épreuve au Pas de tir', async function () {
 Then('la relique de la Meute montre une cible cerclée d\'argent et une cible de lune', async function () {
   await this.page.locator('.cible.gros').first().waitFor({ state: 'attached', timeout: 10000 })
   await this.page.locator('.cible.doree.lune').waitFor({ state: 'attached', timeout: 12000 })
+})
+
+When('la forge frappe la relique au maximum', function () {
+  const lot = forgeReliqueMax(this.relique, this.or, maxForgeLevel(this.record))
+  if (!lot) return
+  this.relique = lot.relic
+  this.or = lot.gold
+})
+
+Then('la relique propose au Max {string} pour {string} or', async function (niveaux, prix) {
+  const sansFine = texte => texte.replace(/\s/g, ' ')
+  await attendre(this, async () => {
+    const lu = sansFine(await this.page.locator('.relic-forge-max').first().innerText())
+    return lu.includes(niveaux) && lu.includes(prix)
+  }, `le Max ne propose pas ${niveaux} pour ${prix}`)
+})
+
+When('la relique équipée est forgée au Max', async function () {
+  await this.page.locator('.relic-forge-max').first().click()
+})
+
+Then('la relique ne propose plus rien au Max', async function () {
+  await attendre(this, () => this.page.locator('.relic-forge-max').first().isDisabled(), 'le Max reste offert')
 })

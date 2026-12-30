@@ -15,6 +15,7 @@
   export let fx = null
   export let tierOpened = 0
   export let onForge = () => {}
+  export let onForgeMax = () => {}
   export let onOpenBag = () => {}
   export let bagCount = 0
   export let upgrades = []
@@ -122,6 +123,13 @@
               <span class="forge-fill" style:width="{row.funded * 100}%"></span>
               <span class="forge-gain">🔨 {now} <span class="forge-arrow">→</span> <strong>{next}</strong></span>
               <span class="forge-price">🪙 {formatNumber(row.cost)}</span>
+            </button>
+            <button class="relic-forge-max" disabled={!row.lot} on:click={() => onForgeMax(row.slot)}>
+              <span class="max-name">⏫ Max</span>
+              {#if row.lot}
+                <span class="max-price">🪙 {formatNumber(row.lot.cost)}</span>
+                <span class="max-gain">+{formatNumber(row.lot.levels)} niveau{row.lot.levels > 1 ? 'x' : ''}</span>
+              {/if}
             </button>
           {/if}
 
@@ -275,6 +283,28 @@
   }
   .relic-forge.ready:hover { filter: brightness(1.12); }
   .relic-forge.ready:active { transform: scale(0.97); }
+  .relic-forge-max {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-family: 'EB Garamond', Georgia, serif;
+    color: var(--parchment);
+    background: linear-gradient(to bottom, var(--leather-light), var(--leather));
+    border: 1px solid var(--gold);
+    border-radius: 3px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .relic-forge-max:hover:not(:disabled) { filter: brightness(1.25); }
+  .relic-forge-max:disabled { opacity: 0.55; cursor: not-allowed; border-color: var(--leather-light); }
+  .max-name { font-family: 'Cinzel', serif; font-size: 0.85rem; }
+  .max-price { font-size: 0.9rem; color: var(--gold); white-space: nowrap; }
+  .max-gain { font-size: 0.8rem; }
   .forge-fill {
     position: absolute;
     inset: 0 auto 0 0;

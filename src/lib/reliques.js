@@ -141,6 +141,19 @@ export function forgeRelique(relic, gold, maxLevel = RELIC_TIER_LEVELS) {
   return { gold: gold - cost, relic: { ...relic, level: level + 1 } }
 }
 
+export function forgeReliqueMax(relic, gold, maxLevel = RELIC_TIER_LEVELS, mult = 1) {
+  const pct = ({ defId, rarity, level }) => applyRelicMult(reliqueEffect(defId, rarity, level), mult).pct
+  let etat = { gold, relic }
+  let levels = 0
+  while (true) {
+    const suite = forgeRelique(etat.relic, etat.gold, maxLevel)
+    if (!suite || pct(suite.relic) <= pct(etat.relic)) break
+    etat = suite
+    levels += 1
+  }
+  return levels ? { ...etat, levels, cost: gold - etat.gold } : null
+}
+
 export const SACRIFICE_COUNT = 2
 
 const SACRIFICE_TARGETS = ['legendaire', 'mythique']

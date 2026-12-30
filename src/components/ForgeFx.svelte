@@ -1,5 +1,6 @@
 <script>
   import Sparks from './Sparks.svelte'
+  import { formatNumber } from '../lib/format.js'
 
   export let hit
 </script>
@@ -7,7 +8,7 @@
 <span class="forge-fx {hit.kind}" class:big={hit.big} aria-hidden="true">
   <span class="forge-tool">{hit.kind === 'sacrifice' ? '🔥' : '🔨'}</span>
   <Sparks flame={hit.kind === 'sacrifice'} />
-  <span class="forge-plus">+1</span>
+  <span class="forge-plus">+{formatNumber(hit.levels ?? 1)}</span>
 </span>
 
 <style>

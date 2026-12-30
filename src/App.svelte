@@ -62,7 +62,7 @@
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
   import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, fusionsMythiques, forgerMythique, BASE_INVENTORY_CAP,
-    applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique, SACRIFICE_COUNT,
+    applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, forgeReliqueMax, sacrificeCandidates, sacrificeRelique, SACRIFICE_COUNT,
     stackInventory } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
   import { BRANCHES, treeEffects, buyNode, buyAllAffordable, nodeById, buyEcho, sanitizeEchoes, branchNodes } from './lib/tree.js'
@@ -467,8 +467,9 @@
     return { ...POUVOIRS[slot], sommeil: sommeilDuPouvoir(slot, zone, sermentId) }
   }
 
-  function triggerForgeHit(kind, slot, level) {
-    triggerForgeFx({ kind, slot, big: level % RELIC_TIER_LEVELS === 0 })
+  function triggerForgeHit(kind, slot, level, levels = 1) {
+    const big = Math.floor(level / RELIC_TIER_LEVELS) > Math.floor((level - levels) / RELIC_TIER_LEVELS)
+    triggerForgeFx({ kind, slot, big, levels })
     lecteur.reveiller()
     sonner('marteau')
   }
@@ -490,6 +491,18 @@
     equipped = { ...equipped, [slot]: res.relic }
     forgeCount += 1
     triggerForgeHit('forge', slot, res.relic.level)
+    saveNow(state())
+  }
+
+  function forgeSlotMax(slot) {
+    const relic = equipped[slot]
+    if (!relic) return
+    const lot = forgeReliqueMax(relic, gold, maxForgeLevel(deepestEver), patineMult(relic.equippedAt, maintenant) * relicBoost)
+    if (!lot) return
+    gold = lot.gold
+    equipped = { ...equipped, [slot]: lot.relic }
+    forgeCount += lot.levels
+    triggerForgeHit('forge', slot, lot.relic.level, lot.levels)
     saveNow(state())
   }
 
@@ -537,6 +550,7 @@
       level,
       nextPct,
       saturated,
+      lot: forgeReliqueMax(relic, gold, forgeCap, patine * relicBoost),
       ...forgeProgress(level, forgeCap),
       copies: level < forgeCap && !saturated ? sacrificeCandidates(relic, inventory).length : 0,
       forgeesPrises: sacrificeCandidates(relic, inventory).slice(0, SACRIFICE_COUNT).filter(r => r.level > 0).map(r => r.level),
@@ -2878,7 +2892,7 @@
     fx={forgeFx} {tierOpened} closed={RELIQUE_SLOTS.slice(usableSlots.length).map(s => SLOT_LABELS[s])}
     bagCount={inventoryRows.length} upgrades={bagUpgrades} mythique={fusions.length > 0}
     waiting={equippedRows.filter(r => !r.relic && bagUpgrades.includes(r.slot)).map(r => r.slot)}
-    onForge={forgeSlot} onOpenBag={() => showBag = true} {familles} {equipped} slots={usableSlots} {inventory} tirOuvert={tirDebloque(deepestEver)} />
+    onForge={forgeSlot} onForgeMax={forgeSlotMax} onOpenBag={() => showBag = true} {familles} {equipped} slots={usableSlots} {inventory} tirOuvert={tirDebloque(deepestEver)} />
 
   <!-- BOTTOM — ACTIVES -->
   <div class="actives" bind:clientHeight={activesHeight}>
