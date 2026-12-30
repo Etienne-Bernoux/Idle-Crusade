@@ -2537,7 +2537,6 @@
         <span class="display">Critique</span>
         <span class="value">
           {Math.round(critAffiche.chance)}&#8239;% ×{formatMult(critAffiche.mult)}
-          {#if critChance > 100}<span class="crit-surplus">+{Math.round(critChance - 100)}</span>{/if}
         </span>
       </div>
       <div class="resource gloire">

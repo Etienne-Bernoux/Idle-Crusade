@@ -52,7 +52,7 @@ l'installation locale.
 | `decors.mjs` | Chaque zone des cinq biomes affiche son décor illustré et le sprite de son mob comme de son boss, sur bureau et téléphone |
 | `depart.mjs` | Le héraut (US 49) pointe la Croisade, puis la Légende, et reste absent sinon ; la fenêtre montre les achats avec leur effet et garde « Partir » à l'écran, options repliées, et la Légende ramène au biome de départ |
 | `route.mjs` | Le carrefour apparaît à l'entrée d'une zone, et le choix change réellement la zone traversée ; une barre de temps dure 12 s, la route prise est dite puis reste nommée |
-| `critique.mjs` | Au-delà de 100 points de critique, le surplus est montré à l'écran (US 44) |
+| `critique.mjs` | Au-delà de 100 points de critique, la puissance affichée monte et l'infobulle dit le surplus (US 44) |
 | `vague.mjs` | Un ennemi entamé garde ses PV et son usure au chargement, et une valeur corrompue repart à pleins PV ; les Pourfendeurs à 2 et 4 pièces (annonce bordée, parade tardive, faille de 6 ou 8 coups, éclair) et les quatre pastilles de famille, à 375 et 1280 px. `CAPTURES=<dossier>` écrit les captures |
 | `patine.mjs` | Une relique portée prend de la valeur, et changer d'avis la fait retomber |
 | `quetes.mjs` | La bande montre au plus trois quêtes, barres entre 0 et 100 %, sans débordement à 375 px, et un toucher ouvre les Succès |
