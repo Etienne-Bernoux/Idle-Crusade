@@ -11,7 +11,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
   assert.deepEqual(Object.keys(out).sort(), [
     'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossFired', 'bossKills', 'bossMissed',
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
-    'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
+    'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendTroops', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
     'pantheon', 'pantheonRespecUsed', 'prestigeCount', 'repos', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',

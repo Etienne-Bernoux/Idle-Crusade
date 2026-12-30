@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { exportSave, parseImport, describeSave, EXPORT_PREFIX, SAVE_VERSION } from './save.js'
+import { exportSave, parseImport, parseSave, serialize, describeSave, EXPORT_PREFIX, SAVE_VERSION } from './save.js'
 
 // btoa/atob sont des API navigateur : node:test tourne sans DOM.
 globalThis.btoa ??= s => Buffer.from(s, 'binary').toString('base64')
@@ -75,4 +75,12 @@ test('describeSave montre ce qu on s apprête à écraser', () => {
     zone: 7, record: 14, croisades: 9, legendes: 2, succes: 2,
   })
   assert.equal(describeSave(null), null)
+})
+
+test('les troupes de Légende traversent la sauvegarde et le code, une ancienne partie n\'en a aucune', () => {
+  const etat = { ...PARTIE, legendTroops: ['jacquerie', 'charge'] }
+  assert.deepEqual(parseSave(JSON.stringify(serialize(etat))).legendTroops, ['jacquerie', 'charge'])
+  assert.deepEqual(parseImport(exportSave(etat)).data.legendTroops, ['jacquerie', 'charge'])
+  assert.deepEqual(parseImport(exportSave(PARTIE)).data.legendTroops, [])
+  assert.equal(parseSave(JSON.stringify({ version: 6, gold: 1 })).legendTroops, undefined)
 })
