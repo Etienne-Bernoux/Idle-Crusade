@@ -73,8 +73,8 @@
   import { compositionValue, bestNextStep } from './lib/composition.js'
   import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, passiveEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
   import { BIOMES, DEFAULT_BIOME, biomeById, biomeEffects, isBiomeUnlocked, resolveBiome, nextBiome } from './lib/biomes.js'
-  import { PANTHEON, LEGENDE_MIN_ZONE, legendeGain, canEnterLegende, emptyPantheon,
-    levelOf as pantheonLevel, buyPantheon, pantheonEffects, totalSpent as legendeSpent } from './lib/legende.js'
+  import { PANTHEON, PANTHEON_BUY_MODES, LEGENDE_MIN_ZONE, legendeGain, canEnterLegende, emptyPantheon,
+    levelOf as pantheonLevel, buyPantheon, buyPantheonMax, respecPantheon, pantheonEffects, totalSpent as legendeSpent } from './lib/legende.js'
   import { VOEUX, VOEU_IDS, voeuEffects, unlockedVoeux, resolveVoeu } from './lib/voeux.js'
   import { etendardActif, peutPercher, peutRelacher, oiseauRepris, dureeDeGarde, apresBoss, gerbesDEnvol, NOMS_OISEAUX } from './lib/banniere.js'
   import { SERMENTS, MATIERES, sermentEffects, metaSousSerment, sermentsOuverts, sanitizeSceaux, jurer, resolveSerment,
@@ -214,6 +214,7 @@
   let legendePoints = 0
   let pantheon = emptyPantheon()
   let legendeCount = 0
+  let pantheonRespecUsed = false
   let showLegendeScreen = false
   // Succès. Seuls les ids obtenus sont persistés : les conditions sont des
   // prédicats purs sur l'état, donc rien à maintenir en double.
@@ -1360,11 +1361,24 @@
     annoncerRegle()
   }
 
-  function buyPantheonPath(id) {
-    const res = buyPantheon(pantheon, id, legendePoints)
+  function buyPantheonPath(id, mode) {
+    const qty = PANTHEON_BUY_MODES.find(m => m.id === mode).qty
+    const res = qty === null
+      ? buyPantheonMax(pantheon, id, legendePoints)
+      : buyPantheon(pantheon, id, legendePoints, qty)
     if (!res) return
     pantheon = res.levels
     legendePoints = res.points
+    saveNow(state())
+  }
+
+  function redistributePantheon() {
+    if (pantheonRespecUsed) return
+    const res = respecPantheon(pantheon, legendePoints)
+    if (!res) return
+    pantheon = res.levels
+    legendePoints = res.points
+    pantheonRespecUsed = true
     saveNow(state())
   }
 
@@ -1376,6 +1390,7 @@
     army?.march()
     legendePoints += pendingLegende
     legendeCount += 1
+    pantheonRespecUsed = false
     gloire = 0
     treeNodes = []
     echoes = {}
@@ -2284,7 +2299,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
-      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, legendeCount,
+      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, tir, golden, vein,
@@ -2321,6 +2336,7 @@
     legendePoints = Math.max(0, Math.floor(raw.legendePoints ?? 0))
     pantheon = { ...emptyPantheon(), ...(raw.pantheon ?? {}) }
     legendeCount = Math.max(0, Math.floor(raw.legendeCount ?? 0))
+    pantheonRespecUsed = raw.pantheonRespecUsed === true
     achievements = sanitizeAchievements(raw.achievements)
     conseil = sanitizeConseil(raw.conseil, Date.now())
     frappeNiveau = clampFrappe(raw.frappeNiveau)
@@ -2931,7 +2947,7 @@
   {#if showLegendeScreen}
     <LegendeModal {canLegende} pending={pendingLegende} {legendeDeepest} {legendePoints}
       seuil={LEGENDE_MIN_ZONE} rows={pantheonRows} {serment} aDesSceaux={sceauxGagnes(sceaux).length > 0}
-      onVoie={buyPantheonPath} onLegende={doLegende} onClose={() => showLegendeScreen = false} />
+      respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={doLegende} onClose={() => showLegendeScreen = false} />
   {/if}
 
   {#if showPrestigeScreen}

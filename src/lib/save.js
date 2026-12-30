@@ -163,6 +163,7 @@ export function serialize(state) {
     // les lit à zéro et reste jouable.
     legendePoints: state.legendePoints ?? 0,
     pantheon: state.pantheon ?? {},
+    pantheonRespecUsed: state.pantheonRespecUsed ?? false,
     legendeCount: state.legendeCount ?? 0,
     legendeDeepest: state.legendeDeepest ?? 0,
     // Succès : seuls les ids obtenus et les deux compteurs à vie que les

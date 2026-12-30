@@ -1,6 +1,6 @@
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { PANTHEON, canEnterLegende, legendeGain, pantheonEffects, buyPantheon, emptyPantheon } from '../../src/lib/legende.js'
+import { PANTHEON, canEnterLegende, legendeGain, pantheonEffects, buyPantheon, buyPantheonMax, respecPantheon, emptyPantheon } from '../../src/lib/legende.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const voie = (nom) => PANTHEON.find(v => v.name === nom)
@@ -42,12 +42,70 @@ Then('le Panthéon refuse tout niveau quand il ne reste aucun point', function (
   for (const { id } of PANTHEON) assert.equal(buyPantheon(emptyPantheon(), id, 0), null)
 })
 
+Then('le Panthéon avec {int} points monte une voie de {int} niveaux et en garde {int}', function (points, lot, reste) {
+  for (const { id } of PANTHEON) {
+    const achat = buyPantheon(emptyPantheon(), id, points, lot)
+    assert.deepEqual([achat.levels[id], achat.points], [lot, reste])
+  }
+})
+
+Then('le Panthéon avec {int} points refuse de monter une voie de {int} niveaux', function (points, lot) {
+  for (const { id } of PANTHEON) assert.equal(buyPantheon(emptyPantheon(), id, points, lot), null)
+})
+
+Then('le Panthéon avec {int} points monte une voie de {int} niveaux au maximum et n\'en garde aucun', function (points, niveaux) {
+  for (const { id } of PANTHEON) {
+    const achat = buyPantheonMax(emptyPantheon(), id, points)
+    assert.deepEqual([achat.levels[id], achat.points], [niveaux, 0])
+  }
+})
+
+Then('le Panthéon redistribué avec {int} points en réserve et les voies aux niveaux {int}, {int}, {int} et {int} rend {int} points et des voies à zéro', function (reserve, a, b, c, d, total) {
+  const niveaux = Object.fromEntries(PANTHEON.map((v, i) => [v.id, [a, b, c, d][i]]))
+  assert.deepEqual(respecPantheon(niveaux, reserve), { levels: emptyPantheon(), points: total })
+})
+
 Given('une Légende encore fermée, la zone {int} étant la plus profonde atteinte', function (zone) {
   this.partie = partieEnLegende(zone)
 })
 
 Given('une Légende prête, la zone {int} étant la plus profonde atteinte, avec {int} Gloire et le Cierge de Croisade acquis', function (zone, gloire) {
   this.partie = { ...partieEnLegende(zone), gloire, treeNodes: ['racine'] }
+})
+
+Given('une Légende déjà vécue, avec {int} points à placer', function (points) {
+  this.partie = { ...partieEnLegende(14), legendeCount: 1, legendePoints: points }
+})
+
+When('je choisis {string} au Panthéon', async function (libelle) {
+  await this.page.locator('.modal .buy-modes').getByRole('button', { name: libelle, exact: true }).click()
+})
+
+When('je place au Panthéon des points sur {string}', async function (nom) {
+  await this.page.locator('.modal .biome-option', { hasText: nom }).click()
+})
+
+When('je confirme la redistribution des points de Légende', async function () {
+  await this.page.locator('.modal .respec').click()
+  await this.page.locator('.modal.confirmation .modal-btn.primary').click()
+  const fermee = async () => (await this.page.locator('.modal.confirmation').count()) === 0
+  await attendre(this, fermee, 'la confirmation est restée ouverte')
+})
+
+When('j\'entre de nouveau dans la Légende', async function () {
+  await this.page.locator('.modal .modal-btn.primary', { hasText: 'Légende' }).click()
+})
+
+Then('le Panthéon refuse de placer sur {string}', async function (nom) {
+  const bouton = this.page.locator('.modal .biome-option', { hasText: nom })
+  await attendre(this, () => bouton.isDisabled(), `« ${nom} » accepte encore des points`)
+})
+
+Then('la redistribution des points de Légende est {string}', async function (etat) {
+  const bouton = this.page.locator('.modal .respec')
+  const atteint = async () => (await bouton.isDisabled()) === (etat === 'refusée')
+  await attendre(this, atteint, `la redistribution n'est pas ${etat}`)
+  assert.ok(await bouton.isVisible())
 })
 
 Then('la Légende promet {string} points', async function (gain) {
