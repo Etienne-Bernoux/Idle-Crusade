@@ -7,8 +7,9 @@ import { TREE } from '../../src/lib/tree.js'
 import { reglesDe, placer, tresorDuBoss, gainDeRecrue } from '../../src/lib/regles.js'
 import { exportSave } from '../../src/lib/save.js'
 import { verreNeuf, ecouler, retourner, sableGarde, reprendre } from '../../src/lib/sablier.js'
-import { pouvoirsActifs } from '../../src/lib/pouvoirs.js'
-import { attendre, apresRechargement, ouvrirLeJeu } from '../_commun/navigateur.js'
+import { pouvoirsActifs, placesEnPlus } from '../../src/lib/pouvoirs.js'
+import { attendre, apresRechargement, ouvrirLeJeu, ouvrirLeSac } from '../_commun/navigateur.js'
+import { voieEffects } from '../../src/lib/route.js'
 
 const PLURIELS = { paysan: 'paysans', soldat: 'soldats', chevalier: 'chevaliers', champion: 'champions', paladin: 'paladins' }
 
@@ -451,4 +452,30 @@ Then('le sablier de la règle reprend après la faille', async function () {
 
 Then('le sablier de la règle ne rappelle plus le sable gardé', async function () {
   await attendre(this, async () => (await this.page.locator('.sablier-recu').count()) === 0, 'le sable gardé reste affiché')
+})
+
+const sousBanniere = () => ({ placesEnPlus: placesEnPlus(pouvoirsActifs({ banniere: { rarity: 'mythique' } })) })
+
+Then('la règle de la zone {int}, sous la bannière mythique, laisse {int} places au combat', function (zone, attendu) {
+  assert.equal(reglesDe(zone, null, sousBanniere()).limite ?? 0, attendu)
+})
+
+Then('la règle de la zone {int}, par le col et sous la bannière mythique, laisse {int} places au combat', function (zone, attendu) {
+  assert.equal(reglesDe(zone, null, { ...voieEffects('etroit'), ...sousBanniere() }).limite, attendu)
+})
+
+Given('la règle garde une bannière mythique dans le sac', function () {
+  const banniere = (uid, rarity) => ({ uid, defId: MYTHIQUES.banniere, rarity, level: 0 })
+  this.partie = { ...this.partie, inventory: [banniere(1, 'mythique'), banniere(2, 'legendaire')], nextReliqueUid: 3 }
+})
+
+When('la règle porte la bannière {string} tirée du sac', async function (rarete) {
+  await ouvrirLeSac(this)
+  await this.page.locator('.relic-item', { hasText: rarete }).click()
+  await this.page.keyboard.press('Escape')
+})
+
+Then('le jeton annonce {string} au total', async function (attendu) {
+  const lu = async () => (await this.page.locator('.jetons-total').innerText()).trim() === attendu
+  await attendre(this, lu, `total « ${attendu} » absent`)
 })

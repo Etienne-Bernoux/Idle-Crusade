@@ -380,3 +380,45 @@ Fonctionnalité: Les règles de tour
     Alors le sablier de la règle est marqué "×2"
     Quand je relance le jeu
     Alors le sablier de la règle affiche "12 s"
+
+  Plan du Scénario: La bannière mythique appelle cent places de plus par tour à règle
+    Alors la règle de la zone <zone>, sous la bannière mythique, laisse <places> places au combat
+
+    Exemples:
+      | zone | places |
+      | 11   | 500    |
+      | 16   | 0      |
+      | 21   | 1500   |
+      | 26   | 2000   |
+
+  Scénario: Le col étroit resserre le camp, pas les places de la bannière
+    Alors la règle de la zone 12, par le col et sous la bannière mythique, laisse 450 places au combat
+
+  @navigateur
+  Scénario: La bannière mythique du sac appelle cent soldats de plus, et les renvoie quand elle repart
+    Étant donné la règle d'une partie calée en zone 12 avec "700 paysans"
+    Et la règle garde une bannière mythique dans le sac
+    Et le jeu est ouvert
+    Alors la règle reste affichée : "400 au combat"
+    Quand la règle porte la bannière "Mythique" tirée du sac
+    Alors la règle reste affichée : "500 au combat +100"
+    Et le jeton annonce "500 / 700" au total
+    Quand la règle porte la bannière "Légendaire" tirée du sac
+    Alors la règle reste affichée : "400 au combat"
+    Et le jeton annonce "400 / 700" au total
+
+  @navigateur
+  Scénario: La zone 11 annonce les places de la bannière mythique
+    Étant donné la règle d'une partie calée en zone 11 avec "700 paysans"
+    Et la règle porte une relique mythique à l'emplacement "banniere"
+    Et le jeu est ouvert
+    Alors l'écran affiche "L'armée comptée : 500 au combat"
+    Et le jeton annonce "500 / 700" au total
+
+  @navigateur
+  Scénario: Sous un Serment, ni règle ni places en plus
+    Étant donné la règle d'une partie calée en zone 18 avec "700 paysans"
+    Et la règle est tue par un serment
+    Et la règle porte une relique mythique à l'emplacement "banniere"
+    Et le jeu est ouvert
+    Alors la règle n'affiche rien

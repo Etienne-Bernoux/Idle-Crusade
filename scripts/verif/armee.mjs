@@ -124,5 +124,29 @@ titre('armee comptee : franchir la zone 11 en rattrapage ne garde pas les roles 
   ck('neuf battements en zone 11 font les memes degats, qu on y arrive ou qu on y soit', etat(franchie) === etat(dedans), `${etat(franchie)} / ${etat(dedans)}`)
 }
 
+for (const vp of [{ width: 1280, height: 900 }, { width: 375, height: 740 }, { width: 320, height: 640 }]) {
+  for (const [zone, pastille, total] of [[11, '500 au combat +100', '500 / 1 870'], [21, '1 500 au combat +300 · ⌛ 12 s', '1 500 / 1 870']]) {
+    titre(`banniere mythique, zone ${zone} — ${vp.width}px`)
+    const { ctx, page, erreurs } = await ouvrir(nav, SAVE({
+      gold: 0, counts: { paysan: 1500, soldat: 200, chevalier: 150, champion: 20, paladin: 0 },
+      currentZone: zone, zonesUnlocked: zone, zonesCleared: zone - 1, deepestEver: zone - 1,
+      equipped: { arme: null, armure: null, banniere: { uid: 1, defId: 'oriflamme', rarity: 'mythique', level: 0, equippedAt: 0 }, amulette: null },
+      nextReliqueUid: 2,
+    }), vp)
+    await jusqua(page, async () => await page.locator('.puce-plus').count() === 1)
+    const lu = async (selecteur) => (await page.locator(selecteur).textContent()).replace(/\s+/g, ' ').trim()
+    ck('la pastille compte les places appelees', (await lu('.puce-regle')).includes(pastille), await lu('.puce-regle'))
+    ck('les jetons comptent les places appelees', await lu('.jetons-total') === total, await lu('.jetons-total'))
+    const boite = await page.locator('.puce-regle').boundingBox()
+    ck('la pastille tient dans l ecran', boite.x >= 0 && boite.x + boite.width <= vp.width, `${Math.round(boite.x)} + ${Math.round(boite.width)}`)
+    const debord = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    ck('pas de debordement horizontal', debord <= 0, String(debord))
+    await jusqua(page, async () => await page.locator('.puce-regle').isVisible(), { max: 30 })
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/places-z${zone}-${vp.width}.png` })
+    ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+    await ctx.close()
+  }
+}
+
 await nav.close()
 bilan()

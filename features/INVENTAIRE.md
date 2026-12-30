@@ -504,6 +504,8 @@ Modules : `regles.js`, `sablier.js`, `route.js`, `pouvoirs.js`. Sondes : `sablie
 - `navigateur` Le sable attend pendant une absence, dans un onglet caché et sous les Réglages, les Statistiques et le Sac
 - `navigateur` Le col étroit est proposé à partir de la zone 11, pas sous un Serment, au Néant ni devant un boss à Trésor, et son boss lâche une légendaire
 - `navigateur` Un verre vidé rend au boss affaibli par l'Éveil sa vie de départ
+- `logique` La bannière mythique ajoute cent places par tour à règle, que le col étroit ne resserre pas (`reglesDe`, `placesEnPlus`)
+- `navigateur` La pastille et les jetons comptent les places appelées dès qu'on porte la bannière, les rendent quand elle repart ; sous un Serment, rien
 - `logique` La plaie ouverte ne rend que la moitié des forces perdues (`reprendre`)
 - `logique` Le sable gardé passe à moitié au verre suivant, 30 battements au plus (`sableGarde`)
 - `navigateur` La part perdue pour de bon reste marquée sur la vie et le verre vide l'annonce

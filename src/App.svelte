@@ -86,7 +86,7 @@
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
   import { verreNeuf, ecouler, retourner, sableCoule, sableGarde, reprendre } from './lib/sablier.js'
-  import { POUVOIRS, pouvoirsActifs } from './lib/pouvoirs.js'
+  import { POUVOIRS, pouvoirsActifs, placesEnPlus } from './lib/pouvoirs.js'
   import Sablier from './components/Sablier.svelte'
   import { ARMEE_COMPTEE, SABLIER, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, colOuvert, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
@@ -621,7 +621,8 @@
   // Ce que la COMPOSITION apporte, en plus du dps : chance de critique
   // (paysans), dégâts d'armée (soldats), pénétration (chevaliers),
   // multiplicateur de critique (champions).
-  $: regleDuTour = reglesDe(currentZone, serment?.id, voieEffects(voie))
+  $: regleDuTour = reglesDe(currentZone, serment?.id, { ...voieEffects(voie), placesEnPlus: placesEnPlus(pouvoirs) })
+  $: placesAppelees = regleDuTour.limite - reglesDe(currentZone, serment?.id, voieEffects(voie)).limite
   $: alignes = placer(counts, regleDuTour.limite, repos)
   $: roleFx = roleEffects(alignes, roleMults)
   $: techniques = techniquesOf(alignes, troopUpgrades)
@@ -1818,7 +1819,7 @@
   }
 
   function regleIci() {
-    return reglesDe(currentZone, serment?.id, voieEffects(voie))
+    return reglesDe(currentZone, serment?.id, { ...voieEffects(voie), placesEnPlus: placesEnPlus(pouvoirsIci()) })
   }
 
   function annoncerRegle() {
@@ -1827,7 +1828,7 @@
   }
 
   function annoncesDeRegle(zone) {
-    const { limite, sable } = reglesDe(zone, serment?.id)
+    const { limite, sable } = reglesDe(zone, serment?.id, { placesEnPlus: placesEnPlus(pouvoirsIci()) })
     return [
       limite && { sprite: ARMEE_COMPTEE.sprite, text: annonceArmee(limite) },
       sable && { sprite: SABLIER.sprite, text: `${SABLIER.nom} : ${secondesDe(sable.ticks)}\u202fs par ennemi` },
@@ -1842,12 +1843,13 @@
     return JSON.stringify(reglesDe(currentZone, serment?.id))
   }
 
-  function puceDeRegle({ limite, sable }) {
+  function puceDeRegle({ limite, sable }, appelees) {
     const places = limite && `${formatNumber(limite)} au combat`
-    if (!sable) return places ? { sprite: ARMEE_COMPTEE.sprite, texte: places } : null
+    const plus = appelees > 0 ? `+${formatNumber(appelees)}` : null
+    if (!sable) return places ? { sprite: ARMEE_COMPTEE.sprite, texte: places, plus } : null
     const temps = `${secondesDe(sable.ticks)}\u202fs par ennemi`
     if (!places) return { sprite: SABLIER.sprite, texte: temps }
-    return { sprite: ARMEE_COMPTEE.sprite, texte: `${places} · ${SABLIER.sprite} ${secondesDe(sable.ticks)}\u202fs` }
+    return { sprite: ARMEE_COMPTEE.sprite, texte: places, plus, suite: `· ${SABLIER.sprite} ${secondesDe(sable.ticks)}\u202fs` }
   }
 
   function annonceArmee(limite) {
@@ -2574,7 +2576,7 @@
         <div class="victory-toast" transition:fade={{ duration: 300 }}>{victoryMessage}</div>
       {/if}
       <div class="zone-name display">{zone.name}</div>
-      <ZonePuces regle={puceDeRegle(regleDuTour)} voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
+      <ZonePuces regle={puceDeRegle(regleDuTour, placesAppelees)} voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
       <div class="zone-progress">
         {#if isBoss}
           👑 <span class="display" style="color: var(--blood-bright)">BOSS · {enemy.name}</span>
