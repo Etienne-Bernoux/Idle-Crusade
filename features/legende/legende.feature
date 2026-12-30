@@ -45,3 +45,21 @@ Fonctionnalité: Entrer dans la Légende
 
   Scénario: Sans point, le Panthéon refuse
     Alors le Panthéon refuse tout niveau quand il ne reste aucun point
+
+  Scénario: Le Panthéon prend dix points d'un coup
+    Alors le Panthéon avec 25 points monte une voie de 10 niveaux et en garde 15
+
+  Scénario: Avec 9 points, le Panthéon refuse d'en prendre dix
+    Alors le Panthéon avec 9 points refuse de monter une voie de 10 niveaux
+
+  Scénario: Le Panthéon prend cent points d'un coup
+    Alors le Panthéon avec 640 points monte une voie de 100 niveaux et en garde 540
+
+  Scénario: Avec 99 points, le Panthéon refuse d'en prendre cent
+    Alors le Panthéon avec 99 points refuse de monter une voie de 100 niveaux
+
+  Scénario: Au maximum, le Panthéon prend tous les points restants
+    Alors le Panthéon avec 37 points monte une voie de 37 niveaux au maximum et n'en garde aucun
+
+  Scénario: Redistribuer rend chaque point placé
+    Alors le Panthéon redistribué avec 4 points en réserve et les voies aux niveaux 7, 3, 1 et 12 rend 27 points et des voies à zéro

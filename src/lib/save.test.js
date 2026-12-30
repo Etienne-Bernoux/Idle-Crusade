@@ -13,7 +13,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
-    'pantheon', 'prestigeCount', 'repos', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
+    'pantheon', 'pantheonRespecUsed', 'prestigeCount', 'repos', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
   ])
   assert.equal(out.version, SAVE_VERSION)
@@ -172,6 +172,13 @@ test('une save d avant la Légende reste jouable et repart de zéro', () => {
   assert.equal(out.legendeCount, 0)
   assert.equal(out.legendeDeepest, 0)
   assert.deepEqual(out.pantheon, {})
+  assert.equal(out.pantheonRespecUsed, false)
+})
+
+test('the used redistribution survives a reload and the export code', () => {
+  const state = { gold: 1, legendePoints: 3, pantheonRespecUsed: true }
+  assert.equal(parseSave(JSON.stringify(serialize(state))).pantheonRespecUsed, true)
+  assert.equal(parseImport(exportSave(state)).data.pantheonRespecUsed, true)
 })
 
 test('la profondeur de Légende est distincte du record permanent', () => {

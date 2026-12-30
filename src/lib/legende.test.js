@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   LEGENDE_MIN_ZONE, LEGENDE_PER_ZONE, PANTHEON_MULT, PANTHEON,
-  legendeGain, canEnterLegende, emptyPantheon, levelOf, buyPantheon,
+  legendeGain, canEnterLegende, emptyPantheon, levelOf, buyPantheon, buyPantheonMax, respecPantheon,
+  PANTHEON_BUY_MODES,
   pantheonEffects, totalSpent, pantheonById,
 } from './legende.js'
 
@@ -83,4 +84,35 @@ test('un niveau venu d une save corrompue ne casse pas les effets', () => {
 test('pantheonById répond sur les ids du catalogue et rien d autre', () => {
   assert.equal(pantheonById('fureur').name, 'Fureur Éternelle')
   assert.equal(pantheonById('nope'), null)
+})
+
+test('ten levels are bought all at once or not at all', () => {
+  assert.deepEqual(buyPantheon({ fureur: 2 }, 'fureur', 12, 10), { levels: { fureur: 12 }, points: 2 })
+  assert.equal(buyPantheon({}, 'fureur', 9, 10), null)
+  assert.equal(buyPantheon({}, 'fureur', 9, 0), null)
+})
+
+test('max spends every point left on one path', () => {
+  assert.deepEqual(buyPantheonMax({ renom: 1 }, 'renom', 37), { levels: { renom: 38 }, points: 0 })
+  assert.equal(buyPantheonMax({}, 'renom', 0), null)
+  assert.equal(buyPantheonMax({}, 'inexistante', 5), null)
+})
+
+test('a redistribution empties the four paths and conserves every point', () => {
+  const levels = { fureur: 7, opulence: 3, faveur: 1, renom: 12 }
+  const res = respecPantheon(levels, 4)
+  assert.deepEqual(res.levels, emptyPantheon())
+  assert.equal(res.points + totalSpent(res.levels), 4 + totalSpent(levels))
+  assert.equal(res.points, 27)
+})
+
+test('a redistribution with nothing spent returns nothing', () => {
+  assert.equal(respecPantheon(emptyPantheon(), 8), null)
+  assert.equal(respecPantheon({}, 0), null)
+})
+
+test('the Panthéon offers one, ten, a hundred or everything', () => {
+  assert.deepEqual(PANTHEON_BUY_MODES.map(m => m.qty), [1, 10, 100, null])
+  assert.equal(buyPantheon({}, 'faveur', 99, 100), null)
+  assert.deepEqual(buyPantheon({}, 'faveur', 640, 100), { levels: { faveur: 100 }, points: 540 })
 })

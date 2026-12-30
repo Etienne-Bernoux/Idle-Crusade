@@ -39,6 +39,13 @@ export const PANTHEON = [
   { id: 'renom',   name: 'Renom Éternel',     sprite: '🏆', effect: 'gloireMult', desc: 'Gloire gagnée' },
 ]
 
+export const PANTHEON_BUY_MODES = [
+  { id: 'x1', label: '×1', qty: 1 },
+  { id: 'x10', label: '×10', qty: 10 },
+  { id: 'x100', label: '×100', qty: 100 },
+  { id: 'max', label: 'MAX', qty: null },
+]
+
 const byId = Object.fromEntries(PANTHEON.map(v => [v.id, v]))
 
 export function pantheonById(id) {
@@ -65,9 +72,19 @@ export function levelOf(levels = {}, id) {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
 
-export function buyPantheon(levels = {}, id, points) {
-  if (!byId[id] || points < 1) return null
-  return { levels: { ...levels, [id]: levelOf(levels, id) + 1 }, points: points - 1 }
+export function buyPantheon(levels = {}, id, points, n = 1) {
+  if (!byId[id] || n < 1 || points < n) return null
+  return { levels: { ...levels, [id]: levelOf(levels, id) + n }, points: points - n }
+}
+
+export function buyPantheonMax(levels = {}, id, points) {
+  return buyPantheon(levels, id, points, Math.floor(points))
+}
+
+export function respecPantheon(levels = {}, points) {
+  const spent = totalSpent(levels)
+  if (spent < 1) return null
+  return { levels: emptyPantheon(), points: points + spent }
 }
 
 // Effets agrégés. Chaque voie est un multiplicateur pur : contrat identique aux

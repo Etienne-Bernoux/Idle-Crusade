@@ -36,3 +36,41 @@ Fonctionnalité: L'écran de la Légende
     Et je clique sur "Fureur Éternelle"
     Alors l'écran affiche "Panthéon — 9 points à placer"
     Et l'écran affiche "niveau 1"
+
+  @navigateur
+  Scénario: Placer dix points d'un coup, puis tout le reste
+    Étant donné une Légende déjà vécue, avec 19 points à placer
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Légende"
+    Et je choisis "×10" au Panthéon
+    Et je place au Panthéon des points sur "Fureur Éternelle"
+    Alors l'écran affiche "Panthéon — 9 points à placer"
+    Et l'écran affiche "niveau 10"
+    Et le Panthéon refuse de placer sur "Fureur Éternelle"
+    Quand je choisis "×100" au Panthéon
+    Alors le Panthéon refuse de placer sur "Renom Éternel"
+    Quand je choisis "MAX" au Panthéon
+    Et je place au Panthéon des points sur "Renom Éternel"
+    Alors l'écran affiche "Panthéon — 0 point à placer"
+    Et l'écran affiche "niveau 9"
+
+  @navigateur
+  Scénario: Les points se redistribuent une seule fois par Légende
+    Étant donné une Légende déjà vécue, avec 12 points à placer
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Légende"
+    Alors la redistribution des points de Légende est "refusée"
+    Quand je place au Panthéon des points sur "Fureur Éternelle"
+    Et je confirme la redistribution des points de Légende
+    Alors l'écran affiche "Panthéon — 12 points à placer"
+    Et la redistribution des points de Légende est "refusée"
+    Et l'écran affiche "de retour à ta prochaine entrée dans la Légende"
+    Quand je place au Panthéon des points sur "Renom Éternel"
+    Alors la redistribution des points de Légende est "refusée"
+    Quand je relance le jeu
+    Et j'ouvre l'écran "Légende"
+    Alors la redistribution des points de Légende est "refusée"
+    Quand j'entre de nouveau dans la Légende
+    Alors l'écran affiche "LÉGENDE #2"
+    Quand j'ouvre l'écran "Légende"
+    Alors la redistribution des points de Légende est "ouverte"

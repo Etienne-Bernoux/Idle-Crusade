@@ -4,7 +4,8 @@
   qui n'a pas de plafond.
 -->
 <script>
-  import { PANTHEON_MULT } from '../lib/legende.js'
+  import { PANTHEON_MULT, PANTHEON_BUY_MODES } from '../lib/legende.js'
+  import { DEFAULT_BUY_MODE } from '../lib/economy.js'
   import { fade } from 'svelte/transition'
   import { fermable } from '../lib/modal.js'
   import { formatNumber, formatFine, formatExact } from '../lib/format.js'
@@ -17,14 +18,28 @@
   export let serment = null
   export let aDesSceaux = false
   export let rows = []
+  export let respecUsed = false
   export let onVoie = () => {}
+  export let onRedistribuer = () => {}
   export let onLegende = () => {}
   export let onClose = () => {}
 
   const NIVEAUX_MAX = 15
+
+  let quantite = DEFAULT_BUY_MODE
+  let confirmation = false
+
+  $: spent = rows.reduce((s, v) => s + v.level, 0)
+  $: qty = PANTHEON_BUY_MODES.find(m => m.id === quantite).qty
+  $: lot = qty ?? Math.max(1, legendePoints)
+
+  function redistribuer() {
+    onRedistribuer()
+    confirmation = false
+  }
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={onClose}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={confirmation ? () => {} : onClose}>
   <div class="modal">
     <div class="modal-title display">✨ Entrer dans la Légende ✨</div>
 
@@ -84,11 +99,21 @@
       <div class="biome-picker-title">
         Panthéon — {formatNumber(legendePoints)} point{legendePoints > 1 ? 's' : ''} à placer
       </div>
+      <div class="buy-modes">
+        {#each PANTHEON_BUY_MODES as m (m.id)}
+          <button
+            class="buy-mode"
+            class:active={quantite === m.id}
+            aria-pressed={quantite === m.id}
+            on:click={() => quantite = m.id}
+          >{m.label}</button>
+        {/each}
+      </div>
       {#each rows as v (v.id)}
         <button
           class="biome-option"
-          disabled={legendePoints < 1}
-          on:click={() => onVoie(v.id)}
+          disabled={legendePoints < lot}
+          on:click={() => onVoie(v.id, quantite)}
         >
           <span class="biome-option-icon">{v.sprite}</span>
           <span class="biome-option-body">
@@ -98,11 +123,17 @@
             </span>
             <span class="biome-option-desc">×{formatFine(v.mult)} {v.desc} (×{formatExact(PANTHEON_MULT)} par niveau)</span>
           </span>
-          <span class="biome-option-gain">+1 ✨</span>
+          <span class="biome-option-gain">+{formatNumber(lot)} ✨</span>
         </button>
       {/each}
       <div class="biome-picker-next">
         Tout miser sur une voie fait aller plus loin que partager ses points entre toutes.
+      </div>
+      <button class="modal-btn ghost respec" disabled={respecUsed || spent < 1} on:click={() => confirmation = true}>
+        ↺ Redistribuer mes points
+      </button>
+      <div class="respec-note">
+        {respecUsed ? 'Déjà fait : de retour à ta prochaine entrée dans la Légende.' : 'Une seule fois par Légende.'}
       </div>
     </div>
 
@@ -115,7 +146,28 @@
   </div>
 </div>
 
+{#if confirmation}
+  <div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={() => confirmation = false}>
+    <div class="modal confirmation">
+      <div class="modal-title display">↺ Redistribuer tes points ?</div>
+      <p>
+        Les quatre voies retombent au niveau 0 et tu récupères
+        <strong>{formatNumber(spent)} point{spent > 1 ? 's' : ''}</strong>.
+      </p>
+      <p>C'est la seule redistribution de cette Légende.</p>
+      <div class="modal-actions">
+        <button class="modal-btn ghost" on:click={() => confirmation = false}>Annuler</button>
+        <button class="modal-btn primary" on:click={redistribuer}>Redistribuer</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 <style>
+  .buy-modes { padding: 0; border-bottom: none; }
+  .buy-mode { min-height: 44px; }
+  .respec { margin-top: 10px; }
+  .respec-note { font-size: 0.75rem; text-align: center; color: var(--parchment-dim); }
   .niveaux { margin-bottom: 12px; }
   .niveaux-pions { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; font-size: 1.1rem; }
   .niveaux-texte { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; font-size: 0.95rem; color: var(--gold); }
