@@ -10,7 +10,7 @@
     "test": "npm run test:unit && npm run features -- --format progress",
     "test:unit": "node --test src/ features/conventions.test.js",
     "test:tout": "npm test && npm run banc",
-    "banc": "node --test scripts/simulate.test.js",
+    "banc": "node --test scripts/simulate.test.js scripts/simulate-familles.test.js",
     "features": "cucumber-js",
     "features:navigateur": "node scripts/features-navigateur.mjs",
     "features:ecarts": "cucumber-js -p ecarts",
