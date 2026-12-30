@@ -14,6 +14,11 @@ Fonctionnalité: Emporter sa partie avec un code
       | Zone    | 7     |
       | Paysans | 130   |
 
+  Scénario: Le code garde le Grand Coffre et ses 90 places
+    Étant donné une partie qui possède les nœuds "Cierge de Croisade, Intendant de l'Ost, Grand Coffre"
+    Quand le code de cette partie est copié puis collé
+    Alors la partie rouverte tient 90 reliques au sac
+
   Scénario: Le jeu montre ce que contient le code avant de remplacer la partie
     Étant donné une partie où j'ai :
       | Zone      | 7 |

@@ -3,6 +3,7 @@ import { TROOPS } from './content.js'
 import { ELANS } from './elan.js'
 import { formatNumber, pct, seconds } from './format.js'
 import { rarityWeights } from './prestige.js'
+import { BASE_INVENTORY_CAP } from './reliques.js'
 import { CHARGE_MS, FANFARE_FIGHT_MS } from './wonders.js'
 
 const RIPOSTE_TICKS = 4
@@ -78,6 +79,15 @@ const COMMON_NODES = [
     sprite: '🌟',
     effect: { unlockTroop: 'paladin' },
     depth: 8, x: 0, y: 8, requires: ['chatiment'],
+  },
+  {
+    id: 'grand-coffre',
+    name: 'Grand Coffre',
+    desc: 'Le sac tient 90 reliques',
+    sprite: '📦',
+    effect: { invTient: 90 },
+    depth: 9, x: 4, y: 6, requires: ['intendant'],
+    horsSerment: true,
   },
 ]
 
@@ -449,7 +459,7 @@ export function treeEffects(owned = [], echoes = {}) {
     relicEffectMult: (1 + sum('relicPct') / 100) * mult('relicMult'),
     meltMult: 1 + sum('meltPct') / 100,
     gloireMult: (1 + sum('gloirePct') / 100) * mult('gloireMult'),
-    invCapBonus: sum('invCap'),
+    invCapBonus: Math.max(sum('invCap'), sum('invTient') - BASE_INVENTORY_CAP),
     relicDrops: sum('relicDrops'),
     startTroops: sum('startTroops'),
     rallySoldat: sum('rallySoldat'),

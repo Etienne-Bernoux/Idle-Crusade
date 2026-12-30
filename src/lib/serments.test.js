@@ -10,6 +10,7 @@ import { TROOPS } from './content.js'
 import { VOEU_IDS } from './voeux.js'
 
 const TOUS = TREE.map(n => n.id)
+const JURES = TOUS.filter(id => id !== 'grand-coffre')
 const meta = treeEffects(TOUS, { guerre: 3 })
 
 test('chaque Serment se présente et vise trois zones de plus en plus profondes', () => {
@@ -54,15 +55,22 @@ test('les Mains nues ne touchent pas à l Arbre, la Solde ne touche qu au prix d
 
 test('les Serments attendent le dernier nœud de l Arbre', () => {
   assert.equal(sermentsOuverts(TOUS), true)
-  assert.equal(sermentsOuverts(TOUS.slice(0, -1)), false)
-  assert.equal(noeudsManquants(TOUS.slice(0, -1)), 1)
+  assert.equal(sermentsOuverts(JURES.slice(0, -1)), false)
+  assert.equal(noeudsManquants(JURES.slice(0, -1)), 1)
   assert.equal(sermentsOuverts([]), false)
 })
 
+test('le Grand Coffre ne compte pas pour jurer', () => {
+  assert.equal(JURES.length, 61)
+  assert.equal(sermentsOuverts(JURES), true)
+  assert.equal(noeudsManquants([]), 61)
+  assert.equal(noeudsManquants(['grand-coffre']), 61)
+})
+
 test('ils s annoncent à la moitié de l Arbre, ou dès qu un Sceau est là', () => {
-  const moitie = Math.ceil(TREE.length / 2)
-  assert.equal(sermentsEnVue(TOUS.slice(0, moitie), {}), true)
-  assert.equal(sermentsEnVue(TOUS.slice(0, moitie - 1), {}), false)
+  const moitie = Math.ceil(JURES.length / 2)
+  assert.equal(sermentsEnVue(JURES.slice(0, moitie), {}), true)
+  assert.equal(sermentsEnVue(JURES.slice(0, moitie - 1), {}), false)
   assert.equal(sermentsEnVue([], { pelerin: 13 }), true)
   assert.equal(sermentsEnVue([], { pelerin: 12 }), false)
 })

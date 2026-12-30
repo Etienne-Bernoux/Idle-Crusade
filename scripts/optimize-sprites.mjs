@@ -7,7 +7,7 @@
 // Tailles cibles :
 // - Unités / mobs : 512x512 q85 (les sprites sont rendus à ~144px max écran)
 // - Décors : 1024x512 q80 (plus large, plus tolérant à la compression)
-// - Icônes `relique_*` : 256x256 q68, objet recadré et centré
+// - Icônes `relique_*` et `noeud_*` : 256x256 q68, objet recadré et centré
 
 import { readdir, stat } from 'node:fs/promises'
 import { join, basename, extname } from 'node:path'
@@ -51,7 +51,7 @@ const PROFILES = {
 }
 
 function profileFor(spriteName) {
-  if (spriteName.startsWith('relique_')) return ICON
+  if (spriteName.startsWith('relique_') || spriteName.startsWith('noeud_')) return ICON
   return PROFILES[spriteName] ?? PROFILES.__default
 }
 

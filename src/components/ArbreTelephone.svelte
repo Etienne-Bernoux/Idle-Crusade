@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte'
   import { formatNumber } from '../lib/format.js'
   import { TREE } from '../lib/tree.js'
+  import { NODE_IMAGES } from './node-images.js'
   import { branchView, focusOf, tabOf, TRUNK, DISC, DISC_TOP } from '../lib/tree-view.js'
 
   export let gloire = 0
@@ -117,7 +118,7 @@
           on:click={() => onSelect(n.id)}
         >
           {#key n.level}
-            <span class="disc">{n.state === 'mystery' ? MYSTERY : n.sprite}</span>
+            <span class="disc">{#if n.state === 'mystery'}{MYSTERY}{:else}{#if NODE_IMAGES[n.id]}<img class="node-image" src={NODE_IMAGES[n.id]} alt="" />{:else}{n.sprite}{/if}{/if}</span>
           {/key}
           {#if n.state !== 'mystery'}
             <span class="plate">
@@ -137,7 +138,7 @@
       {#if next}
         <button class="next-node" class:ready={next.affordable} style:--node-color={next.color}
           aria-label="{next.affordable ? 'À ta portée' : 'Prochain nœud'} : {next.name}" on:click={() => goTo(next, 'smooth')}>
-          <span class="next-node-sprite">{next.sprite}</span>
+          <span class="next-node-sprite">{#if NODE_IMAGES[next.id]}<img class="node-image" src={NODE_IMAGES[next.id]} alt="" />{:else}{next.sprite}{/if}</span>
           <span class="next-node-body">
             <span class="next-node-name"><small>{next.affordable ? 'À ta portée' : 'Prochain nœud'} · 🏆 {formatNumber(gloire)} / {formatNumber(next.cost)}</small> {next.name}</span>
             <span class="next-node-gauge"><span style:width="{nextPart * 100}%"></span></span>
@@ -165,7 +166,7 @@
         <div class="tree-detail-state">🔒{#if !selected.echo}{' '}🏆 {formatNumber(selected.reach)}<br>pour l'atteindre{/if}</div>
       {:else}
         <div class="tree-detail-text">
-          <div class="tree-detail-name">{selected.sprite} {selected.name}{#if selected.echo && selected.level}{' '}· niveau {selected.level}{/if}</div>
+          <div class="tree-detail-name">{#if NODE_IMAGES[selected.id]}<img class="node-image inline" src={NODE_IMAGES[selected.id]} alt="" />{:else}{selected.sprite}{/if} {selected.name}{#if selected.echo && selected.level}{' '}· niveau {selected.level}{/if}</div>
           <div class="tree-detail-desc">{selected.desc}</div>
         </div>
         {#if selected.state === 'owned'}
@@ -386,6 +387,9 @@
   }
   .next-node.ready { box-shadow: 0 0 12px var(--node-color); }
   .next-node-sprite { font-size: 1.6rem; line-height: 1; }
+  .node-image { display: block; width: 1.2em; height: 1.2em; image-rendering: pixelated; }
+  .node-image.inline { display: inline-block; vertical-align: -0.25em; }
+  .open:not(.affordable) .node-image { opacity: 0.55; }
   .next-node-body { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
   .next-node-name { font-family: 'Cinzel', serif; font-size: 0.82rem; line-height: 1.15; }
   .next-node-name small { display: block; font-size: 0.75rem; color: var(--gold); }

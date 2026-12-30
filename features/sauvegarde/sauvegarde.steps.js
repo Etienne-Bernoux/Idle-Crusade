@@ -4,8 +4,8 @@ import { exportSave, parseImport, describeSave, savedEnemyHp, slotKey } from '..
 import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from '../../src/lib/resume.js'
 import { ACTIVE_IDS, activeById, activeTimings } from '../../src/lib/actives.js'
 import { TELEGRAPHS } from '../../src/lib/boss.js'
-import { RELIQUES } from '../../src/lib/reliques.js'
-import { nodeById } from '../../src/lib/tree.js'
+import { BASE_INVENTORY_CAP, RELIQUES } from '../../src/lib/reliques.js'
+import { TREE, nodeById, treeEffects } from '../../src/lib/tree.js'
 import { attendre, apresRechargement } from '../_commun/navigateur.js'
 
 const CHAMPS = {
@@ -273,4 +273,12 @@ Then('la partie à l\'écran se joue à {string}', async function (nom) {
 Then('la partie à l\'écran compte {int} paysans', async function (nombre) {
   const paysans = this.page.locator('.unit', { hasText: 'Paysan' }).locator('.unit-count')
   await attendre(this, async () => (await paysans.textContent()).includes(String(nombre)), `il n'y a pas ${nombre} paysans`)
+})
+
+Given('une partie qui possède les nœuds {string}', function (noms) {
+  this.jeu = { gloire: 0, treeNodes: noms.split(', ').map(nom => TREE.find(n => n.name === nom).id) }
+})
+
+Then('la partie rouverte tient {int} reliques au sac', function (places) {
+  assert.equal(BASE_INVENTORY_CAP + treeEffects(this.rouverte.treeNodes).invCapBonus, places)
 })

@@ -163,7 +163,8 @@ test('pousser une zone de plus que le minimum rapporte plus de Gloire par minute
 test('l Arbre tient au moins six Croisades à un joueur qui pousse', async () => {
   const { croisades } = await carriere
   const noeuds = moyenne(croisades[5].map(p => p.noeuds))
-  assert.ok(noeuds < TREE.length - 2, `arbre à ${noeuds}/${TREE.length} au départ de la sixième Croisade`)
+  const jures = TREE.filter(n => !n.horsSerment).length
+  assert.ok(noeuds < jures - 2, `arbre à ${noeuds}/${jures} au départ de la sixième Croisade`)
 })
 
 test('le premier run est en dents de scie : dur, soulagé, dur, soulagé', async () => {

@@ -154,7 +154,8 @@ plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESI
 - Conservées au prestige.
 - Le sac compte une place par sorte de relique (même relique, même rareté). Trois communes ou trois rares
   non forgées d'une sorte fusionnent sans geste (une relique forgée ne fusionne jamais toute seule) ;
-  deux légendaires en double se sacrifient pour un niveau de forge à la relique portée ; quand une sorte nouvelle dépasse la capacité, la plus faible fond en or.
+  deux légendaires en double se sacrifient pour un niveau de forge à la relique portée ; quand une sorte nouvelle dépasse la capacité, la plus faible fond en or. La capacité (30, 60 avec les
+  deux Sacoches) passe à 90 avec le nœud Grand Coffre de l'Arbre.
 - Trois légendaires de la même sorte proposent au sac une **mythique** : on la fond d'un toucher, une grande
   scène la montre. Elle porte le même bonus qu'une légendaire et **change une règle de tour**, un pouvoir par
   emplacement : la plaie de l'ennemi ne se referme qu'à moitié (arme), le sable gèle pendant une faille
@@ -178,7 +179,7 @@ plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESI
 - Conservé : reliques (équipées et en inventaire), Points de Gloire, Arbre de Gloire, Échos, niveau de la Frappe.
 - La marche forcée majore la Gloire de la Croisade au prorata des zones franchies sur cette voie (×1,5 si toutes le sont).
 - Gain de Gloire : selon les vagues vaincues et la profondeur, formule dans `docs/DESIGN.md` § Prestige.
-- La Gloire se dépense dans l'**Arbre de Gloire** (`src/lib/tree.js`, 61 nœuds) : dégâts, or, reliques,
+- La Gloire se dépense dans l'**Arbre de Gloire** (`src/lib/tree.js`, 62 nœuds) : dégâts, or, reliques,
   Gloire, troupes ralliées en route, et les déblocages du Champion, du Paladin, du Châtiment et du recrutement automatique.
   - Chaque branche porte trois **Merveilles** et un ou deux nœuds qui changent une règle du combat et se
     voient dans la scène : ennemi d'or, charge de cavalerie, reliques en orbite, étendards plantés.
@@ -189,7 +190,7 @@ plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESI
     haut avec le nom de chaque nœud découvert et le prix de ceux à acheter. Il s'ouvre sur le prochain nœud.
   - Une branche complète ouvre son **Écho**, sans limite, sur le dernier anneau (à la cime de sa
     branche sur téléphone).
-- **Serments de Croisade** (`src/lib/serments.js`), une fois l'Arbre de Gloire complet : au moment de
+- **Serments de Croisade** (`src/lib/serments.js`), une fois l'Arbre de Gloire complet (le Grand Coffre ne compte pas) : au moment de
   partir, on peut jurer une contrainte et une zone à vaincre. Réussir donne un **Sceau**, une
   bannière plantée derrière l'armée pour toujours ; échouer ne coûte que cette Croisade.
   - Pèlerin : l'Arbre n'a plus d'effet (zones 13, 14, 15). Mains nues : les reliques n'ont plus

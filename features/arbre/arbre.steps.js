@@ -4,6 +4,7 @@ import {
   TREE, BRANCHES, branchNodes, buyNode, buyAllAffordable, costToReach, treeEffects,
   treeTotalCost, buyEcho, echoCost,
 } from '../../src/lib/tree.js'
+import { BASE_INVENTORY_CAP } from '../../src/lib/reliques.js'
 import { TROOPS } from '../../src/lib/content.js'
 import { activeById } from '../../src/lib/actives.js'
 import {
@@ -185,6 +186,10 @@ Given('l\'Arbre avec le seul nœud {string}', function (nom) {
 
 Given('l\'Arbre avec les nœuds {string}', function (noms) {
   this.arbre = { meta: treeEffects(liste(noms)) }
+})
+
+Then('l\'Arbre avec les nœuds {string} laisse le sac à {int} places', function (noms, places) {
+  assert.equal(BASE_INVENTORY_CAP + treeEffects(liste(noms)).invCapBonus, places)
 })
 
 Then('l\'Arbre multiplie les dégâts par {nombre} avec {int} reliques portées dont {int} légendaires', function (facteur, portees, legendaires) {

@@ -78,15 +78,15 @@ test('un prérequis est toujours moins profond que son enfant', () => {
   }
 })
 
-test('l arbre fait 61 nœuds, et seul le contenu commun dépasse le palier 7', () => {
-  assert.equal(TREE.length, 61)
-  assert.equal(new Set(TREE.map(n => n.id)).size, 61, 'ids uniques')
-  assert.equal(new Set(TREE.map(n => n.sprite)).size, 61, 'un pictogramme par nœud')
+test('l arbre fait 62 nœuds, et seul le contenu commun dépasse le palier 7', () => {
+  assert.equal(TREE.length, 62)
+  assert.equal(new Set(TREE.map(n => n.id)).size, 62, 'ids uniques')
+  assert.equal(new Set(TREE.map(n => n.sprite)).size, 62, 'un pictogramme par nœud')
   // Depuis l'US 28 le sommet est la clé de voûte d'une VOIE (palier 7). Les
   // paliers 8 et 9 servaient l'apex de branche et la couronne, qui faisaient
   // reconverger l'arbre — ils n'ont plus d'objet.
   assert.equal(Math.max(...TREE.filter(n => n.branch).map(n => n.depth)), 7)
-  assert.deepEqual(TREE.filter(n => n.depth > 7).map(n => n.id), ['paladin'])
+  assert.deepEqual(TREE.filter(n => n.depth > 7).map(n => n.id), ['paladin', 'grand-coffre'])
   assert.ok(MAX_DEPTH >= 8)
 })
 
@@ -461,4 +461,25 @@ test('buyAllAffordable achète du moins cher au plus cher tant que la Gloire suf
 test('Fauchage says that bosses are spared', () => {
   const fauchage = TREE.find(n => n.name === 'Fauchage')
   assert.ok(fauchage.desc.includes('(pas les boss)'))
+})
+
+test('le Grand Coffre porte le sac à 90 places, quelles que soient les Sacoches', () => {
+  const coffre = nodeById('grand-coffre')
+  const sacoches = TREE.filter(n => n.effect.invCap).map(n => n.id)
+  assert.equal(sacoches.length, 2)
+  for (const tenues of [[], sacoches.slice(0, 1), sacoches]) {
+    assert.equal(treeEffects([...tenues, coffre.id]).invCapBonus, 60)
+  }
+  assert.deepEqual([[], sacoches.slice(0, 1), sacoches].map(o => treeEffects(o).invCapBonus), [0, 10, 30])
+})
+
+test('le Grand Coffre coûte plus que les Sacoches et demande l Intendant, hors des branches', () => {
+  const coffre = nodeById('grand-coffre')
+  assert.equal(coffre.cost, 750)
+  assert.deepEqual(coffre.requires, ['intendant'])
+  assert.equal(coffre.branch, null)
+  assert.equal(coffre.horsSerment, true)
+  assert.ok(TREE.filter(n => n.effect.invCap).every(n => n.cost < coffre.cost))
+  assert.equal(buyNode(coffre.id, [ROOT_ID], 750), null)
+  assert.equal(buyNode(coffre.id, [ROOT_ID, 'intendant'], 750).gloire, 0)
 })

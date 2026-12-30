@@ -46,5 +46,8 @@ Fonctionnalité: Les Serments de Croisade
       | 30    | annoncés mais fermés  |
       | 31    | cachés                |
 
+  Scénario: Le Grand Coffre ne fait pas partie de ce qu'il faut pour jurer
+    Alors les serments sont ouverts à qui tient tout l'Arbre sauf le seul nœud "Grand Coffre"
+
   Scénario: Un Sceau déjà gagné reste visible quand l'Arbre est vide
     Alors les serments restent annoncés avec un Arbre vide et un Sceau gagné

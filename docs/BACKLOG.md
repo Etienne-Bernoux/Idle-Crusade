@@ -90,9 +90,8 @@ Restent ouverts :
 
 ### Sac de reliques par sorte
 
-- **SAC-01** · `[P1/M/core]` Le nœud de l'Arbre de Gloire qui porte le sac à 90 places, plus cher que les deux
-  Sacoches (proposé : « Grand Coffre », 750 Gloire, sans refermer les Serments). Reporté au lot des reliques à
-  pouvoir : avec seize reliques, les deux Sacoches couvrent déjà 60 des 64 sortes possibles.
+- **SAC-01** · `[P1/M/core]` ✅ **Livré** : le nœud Grand Coffre de l'Arbre de Gloire (750 Gloire, après
+  l'Intendant de l'Ost, hors Serments) porte le sac à 90 places.
 - **SAC-02** · `[P1/M/core]` ✅ **Livré** : le rang mythique (trois légendaires pareilles, fusion au toucher,
   grande scène), avec un pouvoir par emplacement ([DESIGN.md](DESIGN.md)).
   Mesure qui avait sorti le multiplicateur plus grand (équipement imposé, patine 1,5, 4 graines ; la forge de départ à 500 000 or) :
