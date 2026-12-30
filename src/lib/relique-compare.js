@@ -23,9 +23,11 @@ const worn = (row) => (row.relic ? row.effect : null)
 
 export function upgradeSlots(rows, items) {
   return rows
-    .filter(row => items.some(item => item.slot === row.slot && UPGRADES.has(compareRelic(item.effect, worn(row)))))
+    .filter(row => items.some(item => item.slot === row.slot && !item.endort && UPGRADES.has(compareRelic(item.effect, worn(row)))))
     .map(row => row.slot)
 }
+
+export const meilleur = ranked => ranked.find(item => item.verdict === 'mieux' && !item.endort)
 
 export function rankCandidates(row, items) {
   return items

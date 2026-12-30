@@ -5,7 +5,8 @@
   import { formatMult, formatNumber } from '../lib/format.js'
   import { RARITIES, SACRIFICE_COUNT, RELIQUE_SLOTS, SLOT_LABELS, SLOT_ICONS, effectLabel } from '../lib/reliques.js'
   import { POUVOIRS } from '../lib/pouvoirs.js'
-  import { rankCandidates, filterSections, isFiltered, toggleFilter, NO_FILTER, VERDICTS } from '../lib/relique-compare.js'
+  import { rankCandidates, filterSections, isFiltered, toggleFilter, meilleur, NO_FILTER, VERDICTS } from '../lib/relique-compare.js'
+  import { marquesDe, texteChangement } from '../lib/familles.js'
   import { lignesRangement } from '../lib/rangement.js'
 
   export let dorment = false
@@ -19,6 +20,7 @@
   export let fusions = []
   export let onFuse = () => {}
   export let onClose = () => {}
+  export let familles = []
 
   const CONFIRM_MS = 4000
 
@@ -126,7 +128,7 @@
           <div class="bag-worn" style:--relic-color={row?.color ?? 'var(--leather-light)'}>
             <div class="bag-worn-line">
               {#if row?.relic}
-                <RelicIcon def={row.def} rarity={row.relic.rarity} size={40} />
+                <RelicIcon def={row.def} rarity={row.relic.rarity} size={40} porte marques={marquesDe(row.relic.defId, familles)} />
               {/if}
               <span class="bag-worn-body">
                 <span class="bag-worn-slot">{SLOT_ICONS[slot]} {SLOT_LABELS[slot]}{#if row?.relic}{' · porté'}{/if}</span>
@@ -162,18 +164,19 @@
             {/if}
           </div>
 
-          {#each list as item, i (item.key)}
+          {#each list as item (item.key)}
+            {@const best = item === meilleur(list)}
             <button class="relic-item" class:fused={fused.has(item.key)} class:armed={armed === item.key}
-              class:best={i === 0 && item.verdict === 'mieux'}
+              class:best
               on:click={() => pick(item)} style:--relic-color={RARITIES[item.relic.rarity].color}>
-              <RelicIcon def={item.def} rarity={item.relic.rarity} size={36} />
+              <RelicIcon def={item.def} rarity={item.relic.rarity} size={36} marques={marquesDe(item.relic.defId, familles)} />
               <span class="relic-item-info">
                 <span class="relic-item-head">
                   <span class="relic-item-name">
                     {item.def.name}
                     {#if item.level > 0}<span class="relic-line-level">+{item.level}</span>{/if}
                   </span>
-                  {#if i === 0 && item.verdict === 'mieux'}<span class="relic-best">⭐ Le meilleur</span>{/if}
+                  {#if best}<span class="relic-best">⭐ Le meilleur</span>{/if}
                 </span>
                 <span class="relic-item-meta">
                 <span class="relic-item-effect">{bonus(item.effect)} · {RARITIES[item.relic.rarity].label}</span>
@@ -189,6 +192,9 @@
                 {:else}
                   <span class="relic-verdict">⛓️ fermé</span>
                 {/if}
+                {#each item.changements ?? [] as c (c.id)}
+                  <span class="relic-famille" class:perte={c.vers < c.de}>{texteChangement(c)}</span>
+                {/each}
                 </span>
               </span>
               {#if item.count > 1}<span class="relic-item-count">×{formatNumber(item.count)}</span>{/if}
@@ -333,6 +339,8 @@
   .relic-verdict { font-size: 0.82rem; font-weight: 700; color: var(--parchment-dim); }
   .relic-verdict.mieux, .relic-verdict.libre { color: #7fd66a; }
   .relic-verdict.moins { color: #ff8a7a; }
+  .relic-famille { font-size: 0.82rem; font-weight: 700; color: var(--gold); }
+  .relic-famille.perte { color: #ff8a7a; }
   .relic-item.armed { background: rgba(216, 101, 47, 0.25); border-color: #ff9a2e; }
   .relic-item-confirm { font-size: 0.82rem; font-weight: 700; color: #ffd9b0; }
 

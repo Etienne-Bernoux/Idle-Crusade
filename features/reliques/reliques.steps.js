@@ -1,12 +1,14 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import {
-  RELIQUES, RARITIES, SLOT_LABELS, reliqueEffect, effectLabel, relicDamageMult, warCryDurationMult,
+  RELIQUES, RARITIES, SLOT_LABELS, RELIQUE_SLOTS, reliqueEffect, effectLabel, relicDamageMult, warCryDurationMult,
   rollRelique, maxForgeLevel, nextForgeCap, forgeCost, forgeProgress, forgeRelique,
   sacrificeCandidates, sacrificeRelique, fusableGroups, fuseRelique,
   stackInventory, rangeInventory, equipRelique, meltValue, RELIC_TIER_LEVELS, meltGold, countSortes,
 } from '../../src/lib/reliques.js'
-import { VERDICTS, compareRelic } from '../../src/lib/relique-compare.js'
+import { VERDICTS, compareRelic, upgradeSlots } from '../../src/lib/relique-compare.js'
+import { FAMILLES, famillesPortees, changementsSiPortee, texteChangement } from '../../src/lib/familles.js'
+import { voeuEffects } from '../../src/lib/voeux.js'
 import { horodater, patineMult, patinePalier, PATINE_HEURE_MS } from '../../src/lib/patine.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
 import { ENEMY_TYPES } from '../../src/lib/combat.js'
@@ -648,4 +650,76 @@ Then('l\'inventaire range la mythique avant la légendaire', function () {
 Then('le butin ne compte aucune mythique', function () {
   assert.equal(RARITIES.mythique.weight, 0)
   assert.equal(this.butin.filter(r => r.rarity === 'mythique').length, 0)
+})
+
+const porterLes = (noms) => Object.fromEntries(noms.split(', ').map(nom => {
+  const defId = definition(nom)
+  return [RELIQUES[defId].slot, { defId, rarity: 'commun', level: 0 }]
+}))
+const familleNommee = (nom) => Object.keys(FAMILLES).find(id => FAMILLES[id].nom === nom)
+
+When('les reliques portées sont {string}', function (noms) {
+  this.equipement = porterLes(noms)
+  this.familles = famillesPortees(this.equipement)
+})
+
+When('les reliques portées sous Serment sont {string}', function (noms) {
+  this.familles = famillesPortees(porterLes(noms), undefined, 'mains_nues')
+})
+
+When('les reliques portées sous le Vœu de Fer sont {string}', function (noms) {
+  const ouverts = RELIQUE_SLOTS.slice(0, voeuEffects('fer').relicSlots)
+  this.familles = famillesPortees(porterLes(noms), ouverts)
+})
+
+Then('la relique compte {int} pièces pour la famille {string}, au palier {int}', function (pieces, nom, palier) {
+  const famille = this.familles.find(f => f.id === familleNommee(nom))
+  assert.deepEqual([famille.pieces, famille.palier], [pieces, palier])
+})
+
+const proposition = (equipement, nom) => {
+  const defId = definition(nom)
+  const slot = RELIQUES[defId].slot
+  const changements = changementsSiPortee(equipement, RELIQUE_SLOTS, null, defId)
+  const item = { slot, effect: reliqueEffect(defId, 'commun'), endort: changements.some(c => c.vers < c.de) }
+  return { texte: changements.map(texteChangement).join(' · '), aEquiper: upgradeSlots([{ slot, relic: null }], [item]).length === 1 }
+}
+
+Then('la relique du sac {string} annonce {string} et n\'est pas à équiper', function (nom, texte) {
+  assert.deepEqual(proposition(this.equipement, nom), { texte, aEquiper: false })
+})
+
+Then('la relique du sac {string} annonce {string} et reste à équiper', function (nom, texte) {
+  assert.deepEqual(proposition(this.equipement, nom), { texte, aEquiper: true })
+})
+
+const pastille = (monde, texte) => monde.page.locator('.famille-puce', { hasText: texte })
+
+Then('la relique compte à l\'écran {string} et le sol de l\'armée reste nu', async function (texte) {
+  await attendre(this, async () => (await pastille(this, texte).count()) === 1, `la pastille « ${texte} » manque`)
+  assert.equal(await this.page.locator('.lueur').count(), 0)
+})
+
+Then('la relique compte à l\'écran {string} et le sol de l\'armée s\'allume', async function (texte) {
+  await attendre(this, async () => (await pastille(this, texte).count()) === 1, `la pastille « ${texte} » manque`)
+  await attendre(this, async () => (await this.page.locator('.lueur').count()) === 1, 'le sol reste nu')
+})
+
+Then('la relique du sac {string} prévient {string}', async function (nom, texte) {
+  const ligne = this.page.locator('.relic-item', { hasText: nom })
+  await attendre(this, async () => (await ligne.locator('.relic-famille').textContent())?.trim() === texte, `« ${texte} » n'est pas dit`)
+})
+
+Then('le bandeau de la relique se tait tant que le sac est ouvert', async function () {
+  await this.page.waitForTimeout(700)
+  assert.equal(await this.page.getByText('s’éveille').count(), 0)
+})
+
+When('la relique pastille {string} est touchée', async function (texte) {
+  await pastille(this, texte).click()
+})
+
+Then('la relique de famille montre {string} comme {string}', async function (nom, etat) {
+  const ligne = this.page.locator('.famille-piece', { hasText: nom })
+  await attendre(this, async () => (await ligne.locator('.famille-etat').textContent())?.trim() === etat, `« ${nom} » n'est pas « ${etat} »`)
 })

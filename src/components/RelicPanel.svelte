@@ -2,6 +2,8 @@
   import { fade } from 'svelte/transition'
   import RelicIcon from './RelicIcon.svelte'
   import ForgeFx from './ForgeFx.svelte'
+  import FamillesPortees from './FamillesPortees.svelte'
+  import { marquesDe } from '../lib/familles.js'
   import { formatMult, formatNumber } from '../lib/format.js'
   import { RELIC_TIER_LEVELS, SLOT_ICONS, effectLabel } from '../lib/reliques.js'
 
@@ -19,6 +21,10 @@
   export let mythique = false
   export let waiting = []
   export let closed = []
+  export let familles = []
+  export let equipped = {}
+  export let slots = []
+  export let inventory = []
 
   const ANVIL = 'M1 3h5V1h16v3c-4 0-6 2-7 5v2l3 3v3H7v-3l3-3V9C6 9 2 7 1 3z'
   const PIPS = Array.from({ length: RELIC_TIER_LEVELS }, (_, i) => i)
@@ -46,6 +52,7 @@
       {/if}
     </button>
   </div>
+  <FamillesPortees {familles} {equipped} {slots} {inventory} />
   {#if dorment}
     <div class="relic-dorment">💤 Ton Serment les endort : aucun effet pendant cette Croisade.</div>
   {/if}
@@ -57,7 +64,7 @@
         {#if row.relic}
           {@const [now, next] = gain(row)}
           <div class="relic-line-head">
-            <span class="relic-line-icon" class:struck={hit}><RelicIcon def={row.def} rarity={row.relic.rarity} size={60} /></span>
+            <span class="relic-line-icon" class:struck={hit}><RelicIcon def={row.def} rarity={row.relic.rarity} size={60} porte marques={marquesDe(row.relic.defId, familles)} /></span>
             <span class="relic-line-body">
               <span class="relic-line-slot">{row.label} · <span class="relic-line-rarity">{row.rarityLabel}</span></span>
               <span class="relic-line-name">

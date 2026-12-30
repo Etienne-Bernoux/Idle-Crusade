@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { compareRelic, upgradeSlots, rankCandidates, VERDICTS, NO_FILTER, filterSections, isFiltered, toggleFilter } from './relique-compare.js'
+import { compareRelic, upgradeSlots, rankCandidates, VERDICTS, NO_FILTER, filterSections, isFiltered, toggleFilter, meilleur } from './relique-compare.js'
 
 const dmg = (pct, contre) => (contre ? { type: 'dmg', pct, contre } : { type: 'dmg', pct })
 
@@ -101,4 +101,16 @@ test('at equal numbers the mythic ranks before the legendary', () => {
     { slot: 'arme', effect: dmg(5), key: 'mythic', relic: { rarity: 'mythique' } },
   ]
   assert.deepEqual(rankCandidates(porte('arme', dmg(10)), items).map(i => i.key), ['mythic', 'legendary'])
+})
+
+test('a relic that would put a family to sleep does not invite', () => {
+  const rows = [porte('arme', dmg(10))]
+  assert.deepEqual(upgradeSlots(rows, [{ ...sac('arme', dmg(20)), endort: true }]), [])
+})
+
+test('the best badge skips the relic that would put a family to sleep', () => {
+  const ranked = rankCandidates(porte('arme', dmg(10)), [{ ...sac('arme', dmg(30), 'breaks'), endort: true }, sac('arme', dmg(20), 'keeps')])
+  assert.deepEqual(ranked.map(i => [i.key, i.verdict]), [['breaks', 'mieux'], ['keeps', 'mieux']])
+  assert.equal(meilleur(ranked).key, 'keeps')
+  assert.equal(meilleur([ranked[0]]), undefined)
 })
