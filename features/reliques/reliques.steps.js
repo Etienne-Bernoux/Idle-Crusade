@@ -511,6 +511,47 @@ Given('la relique portée est jouée en zone {int} sous le Serment des Mains nue
   this.partie = { ...this.partie, currentZone: zone, deepestEver: zone, zonesUnlocked: zone, serment: { id: 'mains', cible: zone } }
 })
 
+Given('la fusion attend {int} {string} légendaires et {int} {string} légendaires au sac', function (nombre, nom, autreNombre, autre) {
+  const inventory = [...exemplairesDe(nom, 'legendaire', nombre, 10), ...exemplairesDe(autre, 'legendaire', autreNombre, 20)]
+  this.partie = { ...this.partie, inventory, nextReliqueUid: 2000 }
+})
+
+Given('la relique portée est jouée en zone {int} sous le Serment de la Solde', function (zone) {
+  this.partie = { ...this.partie, currentZone: zone, deepestEver: zone, zonesUnlocked: zone, serment: { id: 'solde', cible: zone } }
+})
+
+When('la fusion mythique en tête du sac est touchée deux fois au même endroit', async function () {
+  await ouvrirLeSac(this)
+  const boite = await this.page.locator('.mythic-fuse').first().boundingBox()
+  const x = boite.x + boite.width / 2
+  const y = boite.y + boite.height / 2
+  await this.page.mouse.click(x, y)
+  await this.page.mouse.click(x, y)
+})
+
+When('la fusion mythique de {string} est activée pendant la scène', async function (nom) {
+  await (await carteMythique(this, nom)).locator('.mythic-fuse').evaluate((bouton) => bouton.click())
+})
+
+Then('la fusion couvre le sac tant que sa scène joue', async function () {
+  const boite = await this.page.locator('.mythic-fuse').first().boundingBox()
+  const couvert = await this.page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('.mythic-scene')), [boite.x + boite.width / 2, boite.y + boite.height / 2])
+  assert.ok(couvert, 'le sac reçoit les touchers derrière la scène')
+})
+
+Then('l\'inventaire enregistré compte en tout {int} mythique(s) et {int} légendaire(s)', async function (mythiques, legendaires) {
+  const compte = async () => {
+    const { inventory, equipped } = await sauvegardee(this.page)
+    const toutes = [...inventory, ...Object.values(equipped).filter(Boolean)]
+    return ['mythique', 'legendaire'].map(rarity => toutes.filter(r => r.rarity === rarity).length).join()
+  }
+  await attendre(this, async () => (await compte()) === `${mythiques},${legendaires}`, `pas ${mythiques} mythique et ${legendaires} légendaires`)
+})
+
+Then('le sac de reliques dit sous la relique portée {string}', async function (texte) {
+  await attendre(this, async () => (await this.page.locator('.bag-power').allTextContents()).join(' ').includes(texte), `le sac ne dit pas « ${texte} »`)
+})
+
 const carteMythique = async (monde, nom) => {
   await ouvrirLeSac(monde)
   return monde.page.locator('.mythic-card', { hasText: nom })

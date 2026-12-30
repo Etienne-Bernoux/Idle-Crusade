@@ -86,8 +86,8 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
-  import { verreNeuf, ecouler, retourner, sableCoule, sableGarde, reprendre } from './lib/sablier.js'
-  import { POUVOIRS, pouvoirsActifs, placesEnPlus } from './lib/pouvoirs.js'
+  import { ecouler, retourner, sableCoule, verreArme, reserveDuSable, reprendre } from './lib/sablier.js'
+  import { POUVOIRS, pouvoirsActifs, placesEnPlus, sommeilDuPouvoir } from './lib/pouvoirs.js'
   import Sablier from './components/Sablier.svelte'
   import { ARMEE_COMPTEE, SABLIER, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, colOuvert, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
@@ -448,6 +448,7 @@
   }
 
   function fondreMythique(defId) {
+    if (mythicScene) return
     const res = forgerMythique(inventory, equipped, defId, nextReliqueUid)
     if (!res) return
     inventory = res.inventory
@@ -457,14 +458,10 @@
     triggerMythicScene(res.relic)
   }
 
-  function pouvoirAffiche(relic, zone, dort) {
+  function pouvoirAffiche(relic, zone, sermentId) {
     if (relic.rarity !== 'mythique') return null
     const slot = RELIQUES[relic.defId].slot
-    const reveil = slot === 'banniere' ? 11 : 16
-    return {
-      ...POUVOIRS[slot],
-      sommeil: dort ? 'ton Serment le fait dormir' : zone < reveil ? `dort jusqu'à la zone ${reveil}` : null,
-    }
+    return { ...POUVOIRS[slot], sommeil: sommeilDuPouvoir(slot, zone, sermentId) }
   }
 
   function triggerForgeHit(kind, slot, level) {
@@ -543,7 +540,7 @@
       funded: cost ? Math.min(1, Math.max(0, gold / cost)) : 1,
       color: RARITIES[relic.rarity].color,
       rarityLabel: RARITIES[relic.rarity].label,
-      pouvoir: pouvoirAffiche(relic, currentZone, reliquesDorment),
+      pouvoir: pouvoirAffiche(relic, currentZone, serment?.id),
     }
   })
 
@@ -995,10 +992,11 @@
     pvDepart = enemyHp
     pvPerdu = 0
     const { sable } = regleIci()
-    if (!sable) reserve = 0
-    sableDeReserve = sable && pouvoirsIci().has(POUVOIRS.amulette.id) ? reserve : 0
-    verreBase = sable ? (isBoss ? sable.ticksBoss : sable.ticks) + sableDeReserve : 0
-    verre = sable ? verreNeuf(verreBase) : null
+    const arme = sable ? verreArme(isBoss ? sable.ticksBoss : sable.ticks, reserve, pouvoirsIci()) : null
+    reserve = 0
+    sableDeReserve = arme ? arme.recu : 0
+    verre = arme ? arme.verre : null
+    verreBase = arme ? arme.verre.taille : 0
     montrerLeSableRecu(sableDeReserve)
   }
 
@@ -2057,7 +2055,7 @@
 
     if (enemyHp <= 0) {
       herald = null
-      if (withAnim) reserve = pouvoirsIci().has(POUVOIRS.amulette.id) ? sableGarde(verre) : 0
+      reserve = reserveDuSable(verre, sableCoule({ ...combatRegarde, pv: 1 }), pouvoirsIci())
       const earned = recompense(enemy.gold, product(fervorChain(surge)))
       gold += earned
       goldTotal += earned

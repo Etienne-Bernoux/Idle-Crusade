@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { verreNeuf, ecouler, retourner, sableCoule, sableGarde, reprendre } from './sablier.js'
+import { verreNeuf, ecouler, retourner, sableCoule, sableGarde, reprendre, verreArme, reserveDuSable } from './sablier.js'
 import { reglesDe } from './regles.js'
 
 function retournements(taille, fin) {
@@ -69,6 +69,22 @@ test('half of the sand left goes to the next glass, thirty ticks at most', () =>
   assert.equal(sableGarde(reste(0)), 0)
   assert.equal(sableGarde(reste(-1)), 0)
   assert.equal(sableGarde(null), 0)
+})
+
+test('the kept sand is handed to one glass only', () => {
+  const amulette = new Set(['reserve'])
+  const first = verreArme(15, 6, amulette)
+  assert.deepEqual([first.verre.taille, first.recu, first.reserve], [21, 6, 0])
+  assert.equal(verreArme(15, first.reserve, amulette).verre.taille, 15)
+  assert.deepEqual(verreArme(15, 6, new Set()), { verre: { taille: 15, reste: 15 }, recu: 0, reserve: 0 })
+})
+
+test('sand is kept only from a glass that was flowing', () => {
+  const amulette = new Set(['reserve'])
+  assert.equal(reserveDuSable({ taille: 75, reste: 10 }, true, amulette), 5)
+  assert.equal(reserveDuSable({ taille: 75, reste: 10 }, false, amulette), 0)
+  assert.equal(reserveDuSable({ taille: 75, reste: 10 }, true, new Set()), 0)
+  assert.equal(reserveDuSable(null, true, amulette), 0)
 })
 
 test('twenty quick kills do not grow the glass for ever', () => {

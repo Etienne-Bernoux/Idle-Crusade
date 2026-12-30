@@ -1,4 +1,7 @@
 import { RELIQUE_SLOTS } from './reliques.js'
+import { reglesDe } from './regles.js'
+
+export const REGLE_PLIEE = { arme: 'sablier', armure: 'sablier', banniere: 'armee', amulette: 'sablier' }
 
 export const POUVOIRS = {
   arme: { id: 'plaie', nom: 'La plaie ouverte', sprite: '💢', phrase: 'Quand le sable est écoulé, l\'ennemi ne reprend que la moitié de ses forces.' },
@@ -14,4 +17,11 @@ export function pouvoirsActifs(equipped = {}, slots = RELIQUE_SLOTS, serment = n
 
 export function placesEnPlus(pouvoirs) {
   return pouvoirs.has(POUVOIRS.banniere.id) ? POUVOIRS.banniere.places : 0
+}
+
+export function sommeilDuPouvoir(slot, zone, serment = null) {
+  if (serment) return 'ton Serment le fait dormir'
+  let reveil = zone
+  while (!reglesDe(reveil).ids.includes(REGLE_PLIEE[slot])) reveil += 1
+  return reveil === zone ? null : `dort jusqu'à la zone ${reveil}`
 }

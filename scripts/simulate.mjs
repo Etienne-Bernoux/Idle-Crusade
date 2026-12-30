@@ -58,7 +58,7 @@ import { armeeDeDepart, rallier } from '../src/lib/ralliement.js'
 import { patineMult } from '../src/lib/patine.js'
 import { elanNeuf, elanEffets, elanSuivant, elanTicks } from '../src/lib/elan.js'
 import { peutPercher, apresBoss, peutRelacher } from '../src/lib/banniere.js'
-import { verreNeuf, ecouler, retourner, sableGarde, reprendre } from '../src/lib/sablier.js'
+import { ecouler, retourner, verreArme, reserveDuSable, reprendre } from '../src/lib/sablier.js'
 import { pouvoirsActifs, placesEnPlus } from '../src/lib/pouvoirs.js'
 import { reglesDe, placer, colOuvert, tresorDuBoss, TRESOR_DU_TOUR } from '../src/lib/regles.js'
 import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
@@ -810,7 +810,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       surplus = 0
       const pvDepart = hp
       const { sable } = reglesDe(zone, state.serment, state.marche)
-      let verre = sable ? verreNeuf((isBoss ? sable.ticksBoss : sable.ticks) + (state.pouvoirs.has('reserve') ? reserve : 0)) : null
+      let verre = sable ? verreArme(isBoss ? sable.ticksBoss : sable.ticks, reserve, state.pouvoirs).verre : null
+      let gele = false
       // Trois seuils de télégraphe par boss (boss.js). Chacun raté applique son
       // malus jusqu'à la fin du combat.
       // Ne tirer QUE si des contres peuvent échouer : sinon on consommerait le
@@ -851,7 +852,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         const geste = techniqueBlow(techniques, { beat: ++battement, strikes: coups, isBoss, armorPct: enemy.armor })
         let elanArbre = geste.mult * haloMult(eff.haloPct, portees()) * bannerMult(eff.bannerPct, state.zonesCleared)
           * rageMult(eff.ragePct, coups++) * blazeMult(eff.blazePct, muet ? 0 : ACTIVES.filter(x => act[x.id].left > 0).length)
-        const gele = faille > 0 && state.pouvoirs.has('gel')
+        gele = faille > 0 && state.pouvoirs.has('gel')
         if (faille > 0) { elanArbre *= BREACH_DMG_MULT; faille -= 1 }
         if (eff.chargeBonus && ticks - derniereCharge >= chargeTicks(TICK_MS)) {
           elanArbre *= 1 + eff.chargeBonus
@@ -898,7 +899,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         }
         if (state.garde && isBoss && hp > 0) jouerLaBanniere(ticks - waveStartTick, hp / Math.max(1, sobre + clic))
       }
-      reserve = state.pouvoirs.has('reserve') ? sableGarde(verre) : 0
+      reserve = reserveDuSable(verre, !gele, state.pouvoirs)
       // L'or de la cible est encaissé au tick où elle meurt : la Ferveur ne
       // compte que si elle est active À CE MOMENT, pas en moyenne sur la vague.
       const earned = Math.floor(enemy.gold * eff.goldMult * bio.rewardMult * bio.goldMult

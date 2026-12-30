@@ -39,7 +39,7 @@
     .map(slot => ({ slot, row: rowBySlot[slot], list: rankCandidates(rowBySlot[slot], items.filter(i => i.slot === slot)) }))
     .filter(s => s.row || s.list.length)
   $: shown = filterSections(sections, filter)
-  $: shownFusions = fusions.filter(f => !filter.better && (!filter.slot || f.slot === filter.slot) && (!filter.rarity || filter.rarity === 'legendaire'))
+  $: shownFusions = fusions.filter(f => !filter.better && (!filter.slot || f.slot === filter.slot) && (!filter.rarity || filter.rarity === 'legendaire' || filter.rarity === 'mythique'))
 
   function pick(item) {
     const row = rowBySlot[item.slot]

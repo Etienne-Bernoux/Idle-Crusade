@@ -2107,7 +2107,16 @@ pouvoir par emplacement.
 La mythique naît au meilleur niveau des trois copies consommées (les trois les moins forgées). Seule la
 légendaire portée de la même sorte lui transmet son niveau et sa patine, et elle se porte alors toute
 seule. Les pouvoirs dorment sous le Serment des Mains nues et sur un emplacement fermé par le Vœu de
-Fer.
+Fer. Un pouvoir dort aussi dans tout tour qui n'a pas sa règle (la bannière en zones 16 à 20, les trois
+pouvoirs du sable en zones 26 à 30), et le panneau donne la zone de son réveil.
+
+Le sable gardé ne sert qu'à un verre : il se vide quand l'ennemi suivant le reçoit. Il ne se met de côté
+que si le sable coulait au coup fatal, donc ni sac ou Pas de tir ouvert, ni pendant une faille gelée, ni
+pendant un rattrapage.
+
+**Limite connue.** Une ancienne version du jeu restée en cache ne conserve pas les mythiques : elle
+charge toute sauvegarde quel que soit son numéro de version, fond la mythique d'un sac plein et réécrit
+la partie.
 
 ### Ce que le banc mesure
 

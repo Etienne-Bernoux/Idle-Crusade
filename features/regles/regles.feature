@@ -381,6 +381,16 @@ Fonctionnalité: Les règles de tour
     Quand je relance le jeu
     Alors le sablier de la règle affiche "12 s"
 
+  @navigateur
+  Scénario: Le sable gardé ne sert qu'une fois pendant une absence
+    Étant donné la règle d'une partie entamée en zone 16 avec "30000000 champions"
+    Et la règle n'a plus qu'un point de vie à abattre
+    Et la règle porte une relique mythique à l'emplacement "amulette"
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle s'écoule pendant 2 secondes
+    Et le sablier de la règle saute 2 minutes d'absence
+    Alors le sablier de la règle compte un verre sans sable gardé
+
   Plan du Scénario: La bannière mythique appelle cent places de plus par tour à règle
     Alors la règle de la zone <zone>, sous la bannière mythique, laisse <places> places au combat
 

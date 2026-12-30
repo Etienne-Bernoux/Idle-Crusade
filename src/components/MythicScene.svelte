@@ -40,7 +40,6 @@
     padding: 16px;
     overflow: hidden;
     text-align: center;
-    pointer-events: none;
     background: radial-gradient(circle, #1c0b2b 0%, #0d0515 60%, #050208 100%);
   }
   .mythic-stage { position: relative; display: grid; place-items: center; grid-template: 240px / 240px; width: 240px; height: 240px; }

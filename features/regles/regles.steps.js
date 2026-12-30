@@ -450,6 +450,11 @@ Then('le sablier de la règle reprend après la faille', async function () {
   assert.ok(parseInt(await lireTemps(this), 10) < parseInt(this.avantAttente, 10))
 })
 
+Then('le sablier de la règle compte un verre sans sable gardé', async function () {
+  const lu = await lireTemps(this)
+  assert.ok(['12 s', '60 s'].includes(lu), `le verre compte ${lu}`)
+})
+
 Then('le sablier de la règle ne rappelle plus le sable gardé', async function () {
   await attendre(this, async () => (await this.page.locator('.sablier-recu').count()) === 0, 'le sable gardé reste affiché')
 })
