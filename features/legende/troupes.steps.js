@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves, lancesRain } from '../../src/lib/legende-troupes.js'
+import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves, lancesRain, geantCrushes } from '../../src/lib/legende-troupes.js'
 import { zoneAt } from '../../src/lib/content.js'
 import { attendre } from '../_commun/navigateur.js'
 
@@ -89,5 +89,21 @@ Given('une Légende armée de {string}, face au boss de la zone {int} à {int} %
 Then('la Légende joue la scène {string} et laisse au boss {int} % de sa vie', async function (scene, pct) {
   const jouee = async () => (await this.page.locator(`.scene.${scene}`).count()) > 0
   await attendre(this, jouee, `la scène « ${scene} » n'a pas paru`)
+  assert.equal(await vieDuBoss(this), pct)
+})
+
+const geant = (hp, crushed = false) => geantCrushes({ owned: ['geant'], fighting: { champion: 1 }, hp, hpMax: 1000, crushed })
+
+Then('la Légende avec le Géant laisse à un boss de {int} points de vie sur 1000 {string}', function (avant, apres) {
+  assert.equal(String(geant(avant) ?? avant), apres)
+})
+
+Then('la Légende avec le Géant déjà passé laisse au boss ses {int} points de vie', function (hp) {
+  assert.equal(geant(hp, true), null)
+})
+
+Then('la Légende laisse au boss {int} % de sa vie sans rejouer la scène', async function (pct) {
+  await this.page.waitForTimeout(2500)
+  assert.equal(await this.page.locator('.scene').count(), 0)
   assert.equal(await vieDuBoss(this), pct)
 })

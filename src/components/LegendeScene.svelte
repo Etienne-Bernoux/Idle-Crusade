@@ -4,7 +4,7 @@
   export let kind
   export let spriteUrl
 
-  const TITRES = { jacquerie: 'LA JACQUERIE !', charge: 'LA GRANDE CHARGE !', lances: 'LA PLUIE DE LANCES !' }
+  const TITRES = { jacquerie: 'LA JACQUERIE !', charge: 'LA GRANDE CHARGE !', lances: 'LA PLUIE DE LANCES !', geant: 'LE GÉANT !' }
   const COUREURS = { jacquerie: 18, charge: 9 }
   const LANCES = 44
   const TIREURS = 5
@@ -38,6 +38,10 @@
     <div class="rang">
       {#each Array(TIREURS) as _}<img src={spriteUrl} alt="" />{/each}
     </div>
+  {/if}
+  {#if kind === 'geant'}
+    <span class="onde"></span>
+    <img class="titan" src={spriteUrl} alt="" />
   {/if}
   <strong class="titre">{TITRES[kind]}</strong>
 </div>
@@ -79,6 +83,32 @@
     image-rendering: pixelated;
     filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.8));
     animation: trepigne 0.22s ease-in-out infinite alternate;
+  }
+  .geant { background: linear-gradient(to top, rgba(90, 10, 20, 0.85), rgba(190, 40, 40, 0.25) 55%, rgba(15, 5, 20, 0.6)); }
+  .titan {
+    position: absolute;
+    left: calc(50% - min(70vw, 45vh));
+    bottom: -4vh;
+    width: min(140vw, 90vh);
+    height: min(140vw, 90vh);
+    object-fit: contain;
+    object-position: bottom;
+    image-rendering: pixelated;
+    transform-origin: bottom center;
+    filter: drop-shadow(0 0 26px rgba(255, 190, 60, 0.9));
+    animation: grandit 1.9s cubic-bezier(0.3, 0, 0.2, 1) both;
+  }
+  .onde {
+    position: absolute;
+    left: 50%;
+    bottom: 4vh;
+    width: 40vw;
+    height: 12vw;
+    margin-left: -20vw;
+    border: 8px solid #ffe28a;
+    border-radius: 50%;
+    opacity: 0;
+    animation: choc 0.55s ease-out 1.25s forwards;
   }
   .titre {
     position: absolute;
@@ -145,11 +175,22 @@
     20% { opacity: 1; }
     to { transform: rotate(-22deg); }
   }
+  @keyframes grandit {
+    0% { transform: scale(0.15); }
+    45% { transform: scale(1.05); }
+    55% { transform: scale(1) translateY(-6vh); }
+    66% { transform: scale(1.25, 0.82) translateY(5vh); }
+    100% { transform: scale(1); }
+  }
+  @keyframes choc {
+    from { opacity: 1; transform: scale(0.3); }
+    to { opacity: 0; transform: scale(3.4); }
+  }
   @keyframes claque {
     from { opacity: 0; transform: scale(2.4); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .titre, .coureur img, .coureur i, .lance, .rang img { animation: none; }
+    .titre, .coureur img, .coureur i, .lance, .rang img, .titan, .onde { animation: none; }
     .lance { rotate: -22deg; }
     .coureur { animation: none; left: calc(var(--delai) * (100vw - var(--taille))); }
   }

@@ -60,7 +60,7 @@
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
-  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
+  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
   import LegendeScene from './components/LegendeScene.svelte'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
@@ -137,8 +137,8 @@
   const tickMs = TICK_MS
   const CARREFOUR_MS = 12000
   const LEGENDE_SCENE_MS = 1900
-  const LEGENDE_SONS = { jacquerie: 'marteau', charge: 'faille', lances: 'arc' }
-  const LEGENDE_SECOUSSES = ['charge']
+  const LEGENDE_SONS = { jacquerie: 'marteau', charge: 'faille', lances: 'arc', geant: 'bossMort' }
+  const LEGENDE_SECOUSSES = ['charge', 'geant']
   const BUTIN_ANNONCE_MS = 4500
   const autosaveMs = 10000
   const PREMIERES_RECRUES = 3
@@ -299,6 +299,7 @@
   let bossTicksLeft = 0
   let breachTicksLeft = 0
   let failleFoudre = false
+  let bossCrushed = false
   let showPrestigeScreen = false
   let showArbre = false
   let herald = null
@@ -1041,6 +1042,7 @@
     bossTelegraph = null
     bossTicksLeft = 0
     breachTicksLeft = 0
+    bossCrushed = false
     herald = null
     armerLeSablier()
   }
@@ -1093,6 +1095,7 @@
     mined = false
     vein = saved.vein > 0 ? currentMeta().goldenVein : 0
     if (!isBoss) return
+    bossCrushed = saved.bossCrushed === true
     const fight = restoreBoss(saved, hp / enemy.hpMax)
     bossFired = fight.fired
     bossMissed = fight.missed
@@ -2115,6 +2118,11 @@
     // Scène de boss : on annonce, on laisse la fenêtre, on résout. Les deux
     // chemins (direct et rattrapage) la traversent — sinon un retour de longue
     // absence sauterait les annonces et le boss serait gratuit.
+    if (isBoss) {
+      const ecrase = geantCrushes({ owned: legendTroops, fighting: alignes, hp: enemyHp, hpMax: enemy.hpMax, crushed: bossCrushed })
+      if (ecrase !== null) bossCrushed = true
+      arracher('geant', ecrase, withAnim)
+    }
     if (isBoss && !muet) {
       if (bossTelegraph) {
         bossTicksLeft -= 1
@@ -2417,7 +2425,7 @@
   // jamais les dérivés ni les transients comme enemy/pops/lastTickAt).
   function state() {
     return {
-      mobIdx, enemyName: enemy.name, enemyHp,
+      mobIdx, enemyName: enemy.name, enemyHp, bossCrushed: isBoss && bossCrushed,
       ...bossSnapshot({ isBoss, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,

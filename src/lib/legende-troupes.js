@@ -2,6 +2,8 @@ export const TROOP_LEGEND_COST = 100
 export const JACQUERIE_EVERY = 5
 export const CHARGE_WAVES = 5
 export const LANCES_PCT = 8
+export const GEANT_AT_PCT = 60
+export const GEANT_PCT = 25
 
 export const TROOP_LEGENDS = [
   { id: 'jacquerie', troop: 'paysan', name: 'La Jacquerie', skin: 'Meneur de la Jacquerie', skinKey: 'paysan_legende', cost: TROOP_LEGEND_COST, ready: true,
@@ -10,8 +12,8 @@ export const TROOP_LEGENDS = [
     desc: `Dès qu'un boss annonce une attaque, des lances tombent du ciel et lui arrachent ${LANCES_PCT}\u202f% de sa vie. Elles ne l'achèvent jamais.` },
   { id: 'charge', troop: 'chevalier', name: 'La Grande Charge', skin: 'Cavalier de la Grande Charge', skinKey: 'chevalier_legende', cost: TROOP_LEGEND_COST, ready: true,
     desc: `À l'entrée d'une zone, les chevaliers chargent à cheval : jusqu'à ${CHARGE_WAVES} vagues tombent d'un coup.` },
-  { id: 'geant', troop: 'champion', name: 'Le Géant', skin: 'Titan', skinKey: 'champion_legende', cost: TROOP_LEGEND_COST, ready: false,
-    desc: 'Le champion grandit plus haut que le boss et lui arrache une part de sa vie.' },
+  { id: 'geant', troop: 'champion', name: 'Le Géant', skin: 'Titan', skinKey: 'champion_legende', cost: TROOP_LEGEND_COST, ready: true,
+    desc: `Quand un boss tombe à ${GEANT_AT_PCT}\u202f% de sa vie, le champion grandit plus haut que lui et lui en arrache ${GEANT_PCT}\u202f%. Une fois par boss.` },
   { id: 'jugement', troop: 'paladin', name: 'Le Jugement', skin: 'Archange du Jugement', skinKey: 'paladin_legende', cost: TROOP_LEGEND_COST, ready: false,
     desc: 'Après un boss raté, le ciel s\'ouvre, brûle l\'écran et relève l\'armée.' },
 ]
@@ -52,6 +54,11 @@ function torn(hp, hpMax, pct) {
 
 export function lancesRain({ owned, fighting, hp, hpMax }) {
   return leads(owned, 'lances', fighting) ? torn(hp, hpMax, LANCES_PCT) : null
+}
+
+export function geantCrushes({ owned, fighting, hp, hpMax, crushed }) {
+  if (crushed || !leads(owned, 'geant', fighting) || hp > hpMax * GEANT_AT_PCT / 100) return null
+  return torn(hp, hpMax, GEANT_PCT)
 }
 
 export function jacquerieTramples({ owned, fighting, wave, waves }) {

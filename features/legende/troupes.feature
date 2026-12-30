@@ -13,7 +13,6 @@ Fonctionnalité: Les troupes de Légende
       | nom                | points |
       | La Jacquerie       | 99     |
       | La Grande Charge   | 0      |
-      | Le Géant           | 500    |
       | Le Jugement        | 500    |
 
   Plan du Scénario: La Légende lance la Jacquerie toutes les cinq vagues, jamais sur le boss
@@ -43,6 +42,18 @@ Fonctionnalité: Les troupes de Légende
       | 750   | 670   |
       | 500   | 420   |
       | 50    | 1     |
+
+  Plan du Scénario: La Légende dresse le Géant à 60 % de la vie du boss, une seule fois
+    Alors la Légende avec le Géant laisse à un boss de <avant> points de vie sur 1000 "<apres>"
+
+    Exemples:
+      | avant | apres |
+      | 601   | 601   |
+      | 600   | 350   |
+      | 100   | 1     |
+
+  Scénario: La Légende ne relève pas deux fois le Géant contre le même boss
+    Alors la Légende avec le Géant déjà passé laisse au boss ses 500 points de vie
 
   @navigateur
   Scénario: La Légende débloque la Jacquerie depuis son écran et le paysan change de costume
@@ -99,3 +110,11 @@ Fonctionnalité: Les troupes de Légende
     Étant donné une Légende armée de "La Pluie de lances", face au boss de la zone 14 à 75 % de sa vie
     Et le jeu est ouvert
     Alors la Légende joue la scène "lances" et laisse au boss 67 % de sa vie
+
+  @navigateur
+  Scénario: La Légende dresse le Géant une seule fois, même après avoir relancé le jeu
+    Étant donné une Légende armée de "Le Géant", face au boss de la zone 14 à 58 % de sa vie
+    Et le jeu est ouvert
+    Alors la Légende joue la scène "geant" et laisse au boss 33 % de sa vie
+    Quand je relance le jeu
+    Alors la Légende laisse au boss 33 % de sa vie sans rejouer la scène
