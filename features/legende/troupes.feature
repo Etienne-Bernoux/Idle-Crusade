@@ -17,6 +17,25 @@ Fonctionnalité: Les troupes de Légende
       | Le Géant           | 500    |
       | Le Jugement        | 500    |
 
+  Plan du Scénario: La Légende lance la Jacquerie toutes les cinq vagues, jamais sur le boss
+    Alors la Légende lance la Jacquerie à la vague <vague> sur 12 : "<réponse>"
+
+    Exemples:
+      | vague | réponse |
+      | 4     | non     |
+      | 5     | oui     |
+      | 10    | oui     |
+      | 12    | non     |
+
+  Plan du Scénario: La Légende lance la Grande Charge à l'entrée d'une zone et laisse le boss
+    Alors la Légende lance la Grande Charge à la vague <vague> sur <total> et abat <abattues> vagues
+
+    Exemples:
+      | vague | total | abattues |
+      | 1     | 10    | 5        |
+      | 1     | 4     | 3        |
+      | 2     | 10    | 0        |
+
   @navigateur
   Scénario: La Légende débloque la Jacquerie depuis son écran et le paysan change de costume
     Étant donné une Légende déjà vécue, avec 150 points à placer
@@ -55,3 +74,15 @@ Fonctionnalité: Les troupes de Légende
     Et je confirme la redistribution des points de Légende
     Alors l'écran affiche "Panthéon — 12 points à placer"
     Et la Légende montre "La Jacquerie" comme "Débloquée"
+
+  @navigateur
+  Scénario: La Légende fait déferler la Jacquerie à la cinquième vague
+    Étant donné une Légende armée de "La Jacquerie", à la vague 5 de la zone 14
+    Et le jeu est ouvert
+    Alors la Légende joue la scène "jacquerie" et mène à la vague 6
+
+  @navigateur
+  Scénario: La Légende lance la Grande Charge à l'entrée d'une zone
+    Étant donné une Légende armée de "La Grande Charge", à la vague 1 de la zone 14
+    Et le jeu est ouvert
+    Alors la Légende joue la scène "charge" et mène à la vague 6
