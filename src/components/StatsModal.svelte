@@ -408,7 +408,7 @@
               <span class="row-name">Base</span>
               <span class="row-detail">{formatNumber(s.wavesCleared)} vagues vaincues, {formatNumber(s.zonesCleared)} zones franchies. Plus tu vas loin, plus chaque vague compte.</span>
             </span>
-            <span class="row-value">{formatNumber(gloireGain(s.wavesCleared, s.zonesCleared))}</span>
+            <span class="row-value">{formatNumber(gloireGain(s.wavesCleared, s.profondeurGloire))}</span>
           </li>
           {#each glorySteps as f (f.id)}
             <li class="row">
