@@ -333,6 +333,33 @@ test('le camp : le choix survit à la sauvegarde, une sauvegarde ancienne part s
   assert.deepEqual(serialize({}).repos, [])
 })
 
+test('une save de version 6 garde son sac et ses quatre reliques portées', () => {
+  const inventory = [{ uid: 5, defId: 'lame_rouillee', rarity: 'rare', level: 2 }, { uid: 6, defId: 'cor_heraut', rarity: 'commun', level: 0 }]
+  const equipped = {
+    arme: { uid: 1, defId: 'hache_brisee', rarity: 'legendaire', level: 3 },
+    armure: { uid: 2, defId: 'cotte_maille', rarity: 'commun', level: 0 },
+    banniere: { uid: 3, defId: 'oriflamme', rarity: 'rare', level: 0 },
+    amulette: { uid: 4, defId: 'anneau_corbeau', rarity: 'mythique', level: 1 },
+  }
+  const relue = parseSave(JSON.stringify({ version: 6, gold: 1, inventory, equipped }))
+  assert.deepEqual(relue.inventory, inventory)
+  assert.deepEqual(relue.equipped, equipped)
+})
+
+test('les huit sortes nouvelles survivent à un aller-retour, code exporté compris', () => {
+  const relique = (defId, uid) => ({ uid, defId, rarity: 'rare', level: 1 })
+  const inventory = ['peau_loup', 'etendard_aile', 'etendard_foudre', 'grelots_fou'].map(relique)
+  const equipped = {
+    arme: relique('arc_lunaire', 10), armure: relique('cape_plumes', 11),
+    banniere: relique('timbales_guerre', 12), amulette: relique('pierre_foudre', 13),
+  }
+  const etat = { gold: 1, inventory, equipped }
+  for (const relue of [parseSave(JSON.stringify(serialize(etat))), parseImport(exportSave(etat)).data]) {
+    assert.deepEqual(relue.inventory, inventory)
+    assert.deepEqual(relue.equipped, equipped)
+  }
+})
+
 test('une mythique survit à l export et à l import, et trois légendaires restent trois', () => {
   const legendaires = [1, 2, 3].map(uid => ({ uid, defId: 'oriflamme', rarity: 'legendaire', level: 0 }))
   const portee = { uid: 4, defId: 'hache_brisee', rarity: 'mythique', level: 3, equippedAt: 1000 }

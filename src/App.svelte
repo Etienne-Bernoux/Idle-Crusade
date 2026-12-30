@@ -612,6 +612,10 @@
     return wornReliques(equipped, emplacementsOuverts())
   }
 
+  function tirerButin(poids = dropWeights) {
+    return rollRelique(Math.random, poids, wornReliques(equipped, emplacementsOuverts()))
+  }
+
   function pouvoirsIci() {
     return pouvoirsActifs(equipped, emplacementsOuverts(), serment?.id)
   }
@@ -764,7 +768,7 @@
     const drops = []
     if (effet.relique) {
       for (let i = 0; i < effet.relique; i++) {
-        const roll = rollRelique(Math.random, dropWeights)
+        const roll = tirerButin()
         drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
       }
       legendaryFound += drops.filter(r => r.rarity === 'legendaire').length
@@ -1803,7 +1807,7 @@
       pushPop('visiteur', `🪿 +${formatNumber(butin)} or !`, 0)
       sonner('succes')
     } else {
-      const relic = { uid: nextReliqueUid++, ...rollRelique(Math.random, dropWeights) }
+      const relic = { uid: nextReliqueUid++, ...tirerButin() }
       const legendaire = relic.rarity === 'legendaire'
       if (legendaire) {
         legendaryFound += 1
@@ -2082,7 +2086,7 @@
         const retourDuCamp = tresor && TROOP_ORDER.some(id => counts[id] > alignes[id])
         const sure = tresor || (voieEffects(voie).reliqueSure && regleIci().ids.length > 0)
         for (let d = 0; d < dropCount; d++) {
-          const roll = rollRelique(Math.random, sure && d === 0 ? TRESOR_DU_TOUR.poids : dropWeights)
+          const roll = tirerButin(sure && d === 0 ? TRESOR_DU_TOUR.poids : dropWeights)
           drops.push({ uid: nextReliqueUid++, defId: roll.defId, rarity: roll.rarity })
         }
         legendaryFound += drops.filter(r => r.rarity === 'legendaire').length

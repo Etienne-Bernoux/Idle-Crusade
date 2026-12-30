@@ -694,6 +694,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   const vrng = mulberry32(seed * 31 + 7)
   const mrng = mulberry32(seed * 53 + 11)
   const portees = () => SANS_RELIQUES ? [] : wornReliques(state.equipped, LIMITED_SLOTS ?? RELIQUE_SLOTS)
+  const auButin = () => wornReliques(state.equipped, LIMITED_SLOTS ?? RELIQUE_SLOTS)
   const delaiVisite = tirage => Math.round(delaiTicks(tirage, TICK_MS) * (1 - eff.lurePct / 100))
   let derniereCharge = 0
   let battement = 0
@@ -784,7 +785,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     } else if (VISITEURS[id].elan || id === 'corbeau') liberer(id)
     else if (id === 'oie') encaisser(butinOie(revenu, reference))
     else if (id === 'heron') {
-      ramasser(state, eff, [rollRelique(vrng, rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel))], state.tick)
+      ramasser(state, eff, [rollRelique(vrng, rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel), auButin())], state.tick)
       state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, state.tick)
     } else {
       for (let rang = 1; rang <= COLOMBE_MAX; rang++) encaisser(butinColombe(revenu, reference, rang))
@@ -932,7 +933,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           const n = bio.relicDrops > 0 ? bio.relicDrops + (eff.relicDrops ?? 0) + vow.relicDrops + route.relicDrops : 0
           const weights = rarityWeights((eff.qualityLevel ?? 0) + (bio.qualityBonus ?? 0) + vow.qualityLevel)
           const sure = tresorDuBoss(zone, state.serment) || (state.marche.reliqueSure && reglesDe(zone, state.serment).ids.length > 0)
-          ramasser(state, eff, Array.from({ length: n }, (_, i) => rollRelique(rng, sure && i === 0 ? TRESOR_DU_TOUR.poids : weights)), ticks)
+          ramasser(state, eff, Array.from({ length: n }, (_, i) => rollRelique(rng, sure && i === 0 ? TRESOR_DU_TOUR.poids : weights, auButin())), ticks)
           if (eff.refreshActives && n > 0) for (const s of Object.values(act)) s.cd = 0
           fusionner(state, ticks)
           sacrifier(state)

@@ -66,8 +66,8 @@ function run(job, params) {
   })
 }
 
-const inChunks = (job, params = {}) => Promise.all(Array.from({ length: Math.ceil(SEEDS / CHUNK) }, (_, i) =>
-  run(job, { ...params, first: FIRST + i * CHUNK, seeds: Math.min(CHUNK, SEEDS - i * CHUNK) })))
+const inChunks = (job, params = {}, from = FIRST, count = SEEDS) => Promise.all(Array.from({ length: Math.ceil(count / CHUNK) }, (_, i) =>
+  run(job, { ...params, first: from + i * CHUNK, seeds: Math.min(CHUNK, count - i * CHUNK) })))
 
 const mergeCampaigns = chunks => chunks[0].map((_, c) => chunks.flatMap(croisades => croisades[c]))
 
@@ -85,6 +85,9 @@ const mergeSeries = chunks => Object.fromEntries(Object.keys(chunks[0])
   .map(nom => [nom, chunks.flatMap(series => series[nom])]))
 
 export const sampleCampaign = options => inChunks('campaign', { options }).then(mergeCampaigns)
+
+export const sampleFurtherCampaign = (options, total) => inChunks('campaign', { options }, FIRST + SEEDS, total - SEEDS)
+  .then(chunks => chunks.length ? mergeCampaigns(chunks) : [])
 
 export const sampleCareer = () => inChunks('career').then(chunks => ({
   croisades: mergeCampaigns(chunks.map(c => c.croisades)),

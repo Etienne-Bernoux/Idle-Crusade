@@ -39,11 +39,10 @@ const compter = (inventaire) => stackInventory(inventaire)
   .map(p => `${RELIQUES[p.relic.defId].name} ${RARITIES[p.relic.rarity].label} +${p.level} ×${p.count}`)
   .sort()
 
-function tirer(nombre, poids) {
-  const cotes = Object.keys(RELIQUES).length
+function tirer(nombre, poids, portees) {
   return Array.from({ length: nombre }, (_, i) => {
-    const jets = [(i % cotes + 0.5) / cotes, (i + 0.5) / nombre]
-    return rollRelique(() => jets.shift(), poids)
+    const jets = [(i + 0.5) / nombre, (i + 0.5) / nombre]
+    return rollRelique(() => jets.shift(), poids, portees)
   })
 }
 
@@ -84,7 +83,18 @@ Given('un butin amélioré par {int} nœuds Providence', function (noeuds) {
 })
 
 When('le butin de {nombre} boss est ramassé', function (nombre) {
-  this.butin = tirer(nombre, this.chances)
+  this.butin = tirer(nombre, this.chances, this.portees)
+})
+
+Given('un butin tiré avec ces reliques portées :', function (table) {
+  this.portees = table.raw().map(([nom], uid) => ({ uid, defId: definition(nom), rarity: 'commun' }))
+})
+
+Then('le butin compte {int} fois chaque relique portée et {int} fois chacune des {int} autres', function (portee, autre, autres) {
+  const fois = (id) => this.butin.filter(r => r.defId === id).length
+  const ids = this.portees.map(r => r.defId)
+  assert.deepEqual(ids.map(fois), ids.map(() => portee))
+  assert.deepEqual(Object.keys(RELIQUES).filter(id => !ids.includes(id)).map(fois), Array(autres).fill(autre))
 })
 
 Then('le butin compte {int} reliques différentes, {int} fois chacune', function (differentes, fois) {

@@ -11,7 +11,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stuffDeReference, paliersAtteints, runUntilZoneCleared, ramasser, campagne, dureesAZoneCommune, STRATEGIES_BANNIERE, SORTIE_PROFONDE, TICK_MS } from './simulate.mjs'
-import { sampleCampaign, sampleCareer, sampleBossTicks, sampleZonePace, sampleSpeed, sampleRhythm, findBestGear } from './sample.mjs'
+import { sampleCampaign, sampleFurtherCampaign, sampleCareer, sampleBossTicks, sampleZonePace, sampleSpeed, sampleRhythm, findBestGear } from './sample.mjs'
 import { ACHIEVEMENTS } from '../src/lib/achievements.js'
 import { TREE } from '../src/lib/tree.js'
 import { gloireGain } from '../src/lib/prestige.js'
@@ -221,9 +221,16 @@ test('le col étroit pris à chaque carrefour coûte du front dès que les règl
   }
 })
 
+const GRAINES_FORGE = 1000
+const etendue = (debut, options) => Promise.all([debut, sampleFurtherCampaign(options, GRAINES_FORGE)])
+  .then(([premieres, suite]) => premieres.map((parties, c) => [...parties, ...(suite[c] ?? [])]))
+
+const forgeSans = etendue(sansForge, { cycles: 10, forge: false })
+const forgeAvec = etendue(carriere.then(c => c.croisades), { cycles: 10 })
+
 test('la forge déplace le front d une zone au plus', async () => {
   const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
-  const [sans, avec] = [await sansForge, (await carriere).croisades].map(croisades => croisades.map(front))
+  const [sans, avec] = [await forgeSans, await forgeAvec].map(croisades => croisades.map(front))
   avec.forEach((f, c) => assert.ok(f - sans[c] <= 1 && f >= sans[c] - 0.5, `Croisade ${c + 1} : ${sans[c]} → ${f}`))
 })
 
@@ -501,8 +508,11 @@ test('sans mythiques le banc n en voit aucune, avec un joueur prudent une partie
   assert.ok(derniere.some(mythiquesPortees), 'aucune mythique portée à la Croisade 10')
 })
 
+const forgePouvoirsSans = etendue(quatrePouvoirsSansForge, { cycles: 10, pouvoirsDes: 7, forge: false })
+const forgePouvoirsAvec = etendue(quatrePouvoirs, { cycles: 10, pouvoirsDes: 7 })
+
 test('quatre pouvoirs dès la Croisade 7 : la forge déplace le front d une zone au plus', async () => {
-  const [sans, avec] = [await quatrePouvoirsSansForge, await quatrePouvoirs].map(croisades => croisades.map(frontMoyen))
+  const [sans, avec] = [await forgePouvoirsSans, await forgePouvoirsAvec].map(croisades => croisades.map(frontMoyen))
   avec.forEach((f, c) => assert.ok(f - sans[c] <= 1 && f >= sans[c] - 0.5, `Croisade ${c + 1} : ${sans[c]} → ${f}`))
 })
 

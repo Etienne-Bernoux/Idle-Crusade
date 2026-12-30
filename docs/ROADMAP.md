@@ -57,7 +57,7 @@ Un idle game médiéval qu'on peut lancer dans un onglet, oublier, revenir voir,
 
 **Definition of Done**
 - [x] On peut atteindre la zone 5 et battre son boss
-- [x] Pool de reliques : **11 définitions × 3 raretés** (commun / rare / légendaire) = 33 instances distinctes — l'esprit de la DoD est tenu, le compte de *noms* est de 11
+- [x] Pool de reliques : **24 définitions × 3 raretés** au butin (commun / rare / légendaire) = 72 instances distinctes, la mythique se forge
 - [x] Les actifs sont fonctionnels avec cooldowns visuels — **4/4** (US 23)
 
 ## V3 — Prestige ✅ livrée

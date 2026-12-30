@@ -14,6 +14,8 @@ Fonctionnalité: Ce que rapporte une relique
       | Hache Brisée     | Arme        | +6 % dégâts |
       | Cotte de Mailles | Armure      | +4 % dégâts |
       | Heaume Terni     | Armure      | +4 % dégâts |
+      | Arc Lunaire      | Arme        | +5 % dégâts |
+      | Peau de Loup     | Armure      | +4 % dégâts |
 
     Exemples: De l'or
       | relique           | emplacement | bonus   |
@@ -21,12 +23,17 @@ Fonctionnalité: Ce que rapporte une relique
       | Oriflamme         | Bannière    | +10 % or |
       | Amulette d'Os     | Amulette    | +7 % or  |
       | Anneau du Corbeau | Amulette    | +9 % or  |
+      | Étendard Ailé     | Bannière    | +9 % or |
+      | Étendard de la Foudre | Bannière    | +8 % or |
+      | Grelots du Fou    | Amulette    | +8 % or |
 
     Exemples: Des points de critique
       | relique          | emplacement | bonus       |
       | Dague du Traître | Arme        | +3 pts de critique |
       | Œil du Faucon    | Amulette    | +2 pts de critique |
       | Gantelet Brisé   | Armure      | +2 pts de critique |
+      | Cape de Plumes   | Armure      | +2 pts de critique |
+      | Pierre de Foudre | Amulette    | +2 pts de critique |
 
     Exemples: Un usage précis
       | relique                 | emplacement | bonus                            |
@@ -35,6 +42,7 @@ Fonctionnalité: Ce que rapporte une relique
       | Heaume du Tueur de Rois | Armure      | +10 % dégâts contre les boss      |
       | Lanterne du Veilleur    | Amulette    | +12 % dégâts contre les ombres    |
       | Cor du Héraut           | Bannière    | +14 % durée du Cri de Guerre      |
+      | Timbales de Guerre      | Bannière    | +14 % durée du Cri de Guerre |
 
   Plan du Scénario: Plus une relique est rare, plus son bonus est fort
     Étant donné la relique "Lame Rouillée" en version <rareté>

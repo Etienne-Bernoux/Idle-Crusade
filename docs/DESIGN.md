@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Cri de Guerre — cooldown | 60 s | **25 s** | volontaire (US 10 : 60 s rendait l'actif oubliable), réductible par l'Arbre |
 | Potion de Soin | Heal full armée | **retirée (US 23)** | remplacée par la Potion de Rage — l'armée n'a pas de PV |
-| Pool de reliques | 12 noms | **8 défs × 3 raretés** | l'effet (variété perçue) est tenu |
+| Pool de reliques | 12 noms | **24 défs × 3 raretés au butin** | l'effet (variété perçue) est tenu |
 | Effets de reliques | dégâts / Or / vitesse / cooldowns | **dégâts et Or seulement** | vitesse et cooldowns arriveront avec V3 |
 | Drop rate 70/25/5 | — | conforme | ✅ |
 | Coût troupes ×1.15 | — | conforme | ✅ |
@@ -616,7 +616,9 @@ remboursement est silencieux, aucun message ne l'annonce.
 Bornes de `scripts/simulate.test.js`, jouées sur 200 graines (`scripts/sample.mjs`) au lieu de 4 à 8.
 Aucune valeur de borne n'a changé, une mesure oui (la Solde, plus bas). À 4 ou 8 graines, l'Arbre
 précédent échouait sur 24 jeux de graines neufs sur 24, trois bornes par jeu en moyenne : on mesurait le tirage. `SEED_SET=1` joue les 200
-graines suivantes, `SEEDS=n` change la taille de l'échantillon.
+graines suivantes, `SEEDS=n` change la taille de l'échantillon. Les deux bornes d'écart de forge (avec et
+sans les quatre pouvoirs) se jouent sur 1 000 graines, la même suite prolongée : à 200 graines, l'écart
+passe de 0,960 à 1,065 quand on inverse seulement l'ordre des 16 sortes du catalogue.
 
 | Bornes tenues | graines 1 à 200 | 201 à 400 | 401 à 600 | 601 à 800 |
 |---|---|---|---|---|
@@ -1607,9 +1609,43 @@ frappe à la main et dps affiché. Mesuré sur six zones, 8 graines, une seule r
   contre ×1,12) et en Écarlate, et le **Cor du Héraut** égale ou bat les bannières au biome de départ
   et dans les Maudites. Les boss sont partout : la niche du Heaume n'en est pas vraiment une.
 
-**Dilution.** Passer de 11 à 16 définitions demande 45 % de boss en plus pour réunir quatre
-légendaires précises : 461 → 666 aux poids de base, 92 → 134 avec la qualité au maximum (un butin
-par boss).
+**Dilution.** Le catalogue compte 24 sortes, six par emplacement. À chances égales, passer de 16 à 24
+sortes retarde la mythique d'environ deux Croisades. Chaque relique portée attire donc 2,5 % des butins
+vers sa propre sorte (`WORN_DROP_SHARE`) : avec quatre reliques portées, une sorte portée tombe une fois
+sur 16 (6,25 %) et chacune des vingt autres 3,75 % du temps. Sans relique portée, les 24 sortes ont la
+même chance. Le levier lit le premier tirage du butin, sans en ajouter.
+
+Sa portée :
+
+- seules comptent les reliques d'un emplacement ouvert : sous le Vœu de Fer, les trois emplacements
+  fermés n'attirent rien ;
+- sous un Serment qui éteint les reliques, elles comptent quand même, puisqu'elles restent portées ;
+- tous les butins le suivent : boss (Trésor du tour compris), héron et Conseil.
+
+Joueur prudent, 1 000 graines. Part qui porte au moins une mythique, en % :
+
+| Catalogue | C3 | C4 | C5 | C6 | C7 | C8 | C9 | C10 |
+|---|---|---|---|---|---|---|---|---|
+| 16 sortes | 0,0 | 1,1 | 6,0 | 20,0 | 43,3 | 63,7 | 78,9 | 86,9 |
+| 24 sortes sans levier | 0,0 | 0,0 | 1,3 | 4,6 | 13,2 | 29,4 | 45,6 | 63,2 |
+| 24 sortes, levier à 2,5 % | 0,2 | 0,9 | 6,8 | 20,2 | 42,2 | 64,1 | 77,0 | 85,1 |
+
+Or dépensé en forge, en % de l'or gagné :
+
+| Catalogue | C3 | C4 | C5 | C6 | C7 | C8 | C9 |
+|---|---|---|---|---|---|---|---|
+| 16 sortes | 46,5 | 43,5 | 39,0 | 39,3 | 55,7 | 50,0 | 34,8 |
+| 24 sortes sans levier | 46,1 | 44,6 | 39,2 | 39,8 | 57,6 | 49,9 | 40,4 |
+| 24 sortes, levier à 2,5 % | 45,9 | 44,8 | 39,6 | 39,8 | 57,6 | 49,4 | 35,4 |
+
+Pire écart de front avec et sans forge (Croisade 6, borne : une zone) :
+
+| Catalogue | 1 000 graines |
+|---|---|
+| 16 sortes | 0,965 ± 0,034 |
+| 24 sortes sans levier | 0,875 ± 0,032 |
+| 24 sortes, levier à 2,5 % | 0,933 ± 0,034 |
+| 24 sortes, levier à 2,5 %, quatre pouvoirs dès la Croisade 7 | 0,927 ± 0,034 |
 
 ### Drop rate par boss
 
@@ -1796,8 +1832,8 @@ Base **8%**, ×3 dégâts, **armure ignorée**. C'est l'interaction qui fait le 
 | 45% | 6 600 | 15 420 | ×2,34 |
 | 55% | 5 400 | 14 580 | **×2,70** |
 
-Trois reliques portent un effet `crit` (+3 base, +18 en légendaire), réparties sur trois slots pour ne
-pas se concurrencer. Elles ajoutent des **points**, jamais un pourcentage relatif, et ces points
+Cinq reliques portent un effet `crit` (+3 base et +18 en légendaire pour la Dague du Traître, +2 et +12
+pour les quatre autres), réparties sur trois slots. Elles ajoutent des **points**, jamais un pourcentage relatif, et ces points
 sont majorés par le multiplicateur de reliques (Arbre, Panthéon, succès, vœu) comme les dégâts et l'or.
 
 > Le dps **affiché** est `averageHit` (espérance), pas le dernier tirage : un joueur compare ses achats,
@@ -1967,8 +2003,11 @@ prenait plus une pièce d'or. Mesuré sur 8 graines (`--courbe 8 --seeds=8`) :
 | front, 16 reliques | 7,3 | 9,0 | 12,0 | 12,9 | 13,3 | 14,4 | 17,0 | 17,1 |
 | or en forge, 16 reliques | 5 % | 16 % | 37 % | 49 % | 37 % | 29 % | 0 % | 0 % |
 
+Les lignes « 16 reliques » et le tableau suivant datent du catalogue à 16 sortes. Les chiffres du
+catalogue à 24 sont au § Les reliques de niche, sous « Dilution ».
+
 Ces mesures portent encore un plafond dur à +15, atteint à la septième Croisade : la forge s'arrêtait
-à nouveau. Il a été levé. Mesuré avec 16 reliques, 8 graines (`--courbe 10 --seeds=8`) ; les cinq
+à nouveau. Il a été levé. Mesuré avec un catalogue de 16 sortes, 8 graines (`--courbe 10 --seeds=8`) ; les cinq
 premières Croisades ne changent pas :
 
 | Croisade | 6 | 7 | 8 | 9 | 10 |
