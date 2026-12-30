@@ -437,7 +437,19 @@
       transform: scaleX(-1);
     }
     .standards { top: -36px; }
-    .lueur-emoji { scale: -1 1; }
+    .lueur.large::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 50%;
+      height: 40px;
+      background: radial-gradient(ellipse 50% 100% at 50% 100%, var(--couleur), transparent);
+      opacity: 0.7;
+    }
+    .lueur.large::after { inset: 2px 1px; border-width: 3px; box-shadow: 0 0 14px 3px var(--couleur), inset 0 0 12px var(--couleur); }
+    .lueurs { height: 28px; bottom: -12px; }
+    .lueur-emoji { scale: -1 1; font-size: 18px; left: calc(50% - 10px); }
     .standard:not(.actif) { flex: 0 0 22px; margin-left: -6px; }
   }
 </style>
