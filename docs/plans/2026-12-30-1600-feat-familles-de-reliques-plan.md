@@ -13,12 +13,12 @@ execution: code
 ## Goal Capsule
 
 - **Objectif :** porter deux, puis quatre reliques d'une même famille réveille un système que le joueur connaît déjà, et l'écran change à chaque palier.
-- **Moyen :** quatre familles, une par système (oiseaux, Frappe en rythme, Pas de tir, failles de boss). Les effets aident le geste ou changent le moment ; un seul ajoute vraiment de la puissance (KTD4).
-- **Ordre d'autorité :** les décisions d'Etienne (Key Decisions), puis R1 à R22, puis les KTD, puis les hypothèses. Noms, emojis, couleurs et placements restent à son jugement.
+- **Moyen :** huit reliques nouvelles, soit 24 sortes et 6 par emplacement, puis quatre familles, une par système (oiseaux, Frappe en rythme, Pas de tir, failles de boss). Les effets aident le geste ou changent le moment ; un seul ajoute vraiment de la puissance (KTD4).
+- **Ordre d'autorité :** les décisions d'Etienne (Key Decisions), puis R1 à R25, puis les KTD, puis les hypothèses. Noms, emojis, couleurs et placements restent à son jugement.
 - **Conditions d'arrêt :** s'arrêter et rendre compte, chiffres à l'appui, si une borne de `scripts/simulate.test.js` tombe sur 200 graines même avec la valeur de repli, si le test d'identité (R20) échoue, ou si une sauvegarde ancienne perd une relique. Aucune borne relâchée, aucune graine changée.
-- **Profil d'exécution :** deux PR. La première (U1 à U4) livre la mécanique, l'affichage, les Oiseleurs et la Meute. La seconde (U5 à U7) livre les Tambours et les Pourfendeurs, les deux familles qui peuvent toucher une borne serrée.
+- **Profil d'exécution :** trois PR. PR 1 (C1 à C3) : le catalogue à 24, ses icônes et la remesure du banc, seuls. PR 2 (U1 à U4) : compter, montrer, les Oiseleurs, la Meute. PR 3 (U5 à U7) : les Tambours et les Pourfendeurs.
 - **Livraison :** l'exécutant ouvre chaque PR ; Etienne relit et fusionne.
-- **À confirmer avant U1 :** l'Oriflamme compte pour deux familles, car le catalogue n'a que trois bannières (KTD1).
+- **À savoir avant C2 :** changer le catalogue rebat toutes les graines. Le test de forge verrouillé peut rougir par simple redistribution, sans régression (« La dilution au banc »).
 
 ---
 
@@ -26,10 +26,10 @@ execution: code
 
 ### Summary
 
-Le joueur porte la Cotte de Mailles. Il met la Bannière du Loup.
+Le joueur porte la Peau de Loup. Il met la Bannière du Loup.
 Une pastille passe de « 🌙 1/4 » à « 🌙 2/4 » et s'allume. Le sol sous son armée prend une lueur argentée.
 Au Pas de tir suivant, une deuxième cible dorée traverse.
-Avec la Dague du Traître et l'Œil du Faucon, la famille est complète : des lunes montent de l'armée, une troisième cible dorée passe et toutes les cibles grossissent.
+Avec l'Arc Lunaire et l'Amulette d'Os, la famille est complète : des lunes montent de l'armée, une troisième cible dorée passe et toutes les cibles grossissent.
 
 ### Problem Frame
 
@@ -39,19 +39,19 @@ Il faut donc un choix qui se voit et se joue, sans gonfler les dégâts de l'arm
 
 ### Ce que le catalogue permet
 
-Le catalogue a 5 armes, 4 armures, 3 bannières et 4 amulettes, et non 4 par emplacement.
+Aujourd'hui, 5 armes, 4 armures, 3 bannières et 4 amulettes. Avec les huit nouvelles : 6 par emplacement, dont 4 de famille et 2 sans.
 
-Répartition retenue, dénombrée sur les 240 tenues complètes possibles :
+Dénombré sur les 1 296 tenues complètes possibles :
 
 | Tenue complète | Combinaisons | Part |
 |---|---|---|
-| Aucune famille éveillée | 16 | 7 % |
-| Une famille au palier 2 | 158 | 66 % |
-| Deux familles au palier 2 | 61 | 25 % |
-| Une famille complète | 5 | 2 % |
+| Aucune famille éveillée | 648 | 50 % |
+| Une famille au palier 2 | 608 | 47 % |
+| Deux familles au palier 2 | 36 | 3 % |
+| Une famille complète | 4 | 0,3 % |
 
-- Le palier 2 arrive presque tout seul dès que les quatre emplacements sont remplis. C'est un cadeau de découverte.
-- Le palier 4 se cherche. C'est le but à moyen terme.
+- Le palier 2 arrive une fois sur deux sans le chercher, contre 93 % avec 16 sortes. Il reste une découverte, et devient aussi un petit but.
+- Le palier 4 se cherche. Il faut environ 50 butins pour avoir vu passer les quatre pièces d'une famille précise, toutes raretés confondues (calcul, « La dilution au banc »).
 - Jamais plus de deux familles éveillées à la fois. L'écran n'a que deux couleurs à montrer au plus.
 - Ces parts comptent les combinaisons à égalité. Elles ne disent pas quand un joueur y arrive : U2 le mesure.
 
@@ -64,15 +64,53 @@ Tranchées par Etienne, non rouvertes :
 - Deux paliers, 2 puis 4. On peut porter deux demi-familles.
 - Une famille par système existant : oiseaux, Frappe en rythme, Pas de tir, failles de boss. Actives dès le début du jeu.
 - Chaque palier change le visuel.
+- Huit reliques de plus, 24 sortes, pour que chaque famille se tienne.
 
 ### Les quatre familles
 
-| Famille | Arme | Armure | Bannière | Amulette | Système |
-|---|---|---|---|---|---|
-| 🪺 **Les Oiseleurs** | Lame Rouillée | Heaume Terni | Oriflamme | Anneau du Corbeau | visiteurs |
-| 🪘 **Les Tambours** | Masse du Briseur | Gantelet Brisé | Cor du Héraut | Amulette d'Os | Frappe en rythme |
-| 🌙 **La Meute** | Dague du Traître | Cotte de Mailles | Bannière du Loup | Œil du Faucon | Pas de tir |
-| 🌩️ **Les Pourfendeurs** | Épée Pourfendeuse **ou** Hache Brisée | Heaume du Tueur de Rois | Oriflamme | Lanterne du Veilleur | failles de boss |
+Les nouvelles sont en gras.
+
+| Famille | Arme | Armure | Bannière | Amulette | Thème | Système |
+|---|---|---|---|---|---|---|
+| 🪺 Les Oiseleurs | Dague du Traître | **Cape de Plumes** | **Étendard Ailé** | Anneau du Corbeau | la lame en serre, les plumes, les ailes, le corbeau | visiteurs |
+| 🪘 Les Tambours | Masse du Briseur | Gantelet Brisé | **Timbales de Guerre** | **Grelots du Fou** | la mailloche, le poing, le tambour, les grelots | Frappe en rythme |
+| 🌙 La Meute | **Arc Lunaire** | **Peau de Loup** | Bannière du Loup | Amulette d'Os | l'arc de chasse, la peau, la tête, les crocs | Pas de tir |
+| 🌩️ Les Pourfendeurs | Épée Pourfendeuse | Heaume du Tueur de Rois | **Étendard de la Foudre** | **Pierre de Foudre** | abattre les rois à coups d'éclairs | failles de boss |
+
+**Sans famille, deux par emplacement :** Lame Rouillée, Hache Brisée, Cotte de Mailles, Heaume Terni, Oriflamme, Cor du Héraut, Œil du Faucon, Lanterne du Veilleur.
+
+- **Deux anciennes et deux nouvelles par famille.** Le palier 2 s'atteint avec les reliques d'aujourd'hui, le palier 4 demande toujours deux trouvailles. Aucun conflit avec l'arithmétique des emplacements : 3 familles prennent une bannière nouvelle, la Meute prend l'arme et une armure, et il reste 1 armure et 2 amulettes pour les trois autres.
+- La Dague du Traître est le lien le plus faible : sa lame courbe se lit comme une serre, pas comme un oiseau. La seule arme nouvelle va à la Meute, dont le système est le Pas de tir.
+- La Hache Brisée et l'Oriflamme sont les plus forts nombres de leur emplacement. Les laisser hors famille crée le choix voulu : le nombre ou la famille.
+- L'Œil du Faucon ressemble à une pièce des Oiseleurs, mais l'Anneau du Corbeau tient déjà l'amulette, et une famille n'a qu'une pièce par emplacement.
+
+### Les huit reliques nouvelles
+
+À ajouter à la fin de `RELIQUES`, dans cet ordre, sans toucher aux seize lignes existantes :
+
+```js
+arc_lunaire:       { name: 'Arc Lunaire',           slot: 'arme',     sprite: '🏹', effect: { type: 'dmg',    base: 5 } },
+cape_plumes:       { name: 'Cape de Plumes',        slot: 'armure',   sprite: '🧥', effect: { type: 'crit',   base: 2 } },
+peau_loup:         { name: 'Peau de Loup',          slot: 'armure',   sprite: '🐺', effect: { type: 'dmg',    base: 4 } },
+etendard_aile:     { name: 'Étendard Ailé',         slot: 'banniere', sprite: '🪽', effect: { type: 'gold',   base: 9 } },
+timbales_guerre:   { name: 'Timbales de Guerre',    slot: 'banniere', sprite: '🥁', effect: { type: 'warcry', base: 14 } },
+etendard_foudre:   { name: 'Étendard de la Foudre', slot: 'banniere', sprite: '🏳️', effect: { type: 'gold',   base: 8 } },
+grelots_fou:       { name: 'Grelots du Fou',        slot: 'amulette', sprite: '🛎️', effect: { type: 'gold',   base: 8 } },
+pierre_foudre:     { name: 'Pierre de Foudre',      slot: 'amulette', sprite: '🪁', effect: { type: 'crit',   base: 2 } },
+```
+
+| Emplacement | Déjà couvert | Nouvelles | Meilleure pièce, inchangée |
+|---|---|---|---|
+| Arme | dégâts 5 à 6, critique 3, niche 15 | dégâts 5 | Hache Brisée, 6 |
+| Armure | dégâts 4, critique 2, boss 10 | critique 2, dégâts 4 | Cotte de Mailles, 4 |
+| Bannière | or 8 à 10, Cri 14 | or 9, Cri 14, or 8 | Oriflamme, 10 |
+| Amulette | or 7 à 9, critique 2, niche 12 | or 8, critique 2 | Anneau du Corbeau, 9 |
+
+- **Aucune niche nouvelle.** `reliques.test.js` en veut exactement quatre, et une seconde niche « boss » s'ajouterait au Heaume du Tueur de Rois.
+- **Le mélange des natures est presque gardé.** Dégâts génériques : 25 % avant, 25 % après. Critique 19 puis 21 %, or 25 puis 29 %, Cri 6 puis 8 %, niches 25 puis 17 %. La chance qu'un butin soit une arme de dégâts générique reste de 1 sur 8, une armure de dégâts aussi. Le choix de `dmg` pour l'Arc et la Peau vient de là.
+- **« Timbales » et non « Tambour de Guerre ».** Ce nom est déjà le titre de la carte du rythme à la Caserne (`BarracksModal.svelte`).
+- Les Timbales ont le même effet que le Cor du Héraut, la Peau de Loup que la Cotte de Mailles, l'Arc Lunaire que la Lame Rouillée. Le jeu a déjà ce cas (Cotte et Heaume Terni).
+- Emojis de repli : 🧥, 🪽, 🏳️, 🛎️ et 🪁 sont libres. 🏹, 🥁 et 🐺 servent déjà ailleurs, sur le même thème. Ils ne se voient que si l'icône manque.
 
 - 🪺, 🪘, 🌙 et 🌩️ ne servent nulle part dans `src/`, `features/` ni `docs/DESIGN.md`. 🐾 était tentant pour la Meute, mais il désigne déjà un type d'ennemi.
 - Couleurs : Oiseleurs `#5fe0d0`, Tambours `#ff9a3d`, Meute `#dfe6f5`, Pourfendeurs `#ff6a6a`. Aucune ne reprend une couleur de rareté ni le vert « mieux ».
@@ -110,13 +148,13 @@ Les visiteurs ne passent que toutes les 4 à 8 minutes. Le visuel du système se
 
 - Deux familles à 2 pièces : la lueur se partage, moitié gauche, moitié droite.
 - `prefers-reduced-motion` : lueur fixe, un emoji posé au pied de l'armée, pas d'étincelle ni d'éclair animé.
-- Tout est en CSS, SVG et emoji. **Aucun sprite généré n'est demandé**, les 60 crédits Higgsfield restent intacts.
+- Les effets de famille sont en CSS, SVG et emoji. Seules les huit icônes de reliques sont générées (C1).
 
 ### Où la famille et sa progression s'affichent, à 375 px
 
 1. **Panneau des reliques, sous le bouton du sac.** Une rangée de pastilles « 🪺 2/4 », une par famille ayant au moins une pièce portée. Quatre au plus, sur une seule ligne : environ 72 px chacune plus trois espaces de 6 px, soit 306 px pour 355 disponibles. Hauteur tapable de 44 px. Pastille grise à 1, colorée à 2 et 3, dorée et cerclée à 4.
 2. **Toucher une pastille** déplie un encart dessous, dans le même panneau : le nom, les deux phrases (la seconde grisée tant qu'elle dort) et les quatre pièces avec leur état, « portée », « dans le sac » ou « à trouver ». Un second toucher le referme. Ce n'est pas un nouvel écran.
-3. **Cadre d'une relique.** La marque de famille en bas à gauche (✨ mythique reste en haut à droite). L'Oriflamme en porte une seconde en bas à droite. Marque de 14 px au moins, affichée à partir d'un cadre de 36 px.
+3. **Cadre d'une relique.** La marque de famille en bas à gauche (✨ mythique reste en haut à droite). Jamais plus d'une marque par relique ; les huit sans famille n'en ont pas. Marque de 14 px au moins, affichée à partir d'un cadre de 36 px.
 4. **Ligne du sac.** Le texte n'apparaît que si le choix fait changer un palier : « 🌙 réveille la Meute » ou « 🪺 endort les Oiseleurs ». Aucun compteur sur les autres lignes, et aucun nouveau filtre : les deux rangées actuelles sont pleines.
 5. **Statistiques, section Reliques.** Une ligne par famille éveillée : « 🪺 Les Oiseleurs · 2 pièces ».
 
@@ -127,8 +165,8 @@ Les visiteurs ne passent que toutes les 4 à 8 minutes. Le visuel du système se
 - **R1.** Une famille compte les reliques portées dans les emplacements ouverts, une par emplacement.
 - **R2.** La sorte compte, quelle que soit la rareté : une commune vaut une mythique.
 - **R3.** Les paliers sont 2 et 4. À 3 pièces, l'effet reste celui du palier 2. Le palier 4 garde celui du palier 2.
-- **R4.** L'Oriflamme compte pour les Oiseleurs et pour les Pourfendeurs à la fois.
-- **R5.** L'Épée Pourfendeuse et la Hache Brisée comptent chacune pour l'arme des Pourfendeurs.
+- **R4.** Une sorte appartient à une famille au plus.
+- **R5.** Chaque famille a exactement une sorte par emplacement. Huit sortes, deux par emplacement, n'ont pas de famille.
 - **R6.** Chaque famille est complète avec quatre pièces, et jamais plus de deux familles ne sont éveillées ensemble.
 
 **Effets**
@@ -157,7 +195,13 @@ Les visiteurs ne passent que toutes les 4 à 8 minutes. Le visuel du système se
 
 - **R20.** Systèmes éteints, une partie simulée avec familles est identique, graine par graine, à une partie sans.
 - **R21.** Aucun champ nouveau dans la sauvegarde. `SAVE_VERSION` reste à 6.
-- **R22.** Aucun tirage au butin ne change : même catalogue, même ordre, mêmes graines.
+- **R22.** Les familles ne changent aucun tirage au butin. Seule la PR 1 y touche, en agrandissant le catalogue.
+
+**Agrandir le catalogue (PR 1)**
+
+- **R23.** Le butin compte 24 sortes, à chances égales, 6 par emplacement. La rareté se tire comme avant.
+- **R24.** Aucune relique nouvelle ne dépasse la meilleure de son emplacement, et aucune nature d'effet n'est nouvelle.
+- **R25.** Une partie d'avant s'ouvre sans rien perdre, sac et reliques portées compris.
 
 ### Key Flows
 
@@ -168,15 +212,16 @@ Les visiteurs ne passent que toutes les 4 à 8 minutes. Le visuel du système se
 
 ### Acceptance Examples
 
-- **AE1.** Cotte de Mailles et Bannière du Loup portées, rien d'autre : la Meute est à 2, sa manche a deux cibles dorées.
+- **AE1.** Peau de Loup et Bannière du Loup portées, rien d'autre : la Meute est à 2, sa manche a deux cibles dorées.
 - **AE2.** Une troisième pièce de la Meute : la pastille dit 3/4, l'effet reste celui de 2.
-- **AE3.** Heaume Terni, Oriflamme et Lanterne du Veilleur : Oiseleurs et Pourfendeurs sont tous deux à 2, avec trois reliques.
-- **AE4.** Une Oriflamme commune et une Lame Rouillée mythique : les Oiseleurs sont à 2.
+- **AE3.** Dague du Traître, Cape de Plumes, Étendard de la Foudre et Pierre de Foudre : Oiseleurs et Pourfendeurs sont tous deux à 2.
+- **AE4.** Un Étendard Ailé commun et une Dague du Traître mythique : les Oiseleurs sont à 2.
 - **AE5.** Meute complète, manche déjà ouverte, le joueur change d'amulette : la manche garde ses trois cibles dorées.
 - **AE6.** Pourfendeurs à 2, compétence lancée 5,5 s après l'annonce : la faille s'ouvre. Sans la famille, l'annonce serait manquée.
 - **AE7.** Pourfendeurs complets et Riposte : la faille dure 12 coups (6 + 4 + 2).
 - **AE8.** Serment en cours, quatre pièces portées : aucun effet, aucune lueur.
 - **AE9.** Vœu de Fer : seule l'arme compte, au plus « 1/4 ».
+- **AE10.** Le butin de 240 boss compte 24 sortes, 10 fois chacune.
 
 ### Success Criteria
 
@@ -186,15 +231,15 @@ Les visiteurs ne passent que toutes les 4 à 8 minutes. Le visuel du système se
 
 ### Scope Boundaries
 
-Hors lot : une dix-septième relique, une famille par biome, un filtre « famille », un succès ou une quête de famille, un effet à 3 pièces, un changement du butin pour favoriser une pièce manquante.
+Hors lot : une vingt-cinquième relique, une nature d'effet nouvelle, une famille par biome, un filtre « famille », un succès ou une quête de famille, un effet à 3 pièces, un butin qui favorise une pièce manquante.
 
 ### Dependencies
 
-`main` à `48f1eb9`. Aucun ticket ouvert ne bloque.
+`main` à `e9e6ea2`. Aucun ticket ouvert ne bloque. U1 et U2 sont commencées sur `feat/relic-families` avec l'ancienne répartition : elles se rebasent sur la PR 1 et reprennent les pièces ci-dessus.
 
 ### Sources
 
-`src/lib/reliques.js`, `pouvoirs.js`, `visiteur.js`, `rythme.js`, `tir.js`, `boss.js`, `resume.js`, `relique-compare.js`, `src/App.svelte`, `scripts/simulate.mjs`, `scripts/simulate.test.js`, `docs/DESIGN.md`, plan du 2026-12-29 sur les reliques à pouvoir.
+`src/lib/reliques.js`, `save.js`, `public/sw.js`, `src/assets/sprites/PROMPTS.md`, `pouvoirs.js`, `visiteur.js`, `rythme.js`, `tir.js`, `boss.js`, `resume.js`, `relique-compare.js`, `src/App.svelte`, `scripts/simulate.mjs`, `scripts/simulate.test.js`, `docs/DESIGN.md`, plan du 2026-12-29 sur les reliques à pouvoir.
 
 ---
 
@@ -202,18 +247,16 @@ Hors lot : une dix-septième relique, une famille par biome, un filtre « famill
 
 ### Décisions techniques
 
-**KTD1. L'Oriflamme pour deux familles, deux armes pour une.** Il faut 16 places et le catalogue en offre 5/4/3/4.
+**KTD1. Huit reliques ajoutées à la fin, aucune déplacée.** Décision d'Etienne. Elle remplace l'Oriflamme partagée et la famille à deux armes.
 
-| Option | Coût | Sort |
-|---|---|---|
-| Une bannière partagée, une famille à deux armes | Une phrase de plus à comprendre | **retenue** |
-| Une 17e relique, bannière nouvelle | Change tous les tirages et toutes les graines du banc, dilue le butin, laisse quand même une arme en trop | refusée |
-| Changer une relique d'emplacement | Casse les reliques déjà portées et `features/reliques/effets.feature` | refusée |
+- Aucune relique existante ne change d'emplacement, d'effet ni d'identifiant : les parties en cours gardent leur stuff.
+- `rollRelique` ne change pas. Il lit déjà la taille du catalogue, et consomme toujours deux tirages par butin : la sorte, puis la rareté. À graine égale, seule la sorte change ; la rareté du même tirage reste la même.
+- Les icônes entrent avant le catalogue : `reliques.test.js` exige un fichier `relique_<id>.webp` par sorte.
 
 **KTD2. Un module pur, `src/lib/familles.js`.** Sur le modèle de `pouvoirs.js` :
 
-- `FAMILLES` : identifiant, nom, emoji, couleur, pièces par emplacement (listes d'identifiants), phrases des deux paliers.
-- `famillesDe(defId)` : les familles d'une relique.
+- `FAMILLES` : identifiant, nom, emoji, couleur, pièces par emplacement (un identifiant chacun), phrases des deux paliers.
+- `familleDe(defId)` : la famille d'une relique, ou `null`.
 - `famillesPortees(equipped, slots, serment)` : pour chaque famille, le nombre de pièces, le palier (0, 2 ou 4) et le sommeil.
 - `effetsDeFamille(portees)` : un objet plat, neutre par défaut : `{ passageMult: 1, attenteMult: 1, silence: 2, remplissage: 1, dorees: 1, cibleMult: 1, sursis: 0, failleTicks: 0 }`.
 - `paliersChanges(avant, apres)` : sert au bandeau et à la ligne du sac.
@@ -242,7 +285,28 @@ Les modules des systèmes ne connaissent pas les familles. Ils reçoivent une va
 
 **KTD7. Les cibles dorées en plus se tirent après les autres.** `planDeTir(graine, { dorees = 1, cibleMult = 1 })` ajoute ses tirages à la fin. Le plan de base reste identique à graine égale. Naissances : la deuxième entre 1,5 et 2,6 s, la troisième entre 8,2 et 8,9 s. Avec 2,7 s de traversée, la dernière sort à 11,6 s, avant la fin à 12 s. Le grossissement se pose sur chaque cible du plan (`gros`), et `placeCible` le lit : l'affichage et le toucher partagent donc le même rayon.
 
-**KTD8. La sauvegarde ne change pas.** `equipped` y est déjà. Une version ancienne en cache ignore les familles et ne perd rien.
+**KTD8. La sauvegarde ne change pas de format, et aucune garde n'est ajoutée.** `SAVE_VERSION` reste à 6.
+
+| Cas | Ce qui se passe | Perte |
+|---|---|---|
+| Partie d'avant, jeu nouveau | Aucune relique nouvelle dans la sauvegarde. `hydrate` retrouve les seize identifiants | aucune |
+| Partie avec reliques nouvelles, jeu ancien | `migrate` rend telle quelle toute sauvegarde de version 6 ou plus. `parseSave` ne vérifie que la forme des entrées, pas leur sorte. Puis `hydrate` (`App.svelte`, ligne 2346) filtre par `RELIQUES[r.defId]` : la relique inconnue quitte le sac, et un emplacement porté devient vide. Aucun plantage, aucun message | **définitive** dès la sauvegarde automatique suivante |
+| Code d'export d'un jeu nouveau, importé dans un ancien | Même chemin, `parseImport` puis `hydrate` | la même, sur la copie |
+
+Exposition réelle, faible : `public/sw.js` va d'abord au réseau pour la page. Un jeu ancien ne tourne donc que hors ligne avec un cache périmé, dans un onglet qui importe un code plus récent, ou **après un retour en arrière du déploiement**. Le troisième cas est le seul à craindre.
+
+- Monter `SAVE_VERSION` ne protège rien : les versions déjà livrées acceptent toute version supérieure. C'est la limite déjà écrite dans `docs/DESIGN.md` pour les mythiques.
+- Une garde dans le jeu nouveau ne servirait qu'au prochain ajout de reliques. Pas dans ce lot.
+- **Règle à tenir :** une fois la PR 1 en ligne, ne jamais la révoquer en bloc. Pour reculer, garder les 24 définitions et restreindre seulement le tirage aux 16 premières.
+
+**KTD9. Le levier de compensation, éteint par défaut.** S'il faut compenser la dilution : chaque relique portée prend **2,5 % des butins** pour sa propre sorte.
+
+- Avec quatre reliques portées, une sorte portée tombe à 2,5 % + 90 % / 24 = 6,25 %, soit exactement 1 sur 16, comme aujourd'hui. Les autres sortes tombent à 3,75 %.
+- Il vise ce que la dilution abîme : le sacrifice à la forge et la mythique de la relique portée. Il ne dépasse pas le rythme actuel, donc il ne devrait pas creuser l'écart de forge au-delà d'aujourd'hui.
+- `rollRelique(rng, weights, portees = [])` lit le même premier tirage. Aucun tirage de plus, et sans argument le résultat est identique.
+- Contrepartie : les pièces manquantes d'une famille tombent 10 % moins souvent. Le scénario « à chances égales » (R23) devient « deux sortes non portées ont la même chance ».
+
+Écartés : deux légendaires au lieu de trois pour une mythique (rouvre une règle tranchée et va bien au-delà du besoin) ; plus de légendaires au butin (monte la puissance de tous, donc l'écart de forge) ; un sac plus grand au départ (n'agit pas sur les sacs de 60 et 90).
 
 ### Règles d'interaction
 
@@ -274,20 +338,93 @@ Les modules des systèmes ne connaissent pas les familles. Ils reçoivent une va
 
 | Risque | Gravité | Parade |
 |---|---|---|
+| Le test de forge verrouillé rougit par simple redistribution des graines | **élevée** | Comparaison appariée à 1000 graines, puis arrêt et compte rendu ; aucune graine choisie |
+| Avec le sac de départ (30 places), les triples ralentissent plus que de 1,5 | moyenne | Mesure C3, levier KTD9 |
+| Retour en arrière après la mise en ligne : reliques nouvelles perdues | moyenne | Règle de KTD8 |
 | Tambours 4 rapproche le joueur occasionnel du parfait (42 % de son gain, borne 60 %) | moyenne | Repli : +1 par coup au lieu de doubler |
 | Pourfendeurs 4 creuse l'écart de forge, déjà à 1,130 en C6 failles ouvertes, hors borne verrouillée | moyenne | Comparaison appariée (protocole), repli à 1 coup |
 | Panneau trop dense à 375 px | moyenne | Pastilles sur une ligne, détail replié |
 | Trois signaux colorés sur l'armée (sol, fanions, rangs) | moyenne | La lueur reste derrière les soldats, un seul emoji monte à la fois |
-| Le palier 2 arrive trop facilement | faible | C'est la découverte ; à juger en jeu |
+| Le palier 4 arrive trop tard pour un enfant | moyenne | `--familles` dit à quelle Croisade ; à juger en jeu |
 | La troisième cible dorée croise d'autres cibles | faible | Mêmes tests de placement que l'actuelle, sur 200 graines |
 
 ---
 
-## Simulateur et banc
+## La dilution au banc (PR 1)
+
+### Où le nombre de sortes compte
+
+| Endroit | Effet de 16 à 24 |
+|---|---|
+| `rollRelique` | Chaque sorte passe de 6,25 % à 4,17 %. Même nombre de tirages aléatoires |
+| Fusion des triples, `rangeInventory` | Trois copies d'une même sorte : 1,5 fois plus long |
+| Sac, une place par sorte et par rareté | De 48 à 72 sortes hors mythiques, pour 30, 40, 60 ou 90 places. Le sac de 30 déborde plus, celui de 90 ne déborde pas |
+| Fonte, `weakestSorte` | Plus de fonte au sac de 30, donc un peu d'or en plus et des paires de communes perdues avant leur triple |
+| `sacrificeRelique` | Copies légendaires de la pièce portée plus rares : forge plus lente |
+| `fusionsMythiques`, `forgerMythique` | Trois légendaires de même sorte : mythiques plus tardives |
+| Simulateur, `ramasser` | Même tirage que le jeu : aucune ligne à changer |
+| `stuffDeReference` | Identique : aucune nouvelle ne dépasse la meilleure de son emplacement (comparaison stricte) |
+| `meilleurStuff` | Essaie huit pièces de plus. À effet égal, il garde l'ancienne. Un peu plus long |
+| Succès (`achievements.js`) | Aucun ne compte les sortes. Trouver, trouver des légendaires, forger, fusionner : seul « Fusionner » avance moins vite |
+| Tests et étapes | `butin.feature` (16 devient 24, 160 boss deviennent 240) ; étapes « plein de 30 sortes » et `forge.mjs` section 8 : construites depuis `Object.keys(RELIQUES)`, elles tiennent, mais les sortes changent. Le garde « le catalogue tient sous le plus petit inventaire » passe (24 pour 30) |
+| Graines verrouillées | Toutes les parties avec butin changent |
+
+### Ce que le calcul annonce
+
+Tirages simulés avec le vrai `rangeInventory`, 400 suites de butins, une relique par boss. Ce n'est **pas** le banc : ni combat, ni Croisades.
+
+| Butins nécessaires, chances de base | 16 sortes | 24 sortes | 24 et levier |
+|---|---|---|---|
+| Première mythique possible, sorte quelconque, sac 30 | 110 | 165 | 152 |
+| Première mythique d'une des quatre portées, sac 30 | 171 | 340 | 196 |
+| Une sorte portée précise, sac 30 | 293 | 678 | 380 |
+| Première mythique possible, sorte quelconque, sac 60 | 107 | 147 | 136 |
+| Première mythique d'une des quatre portées, sac 60 | 157 | 232 | 158 |
+| Une sorte portée précise, sac 60 | 242 | 360 | 240 |
+| Reliques fondues en 200 butins, sac 30 | 45 | 97 | 95 |
+
+- Le sac de 90 donne les mêmes chiffres que celui de 60.
+- **Au sac de 30, la dilution n'est pas de 1,5 mais proche de 2**, car la fonte emporte des paires. À partir de 60 places, on retrouve 1,5. Une fonte double veut aussi dire plus de rapports de fonte à lire.
+- Quatre légendaires précises, sans compter les fusions : 1 000 boss au lieu de 666 aux chances de base, 200 au lieu de 134 à la qualité maximale.
+
+### Sens attendu, à vérifier
+
+| Mesure | Avant (1000 graines, joueur prudent) | Attendu |
+|---|---|---|
+| Pire écart de forge | 0,966 ± 0,034, borne 1 | égal ou un peu plus bas : moins de copies à sacrifier |
+| Compagnonnages | 0,935, borne 1,05 | stable |
+| Fronts, Croisades 1 à 10 | 7,09 8,97 12,20 12,78 13,05 13,97 16,97 17,21 17,38 17,48 | stables jusqu'à C4, un peu plus bas ensuite |
+| Part de l'or en forge, Croisades 3 à 9 | plancher 20 % | à surveiller : la seule borne basse qui peut souffrir |
+| Au moins une mythique portée, C3 à C10 | 0, 1, 8, 21, 41, 64, 80, 89 % | recul d'environ une Croisade |
+
+### Séparer une régression d'une redistribution
+
+1. Deux copies de travail, `e9e6ea2` et la branche, mêmes graines, `SEEDS=1000`. Relever par graine et par Croisade : front, durée, or en forge, mythiques portées, avec et sans forge.
+2. Calculer la différence **graine par graine**, puis sa moyenne et son erreur type. Au-delà de deux erreurs types, c'est un effet du catalogue. En deçà, on ne conclut pas à un effet.
+3. **Témoin :** une troisième copie de travail, jetable, garde les 16 sortes mais en inverse l'ordre. Les règles sont les mêmes, seules les parties changent. L'écart entre `e9e6ea2` et ce témoin montre l'ampleur d'une redistribution pure. Un écart du catalogue qui reste dans cette ampleur n'est pas une régression.
+4. Seulement ensuite, les tests verrouillés à 200 graines.
+
+Le script de comparaison reste hors du dépôt.
+
+### Que faire du résultat
+
+| Constat | Décision |
+|---|---|
+| Tout vert | Écrire les chiffres dans `docs/DESIGN.md`, livrer sans levier |
+| **Mythiques trop rares** : à une Croisade de C5 à C9, la part de joueurs prudents qui en portent une à la Croisade suivante reste sous l'ancienne valeur de cette Croisade (recul de plus d'une Croisade) | Allumer le levier KTD9 à 2,5 %, remesurer tout |
+| Or en forge sous 20 % | Même levier |
+| Une borne tombe à 200 graines **et** la différence appariée à 1000 dépasse deux erreurs types | Vraie régression. Essayer le levier s'il va dans le bon sens, sinon s'arrêter |
+| Une borne tombe à 200 graines, mais 1000 graines la tiennent et la différence appariée est nulle | Redistribution. **S'arrêter et rendre compte.** Ne changer ni la borne, ni les graines, ni l'ordre du catalogue pour verdir |
+
+Le dernier cas est plausible pour la forge : 0,960 ± 0,078 pour une borne de 1, et `SEED_SET=1` est déjà rouge à 1,025 sans rien changer. Recommandation à soumettre alors à Etienne : garder la borne de 1 et mesurer ce seul test sur 1000 graines, au prix d'un banc plus long.
+
+---
+
+## Simulateur et banc des familles
 
 ### Ce que le banc voit aujourd'hui
 
-Les bornes de forge et de compagnonnages se mesurent **sans** visiteurs, tir, failles ni clics en rythme. Les familles n'y changent rien par construction. R20 le prouve au lieu de le supposer.
+Les bornes de forge et de compagnonnages se mesurent **sans** visiteurs, tir, failles ni clics en rythme. Une fois le catalogue posé, les familles n'y changent rien par construction. Leurs mesures partent donc de la PR 1, pas de `e9e6ea2`. R20 le prouve au lieu de le supposer.
 Les vraies contraintes sont ailleurs : visiteurs, bannière, rythme, tir, Riposte.
 
 ### Modélisation (U2)
@@ -332,18 +469,64 @@ Mesurer d'abord chaque famille seule à 4 pièces, puis les six paires à 2 piè
 
 ## Implementation Units
 
-### PR 1 : la mécanique, les Oiseleurs, la Meute
+### PR 1 : le catalogue à 24
 
-Le catalogue de la PR 1 ne contient que ces deux familles. Aucune pastille ne promet donc un effet absent.
+Aucune famille dans cette PR. Un commit par unité, chacun vert.
+
+#### C1. Les huit icônes
+
+- **Goal :** une image par relique nouvelle. Commit `feat: draw icons for eight new relics`.
+- **Dependencies :** aucune. Passe avant C2, dont le test exige les fichiers.
+- **Files :** `src/assets/sprites/relique_<id>.webp` (huit), `src/assets/sprites/PROMPTS.md` (« 16 icônes » devient 24, huit lignes, options de détourage).
+- **Approach :** Z Image, `--aspect_ratio 1:1`, « Gabarit à reprendre » de `PROMPTS.md`, puis `cutout-sprite.mjs` et `npm run sprites` (profil `relique_`, 256 × 256, q68).
+
+| Fichier | `<subject>` | Détourage attendu |
+|---|---|---|
+| `relique_arc_lunaire` | recurve hunting bow shaped like a crescent moon, thick bright silver blue limbs, brown leather grip in the middle, one straight white bowstring, a small grey wolf fang hanging from the grip, floating diagonally | `--solo --holes` |
+| `relique_cape_plumes` | short cloak made of big overlapping turquoise and blue bird feathers, round golden clasp at the neck, front view, spread open, empty, nobody wearing it | `--solo` |
+| `relique_peau_loup` | thick grey wolf pelt cloak with the wolf head as a hood on top, bright yellow eyes, brown leather strap with a bronze buckle, front view, empty, nobody wearing it | `--solo` |
+| `relique_etendard_aile` | battle standard on a short golden pole, topped by two large white spread wings, one bright turquoise square flag cloth hanging below the wings, the flag cloth is very large | `--solo --holes` |
+| `relique_timbales_guerre` | big round copper war kettledrum with a cream white drum skin on top, a bright orange banner cloth with golden fringe wrapped around its front, two crossed wooden mallets resting on the drum skin | `--solo --holes` |
+| `relique_etendard_foudre` | battle standard on a short black iron pole, one large deep purple flag cloth with a jagged torn bottom edge and one big bright yellow lightning bolt emblem in the middle, waving to the right | `--solo` |
+| `relique_grelots_fou` | round golden bracelet with five big shiny round golden jingle bells hanging from it, red and green ribbon wrapped around the ring, a large hole in the middle | `--solo --holes` |
+| `relique_pierre_foudre` | pendant with one big jagged bright blue crystal, a glowing yellow lightning bolt inside the crystal, dark iron claw setting, small golden loop on top | `--solo --holes` |
+
+- **Verification :** chaque icône lue à 32, 40 et 72 px sur fond sombre, à côté des seize existantes. Les huit ne se confondent ni entre elles ni avec la Bannière du Loup, l'Oriflamme et l'Amulette d'Os. Environ 5 à 15 Ko chacune, comme les seize.
+- **Stop :** les options sont des attentes, pas des essais. Après trois générations ratées sur un sujet, garder l'emoji n'est pas possible (le test l'interdit) : montrer les essais à Etienne.
+
+#### C2. Le catalogue à 24
+
+- **Goal :** huit reliques de plus tombent au butin. Commit `feat: grow the relic catalogue from sixteen to twenty-four kinds`.
+- **Requirements :** R21, R23, R24, R25.
+- **Dependencies :** C1.
+- **Files :** `src/lib/reliques.js` et son test, `features/reliques/butin.feature`, `features/reliques/effets.feature`, `src/lib/save.test.js`, `features/INVENTAIRE.md`.
+- **Approach :** huit lignes à la fin de `RELIQUES`, rien d'autre. `rollRelique`, le simulateur et la sauvegarde ne changent pas.
+- **Test scenarios, unitaires :** 6 sortes par emplacement ; aucune relique générique au-dessus de 6, 4, 10 et 9 ; toujours quatre niches ; une sauvegarde de version 6 garde son sac et ses quatre reliques portées. **Gherkin :** AE10, et une ligne par relique nouvelle dans « Le bonus de chaque relique commune ».
+- **Verification :** boucle courte, `forge.mjs` et `visiteur.mjs`, puis un butin nouveau vu à l'écran, au sac et porté, à 375 px.
+- **Stop :** un test d'exemple casse pour une autre raison que le nombre de sortes.
+
+#### C3. Remesurer
+
+- **Goal :** savoir ce que la dilution a changé. Commit `docs: record the twenty-four kind dilution measured at the bench`, avec le levier dans un commit à part s'il faut l'allumer : `feat: let worn relics draw one drop in ten to their own kind`.
+- **Dependencies :** C2.
+- **Files :** `docs/DESIGN.md`. Avec le levier : `src/lib/reliques.js` et son test, `src/App.svelte` (trois appels), `scripts/simulate.mjs` (deux appels), `butin.feature`.
+- **Verification :** protocole « La dilution au banc », en entier.
+- **Stop :** les deux dernières lignes du tableau de décision.
+
+### PR 2 : la mécanique, les Oiseleurs, la Meute
+
+U1 et U2 existent déjà en partie sur `feat/relic-families` avec des données provisoires. Après la fusion de la PR 1 : rebaser, remplacer les pièces, retirer l'Oriflamme partagée et la seconde arme.
+
+La table des familles de la PR 2 ne contient que ces deux familles. Aucune pastille ne promet donc un effet absent.
 
 #### U1. Compter et montrer
 
 - **Goal :** la famille se compte, se lit et se voit. Commit `feat: count worn relic families and light the army ground`.
 - **Requirements :** R1 à R6, R13, R14, R16 (armée, cadres), R17 à R19, R21, R22.
-- **Dependencies :** aucune.
+- **Dependencies :** PR 1.
 - **Files :** `src/lib/familles.js`, `src/lib/familles.test.js`, `src/lib/relique-compare.js` et son test, `src/components/FamillesPortees.svelte` (pastilles et encart), `RelicIcon.svelte`, `RelicPanel.svelte`, `RelicBagModal.svelte`, `ArmyRanks.svelte`, `StatsModal.svelte`, `src/App.svelte`, `features/reliques/familles.feature`, `features/reliques/reliques.steps.js`, `features/INVENTAIRE.md`, `scripts/verif/forge.mjs`, `scripts/verif/mobile.mjs`.
 - **Approach :** `RelicIcon` reçoit `portees` (facultatif) et ne marque rien au butin, au Conseil ni dans la scène mythique. La lueur est un pseudo-élément derrière `.army`, hors du flux. `upgradeSlots` et `rankCandidates` reçoivent un prédicat « endort une famille ».
-- **Test scenarios, unitaires :** chaque emplacement de chaque famille existe et porte des reliques du bon emplacement ; les 600 tenues, vides comprises, n'éveillent jamais plus de deux familles ; chaque famille atteint 4 ; paliers à 1, 2, 3 et 4 ; rareté indifférente ; Serment ; Vœu de Fer ; `paliersChanges`. Les tests R4 et R5 arrivent en U6 avec la quatrième famille.
+- **Test scenarios, unitaires :** chaque famille a une relique existante et du bon emplacement par emplacement ; aucune sorte dans deux familles ; les 2 401 tenues, emplacements vides compris, n'éveillent jamais plus de deux familles ; chaque famille atteint 4 ; paliers à 1, 2, 3 et 4 ; rareté indifférente ; Serment ; Vœu de Fer ; `paliersChanges`. Le compte « huit sans famille, deux par emplacement » arrive en U6 avec la quatrième famille.
 - **Test scenarios, Gherkin logique :** AE1 (compte), AE2, AE8, AE9. **Navigateur :** équiper la deuxième pièce allume la pastille et le sol ; la ligne du sac annonce la famille qu'elle endort ; le bandeau attend la fermeture du sac.
 - **Attention :** « famille » sert déjà dans les étapes de `succes/` et `quetes/`. Ne pas le réserver dans `features/vocabulaire.json`. Les étapes commencent par « relique », déjà réservé.
 - **Verification :** boucle courte, puis captures à 320, 375, 768 et 1280 px avec étendards, fanions et rangs présents ensemble.
@@ -382,13 +565,13 @@ Le catalogue de la PR 1 ne contient que ces deux familles. Aucune pastille ne pr
 - **Verification :** boucle courte. Pas de banc : aucune constante d'équilibre ne bouge.
 - **Stop :** si les grandes cibles se chevauchent au point de gêner à 320 px, revenir à 1,15.
 
-### PR 2 : les Tambours, les Pourfendeurs
+### PR 3 : les Tambours, les Pourfendeurs
 
 #### U5. 🪘 Les Tambours
 
 - **Goal :** la cadence pardonne le silence, puis monte plus vite. Commit `feat: hold and fill the war drum faster with the drummers family`.
 - **Requirements :** R8, R16.
-- **Dependencies :** PR 1.
+- **Dependencies :** PR 2.
 - **Files :** `src/lib/familles.js`, `src/lib/rythme.js` et son test, `src/components/Tambour.svelte`, `src/App.svelte`, `features/reliques/familles.feature`, `scripts/verif/rythme.mjs`, `scripts/simulate.mjs`, `scripts/simulate.test.js`.
 - **Approach :** `laisserFiler(rythme, repere, battements, silence = 2)` et `jugerFrappe(..., record, remplissage = 1)`. Le second cercle reprend la phase du premier (`caler`), sinon il contredit le battement.
 - **Test scenarios :** quatre battements de silence sans perte, un point perdu au cinquième ; +2 et +4 ; plafond inchangé ; un raté coûte autant qu'avant. **Navigateur :** l'anneau garde sa cadence après 3 battements, le second cercle bat à 4 pièces.
@@ -399,10 +582,10 @@ Le catalogue de la PR 1 ne contient que ces deux familles. Aucune pastille ne pr
 
 - **Goal :** plus de temps pour parer, puis une faille plus longue. Commit `feat: widen the boss parry and the breach with the cleavers family`.
 - **Requirements :** R4, R5, R10, R11, R12, R15, R16.
-- **Dependencies :** PR 1.
+- **Dependencies :** PR 2.
 - **Files :** `src/lib/familles.js` et son test, `src/lib/boss.js`, `src/lib/resume.js` et leurs tests, `src/App.svelte`, `src/app.css` (`.telegraph`, `.breach`), `src/components/FailleEclair.svelte`, `features/reliques/familles.feature`, `scripts/verif/vague.mjs`, `scripts/simulate.mjs`, `scripts/simulate.test.js`.
 - **Approach :** KTD5. À 375 px, l'annonce réduit déjà le boss : les battements restants tiennent dans la bordure, sans ligne de plus.
-- **Test scenarios :** `issueAnnonce` à 6, 7 et 8 battements, parée ou non, avec et sans sursis ; une parade valable aujourd'hui l'est encore ; faille à 6, 8, 10 et 12 coups ; une annonce en sursis survit au rechargement ; AE3 ; les deux armes comptent. **Navigateur :** AE6, puis l'éclair visible tant que la faille dure.
+- **Test scenarios :** `issueAnnonce` à 6, 7 et 8 battements, parée ou non, avec et sans sursis ; une parade valable aujourd'hui l'est encore ; faille à 6, 8, 10 et 12 coups ; une annonce en sursis survit au rechargement ; AE3 ; huit sortes sans famille, deux par emplacement. **Navigateur :** AE6, puis l'éclair visible tant que la faille dure.
 - **Verification :** banc à 200 graines (Riposte, front), puis la mesure « tout allumé » à 1000 graines.
 - **Stop :** protocole.
 
@@ -421,7 +604,8 @@ Le catalogue de la PR 1 ne contient que ces deux familles. Aucune pastille ne pr
 | Porte | Quand | Commande ou moyen |
 |---|---|---|
 | Boucle courte, moins de 3 min | à chaque itération | `npm run build`, `npm run test:unit`, `npm run features`, une sonde de l'unité |
-| Banc, 200 graines | U2, U3, U5, U6 | `node --test scripts/simulate.test.js` |
+| Banc, 200 graines | C3, U2, U3, U5, U6 | `node --test scripts/simulate.test.js` |
+| Dilution, 1000 graines | une fois, C3 ; une seconde si le levier s'allume | avant, après et témoin, graine par graine |
 | Tout allumé, 1000 graines | une fois, fin de U6 | comparaison appariée avec et sans famille, moyenne et erreur type |
 | Preuve par retrait | chaque scénario et chaque sonde | vus rouges avec l'effet retiré, au moins un par palier |
 | Navigateur, passe complète | une fois par PR, par l'orchestrateur | `npm run features:navigateur` et les sondes, à 320, 375, 768 et 1280 px |
@@ -429,7 +613,7 @@ Le catalogue de la PR 1 ne contient que ces deux familles. Aucune pastille ne pr
 
 ## Definition of Done
 
-- R1 à R22 couverts, chaque règle visible ayant son scénario dans le même commit.
+- R1 à R25 couverts, chaque règle visible ayant son scénario dans le même commit.
 - Bornes et graines inchangées, tests du banc verts, plus les nouveaux.
 - Pour chaque famille, trois captures à 375 px : aucune, 2 et 4 pièces. Elles se distinguent sans légende.
 - Une sauvegarde de version 6 s'ouvre sans perte.
@@ -442,7 +626,10 @@ Le catalogue de la PR 1 ne contient que ces deux familles. Aucune pastille ne pr
 
 | Existant | Conflit | Traitement |
 |---|---|---|
-| Décision « 16 sortes, 4 par emplacement » | Le catalogue est à 5/4/3/4 | KTD1, à confirmer |
+| Bornes et graines verrouillées, « rien ne bouge » | Le catalogue change toutes les parties avec butin | Protocole de la PR 1, arrêt si un test verrouillé rougit |
+| Carte « Tambour de guerre » de la Caserne | Une bannière du même nom prêterait à confusion | « Timbales de Guerre » |
+| `reliques.test.js`, une icône par sorte | Le catalogue ne peut pas passer avant les images | C1 avant C2 |
+| Scénario « Les seize reliques ont la même chance » | Devient faux | Réécrit en C2 |
 | « Actives dès le début du jeu » | Le Pas de tir s'ouvre au boss de la zone 2 | L'encart de la Meute dit « s'éveille avec le Pas de tir » jusque-là |
 | `src/lib/tir.test.js:134`, une seule cible dorée | Vrai seulement sans la famille | U4 : le test garde l'appel sans options, un autre couvre 2 et 3 |
 | `restoreBoss`, 1 à 6 battements | Le sursis descend sous 1 | KTD5 |
@@ -455,7 +642,10 @@ Le catalogue de la PR 1 ne contient que ces deux familles. Aucune pastille ne pr
 
 ## Ce qui reste non prouvé
 
-- Rien n'a été mesuré. Les effets sont dimensionnés par calcul et par les marges relevées dans `docs/DESIGN.md`.
+- Rien n'a été mesuré au banc. Le tableau de dilution vient d'un tirage de butins isolé, sans combat ni Croisades.
+- Le recul réel des mythiques, en Croisades, et le sens de l'écart de forge : inconnus avant C3.
+- Aucune des huit icônes n'a été générée. Les options de détourage sont déduites des seize existantes.
+- Les effets sont dimensionnés par calcul et par les marges relevées dans `docs/DESIGN.md`.
 - La Croisade où un joueur complète sa première famille : inconnue avant U2.
 - L'effet du sursis d'annonce sur un vrai joueur : le banc pare toujours.
 - L'effet des cibles plus grandes sur le score moyen : le banc suppose le score plein.
@@ -467,13 +657,13 @@ Le catalogue de la PR 1 ne contient que ces deux familles. Aucune pastille ne pr
 
 **À confirmer en premier**
 
-1. L'Oriflamme compte pour deux familles, et les Pourfendeurs ont deux armes possibles (KTD1).
+1. Si le test de forge rougit par simple redistribution, garde-t-on la borne de 1 en mesurant ce test sur 1000 graines ? Recommandé. La question ne se pose que si le cas arrive en C3.
 
 **Tranché à ta place, réversible**
 
-2. Les noms, les emojis, les couleurs et la répartition des 16 sortes.
+2. Les noms, les emojis, les couleurs, les huit reliques nouvelles et leurs chiffres, et les huit laissées sans famille. Après la mise en ligne, un nom se change encore ; un identifiant ne se change plus.
 3. Les huit effets et leurs chiffres.
-4. La rareté ne compte pas : une commune vaut une mythique.
+4. La rareté ne compte pas : une commune vaut une mythique. Le bouton « forger au maximum » réduit le coût d’un changement de pièce : il est livré avec la PR 2.
 5. Les familles dorment sous tous les Serments, pas seulement Mains nues.
 6. À 3 pièces, rien de plus qu'à 2.
 7. Une relique qui endort une famille quitte « à équiper » et « Le meilleur ».
@@ -481,9 +671,9 @@ Le catalogue de la PR 1 ne contient que ces deux familles. Aucune pastille ne pr
 9. Les pastilles sont dans le panneau des reliques, pas dans le sac.
 10. Les cibles dorées en plus comptent pour le record du Pas de tir. Il sera donc plus facile à battre.
 11. Sac plein, le jeu peut fondre la seule copie d'une pièce de famille non portée.
-12. Aucun sprite généré.
+12. Aucun sprite généré pour les effets de famille.
 
 **À regarder en jeu**
 
-13. Le palier 2 s'obtient presque sans y penser (93 % des tenues complètes en éveillent au moins une). Est-ce une bonne surprise, ou trop facile ?
+13. Une tenue complète sur deux éveille une famille au hasard. Le premier éveil arrive-t-il assez tôt pour ton fils ?
 14. La lueur au sol se remarque-t-elle quand l'armée est grande ?
