@@ -6,7 +6,7 @@ import {
   RELIC_LEVEL_LIMIT, forgeProgress, reliquesWithSprites, RELIC_TIER_LEVELS, EFFECT_LABELS, levelMult, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique,
   applyRelicMult, effectLabel, relicDamageMult, warCryDurationMult, sumEffects, WARCRY_DURATION_MAX, NICHE_LABELS,
   sacrificeCandidates, sacrificeRelique, stackInventory, nextRarity, fusableGroups, fuseRelique,
-  fusionsMythiques, forgerMythique,
+  fusionsMythiques, forgerMythique, WORN_DROP_SHARE,
 } from './reliques.js'
 import { TRESOR_DU_TOUR } from './regles.js'
 import { rarityWeights } from './prestige.js'
@@ -668,4 +668,45 @@ test('a mythic already owned stops the offer, its doubles are left to the sacrif
   assert.deepEqual(fusionsMythiques(haches(0, 0, 0), { ...nue(), arme: mythe }), [])
   assert.deepEqual(fusionsMythiques([...haches(0, 0, 0), mythe], nue()), [])
   assert.equal(sacrificeRelique(mythe, haches(0, 0, 0), 5).relic.level, 1)
+})
+
+const worn = ids => ids.map((defId, uid) => ({ uid, defId, rarity: 'commun' }))
+const fourWorn = worn(['hache_brisee', 'peau_loup', 'oriflamme', 'pierre_foudre'])
+const sweep = Array.from({ length: 960 }, (_, i) => (i + 0.5) / 960)
+const tally = (portees, share) => sweep.reduce((counts, roll) => {
+  const { defId } = rollRelique(seqRng([roll, 0]), null, portees, share)
+  return { ...counts, [defId]: (counts[defId] ?? 0) + 1 }
+}, {})
+
+test('with nothing worn or a zero share, the draw is the plain one', () => {
+  const ids = Object.keys(RELIQUES)
+  const edges = [0, 0.9999999999999999, ...ids.flatMap((_, i) => [i / ids.length, (i + 1) / ids.length - 1e-12])]
+  for (const roll of [...sweep, ...edges]) {
+    const plain = ids[Math.floor(roll * ids.length)]
+    assert.equal(rollRelique(seqRng([roll, 0])).defId, plain)
+    assert.equal(rollRelique(seqRng([roll, 0]), null, []).defId, plain)
+    assert.equal(rollRelique(seqRng([roll, 0]), null, fourWorn, 0).defId, plain)
+  }
+})
+
+test('each worn relic draws its share of the drops to its own kind', () => {
+  assert.equal(WORN_DROP_SHARE, 0.025)
+  const counts = tally(fourWorn)
+  for (const id of Object.keys(RELIQUES)) {
+    assert.equal(counts[id], fourWorn.some(r => r.defId === id) ? 60 : 36, id)
+  }
+})
+
+test('the worn share takes no extra roll and stays in the catalogue at both ends', () => {
+  for (const roll of [0, 0.9999999999999999]) {
+    const rolls = [roll, 0.8]
+    const drop = rollRelique(() => rolls.shift(), null, fourWorn)
+    assert.ok(RELIQUES[drop.defId])
+    assert.equal(drop.rarity, 'rare')
+    assert.equal(rolls.length, 0)
+  }
+})
+
+test('a ghost relic worn draws nothing', () => {
+  assert.deepEqual(tally(worn(['disparue'])), tally([]))
 })

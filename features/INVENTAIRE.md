@@ -37,7 +37,7 @@ n'appartiennent à aucun lot : un besoin de changement se signale, il ne se fait
 ### reliques
 Fichiers : `effets`, `butin`, `forge`, `fusion`, `sacrifice`, `inventaire`, `patine`.
 Modules : `reliques.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chances de rareté).
-- `logique` Vingt-quatre sortes, six par emplacement, à chances égales au butin (`reliques.js`)
+- `logique` Vingt-quatre sortes, six par emplacement, à chances égales au butin, sauf la part que chaque relique portée attire vers sa sorte (`reliques.js`)
 - `logique` Une relique du sac se compare à celle portée dans son emplacement (`relique-compare.js`)
 - `navigateur` Il faut toucher deux fois pour ranger une relique forgée
 - `navigateur` Le sac a son écran, l'écran principal garde les reliques portées et leur forge
