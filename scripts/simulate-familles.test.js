@@ -29,8 +29,13 @@ test('quatre pièces d Oiseleurs : les mêmes visiteurs dans le même ordre, plu
   }
 })
 
-test('les Pourfendeurs n ont pas encore d effet', () => {
-  for (const seed of GRAINES) assert.deepEqual(resume(partie(seed, { famille: 'pourfendeurs' })), resume(partie(seed)), `graine ${seed}`)
+test('les Pourfendeurs n agissent que sur la faille, et seulement à quatre pièces', () => {
+  const durees = options => GRAINES.map(seed => profonde(seed, options).ticks)
+  for (const seed of GRAINES) {
+    assert.deepEqual(resume(partie(seed, { famille: 'pourfendeurs', famillePieces: 2 })), resume(partie(seed)), `graine ${seed}`)
+    assert.deepEqual(resume(partie(seed, { faille: false, famille: 'pourfendeurs' })), resume(partie(seed, { faille: false })), `graine ${seed}`)
+  }
+  assert.notDeepEqual(durees({ famille: 'pourfendeurs' }), durees({}))
 })
 
 test('les Tambours ne changent rien sans joueur au rythme, et remplissent plus vite l anneau de celui qui le tient', () => {

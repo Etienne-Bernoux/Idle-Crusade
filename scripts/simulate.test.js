@@ -356,6 +356,21 @@ test('les Tambours ne déplacent le front que d une zone au plus', async () => {
   }
 })
 
+test('les Pourfendeurs complets écourtent les combats de boss sans les emporter, avec ou sans Riposte', async () => {
+  const sansRiposte = TREE.map(n => n.id).filter(id => id !== 'guerre-merveille1')
+  for (const [qui, noeuds] of [['sans Riposte', sansRiposte], ['avec Riposte', TREE.map(n => n.id)]]) {
+    const [sans, avec] = await Promise.all([{}, { famille: 'pourfendeurs' }].map(async options => moyenne(await sampleBossTicks(noeuds, true, options))))
+    assert.ok(avec < sans && avec >= 0.9 * sans, `${qui} : ${sans} → ${avec} coups`)
+  }
+})
+
+test('les Pourfendeurs complets ne déplacent le front que d une zone au plus', async () => {
+  const front = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
+  const [sans, avec] = await Promise.all([{}, { famille: 'pourfendeurs' }].map(options => sampleCampaign({ cycles: 6, faille: true, ...options })))
+  avec.forEach((parties, c) => assert.ok(Math.abs(front(parties) - front(sans[c])) <= 1,
+    `Croisade ${c + 1} : ${front(sans[c])} → ${front(parties)}`))
+})
+
 test('sans armée, même un clic parfait à la Frappe maximale ne remplace pas l armée', () => {
   const duree = (recrute, joueur) => runUntilZoneCleared([], 5, recrute, {}, 'croisade',
     { joueur, carry: { frappe: recrute ? 0 : 6 }, relics: false, actives: false, seed: 3 }).perZone.map(z => z.ticks)

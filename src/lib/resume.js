@@ -14,7 +14,7 @@ export function savedWave(data, zoneIndex) {
 export function bossSnapshot({ isBoss, fired, missed, telegraph, ticksLeft, activeState }) {
   if (!isBoss) return { bossFired: null, bossMissed: null, bossPending: null, bossTicksLeft: 0 }
   const pending = telegraph && !isCountered(telegraph, activeState) ? telegraph : null
-  return { bossFired: fired, bossMissed: missed, bossPending: pending, bossTicksLeft: pending ? ticksLeft : 0 }
+  return { bossFired: fired, bossMissed: missed, bossPending: pending, bossTicksLeft: pending ? Math.max(1, ticksLeft) : 0 }
 }
 
 const listOf = (value, valid) => Array.isArray(value) && value.every(valid) ? [...value] : null

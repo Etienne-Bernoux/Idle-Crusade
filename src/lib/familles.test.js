@@ -36,7 +36,7 @@ test('every outfit wakes two families at most, and every live family can be comp
     assert.ok(eveillees.length <= 2)
     eveillees.filter(f => f.palier === 4).forEach(f => completes.add(f.id))
   }
-  assert.deepEqual([...completes].sort(), ['meute', 'oiseleurs', 'tambours'])
+  assert.deepEqual([...completes].sort(), ['meute', 'oiseleurs', 'pourfendeurs', 'tambours'])
 })
 
 test('the tiers are two and four pieces', () => {
@@ -53,11 +53,9 @@ test('rarity does not count', () => {
   assert.equal(etat(equipped).oiseleurs.palier, 2)
 })
 
-test('a family whose effects are still to come is counted but never wakes', () => {
-  const portees = famillesPortees(porter('epee_pourfendeuse', 'heaume_tueur_rois', 'etendard_foudre', 'pierre_foudre'))
-  const famille = portees.find(f => f.id === 'pourfendeurs')
-  assert.deepEqual([famille.pieces, famille.palier], [4, 0])
-  assert.deepEqual(effetsDeFamille(portees), EFFETS_NEUTRES)
+test('two free relics per slot stay outside the families', () => {
+  const libres = Object.keys(RELIQUES).filter(id => !familleDe(id))
+  assert.deepEqual(famillesPortees(porter(...libres)).map(f => f.pieces), [0, 0, 0, 0])
 })
 
 test('an oath puts every family to sleep but keeps the count', () => {
@@ -78,6 +76,8 @@ test('the effects are neutral by default and tier four keeps tier two', () => {
   assert.deepEqual(effetsDeFamille([{ id: 'oiseleurs', palier: 4 }]), { ...EFFETS_NEUTRES, passageMult: 1.5, attenteMult: 0.8 })
   assert.deepEqual(effetsDeFamille([{ id: 'tambours', palier: 2 }]), { ...EFFETS_NEUTRES, silence: 4 })
   assert.deepEqual(effetsDeFamille([{ id: 'tambours', palier: 4 }]), { ...EFFETS_NEUTRES, silence: 4, remplissage: 2 })
+  assert.deepEqual(effetsDeFamille([{ id: 'pourfendeurs', palier: 2 }]), { ...EFFETS_NEUTRES, sursis: 2 })
+  assert.deepEqual(effetsDeFamille([{ id: 'pourfendeurs', palier: 4 }]), { ...EFFETS_NEUTRES, sursis: 2, failleTicks: 2 })
 })
 
 test('a change of tier is told apart from a change of count', () => {

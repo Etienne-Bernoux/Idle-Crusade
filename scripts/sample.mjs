@@ -19,9 +19,9 @@ const JOBS = {
   durations: ({ first, seeds, options }) => dureesDeRun({ ...options, premiere: first, seeds }),
   bestGear: ({ args }) => meilleurStuff(...args),
   rhythm: ({ first, seeds, options }) => mesurerRythme({ ...options, premiere: first, seeds, joueurs: ['absent', 'occasionnel', 'parfait'] }),
-  bossTicks: ({ first, seeds, treeNodes, faille }) => Array.from({ length: seeds }, (_, i) => {
+  bossTicks: ({ first, seeds, treeNodes, faille, options }) => Array.from({ length: seeds }, (_, i) => {
     const trace = { events: [], waves: [] }
-    runUntilZoneCleared(treeNodes, 16, true, {}, 'croisade', { seed: 1 + first + i, faille, trace, relics: false, actives: false })
+    runUntilZoneCleared(treeNodes, 16, true, {}, 'croisade', { ...options, seed: 1 + first + i, faille, trace, relics: false, actives: false })
     return trace.waves.filter(w => w.boss).reduce((s, w) => s + w.ticks, 0)
   }),
   zonePace: ({ first, seeds, treeNodes, target }) => Array.from({ length: seeds }, (_, i) => {
@@ -101,7 +101,7 @@ export const sampleRhythm = options => inChunks('rhythm', { options }).then(chun
   joueurs: Object.fromEntries(Object.keys(joueurs).map(id => [id, chunks.flatMap(mesures => mesures[i].joueurs[id])])),
 })))
 
-export const sampleBossTicks = (treeNodes, faille) => inChunks('bossTicks', { treeNodes, faille }).then(chunks => chunks.flat())
+export const sampleBossTicks = (treeNodes, faille, options) => inChunks('bossTicks', { treeNodes, faille, options }).then(chunks => chunks.flat())
 
 export const sampleZonePace = (treeNodes, target) => inChunks('zonePace', { treeNodes, target }).then(chunks => {
   const runs = chunks.flat()

@@ -33,6 +33,7 @@
   import Annonce from './components/Annonce.svelte'
   import ZonePuces from './components/ZonePuces.svelte'
   import JetonsArmee from './components/JetonsArmee.svelte'
+  import FailleEclair from './components/FailleEclair.svelte'
   import Tambour from './components/Tambour.svelte'
   import Recharge from './components/Recharge.svelte'
   import WonderFoe from './components/WonderFoe.svelte'
@@ -81,7 +82,7 @@
   import { SERMENTS, MATIERES, sermentEffects, metaSousSerment, sermentsOuverts, sanitizeSceaux, jurer, resolveSerment,
     sermentTenu, noterZone, sceauxGagnes, sceauAmeliore } from './lib/serments.js'
   import { TELEGRAPHS, TELEGRAPH_THRESHOLDS, TELEGRAPH_TICKS, BREACH_DMG_MULT, BREACH_TICKS,
-    telegraphsFor, isCountered, bossDebuffs } from './lib/boss.js'
+    telegraphsFor, isCountered, issueAnnonce, bossDebuffs } from './lib/boss.js'
   import { newlyUnlocked, achievementEffects,
     progress as achievementProgress, sanitizeAchievements, achievementById } from './lib/achievements.js'
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades, trainTroopMax } from './lib/upgrades.js'
@@ -288,6 +289,7 @@
   let bossTelegraph = null     // annonce en cours, null sinon
   let bossTicksLeft = 0
   let breachTicksLeft = 0
+  let failleFoudre = false
   let showPrestigeScreen = false
   let showArbre = false
   let herald = null
@@ -2042,17 +2044,18 @@
     if (isBoss && !muet) {
       if (bossTelegraph) {
         bossTicksLeft -= 1
-        if (bossTicksLeft <= 0) {
-          if (isCountered(bossTelegraph, activeState)) {
-            breachTicksLeft = BREACH_TICKS + meta.breachTicks
-            if (withAnim) sonner('faille')
-            if (withAnim) triggerCritFlash()
-          } else {
-            bossMissed = [...bossMissed, bossTelegraph]
-            if (withAnim) triggerShake()
-          }
-          bossTelegraph = null
+        const { sursis, failleTicks } = effetsDeFamille(famillesIci())
+        const issue = issueAnnonce({ ticksLeft: bossTicksLeft, paree: isCountered(bossTelegraph, activeState), sursis })
+        if (issue === 'faille') {
+          breachTicksLeft = BREACH_TICKS + meta.breachTicks + failleTicks
+          failleFoudre = failleTicks > 0
+          if (withAnim) sonner('faille')
+          if (withAnim) triggerCritFlash()
+        } else if (issue === 'manquee') {
+          bossMissed = [...bossMissed, bossTelegraph]
+          if (withAnim) triggerShake()
         }
+        if (issue !== 'attend') bossTelegraph = null
       } else {
         const pct = enemyHp / enemy.hpMax
         const idx = TELEGRAPH_THRESHOLDS.findIndex((t, i) =>
@@ -2693,6 +2696,7 @@
       <div class="enemy-stage">
       <Tambour repere={lastTickAt} points={rythme.points} ouverts={cransOuverts(deepestEver).length}
         coup={coupDeTambour} onde={ondes} boss={isBoss} away={isRespawning} discret={armeeDps > 0} palier={familles.find(f => f.id === 'tambours')?.palier ?? 0} />
+        {#if breachTicksLeft > 0 && failleFoudre}<FailleEclair />{/if}
       <button
         class="enemy-sprite"
         class:hit={isHit}
@@ -2737,13 +2741,17 @@
       </div>
       <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees} />
       {#if bossTelegraph}
-        <div class="telegraph" transition:fade={{ duration: 150 }}>
+        <div class="telegraph" class:foudre={effetsDeFamille(familles).sursis} transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
           <span class="telegraph-tell">{TELEGRAPHS[bossTelegraph].tell}</span>
+          {#if effetsDeFamille(familles).sursis}
+            {@const reste = bossTicksLeft + effetsDeFamille(familles).sursis}
+            <span class="telegraph-reste" role="img" aria-label="Temps pour parer : {formatNumber(reste)}">{#each Array(Math.max(0, reste)) as _}<i></i>{/each}</span>
+          {/if}
         </div>
       {/if}
       {#if breachTicksLeft > 0}
-        <div class="breach" transition:fade={{ duration: 150 }}>💥 FAILLE OUVERTE · dégâts ×{formatExact(BREACH_DMG_MULT)}
+        <div class="breach" class:foudre={failleFoudre} transition:fade={{ duration: 150 }}>💥 FAILLE OUVERTE · dégâts ×{formatExact(BREACH_DMG_MULT)}
           <span class="breach-beats" aria-hidden="true">{#each Array(breachTicksLeft) as _}<i></i>{/each}</span>
         </div>
       {/if}

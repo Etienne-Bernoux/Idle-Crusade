@@ -41,6 +41,11 @@ test('an announcement already countered is not asked again', () => {
   assert.equal(restoreBoss(data, 0.6).telegraph, null)
 })
 
+test('an announcement in its grace beats survives a reload', () => {
+  const res = restoreBoss(bossSnapshot({ ...fight, telegraph: 'fureur', ticksLeft: -1 }), 0.6)
+  assert.deepEqual([res.telegraph, res.ticksLeft], ['fureur', 1])
+})
+
 test('a damaged boss without the fields does not replay passed announcements', () => {
   for (const data of [{}, serialize({}), { bossFired: 'x', bossMissed: ['nope'] }, { bossFired: [7] }]) {
     assert.deepEqual(restoreBoss(data, 0.4), { fired: [0, 1], missed: [], telegraph: null, ticksLeft: 0 })
