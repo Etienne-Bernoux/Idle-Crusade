@@ -10,6 +10,7 @@ const VUES = { '375': TEL, '1280': BUREAU }
 
 const DERNIER_RANG = Object.fromEntries(TROOP_ORDER.map(id => [id, RANK_LEVELS.at(-1)]))
 const partie = (o = {}) => SAVE({
+  troopUpgrades: DERNIER_RANG,
   currentZone: 14, zonesUnlocked: 14, zonesCleared: 13, deepestEver: 14, legendeDeepest: 14, legendeCount: 1,
   counts: { paysan: 1, soldat: 1, chevalier: 1, champion: 1, paladin: 1 }, ...o,
 })
@@ -69,7 +70,7 @@ const navigateur = await chromium.launch({ channel: 'chrome', headless: true })
 
 for (const [largeur, vue] of Object.entries(VUES)) {
   titre(`Écran de la Légende (${largeur} px)`)
-  const { ctx, page, erreurs } = await ouvrir(navigateur, partie({ legendePoints: 550 }), vue)
+  const { ctx, page, erreurs } = await ouvrir(navigateur, partie({ legendePoints: 550, troopUpgrades: {} }), vue)
   await page.locator('.header-btn', { hasText: 'Légende' }).click()
   await page.waitForSelector('.troupes-legende')
   await jusqua(page, () => page.evaluate(() => [...document.querySelectorAll('.troupe img')].every(i => i.complete && i.naturalWidth > 0)), { pas: 100 })
@@ -105,19 +106,22 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   }
   const apres = await save(page)
   ck('cinq achats enregistrés aussitôt', apres.legendePoints === 50 && apres.legendTroops.join() === 'jacquerie,lances,charge,geant,jugement', `${apres.legendePoints} ${apres.legendTroops}`)
+  const endormies = await page.locator('.troupe-sommeil').allTextContents()
+  ck('chaque carte acquise dit qu\'elle attend le dernier rang', endormies.length === 5 && endormies[0].includes('S\'éveille au dernier rang du Paysan'), endormies[0])
+  ck('aucun débordement après achat', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await cliche(page, `legende-achetee-${largeur}`)
   ck('aucune erreur', erreurs.length === 0, erreurs[0])
   await ctx.close()
 
   titre(`Costumes dans l'armée (${largeur} px)`)
   const TOUTES = ['jacquerie', 'lances', 'charge', 'geant', 'jugement']
-  const simple = await ouvrir(navigateur, partie({ legendTroops: TOUTES }), vue)
+  const simple = await ouvrir(navigateur, partie({ legendTroops: TOUTES, troopUpgrades: {} }), vue)
   await simple.page.waitForTimeout(2500)
   const aucun = await costumes(simple.page)
   ck('sous le dernier rang, chaque troupe garde son apparence', aucun.length === 0, aucun.join(' '))
   await cliche(simple.page, `armee-sous-le-rang-${largeur}`, { fullPage: true })
   await simple.ctx.close()
-  const armee = await ouvrir(navigateur, partie({ legendTroops: TOUTES, troopUpgrades: DERNIER_RANG }), vue)
+  const armee = await ouvrir(navigateur, partie({ legendTroops: TOUTES }), vue)
   await jusqua(armee.page, async () => (await costumes(armee.page)).length === 5)
   const vus = await costumes(armee.page)
   ck('au dernier rang les cinq costumes paraissent', vus.length === 5, vus.join(' '))
@@ -230,6 +234,28 @@ for (const [id, pct, reste] of [['lances', 75, 67], ['geant', 58, 33]]) {
   ck(`${id} : le boss tombe à ${reste} %`, applique, `${await vie(page)}`)
   ck(`${id} : aucune scène`, await page.evaluate(() => window.__scenes) === 0)
   await ctx.close()
+}
+
+titre('Sous le dernier rang : achetée mais endormie')
+{
+  const SOUS_LE_RANG = Object.fromEntries(TROOP_ORDER.map(id => [id, RANK_LEVELS.at(-1) - 1]))
+  const toutes = ['jacquerie', 'lances', 'charge', 'geant', 'jugement']
+  for (const depart of [1, 5]) {
+    const { ctx, page } = await ouvrir(navigateur, partie({ legendTroops: toutes, troopUpgrades: SOUS_LE_RANG, wave: depart }))
+    await page.waitForTimeout(2500)
+    ck(`vague ${depart} inchangée, aucune scène`, await vague(page) === depart && await scenes(page) === 0)
+    await ctx.close()
+  }
+  for (const pct of [75, 55]) {
+    const { ctx, page } = await ouvrir(navigateur, faceAuBoss(14, pct, toutes, { troopUpgrades: SOUS_LE_RANG }))
+    await page.waitForTimeout(2500)
+    ck(`boss à ${pct} % intact, aucune scène`, await vie(page) === pct && await scenes(page) === 0)
+    await ctx.close()
+  }
+  const juge = await ouvrirAvecHorloge(faceAuBoss(16, 70, toutes, { troopUpgrades: SOUS_LE_RANG }), BUREAU)
+  await juge.page.clock.runFor(60500)
+  ck('sable écoulé : le boss reprend ses forces, aucune scène', await vie(juge.page) === 100 && await scenes(juge.page) === 0)
+  await juge.ctx.close()
 }
 
 titre('Sans amélioration, le boss est intact')

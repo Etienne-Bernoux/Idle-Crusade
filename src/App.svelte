@@ -60,7 +60,7 @@
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
-  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
+  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
   import LegendeScene from './components/LegendeScene.svelte'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
@@ -1069,7 +1069,7 @@
 
   function retournerLeVerre() {
     verre = retourner(verre)
-    if (isBoss && jugementRises({ owned: legendTroops, fighting: alignes, judged: bossJudged })) {
+    if (isBoss && jugementRises({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, judged: bossJudged })) {
       bossJudged = true
       bossMissed = []
       pushPop('visiteur', 'Le Jugement ! Le boss garde ses blessures.', 0)
@@ -2102,7 +2102,7 @@
 
   function lancerPouvoirs(surge, withAnim) {
     if (isBoss) return false
-    const assaut = { owned: legendTroops, fighting: alignes, wave, waves: zoneOf(currentZone, biome, voie).waves }
+    const assaut = { owned: legendTroops, fighting: alignes, trained: troopUpgrades, wave, waves: zoneOf(currentZone, biome, voie).waves }
     const chargees = chargedWaves(assaut)
     if (!chargees && !jacquerieTramples(assaut)) return false
     if (chargees) enfoncerVagues(chargees - 1, surge, withAnim)
@@ -2129,7 +2129,7 @@
     // chemins (direct et rattrapage) la traversent — sinon un retour de longue
     // absence sauterait les annonces et le boss serait gratuit.
     if (isBoss) {
-      const ecrase = geantCrushes({ owned: legendTroops, fighting: alignes, hp: enemyHp, hpMax: enemy.hpMax, crushed: bossCrushed })
+      const ecrase = geantCrushes({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, hp: enemyHp, hpMax: enemy.hpMax, crushed: bossCrushed })
       if (ecrase !== null) bossCrushed = true
       arracher('geant', ecrase, withAnim)
     }
@@ -2158,7 +2158,7 @@
           rendreLaMain()
           if (withAnim) sonner('telegraphe')
           bossTicksLeft = TELEGRAPH_TICKS
-          arracher('lances', lancesRain({ owned: legendTroops, fighting: alignes, hp: enemyHp, hpMax: enemy.hpMax }), withAnim)
+          arracher('lances', lancesRain({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, hp: enemyHp, hpMax: enemy.hpMax }), withAnim)
         }
       }
     }
@@ -3099,7 +3099,7 @@
   {#if showLegendeScreen}
     <LegendeModal {canLegende} pending={pendingLegende} {legendeDeepest} {legendePoints}
       seuil={LEGENDE_MIN_ZONE} rows={pantheonRows} {serment} aDesSceaux={sceauxGagnes(sceaux).length > 0}
-      troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
+      troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), awake: legendAwake(l.id, troopUpgrades), troopName: TROOPS[l.troop].name, spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
       respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={doLegende} onClose={() => showLegendeScreen = false} />
   {/if}
 

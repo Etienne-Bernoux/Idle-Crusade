@@ -1,3 +1,5 @@
+import { RANK_LEVELS, rankOf } from './upgrades.js'
+
 export const TROOP_LEGEND_COST = 100
 export const JACQUERIE_EVERY = 5
 export const CHARGE_WAVES = 5
@@ -44,32 +46,36 @@ export function legendarySkins(troops, owned, spriteUrls) {
   return out
 }
 
-function leads(owned, id, fighting) {
-  return owned.includes(id) && fighting[troopLegendById(id).troop] > 0
+export function legendAwake(id, trained) {
+  return rankOf(trained, troopLegendById(id).troop) >= RANK_LEVELS.length
+}
+
+function leads(owned, id, fighting, trained) {
+  return owned.includes(id) && fighting[troopLegendById(id).troop] > 0 && legendAwake(id, trained)
 }
 
 function torn(hp, hpMax, pct) {
   return hp > 1 ? Math.max(1, hp - Math.round(hpMax * pct / 100)) : null
 }
 
-export function lancesRain({ owned, fighting, hp, hpMax }) {
-  return leads(owned, 'lances', fighting) ? torn(hp, hpMax, LANCES_PCT) : null
+export function lancesRain({ owned, fighting, trained, hp, hpMax }) {
+  return leads(owned, 'lances', fighting, trained) ? torn(hp, hpMax, LANCES_PCT) : null
 }
 
-export function geantCrushes({ owned, fighting, hp, hpMax, crushed }) {
-  if (crushed || !leads(owned, 'geant', fighting) || hp > hpMax * GEANT_AT_PCT / 100) return null
+export function geantCrushes({ owned, fighting, trained, hp, hpMax, crushed }) {
+  if (crushed || !leads(owned, 'geant', fighting, trained) || hp > hpMax * GEANT_AT_PCT / 100) return null
   return torn(hp, hpMax, GEANT_PCT)
 }
 
-export function jugementRises({ owned, fighting, judged }) {
-  return !judged && leads(owned, 'jugement', fighting)
+export function jugementRises({ owned, fighting, trained, judged }) {
+  return !judged && leads(owned, 'jugement', fighting, trained)
 }
 
-export function jacquerieTramples({ owned, fighting, wave, waves }) {
-  return leads(owned, 'jacquerie', fighting) && wave < waves && wave % JACQUERIE_EVERY === 0
+export function jacquerieTramples({ owned, fighting, trained, wave, waves }) {
+  return leads(owned, 'jacquerie', fighting, trained) && wave < waves && wave % JACQUERIE_EVERY === 0
 }
 
-export function chargedWaves({ owned, fighting, wave, waves }) {
-  if (wave !== 1 || !leads(owned, 'charge', fighting)) return 0
+export function chargedWaves({ owned, fighting, trained, wave, waves }) {
+  if (wave !== 1 || !leads(owned, 'charge', fighting, trained)) return 0
   return Math.max(0, Math.min(CHARGE_WAVES, waves - 1))
 }

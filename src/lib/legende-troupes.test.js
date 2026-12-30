@@ -1,7 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { TROOP_LEGENDS, TROOP_LEGEND_COST, sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises } from './legende-troupes.js'
+import { TROOP_LEGENDS, TROOP_LEGEND_COST, sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake } from './legende-troupes.js'
 import { TROOP_ORDER } from './content.js'
+import { RANK_LEVELS } from './upgrades.js'
+
+const trained = Object.fromEntries(TROOP_ORDER.map(id => [id, RANK_LEVELS.at(-1)]))
 
 test('one upgrade per troop, a hundred points each', () => {
   assert.deepEqual(TROOP_LEGENDS.map(l => l.troop), TROOP_ORDER)
@@ -34,14 +37,14 @@ test('an owned upgrade replaces the final rank look of its troop and nothing els
 })
 
 test('the jacquerie tramples every fifth wave, never the boss', () => {
-  const base = { owned: ['jacquerie'], fighting: { paysan: 1 }, waves: 10 }
+  const base = { owned: ['jacquerie'], fighting: { paysan: 1 }, trained, waves: 10 }
   assert.deepEqual([4, 5, 6, 10].map(wave => jacquerieTramples({ ...base, wave })), [false, true, false, false])
   assert.equal(jacquerieTramples({ ...base, wave: 5, owned: [] }), false)
   assert.equal(jacquerieTramples({ ...base, wave: 5, fighting: { paysan: 0 } }), false)
 })
 
 test('the great charge fells five waves at the gate of a zone and leaves the boss', () => {
-  const base = { owned: ['charge'], fighting: { chevalier: 1 }, wave: 1, waves: 10 }
+  const base = { owned: ['charge'], fighting: { chevalier: 1 }, trained, wave: 1, waves: 10 }
   assert.equal(chargedWaves(base), 5)
   assert.equal(chargedWaves({ ...base, waves: 4 }), 3)
   assert.equal(chargedWaves({ ...base, wave: 2 }), 0)
@@ -50,7 +53,7 @@ test('the great charge fells five waves at the gate of a zone and leaves the bos
 })
 
 test('the rain of spears tears eight percent off an announcing boss and never finishes it', () => {
-  const base = { owned: ['lances'], fighting: { soldat: 1 }, hp: 750, hpMax: 1000 }
+  const base = { owned: ['lances'], fighting: { soldat: 1 }, trained, hp: 750, hpMax: 1000 }
   assert.equal(lancesRain(base), 670)
   assert.equal(lancesRain({ ...base, hp: 50 }), 1)
   assert.equal(lancesRain({ ...base, hp: 0 }), null)
@@ -59,7 +62,7 @@ test('the rain of spears tears eight percent off an announcing boss and never fi
 })
 
 test('the giant tears a quarter off a boss at sixty percent, once, and never finishes it', () => {
-  const base = { owned: ['geant'], fighting: { champion: 1 }, hp: 600, hpMax: 1000, crushed: false }
+  const base = { owned: ['geant'], fighting: { champion: 1 }, trained, hp: 600, hpMax: 1000, crushed: false }
   assert.equal(geantCrushes(base), 350)
   assert.equal(geantCrushes({ ...base, hp: 601 }), null)
   assert.equal(geantCrushes({ ...base, hp: 100 }), 1)
@@ -69,9 +72,22 @@ test('the giant tears a quarter off a boss at sixty percent, once, and never fin
 })
 
 test('the judgment rises once per boss and needs a paladin fighting', () => {
-  const base = { owned: ['jugement'], fighting: { paladin: 1 }, judged: false }
+  const base = { owned: ['jugement'], fighting: { paladin: 1 }, trained, judged: false }
   assert.equal(jugementRises(base), true)
   assert.equal(jugementRises({ ...base, judged: true }), false)
   assert.equal(jugementRises({ ...base, owned: [] }), false)
   assert.equal(jugementRises({ ...base, fighting: { paladin: 0 } }), false)
+})
+
+test('no power wakes before the final rank of its troop', () => {
+  const short = Object.fromEntries(TROOP_ORDER.map(id => [id, RANK_LEVELS.at(-1) - 1]))
+  const owned = TROOP_LEGENDS.map(l => l.id)
+  const fighting = Object.fromEntries(TROOP_ORDER.map(id => [id, 1]))
+  const asleep = { owned, fighting, trained: short }
+  assert.equal(jacquerieTramples({ ...asleep, wave: 5, waves: 10 }), false)
+  assert.equal(chargedWaves({ ...asleep, wave: 1, waves: 10 }), 0)
+  assert.equal(lancesRain({ ...asleep, hp: 750, hpMax: 1000 }), null)
+  assert.equal(geantCrushes({ ...asleep, hp: 600, hpMax: 1000, crushed: false }), null)
+  assert.equal(jugementRises({ ...asleep, judged: false }), false)
+  for (const id of owned) assert.deepEqual([legendAwake(id, short), legendAwake(id, trained)], [false, true])
 })
