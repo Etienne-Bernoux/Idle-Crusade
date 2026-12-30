@@ -4,6 +4,7 @@
   import { fermable } from '../lib/modal.js'
   import { formatNumber } from '../lib/format.js'
   import { NODE_R } from '../lib/tree-view.js'
+  import { NODE_IMAGES } from './node-images.js'
   import ArbreTelephone from './ArbreTelephone.svelte'
 
   export let gloire = 0
@@ -112,7 +113,7 @@
       <div class="tree-body">
         {#if next}
           <button class="next-node" class:ready={next.affordable} style:--node-color={next.color} on:click={showNext}>
-            <span class="next-node-sprite">{next.sprite}</span>
+            <span class="next-node-sprite">{#if NODE_IMAGES[next.id]}<img class="node-image" src={NODE_IMAGES[next.id]} alt="" />{:else}{next.sprite}{/if}</span>
             <span class="next-node-body">
               <span class="next-node-name">{next.affordable ? 'À ta portée' : 'Prochain nœud'} : {next.name}</span>
               <span class="next-node-gauge"><span style:width="{nextPart * 100}%"></span></span>
@@ -150,7 +151,11 @@
               >
                 <circle class="tree-node-halo" r={NODE_R + 5} />
                 <circle class="tree-node-circle" r={n.state === 'mystery' ? NODE_R - 6 : NODE_R} />
-                <text class="tree-node-glyph" text-anchor="middle" dominant-baseline="central">{n.state === 'mystery' ? MYSTERY : n.sprite}</text>
+                {#if n.state !== 'mystery' && NODE_IMAGES[n.id]}
+                  <image class="tree-node-glyph" href={NODE_IMAGES[n.id]} x={-NODE_R * 0.7} y={-NODE_R * 0.7} width={NODE_R * 1.4} height={NODE_R * 1.4} />
+                {:else}
+                  <text class="tree-node-glyph" text-anchor="middle" dominant-baseline="central">{n.state === 'mystery' ? MYSTERY : n.sprite}</text>
+                {/if}
                 {#if n.echo && n.level && n.state === 'open'}
                   <text class="tree-node-price" text-anchor="middle" y={NODE_R + 14}>∞ {n.level}</text>
                 {:else if n.state === 'open'}
@@ -172,7 +177,7 @@
             <div class="tree-detail-state">🔒 Verrouillé{#if !selected.echo}{' '}· 🏆 {formatNumber(selected.reach)} pour l'atteindre{/if}</div>
           {:else}
             <div class="tree-detail-head" style:--node-color={selected.color}>
-              <span class="tree-detail-sprite">{selected.sprite}</span>
+              <span class="tree-detail-sprite">{#if NODE_IMAGES[selected.id]}<img class="node-image" src={NODE_IMAGES[selected.id]} alt="" />{:else}{selected.sprite}{/if}</span>
               <span class="tree-detail-name">{selected.name}</span>
               {#if selected.echo && selected.level}<span class="tree-detail-limb">niveau {selected.level}</span>{/if}
               {#if selected.limbName}<span class="tree-detail-limb">{selected.limbName}</span>{/if}
@@ -243,6 +248,7 @@
   }
   .next-node.ready { box-shadow: 0 0 16px var(--node-color); }
   .next-node-sprite { font-size: 2rem; line-height: 1; }
+  .node-image { display: block; width: 1.2em; height: 1.2em; image-rendering: pixelated; }
   .next-node-body { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
   .next-node-name { font-family: 'Cinzel', serif; font-size: 0.9rem; }
   .next-node-gauge { height: 8px; overflow: hidden; background: #0a0805; border-radius: 4px; }

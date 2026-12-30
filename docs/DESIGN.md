@@ -2014,6 +2014,8 @@ sorte nouvelle n'arrive. La fonte rend davantage sur une relique forgée.
 
 ### Le Grand Coffre (SAC-01)
 
+Le nœud porte une image (`noeud_grand_coffre.webp`, 11 Ko) à la place d'un picto : c'est le seul de l'Arbre, les autres gardent leur emoji tant qu'aucune image `noeud_<id>.webp` n'existe.
+
 Nœud commun de l'Arbre (`grand-coffre`, 750 Gloire, après l'Intendant de l'Ost, hors des branches pour ne
 pas retarder l'Écho Reliques). Il porte le sac à **90 places**, avec ou sans les Sacoches (30 de base, 60
 avec les deux). Il ne compte pas pour ouvrir les Serments (`horsSerment` sur le nœud) : qui les avait

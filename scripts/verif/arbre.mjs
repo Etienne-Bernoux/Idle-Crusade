@@ -430,6 +430,11 @@ for (const [vp, taille] of [[{ ...TELEPHONE, hasTouch: true, isMobile: true }, 3
   if (taille === 375) await page.locator('.tab', { hasText: 'Tronc' }).click()
   await page.locator('[data-node="grand-coffre"]').click()
   ck(`${taille} : la fiche du Grand Coffre dit ce qu il fait`, (await page.textContent('.tree-detail')).includes('Le sac tient 90 reliques'))
+  const image = await page.locator('[data-node="grand-coffre"]').locator('img, image').first().evaluate(el => {
+    const url = el.getAttribute('src') ?? el.getAttribute('href')
+    return fetch(url).then(r => r.ok && url.includes('noeud_grand_coffre'))
+  })
+  ck(`${taille} : le Grand Coffre porte son image`, image === true)
   if (taille === 375) {
     const cote = await page.locator('[data-node="grand-coffre"]').boundingBox()
     ck(`${taille} : le noeud fait au moins 44 px`, cote.width >= 44 && cote.height >= 44, JSON.stringify(cote))
