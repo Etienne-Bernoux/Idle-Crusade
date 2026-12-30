@@ -29,12 +29,13 @@ Fonctionnalité: L'Arbre de Gloire
       | Coup Fatal         | 190  |
       | Croisade Sanglante | 300  |
       | Ordre des Paladins | 480  |
+      | Grand Coffre       | 750  |
       | Riposte            | 45   |
       | Embrasement        | 75   |
       | Grande Charge      | 75   |
 
-  Scénario: L'Arbre entier compte 61 nœuds
-    Alors l'Arbre entier compte 61 nœuds pour 6 703 Gloire
+  Scénario: L'Arbre entier compte 62 nœuds
+    Alors l'Arbre entier compte 62 nœuds pour 7 453 Gloire
 
   Plan du Scénario: Quatre branches, chacune partagée en deux voies et ses Merveilles
     Alors la branche "<branche>" offre "<première>", "<seconde>" et "Merveilles", en 14 nœuds pour 1 502 Gloire
@@ -81,7 +82,34 @@ Fonctionnalité: L'Arbre de Gloire
       | 4      | 0     | 4     |
       | 30     | 3     | 1     |
       | 90     | 6     | 12    |
-      | 6703   | 61    | 0     |
+      | 7453   | 62    | 0     |
+
+  Plan du Scénario: Le Grand Coffre porte le sac à 90 places, avec ou sans Sacoches
+    Alors l'Arbre avec les nœuds "<nœuds>" laisse le sac à <places> places
+
+    Exemples:
+      | nœuds                                  | places |
+      | Intendant de l'Ost                     | 30     |
+      | Sacoche                                | 40     |
+      | Sacoche, Grande Sacoche                | 60     |
+      | Grand Coffre                           | 90     |
+      | Sacoche, Grand Coffre                  | 90     |
+      | Sacoche, Grande Sacoche, Grand Coffre  | 90     |
+
+  Scénario: Le Grand Coffre demande l'Intendant de l'Ost
+    Étant donné un Arbre où sont acquis "Cierge de Croisade", avec 750 Gloire
+    Quand le nœud "Grand Coffre" est demandé
+    Alors le nœud est "refusé" et l'Arbre laisse 750 Gloire
+
+  @navigateur
+  Scénario: L'Arbre acheté, le sac affiche 90 places
+    Étant donné un Arbre où "Cierge de Croisade, Intendant de l'Ost, Grand Coffre" sont déjà acquis, avec 0 Gloire
+    Et le sac de reliques garde :
+      | relique       | rareté |
+      | Lame Rouillée | Rare   |
+    Et le jeu est ouvert
+    Quand le sac de reliques est ouvert
+    Alors le sac de reliques compte "1 / 90 places"
 
   Scénario: L'Arbre complet transforme l'armée
     Alors l'Arbre complet donne :
@@ -93,7 +121,7 @@ Fonctionnalité: L'Arbre de Gloire
       | prix du recrutement multiplié par  | 0,75 |
       | recharge des actifs multipliée par | 0,85 |
       | points de critique en plus         | 18   |
-      | places de reliques en plus         | 30   |
+      | places de reliques en plus         | 60   |
       | reliques en plus par boss          | 1    |
       | paysans au départ                  | 10   |
       | soldats ralliés                    | 20   |

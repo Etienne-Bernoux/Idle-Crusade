@@ -420,5 +420,34 @@ titre('10. Le point sur le bouton, le sommeil sous Serment, les prix lisibles')
   }
 }
 
+titre('11. Le Grand Coffre : touche au pouce, achete, et le sac passe a 90 places')
+for (const [vp, taille] of [[{ ...TELEPHONE, hasTouch: true, isMobile: true }, 375], [BUREAU, 1280]]) {
+  const { ctx, page, erreurs } = await ouvrir(nav, SAVE({
+    treeNodes: ['racine', 'intendant'], gloire: 750, autoRecruitOn: false, inventory: [relique(1, 'lame_rouillee', 'rare')], nextReliqueUid: 2,
+  }), vp)
+  await page.locator('.header-btn', { hasText: '🌳' }).click()
+  await page.waitForTimeout(600)
+  if (taille === 375) await page.locator('.tab', { hasText: 'Tronc' }).click()
+  await page.locator('[data-node="grand-coffre"]').click()
+  ck(`${taille} : la fiche du Grand Coffre dit ce qu il fait`, (await page.textContent('.tree-detail')).includes('Le sac tient 90 reliques'))
+  if (taille === 375) {
+    const cote = await page.locator('[data-node="grand-coffre"]').boundingBox()
+    ck(`${taille} : le noeud fait au moins 44 px`, cote.width >= 44 && cote.height >= 44, JSON.stringify(cote))
+  }
+  await photo(page, `coffre-offert-${taille}`)
+  await page.locator(taille === 375 ? '.buy' : '.tree-detail .primary').click()
+  ck(`${taille} : le Grand Coffre est acquis`, await jusqua(page, async () => (await save(page)).treeNodes.includes('grand-coffre')))
+  await page.waitForTimeout(500)
+  await photo(page, `coffre-acquis-${taille}`)
+  ck(`${taille} : pas de debordement`, !(await deborde(page)))
+  await page.keyboard.press('Escape')
+  await page.locator('.bag-open').click()
+  ck(`${taille} : le sac annonce 90 places`, await jusqua(page, async () => (await page.locator('.bag-places').textContent()).trim() === '1 / 90 places'))
+  await page.waitForTimeout(600)
+  await photo(page, `coffre-sac-${taille}`)
+  ck(`${taille} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  await ctx.close()
+}
+
 await nav.close()
 bilan()

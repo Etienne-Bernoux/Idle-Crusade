@@ -257,7 +257,7 @@ d'offrir un choix.
 
 - [x] Trois légendaires pareilles se fondent au toucher en une mythique, qui change une règle de tour selon
   son emplacement. Mesures dans [DESIGN.md](DESIGN.md).
-- [ ] Le sac à 90 places (SAC-01).
+- [x] Le nœud Grand Coffre de l'Arbre porte le sac à 90 places (SAC-01).
 
 ## L'écran des statistiques (V5-12)
 

@@ -58,3 +58,9 @@ Fonctionnalité: Reprendre une partie d'une ancienne version du jeu
       | Fureur | 2 |
     Quand la partie est rouverte, sauvegardée puis rouverte encore
     Alors la partie rouverte a 25 Gloire à dépenser
+
+  Scénario: Une sauvegarde d'avant le Grand Coffre reprend telle quelle
+    Étant donné une partie qui possède les nœuds "Cierge de Croisade, Intendant de l'Ost"
+    Quand la partie est sauvegardée puis rouverte
+    Alors la partie rouverte tient 30 reliques au sac
+    Et la partie rouverte possède "Cierge de Croisade" et "Intendant de l'Ost"

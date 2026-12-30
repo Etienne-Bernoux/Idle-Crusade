@@ -50,7 +50,7 @@ import { techniquesOf, techniqueBlow, finished } from '../src/lib/techniques.js'
 import { pantheonEffects, legendeGain, LEGENDE_MIN_ZONE } from '../src/lib/legende.js'
 import { ACHIEVEMENTS, achievementEffects } from '../src/lib/achievements.js'
 import { voeuEffects } from '../src/lib/voeux.js'
-import { SERMENTS, SERMENT_IDS, sermentEffects, metaSousSerment } from '../src/lib/serments.js'
+import { SERMENTS, SERMENT_IDS, sermentEffects, metaSousSerment, noeudsManquants } from '../src/lib/serments.js'
 import { VOIES, voieEffects } from '../src/lib/route.js'
 import { wornReliques, haloMult, bannerMult, rageMult, blazeMult, chargeTicks, awakenedHp, reapedHp, drawGolden, featMult, stretchSurge, fanfareSurge } from '../src/lib/wonders.js'
 import { zoneDeDepart, butinSaute } from '../src/lib/avant-garde.js'
@@ -1410,7 +1410,7 @@ export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300
       record = Math.max(record, run.state.zonesCleared)
       carry = transmettre(run)
       const spend = spendGloire(nodes, purse + run.gloire, echoes)
-      croisades[c].push({ run, trace, noeuds: nodes.length, achats: spend.owned.slice(nodes.length) })
+      croisades[c].push({ run, trace, noeuds: nodes.length, manquants: noeudsManquants(nodes), achats: spend.owned.slice(nodes.length) })
       nodes = spend.owned
       echoes = spend.echoes
       purse = spend.remaining
@@ -1465,7 +1465,7 @@ function tableRythme(seeds) {
 function bagagesDe(croisades, { depuis, seeds, cycles }) {
   const veille = s => {
     if (depuis === 'dernier') return cycles - 1
-    const fini = croisades.findIndex(parties => parties[s].noeuds >= TREE.length)
+    const fini = croisades.findIndex(parties => parties[s].manquants === 0)
     return (fini < 0 ? cycles : fini) - 1
   }
   return Array.from({ length: seeds }, (_, s) => transmettre(croisades[veille(s)][s].run))

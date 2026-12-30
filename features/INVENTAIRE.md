@@ -54,7 +54,7 @@ Modules : `reliques.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chanc
 - `navigateur` Le filtre « Mythique » garde les fusions proposées
 
 Non couvert : règle dans App.svelte
-- Les nœuds de l'Arbre qui agrandissent le sac (`addToInventory`).
+- La fonte quand le sac dépasse la capacité agrandie par l'Arbre (`addToInventory`).
 - Les nœuds de l'Arbre qui font mieux payer une relique fondue (`addToInventory`, 292).
 - Éclat de forge et message « Palier n ouvert ! » (`triggerForgeFx`, 304 ; `forgeSlot`, 324).
 
@@ -260,6 +260,7 @@ Modules : `serments.js`, `tree.js`, `save.js`. Sonde voisine : `scripts/verif/se
 - `logique` Sous le Pèlerin, l'Arbre ne donne plus de bonus mais garde ses déblocages (`serments.js`)
 - `logique` Un seul Serment endort les reliques, un seul change le prix des recrues (`serments.js`)
 - `logique` Il faut l'Arbre complet pour jurer (`serments.js`)
+- `logique` Le Grand Coffre ne fait pas partie de ce qu'il faut pour jurer (`serments.js`)
 - `logique` Le Sceau, ses niveaux et ses étoiles selon la zone vaincue (`serments.js`)
 - `logique` La zone jurée améliore toujours le Sceau (`serments.js`)
 - `logique` Un Serment manqué garde le record, un Serment tenu le porte plus loin (`serments.js`)
@@ -335,6 +336,9 @@ navigateur). Sonde : `arbre.mjs`.
 - `navigateur` Au téléphone, on passe d'une branche à l'autre
 - `navigateur` Un point sur le bouton de l'Arbre dit qu'un nœud est à portée
 - `navigateur` Sous le Serment du Pèlerin, l'Arbre dit qu'il dort
+- `logique` Le Grand Coffre porte le sac à 90 places avec ou sans Sacoches, et demande l'Intendant (`tree.js`)
+- `navigateur` L'Arbre acheté, le sac affiche 90 places
+- `logique` Le code d'export garde le Grand Coffre ; une sauvegarde d'avant reprend telle quelle (`save.js`)
 
 Non couvert : règle dans App.svelte
 - Achat et son (`buyTreeNode`, 1163 ; `buyAllTreeNodes`, 1155 ; `buyBranchEcho`, 1147).

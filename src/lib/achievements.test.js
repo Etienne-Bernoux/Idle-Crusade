@@ -175,3 +175,9 @@ test('le dernier palier de chaque tier s achète avec l or de la zone 35', () =>
 test('les succès de profondeur demandent le boss de la zone, pas seulement d y entrer', () => {
   assert.equal(achievementById('profondeur-2').desc, 'Vaincre le boss de la zone 2')
 })
+
+test('le Grand Œuvre réclame aussi le Grand Coffre', () => {
+  const oeuvre = ACHIEVEMENTS.find(a => a.id === 'arbre-complet')
+  assert.equal(oeuvre.test({ treeNodes: TREE.length - 1 }), false)
+  assert.equal(oeuvre.test({ treeNodes: TREE.length }), true)
+})

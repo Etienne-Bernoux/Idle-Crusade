@@ -56,8 +56,10 @@ export function metaSousSerment(id, meta) {
   return { ...base, costMult: base.costMult * costMult }
 }
 
+const NOEUDS_JURES = TREE.filter(n => !n.horsSerment)
+
 export function noeudsManquants(treeNodes = []) {
-  return TREE.filter(n => !treeNodes.includes(n.id)).length
+  return NOEUDS_JURES.filter(n => !treeNodes.includes(n.id)).length
 }
 
 export function sermentsOuverts(treeNodes) {
@@ -65,7 +67,7 @@ export function sermentsOuverts(treeNodes) {
 }
 
 export function sermentsEnVue(treeNodes, sceaux) {
-  return noeudsManquants(treeNodes) <= TREE.length / 2 || sceauxGagnes(sceaux).length > 0
+  return noeudsManquants(treeNodes) <= NOEUDS_JURES.length / 2 || sceauxGagnes(sceaux).length > 0
 }
 
 const zoneValide = (n) => Number.isInteger(n) && n > 0

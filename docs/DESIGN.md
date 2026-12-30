@@ -204,7 +204,7 @@ multiplie le gain par 1,26 à chaque zone au-delà du minimum de Croisade.
 > sortir en zone 8 coûte 221 min contre 28 min en zone 5 pour 102 Gloire contre 83 — personne
 > n'aurait jamais quitté la zone 5 et les zones sans fin auraient été du contenu mort. Il est placé
 > **sous la racine** : en facteur direct, un joueur profond gagnerait 85 000 Gloire par run et
-> remplirait l'Arbre entier (6 703) d'un coup.
+> remplirait l'Arbre entier (7 453) d'un coup.
 
 > **Pourquoi 1,6.** Une base de 4 remplissait l'Arbre dès la 5ᵉ Croisade, une base de 2 aussi depuis
 > que les boss paient les déblocages. À 1,6, l'Arbre dure 6 Croisades et pousser reste rentable
@@ -511,7 +511,7 @@ L'Arbre comptait une trentaine de nœuds « +x % » : en acheter un ne changeait
 nœuds nouveaux et quatre retravaillés changent une règle du combat et se voient dans la scène. Règles
 dans `src/lib/wonders.js`, catalogue dans `src/lib/tree.js`, révélation dans `src/lib/tree-view.js`.
 
-61 nœuds, 6 703 Gloire (6 683 avant). Chaque branche a un tronc de deux nœuds, ses deux voies, et une
+61 nœuds, 6 703 Gloire (6 683 avant), à la livraison des Merveilles ; le Grand Coffre a porté depuis l'Arbre à 62 nœuds et 7 453 Gloire. Chaque branche a un tronc de deux nœuds, ses deux voies, et une
 troisième voie courte, les **Merveilles** (45, 75 et 75 Gloire, sans clé de voûte) : 14 nœuds et
 1 502 Gloire par branche, comme avant.
 
@@ -1676,7 +1676,7 @@ Une branche **entièrement acquise** ouvre son Écho, achetable indéfiniment :
 coût(niveau) = 1000 × 1.5^niveau     effet = +25% (additif) sur la stat de la branche
 ```
 
-Nécessaire, pas décoratif : un joueur profond gagne plus que l'Arbre entier (6 703 Gloire) en un run.
+Nécessaire, pas décoratif : un joueur profond gagne plus que l'Arbre entier (7 453 Gloire) en un run.
 
 ### Affichage des grands nombres
 
@@ -2011,6 +2011,27 @@ sorte nouvelle dépasse la capacité, la sorte la plus faible (rareté × niveau
 pourcentage d'or à des points de critique) fond avec tous ses exemplaires ; à force égale part celle qui
 en a le moins, puis la plus ancienne. Un sac déjà au-dessus de sa capacité ne perd rien tant qu'aucune
 sorte nouvelle n'arrive. La fonte rend davantage sur une relique forgée.
+
+### Le Grand Coffre (SAC-01)
+
+Nœud commun de l'Arbre (`grand-coffre`, 750 Gloire, après l'Intendant de l'Ost, hors des branches pour ne
+pas retarder l'Écho Reliques). Il porte le sac à **90 places**, avec ou sans les Sacoches (30 de base, 60
+avec les deux). Il ne compte pas pour ouvrir les Serments (`horsSerment` sur le nœud) : qui les avait
+ouverts les garde. Le Grand Œuvre le compte, un succès déjà gagné reste gagné. L'Arbre passe à 62 nœuds et
+7 453 Gloire.
+
+Le joueur soigneux l'achète au banc, donc sa Gloire ne part plus aux Échos à ce moment-là. Forge
+(écart de front avec et sans) et compagnonnages, avant puis après :
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Pire écart de forge (C6), 200 graines verrouillées | 0,960 ± 0,078 | 0,960 ± 0,078 |
+| `SEED_SET=1` | 1,025 ± 0,082 | 1,025 ± 0,082 |
+| `SEED_SET=2` | 0,915 ± 0,071 | 0,915 ± 0,071 |
+| 1 000 graines | 0,966 ± 0,034 | 0,965 ± 0,034 |
+| Compagnonnages (1 000 graines) | 0,935 | 0,935 |
+
+Le front de la Croisade 10 recule de 0,01 zone (17,625 à 17,615 sur 1 000 graines).
 
 ## Compagnonnages
 

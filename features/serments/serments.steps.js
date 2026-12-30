@@ -8,6 +8,7 @@ import { parseSave } from '../../src/lib/save.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const ARBRE = TREE.map(n => n.id)
+const JURES = TREE.filter(n => !n.horsSerment).map(n => n.id)
 const PRETE = {
   treeNodes: ARBRE, currentZone: 6, zonesUnlocked: 6, zonesCleared: 5, wavesCleared: 70, deepestEver: 18, legendeDeepest: 18, prestigeCount: 7,
 }
@@ -42,9 +43,15 @@ Then('le serment {string} multiplie le prix des recrues par {nombre}', function 
 })
 
 Then('les serments sont {string} quand il manque {int} nœuds à l\'Arbre', function (etat, manque) {
-  const acquis = ARBRE.slice(0, ARBRE.length - manque)
+  const acquis = JURES.slice(0, JURES.length - manque)
   const ferme = sermentsEnVue(acquis, {}) ? 'annoncés mais fermés' : 'cachés'
   assert.equal(sermentsOuverts(acquis) ? 'ouverts' : ferme, etat)
+})
+
+Then('les serments sont ouverts à qui tient tout l\'Arbre sauf le seul nœud {string}', function (nom) {
+  const acquis = TREE.filter(n => n.name !== nom).map(n => n.id)
+  assert.equal(acquis.length, TREE.length - 1)
+  assert.equal(sermentsOuverts(acquis), true)
 })
 
 Then('les serments restent annoncés avec un Arbre vide et un Sceau gagné', function () {
