@@ -7,7 +7,7 @@
 <div class="pluie" aria-hidden="true">
   {#each salves as salve (salve.id)}
     {#each salve.fleches as f, i (i)}
-      <span class="trait" style:left="{f.x}%" style:top="{f.y}%" style:--delai="{f.delai}ms" style:--angle="{f.angle}deg"><Fleche /></span>
+      <span class="trait" class:argent={salve.argent} style:left="{f.x}%" style:top="{f.y}%" style:--delai="{f.delai}ms" style:--angle="{f.angle}deg"><Fleche /></span>
     {/each}
   {/each}
 </div>
@@ -24,6 +24,7 @@
     filter: drop-shadow(0 0 4px rgba(255, 214, 90, 0.9));
     animation: tombe 760ms cubic-bezier(0.3, 0, 0.9, 0.6) var(--delai) both;
   }
+  .trait.argent { filter: grayscale(1) brightness(1.5) drop-shadow(0 0 5px #dfe6f5) drop-shadow(0 0 9px #9fb0ff); }
   @keyframes tombe {
     0% { opacity: 0; transform: rotate(var(--angle)) translateX(-330px); }
     12% { opacity: 1; }

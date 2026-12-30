@@ -440,6 +440,11 @@
             {#each wornEffects as e (e.label)}<li><span>💎 Bonus</span><strong>+{formatExact(e.pct)}{e.type === 'crit' ? ' pts de critique' : effectLabel(e).replace('%', `${NNBSP}%`)}</strong></li>{/each}
           </ul>
         {/if}
+        {#if s.familles.length}
+          <ul class="pairs" data-stats="familles">
+            {#each s.familles as f (f.id)}<li><span>{f.emoji} {f.nom}</span><strong>{f.palier === 4 ? 4 : 2} pièces</strong></li>{/each}
+          </ul>
+        {/if}
       </section>
 
       <section data-stats="enemy">

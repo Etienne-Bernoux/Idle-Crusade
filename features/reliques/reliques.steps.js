@@ -1,18 +1,22 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import {
-  RELIQUES, RARITIES, SLOT_LABELS, reliqueEffect, effectLabel, relicDamageMult, warCryDurationMult,
-  rollRelique, maxForgeLevel, nextForgeCap, forgeCost, forgeProgress, forgeRelique,
+  RELIQUES, RARITIES, SLOT_LABELS, RELIQUE_SLOTS, reliqueEffect, effectLabel, relicDamageMult, warCryDurationMult,
+  rollRelique, maxForgeLevel, nextForgeCap, forgeCost, forgeProgress, forgeRelique, forgeReliqueMax,
   sacrificeCandidates, sacrificeRelique, fusableGroups, fuseRelique,
   stackInventory, rangeInventory, equipRelique, meltValue, RELIC_TIER_LEVELS, meltGold, countSortes,
 } from '../../src/lib/reliques.js'
-import { VERDICTS, compareRelic } from '../../src/lib/relique-compare.js'
+import { VERDICTS, compareRelic, upgradeSlots } from '../../src/lib/relique-compare.js'
+import { FAMILLES, famillesPortees, effetsDeFamille, changementsSiPortee, texteChangement } from '../../src/lib/familles.js'
+import { voeuEffects } from '../../src/lib/voeux.js'
 import { horodater, patineMult, patinePalier, PATINE_HEURE_MS } from '../../src/lib/patine.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
 import { ENEMY_TYPES } from '../../src/lib/combat.js'
 import { formatMult } from '../../src/lib/format.js'
 import { zoneAt } from '../../src/lib/content.js'
-import { attendre, ouvrirLeSac } from '../_commun/navigateur.js'
+import { dureeVisiteurMs, attenteTicks } from '../../src/lib/visiteur.js'
+import { mancheNeuve } from '../../src/lib/tir.js'
+import { attendre, ouvrirLeSac, ouvrirLeJeu } from '../_commun/navigateur.js'
 
 const MAINTENANT = Date.UTC(2026, 0, 1)
 const PORTEE = 1000
@@ -226,8 +230,9 @@ Then('la patine est {string} et multiplie le bonus par {nombre}', function (pali
 
 Given('la relique {string} {rarete} à +{int} est équipée', function (nom, rarity, niveau) {
   const defId = definition(nom)
-  const relique = { uid: PORTEE, defId, rarity, level: niveau }
-  this.partie = { ...this.partie, equipped: { [RELIQUES[defId].slot]: relique }, nextReliqueUid: PORTEE + 1 }
+  const portees = this.partie?.equipped ?? {}
+  const uid = PORTEE + Object.keys(portees).length
+  this.partie = { ...this.partie, equipped: { ...portees, [RELIQUES[defId].slot]: { uid, defId, rarity, level: niveau } }, nextReliqueUid: uid + 1 }
 })
 
 When('la relique équipée reçoit un coup de marteau', async function () {
@@ -648,4 +653,157 @@ Then('l\'inventaire range la mythique avant la légendaire', function () {
 Then('le butin ne compte aucune mythique', function () {
   assert.equal(RARITIES.mythique.weight, 0)
   assert.equal(this.butin.filter(r => r.rarity === 'mythique').length, 0)
+})
+
+const porterLes = (noms) => Object.fromEntries(noms.split(', ').map(nom => {
+  const defId = definition(nom)
+  return [RELIQUES[defId].slot, { defId, rarity: 'commun', level: 0 }]
+}))
+const familleNommee = (nom) => Object.keys(FAMILLES).find(id => FAMILLES[id].nom === nom)
+
+When('les reliques portées sont {string}', function (noms) {
+  this.equipement = porterLes(noms)
+  this.familles = famillesPortees(this.equipement)
+})
+
+When('les reliques portées sous Serment sont {string}', function (noms) {
+  this.familles = famillesPortees(porterLes(noms), undefined, 'mains_nues')
+})
+
+When('les reliques portées sous le Vœu de Fer sont {string}', function (noms) {
+  const ouverts = RELIQUE_SLOTS.slice(0, voeuEffects('fer').relicSlots)
+  this.familles = famillesPortees(porterLes(noms), ouverts)
+})
+
+Then('la relique compte {int} pièces pour la famille {string}, au palier {int}', function (pieces, nom, palier) {
+  const famille = this.familles.find(f => f.id === familleNommee(nom))
+  assert.deepEqual([famille.pieces, famille.palier], [pieces, palier])
+})
+
+const proposition = (equipement, nom) => {
+  const defId = definition(nom)
+  const slot = RELIQUES[defId].slot
+  const changements = changementsSiPortee(equipement, RELIQUE_SLOTS, null, defId)
+  const item = { slot, effect: reliqueEffect(defId, 'commun'), endort: changements.some(c => c.vers < c.de) }
+  return { texte: changements.map(texteChangement).join(' · '), aEquiper: upgradeSlots([{ slot, relic: null }], [item]).length === 1 }
+}
+
+Then('la relique du sac {string} annonce {string} et n\'est pas à équiper', function (nom, texte) {
+  assert.deepEqual(proposition(this.equipement, nom), { texte, aEquiper: false })
+})
+
+Then('la relique du sac {string} annonce {string} et reste à équiper', function (nom, texte) {
+  assert.deepEqual(proposition(this.equipement, nom), { texte, aEquiper: true })
+})
+
+const pastille = (monde, texte) => monde.page.locator('.famille-puce', { hasText: texte })
+
+Then('la relique compte à l\'écran {string} et le sol de l\'armée reste nu', async function (texte) {
+  await attendre(this, async () => (await pastille(this, texte).count()) === 1, `la pastille « ${texte} » manque`)
+  assert.equal(await this.page.locator('.lueur').count(), 0)
+})
+
+Then('la relique compte à l\'écran {string} et le sol de l\'armée s\'allume', async function (texte) {
+  await attendre(this, async () => (await pastille(this, texte).count()) === 1, `la pastille « ${texte} » manque`)
+  await attendre(this, async () => (await this.page.locator('.lueur').count()) === 1, 'le sol reste nu')
+})
+
+Then('la relique du sac {string} prévient {string}', async function (nom, texte) {
+  const ligne = this.page.locator('.relic-item', { hasText: nom })
+  await attendre(this, async () => (await ligne.locator('.relic-famille').textContent())?.trim() === texte, `« ${texte} » n'est pas dit`)
+})
+
+Then('le bandeau de la relique se tait tant que le sac est ouvert', async function () {
+  await this.page.waitForTimeout(700)
+  assert.equal(await this.page.getByText('s’éveille').count(), 0)
+})
+
+When('la relique pastille {string} est touchée', async function (texte) {
+  await pastille(this, texte).click()
+})
+
+Then('la relique de famille montre {string} comme {string}', async function (nom, etat) {
+  const ligne = this.page.locator('.famille-piece', { hasText: nom })
+  await attendre(this, async () => (await ligne.locator('.famille-etat').textContent())?.trim() === etat, `« ${nom} » n'est pas « ${etat} »`)
+})
+
+Then('la relique de famille annonce {string}', async function (texte) {
+  await attendre(this, async () => (await this.page.locator('.famille-detail').innerText()).includes(texte),
+    `le détail de famille n'annonce pas « ${texte} »`)
+})
+
+const secondes = ms => `${String(ms / 1000).replace('.', ',')} s`
+const effetsPortes = monde => effetsDeFamille(famillesPortees(monde.equipement))
+
+Then('la relique portée retient l\'oie {string} et la première colombe {string}', function (oie, colombe) {
+  const { passageMult } = effetsPortes(this)
+  assert.deepEqual(['oie', 'colombe'].map(id => secondes(dureeVisiteurMs(id, 1, passageMult))), [oie, colombe])
+})
+
+Then('la relique portée ramène l\'oiseau suivant après {string} de l\'attente', function (part) {
+  const { attenteMult } = effetsPortes(this)
+  assert.equal(`${attenteTicks(0.5, 800, 0, attenteMult) / attenteTicks(0.5, 800) * 100} %`, part)
+})
+
+Given('le jeu des reliques est ouvert avec ses oiseaux à la demande', async function () {
+  await ouvrirLeJeu(this)
+  await this.page.goto(`${this.page.url()}?verif=1`, { waitUntil: 'domcontentloaded' })
+  await this.page.waitForSelector('.game')
+})
+
+When('la relique attend l\'oie', async function () {
+  await this.page.evaluate(() => { window.__visiteur = 'oie' })
+  await this.page.waitForSelector('[data-visiteur="oie"]', { timeout: 8000 })
+  await this.page.waitForTimeout(1500)
+})
+
+Then('la relique des Oiseleurs la montre avec sa traînée, pour {string}, sans petit', async function (duree) {
+  const oie = this.page.locator('[data-visiteur="oie"]')
+  assert.equal(secondes(Number(await oie.getAttribute('data-duree'))), duree)
+  assert.equal(await oie.locator('.trainee').count(), 1)
+  assert.equal(await oie.locator('.petit').count(), 0)
+})
+
+When('la relique du petit oiseau est touchée', async function () {
+  const boite = await this.page.locator('.visiteur .petit').boundingBox()
+  await this.page.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2)
+})
+
+Then('la relique portée ouvre une manche à {string} cibles dorées, des cibles à {string}', function (nombre, taille) {
+  const { plan } = mancheNeuve(7, effetsPortes(this))
+  assert.equal(String(plan.filter(c => c.taille === 'doree').length), nombre)
+  assert.equal(`${(plan[0].gros ?? 1) * 100} %`, taille)
+})
+
+When('la relique est mise à l’épreuve au Pas de tir', async function () {
+  await this.page.locator('.tir-btn').click()
+  await this.page.waitForSelector('.champ')
+})
+
+Then('la relique de la Meute montre une cible cerclée d\'argent et une cible de lune', async function () {
+  await this.page.locator('.cible.gros').first().waitFor({ state: 'attached', timeout: 10000 })
+  await this.page.locator('.cible.doree.lune').waitFor({ state: 'attached', timeout: 12000 })
+})
+
+When('la forge frappe la relique au maximum', function () {
+  const lot = forgeReliqueMax(this.relique, this.or, maxForgeLevel(this.record))
+  if (!lot) return
+  this.relique = lot.relic
+  this.or = lot.gold
+})
+
+Then('la relique propose au Max {string} pour {string} or', async function (niveaux, prix) {
+  const sansFine = texte => texte.replace(/\s/g, ' ')
+  await attendre(this, async () => {
+    const lu = sansFine(await this.page.locator('.relic-forge-max').first().innerText())
+    return lu.includes(niveaux) && lu.includes(prix)
+  }, `le Max ne propose pas ${niveaux} pour ${prix}`)
+})
+
+When('la relique équipée est forgée au Max', async function () {
+  await this.page.locator('.relic-forge-max').first().click()
+})
+
+Then('la relique ne propose plus rien au Max', async function () {
+  await attendre(this, () => this.page.locator('.relic-forge-max').first().isDisabled(), 'le Max reste offert')
 })

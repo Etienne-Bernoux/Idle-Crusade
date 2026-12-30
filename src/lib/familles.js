@@ -1,0 +1,112 @@
+import { RELIQUES, RELIQUE_SLOTS } from './reliques.js'
+
+export const PALIERS = [2, 4]
+
+export const FAMILLES = {
+  oiseleurs: {
+    nom: 'Les Oiseleurs',
+    court: 'les Oiseleurs',
+    emoji: '🪺',
+    couleur: '#5fe0d0',
+    eveil: 'Les Oiseleurs s’éveillent !',
+    complet: 'Les Oiseleurs sont complets !',
+    pieces: { arme: 'dague_traitre', armure: 'cape_plumes', banniere: 'etendard_aile', amulette: 'anneau_corbeau' },
+    paliers: {
+      2: { phrase: 'Les oiseaux prennent leur temps.', effets: { passageMult: 1.5 } },
+      4: { phrase: 'Les oiseaux reviennent plus vite.', effets: { attenteMult: 0.8 } },
+    },
+  },
+  tambours: {
+    nom: 'Les Tambours',
+    court: 'les Tambours',
+    emoji: '🪘',
+    couleur: '#ff9a3d',
+    aVenir: true,
+    pieces: { arme: 'masse_briseur', armure: 'gantelet_brise', banniere: 'timbales_guerre', amulette: 'grelots_fou' },
+    paliers: {},
+  },
+  meute: {
+    nom: 'La Meute',
+    court: 'la Meute',
+    emoji: '🌙',
+    couleur: '#dfe6f5',
+    eveil: 'La Meute s’éveille !',
+    complet: 'La Meute est complète !',
+    pieces: { arme: 'arc_lunaire', armure: 'peau_loup', banniere: 'banniere_loup', amulette: 'amulette_os' },
+    paliers: {
+      2: { phrase: 'Une deuxième cible dorée au Pas de tir.', effets: { dorees: 2 } },
+      4: { phrase: 'Une troisième cible dorée, et des cibles plus grandes.', effets: { dorees: 3, cibleMult: 1.25 } },
+    },
+  },
+  pourfendeurs: {
+    nom: 'Les Pourfendeurs',
+    court: 'les Pourfendeurs',
+    emoji: '🌩️',
+    couleur: '#ff6a6a',
+    aVenir: true,
+    pieces: { arme: 'epee_pourfendeuse', armure: 'heaume_tueur_rois', banniere: 'etendard_foudre', amulette: 'pierre_foudre' },
+    paliers: {},
+  },
+}
+
+export const FAMILLE_IDS = Object.keys(FAMILLES)
+
+export const EFFETS_NEUTRES = Object.freeze({ passageMult: 1, attenteMult: 1, dorees: 1, cibleMult: 1 })
+
+export function familleDe(defId) {
+  const slot = RELIQUES[defId]?.slot
+  return FAMILLE_IDS.find(id => FAMILLES[id].pieces[slot] === defId)
+}
+
+const palierDe = pieces => PALIERS.findLast(seuil => pieces >= seuil) ?? 0
+
+export function famillesPortees(equipped = {}, slots = RELIQUE_SLOTS, serment = null) {
+  return FAMILLE_IDS.map(id => {
+    const famille = FAMILLES[id]
+    const pieces = slots.filter(slot => famille.pieces[slot] === equipped[slot]?.defId).length
+    return { id, ...famille, pieces, palier: serment || famille.aVenir ? 0 : palierDe(pieces), dort: Boolean(serment) }
+  })
+}
+
+export function effetsDeFamille(portees = []) {
+  return portees.reduce((effets, { id, palier }) => PALIERS
+    .filter(seuil => seuil <= palier)
+    .reduce((acc, seuil) => ({ ...acc, ...FAMILLES[id].paliers[seuil]?.effets }), effets), { ...EFFETS_NEUTRES })
+}
+
+export function paliersChanges(avant, apres) {
+  return apres
+    .map(f => ({ id: f.id, de: avant.find(a => a.id === f.id)?.palier ?? 0, vers: f.palier }))
+    .filter(c => c.de !== c.vers)
+}
+
+export function changementsSiPortee(equipped, slots, serment, defId) {
+  const porte = { ...equipped, [RELIQUES[defId].slot]: { defId } }
+  return paliersChanges(famillesPortees(equipped, slots, serment), famillesPortees(porte, slots, serment))
+}
+
+export function texteChangement({ id, de, vers }) {
+  const { emoji, court } = FAMILLES[id]
+  const verbe = vers > de ? (vers === 4 ? 'complète' : 'réveille') : (vers ? 'affaiblit' : 'endort')
+  return `${emoji} ${verbe} ${court}`
+}
+
+export function annonceFamille({ id, de, vers }) {
+  if (vers <= de) return null
+  const { emoji, eveil, complet } = FAMILLES[id]
+  return `${emoji} ${vers === 4 ? complet : eveil}`
+}
+
+export function piecesDe(id, equipped = {}, slots = RELIQUE_SLOTS, inventory = []) {
+  return RELIQUE_SLOTS.map(slot => {
+    const defId = FAMILLES[id].pieces[slot]
+    if (!slots.includes(slot)) return { slot, defId, etat: 'fermee' }
+    if (equipped[slot]?.defId === defId) return { slot, defId, etat: 'portee' }
+    return { slot, defId, etat: inventory.some(r => r.defId === defId) ? 'sac' : 'manque' }
+  })
+}
+
+export function marquesDe(defId, portees = []) {
+  const id = familleDe(defId)
+  return portees.filter(f => f.id === id)
+}

@@ -126,6 +126,27 @@ for (const w of LARGEURS) {
   await ctx.close()
 }
 
+const piece = (uid, defId) => ({ uid, defId, rarity: 'rare', level: 0 })
+const QUATRE_FAMILLES = SAVE({
+  nextReliqueUid: 10, counts: { paysan: 30, soldat: 10 }, deepestEver: 3, zonesUnlocked: 3,
+  equipped: {
+    arme: piece(1, 'epee_pourfendeuse'), armure: piece(2, 'cape_plumes'),
+    banniere: piece(3, 'timbales_guerre'), amulette: piece(4, 'amulette_os'),
+  },
+})
+
+for (const w of LARGEURS) {
+  titre(`Familles de reliques · ${w}`)
+  const { ctx, page } = await ouvrir(nav, QUATRE_FAMILLES, { width: w, height: 740, hasTouch: true, isMobile: w < 600 })
+  const puces = await page.$$eval('.famille-puce', bs => bs.map(b => b.getBoundingClientRect()))
+  ck(`${w} · quatre puces de 44 px sur une seule ligne`,
+    puces.length === 4 && puces.every(r => r.height >= 44 && r.width >= 44 && r.top === puces[0].top), JSON.stringify(puces))
+  await page.click('.famille-puce >> nth=0')
+  const a = await page.evaluate(AUDIT)
+  ck(`${w} · le détail d une famille tient dans l écran`, await page.isVisible('.famille-detail') && a.page.length === 0 && a.hors.length === 0, JSON.stringify(a))
+  await ctx.close()
+}
+
 const ARBRE_PLEIN = ['racine', 'champion', 'intendant', 'chatiment', 'paladin',
   ...TREE.filter(n => n.effect?.bannerPct).map(n => n.id)]
 const BOSS = zoneAt(4)

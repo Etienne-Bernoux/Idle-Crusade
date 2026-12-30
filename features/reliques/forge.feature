@@ -21,6 +21,19 @@ Fonctionnalité: Forger une relique
     Alors la relique est à +0
     Et il me reste 1 999 or
 
+  Plan du Scénario: Le Max forge d'un geste tout ce que l'or et le palier permettent
+    Étant donné la relique "Hache Brisée" en version commune
+    Et j'ai <or> or
+    Quand la forge frappe la relique au maximum
+    Alors la relique est à +<niveau>
+    Et il me reste <reste> or
+
+    Exemples:
+      | or        | niveau | reste   |
+      | 1 999     | 0      | 1 999   |
+      | 10 000    | 2      | 2 000   |
+      | 1 000 000 | 5      | 758 000 |
+
   Plan du Scénario: Une relique plus rare coûte plus cher à forger
     Étant donné la relique "Oriflamme" en version <rareté>
     Alors la forge demande <prix> or
@@ -115,3 +128,13 @@ Fonctionnalité: Forger une relique
       | rareté     |
       | légendaire |
       | mythique   |
+
+  @navigateur
+  Scénario: Le Max de la forge monte plusieurs niveaux d'un seul geste
+    Étant donné la relique "Lame Rouillée" commune à +0 est équipée
+    Et j'ai 10 000 or
+    Et le jeu est ouvert
+    Alors la relique propose au Max "+2 niveaux" pour "8 000" or
+    Quand la relique équipée est forgée au Max
+    Alors la relique équipée porte le niveau "+2"
+    Et la relique ne propose plus rien au Max

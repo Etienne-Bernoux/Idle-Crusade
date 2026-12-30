@@ -19,6 +19,7 @@
   export let actif = null
   export let oiseau = null
   export let onBanniere = () => {}
+  export let familles = []
 
   const rankEls = {}
   let army
@@ -134,6 +135,15 @@
         <button class="standard-geste" aria-label={oiseau ? `Relâcher ${NOMS_OISEAUX[oiseau]}` : 'Faire réagir l\'armée'} on:click={onBanniere}></button>
       </div>
     {/if}
+    {#if familles.length}
+      <div class="lueurs" aria-hidden="true" style:--n={ranks.length}>
+        {#each familles as f (f.id)}
+          <div class="lueur" class:large={f.palier === 4} data-famille={f.id} data-palier={f.palier} style:--couleur={f.couleur}>
+            {#if f.palier === 4}<span class="lueur-emoji">{f.emoji}</span>{/if}
+          </div>
+        {/each}
+      </div>
+    {/if}
     <div class="army" class:enflammee aria-hidden="true" bind:this={army}>
       {#each ranks as rank (rank.id)}
         <div class="army-rank" class:lie={liens.some(l => l.troupes.includes(rank.id) && ranks.some(r => r.id === l.troupes.find(t => t !== rank.id)))} class:juge={judging && rank.id === 'paladin'} data-troop={rank.id} data-rang={rankOf(trained, rank.id)} bind:this={rankEls[rank.id]}>
@@ -226,6 +236,52 @@
   }
   .standard-geste:focus-visible { outline: 2px solid var(--gold); }
   .standard-hampe { flex: 1; width: 11.1%; margin-left: 11.1%; background: linear-gradient(to right, #7a4f2a 50%, #4f3119 50%); }
+  .lueurs {
+    position: absolute;
+    right: -10px;
+    bottom: -9px;
+    display: flex;
+    width: max(96px, calc(var(--n) * var(--pas-lueur, 26px) + 20px));
+    max-width: calc(100% + 20px);
+    height: 22px;
+  }
+  .lueur {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    background: radial-gradient(ellipse 50% 50%, var(--couleur) 0%, var(--couleur) 30%, transparent 100%);
+    opacity: 0.75;
+  }
+  .lueur.large { opacity: 1; transform: scale(1.2, 1.5); animation: souffle 2.4s ease-in-out infinite; }
+  .lueur.large::after {
+    content: '';
+    position: absolute;
+    inset: 3px 4px;
+    border: 2px solid var(--couleur);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--couleur), inset 0 0 8px var(--couleur);
+  }
+  @keyframes souffle {
+    50% { opacity: 0.6; transform: scale(1.08, 1.2); }
+  }
+  .lueur-emoji {
+    position: absolute;
+    bottom: 4px;
+    left: calc(50% - 8px);
+    font-size: 14px;
+    line-height: 1;
+    opacity: 0;
+    animation: monte 3s ease-out infinite;
+  }
+  @keyframes monte {
+    0% { opacity: 0; translate: 0 0; }
+    15% { opacity: 1; }
+    100% { opacity: 0; translate: 0 -44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lueur.large { animation: none; }
+    .lueur-emoji { bottom: -2px; left: -4px; opacity: 1; animation: none; }
+  }
   .army {
     --rank: 26px;
     --banner: 10px;
@@ -347,6 +403,7 @@
   @media (min-width: 1100px) {
     .army-side { --figure: 48px; width: min(220px, calc(50vw - 392px)); }
     .army { --rank: 38px; --banner: 15px; }
+    .lueurs { --pas-lueur: 38px; }
     .army-banner { width: 8px; height: 15px; }
     .army-banners { gap: 2px; }
   }
@@ -380,6 +437,19 @@
       transform: scaleX(-1);
     }
     .standards { top: -36px; }
+    .lueur.large::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 50%;
+      height: 40px;
+      background: radial-gradient(ellipse 50% 100% at 50% 100%, var(--couleur), transparent);
+      opacity: 0.7;
+    }
+    .lueur.large::after { inset: 2px 1px; border-width: 3px; box-shadow: 0 0 14px 3px var(--couleur), inset 0 0 12px var(--couleur); }
+    .lueurs { height: 28px; bottom: -12px; }
+    .lueur-emoji { scale: -1 1; font-size: 18px; left: calc(50% - 10px); }
     .standard:not(.actif) { flex: 0 0 22px; margin-left: -6px; }
   }
 </style>

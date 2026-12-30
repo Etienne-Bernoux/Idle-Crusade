@@ -217,5 +217,32 @@ for (const vp of VUES) {
   await ctx.close()
 }
 
+const piece = (uid, defId) => ({ uid, defId, rarity: 'rare', level: 0 })
+const porter = (ids) => Object.fromEntries(ids.map((id, i) => [RELIQUES[id].slot, piece(i + 1, id)]))
+const OISELEURS = ['dague_traitre', 'cape_plumes', 'etendard_aile', 'anneau_corbeau']
+for (const vp of VUES) {
+  titre(`11. Les Oiseleurs — ${vp.width}px`)
+  for (const palier of [2, 4]) {
+    const { ctx, page, erreurs } = await ouvrirForce({ ...sansArmee(), equipped: porter(OISELEURS.slice(0, palier)), nextReliqueUid: 10 }, vp)
+    const depart = Date.now()
+    await forcer(page, 'oie')
+    await page.waitForTimeout(1500)
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/oiseleurs-${palier}-${vp.width}.png` })
+    ck(`palier ${palier} : une traînée suit l'oiseau`, await page.locator('.visiteur .trainee').count() === 1)
+    ck(`palier ${palier} : ${palier === 4 ? 'un petit vole à côté' : 'pas de petit'}`, await page.locator('.visiteur .petit').count() === (palier === 4 ? 1 : 0))
+    ck(`palier ${palier} : pas de débordement horizontal`, (await mesurer(page)).debord <= 0)
+    if (palier === 2) {
+      await page.waitForTimeout(Math.max(0, 13500 - (Date.now() - depart)))
+      ck('palier 2 : toujours là après 13 s', await page.locator('.visiteur').count() === 1)
+    } else {
+      const b = await page.locator('.visiteur .petit').boundingBox()
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+      ck('palier 4 : toucher le petit attrape l\'oiseau', await page.locator('.visiteur').count() === 0 && await page.isVisible('.visiteur-pop'))
+    }
+    ck(`palier ${palier} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+    await ctx.close()
+  }
+}
+
 await nav.close()
 bilan()

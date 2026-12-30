@@ -43,11 +43,12 @@
   import RelicPanel from './components/RelicPanel.svelte'
   import RelicBagModal from './components/RelicBagModal.svelte'
   import { upgradeSlots } from './lib/relique-compare.js'
+  import { famillesPortees, effetsDeFamille, changementsSiPortee, paliersChanges, annonceFamille } from './lib/familles.js'
   import { zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './lib/avant-garde.js'
   import { armeeDeDepart, rallier, annonceDeRalliement } from './lib/ralliement.js'
   import StatsModal from './components/StatsModal.svelte'
   import { ARMY_FACTORS, BASE_FACTORS, FERVOR_FACTORS, GLORY_FACTORS, GOLD_FACTORS, factorList, product, goldEarned, gloryEarned, tierDps } from './lib/factors.js'
-  import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
+  import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, attenteTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
   import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil, estExpiree, orOrdinaire } from './lib/conseil.js'
   import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, buyFrappeMax, FRAPPE_MAX } from './lib/frappe.js'
@@ -61,7 +62,7 @@
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
   import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, fusionsMythiques, forgerMythique, BASE_INVENTORY_CAP,
-    applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique, SACRIFICE_COUNT,
+    applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, forgeReliqueMax, sacrificeCandidates, sacrificeRelique, SACRIFICE_COUNT,
     stackInventory } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
   import { BRANCHES, treeEffects, buyNode, buyAllAffordable, nodeById, buyEcho, sanitizeEchoes, branchNodes } from './lib/tree.js'
@@ -301,6 +302,7 @@
   let salves = []
   let salveId = 0
   let voleeDue = false
+  let voleeArgent = false
   let golden = false
   let mined = false
   let vein = 0
@@ -465,8 +467,9 @@
     return { ...POUVOIRS[slot], sommeil: sommeilDuPouvoir(slot, zone, sermentId) }
   }
 
-  function triggerForgeHit(kind, slot, level) {
-    triggerForgeFx({ kind, slot, big: level % RELIC_TIER_LEVELS === 0 })
+  function triggerForgeHit(kind, slot, level, levels = 1) {
+    const big = Math.floor(level / RELIC_TIER_LEVELS) > Math.floor((level - levels) / RELIC_TIER_LEVELS)
+    triggerForgeFx({ kind, slot, big, levels })
     lecteur.reveiller()
     sonner('marteau')
   }
@@ -491,6 +494,18 @@
     saveNow(state())
   }
 
+  function forgeSlotMax(slot) {
+    const relic = equipped[slot]
+    if (!relic) return
+    const lot = forgeReliqueMax(relic, gold, maxForgeLevel(deepestEver), patineMult(relic.equippedAt, maintenant) * relicBoost)
+    if (!lot) return
+    gold = lot.gold
+    equipped = { ...equipped, [slot]: lot.relic }
+    forgeCount += lot.levels
+    triggerForgeHit('forge', slot, lot.relic.level, lot.levels)
+    saveNow(state())
+  }
+
   function sacrifice(slot) {
     const res = sacrificeRelique(equipped[slot], inventory, maxForgeLevel(deepestEver))
     if (!res) return
@@ -504,6 +519,8 @@
   // Le Vœu de Fer ramène l'armée à un seul emplacement de relique.
   $: usableSlots = vowFx.relicSlots ? RELIQUE_SLOTS.slice(0, vowFx.relicSlots) : RELIQUE_SLOTS
   $: pouvoirs = pouvoirsActifs(equipped, usableSlots, serment?.id)
+  $: familles = famillesPortees(equipped, usableSlots, serment?.id)
+  $: famillesEveillees = familles.filter(f => f.palier)
   $: sableGele = breachTicksLeft > 0 && pouvoirs.has(POUVOIRS.armure.id)
   $: forgeCap = maxForgeLevel(deepestEver)
   $: forgeCapNext = nextForgeCap(deepestEver)
@@ -533,6 +550,7 @@
       level,
       nextPct,
       saturated,
+      lot: forgeReliqueMax(relic, gold, forgeCap, patine * relicBoost),
       ...forgeProgress(level, forgeCap),
       copies: level < forgeCap && !saturated ? sacrificeCandidates(relic, inventory).length : 0,
       forgeesPrises: sacrificeCandidates(relic, inventory).slice(0, SACRIFICE_COUNT).filter(r => r.level > 0).map(r => r.level),
@@ -548,10 +566,21 @@
   // Total cumulé par nature d'effet : c'est ce qu'un joueur veut lire d'un coup.
   $: relicTotals = sumEffects(relicEffects)
 
-  $: inventoryRows = stackInventory(inventory).map(s => ({ ...s, def: RELIQUES[s.relic.defId], effect: applyRelicMult(s.effect, relicBoost) }))
+  $: inventoryRows = stackInventory(inventory).map(s => {
+    const changements = changementsSiPortee(equipped, usableSlots, serment?.id, s.relic.defId)
+    return { ...s, def: RELIQUES[s.relic.defId], effect: applyRelicMult(s.effect, relicBoost), changements, endort: changements.some(c => c.vers < c.de) }
+  })
 
   $: bagUpgrades = upgradeSlots(equippedRows, inventoryRows)
   $: fusions = fusionsMythiques(inventory, equipped).map(f => ({ ...f, def: RELIQUES[f.defId] }))
+
+  let famillesAAnnoncer = []
+  $: if (!showBag && famillesAAnnoncer.length) annoncerFamilles()
+
+  function annoncerFamilles() {
+    pushPop('visiteur', famillesAAnnoncer.map(annonceFamille).join(' · '))
+    famillesAAnnoncer = []
+  }
 
   function equip(relic) {
     // Horodaté à l'équipement : la Patine mûrit à partir d'ici, et repart de
@@ -559,7 +588,14 @@
     // d'opportunité — donc pas de décision.
     const worn = equipped[RELIQUES[relic.defId].slot]
     const next = equipRelique(inventory, equipped, horodater(relic, Date.now()))
+    const portees = famillesIci
+    const avant = portees()
     equipped = next.equipped
+    const changes = paliersChanges(avant, portees())
+    famillesAAnnoncer = [
+      ...famillesAAnnoncer.filter(a => !changes.some(c => c.id === a.id)),
+      ...changes.filter(c => c.vers > c.de),
+    ]
     inventory = next.inventory.filter(r => r.uid !== worn?.uid)
     montrerRangement(addToInventory(worn ? [worn] : [], Infinity))
     saveNow(state())           // action utilisateur : persister tout de suite
@@ -624,8 +660,12 @@
   const runningActives = (states) => Object.values(states).filter(a => a.active).length
   const lastingMult = (fx, worn, zones) => haloMult(fx.haloPct, worn) * bannerMult(fx.bannerPct, zones)
 
+  function famillesIci() {
+    return famillesPortees(equipped, emplacementsOuverts(), serment?.id)
+  }
+
   function visitorDelay() {
-    return Math.round(delaiTicks(Math.random(), tickMs) * (1 - meta.lurePct / 100))
+    return attenteTicks(Math.random(), tickMs, meta.lurePct, effetsDeFamille(famillesIci()).attenteMult)
   }
 
   let sceneFxId = 0
@@ -1779,8 +1819,10 @@
 
   function montrerVisiteur(id, rang = 1) {
     const cle = ++visiteurCle
-    visiteur = { cle, id, rang }
-    later(() => { if (visiteur?.cle === cle) visiteur = null }, dureeVisiteurMs(id, rang))
+    const portees = famillesIci()
+    const duree = dureeVisiteurMs(id, rang, effetsDeFamille(portees).passageMult)
+    visiteur = { cle, id, rang, duree, oiseleurs: portees.find(f => f.id === 'oiseleurs').palier }
+    later(() => { if (visiteur?.cle === cle) visiteur = null }, duree)
   }
 
   function revenuCourant() {
@@ -1937,7 +1979,7 @@
   function ouvrirTir() {
     if (tirOuvert || bossTelegraph || !tirPret(tir)) return
     lecteur.reveiller()
-    manche = manche ? mancheReprise(manche) : mancheNeuve(Math.floor(Math.random() * 2 ** 32))
+    manche = manche ? mancheReprise(manche) : mancheNeuve(Math.floor(Math.random() * 2 ** 32), effetsDeFamille(famillesIci()))
     tirOuvert = true
   }
 
@@ -1952,13 +1994,14 @@
     manche = etat.finie ? null : etat
   }
 
-  function finirManche({ score }) {
+  function finirManche({ score, plan }) {
     voleeDue = score > 0
+    voleeArgent = plan.some(c => c.gros)
     tir = tirGagne(tir, score, tickMs)
     saveNow(state())
   }
 
-  function lancerSalve(nombre, etalement) {
+  function lancerSalve(nombre, etalement, argent = false) {
     const id = salveId++
     const fleches = Array.from({ length: nombre }, () => ({
       x: 22 + Math.random() * 56,
@@ -1966,7 +2009,7 @@
       delai: Math.random() * etalement,
       angle: 38 + Math.random() * 24,
     }))
-    salves = [...salves, { id, fleches }]
+    salves = [...salves, { id, fleches, argent }]
     later(() => salves = salves.filter(s => s.id !== id), etalement + 800)
   }
 
@@ -1974,7 +2017,7 @@
     later(() => {
       sonner('arc')
       army?.lunge()
-      lancerSalve(26, 650)
+      lancerSalve(26, 650, voleeArgent)
       later(() => { sonner('cible'); triggerShake() }, 420)
     }, 350)
   }
@@ -2279,6 +2322,7 @@
     armeePart: PART_ARMEE[cransOuverts(deepestEver).length], cadenceCrit: bonusCritique(rythme.points),
     critChance, critMult, roleFx, roleMults, activeFx, bossFx, bossMissed, muet,
     treeNodes, echoes, meta, pantheon, legFx, achievements, achFx, relicEffects, relicBoost, reliquesDorment,
+    familles: famillesEveillees,
     zonesCleared, activeState, elan, tir, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
     goldChain: goldChain(bossFx.goldMult), fervorChain: fervorChain(elanFx), relicGoldMult,
     killGold: recompense(enemy.gold, product(fervorChain(elanFx))),
@@ -2691,7 +2735,7 @@
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} />
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees} />
       {#if bossTelegraph}
         <div class="telegraph" transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
@@ -2764,7 +2808,7 @@
     <WonderScene {blazing} flags={meta.bannerPct ? zonesCleared : 0} fx={sceneFx} />
 
     {#if visiteur}
-      {#key visiteur.cle}<Visiteur lured={meta.lurePct > 0} id={visiteur.id} rang={visiteur.rang} onAttrape={attraperVisiteur} />{/key}
+      {#key visiteur.cle}<Visiteur lured={meta.lurePct > 0} id={visiteur.id} rang={visiteur.rang} duree={visiteur.duree} oiseleurs={visiteur.oiseleurs} onAttrape={attraperVisiteur} />{/key}
     {/if}
 
     {#if isSmite}
@@ -2848,7 +2892,7 @@
     fx={forgeFx} {tierOpened} closed={RELIQUE_SLOTS.slice(usableSlots.length).map(s => SLOT_LABELS[s])}
     bagCount={inventoryRows.length} upgrades={bagUpgrades} mythique={fusions.length > 0}
     waiting={equippedRows.filter(r => !r.relic && bagUpgrades.includes(r.slot)).map(r => r.slot)}
-    onForge={forgeSlot} onOpenBag={() => showBag = true} />
+    onForge={forgeSlot} onForgeMax={forgeSlotMax} onOpenBag={() => showBag = true} {familles} {equipped} slots={usableSlots} {inventory} tirOuvert={tirDebloque(deepestEver)} />
 
   <!-- BOTTOM — ACTIVES -->
   <div class="actives" bind:clientHeight={activesHeight}>
@@ -2900,7 +2944,7 @@
   {/if}
   {#if showBag}
     <RelicBagModal dorment={reliquesDorment} {fusions} onFuse={fondreMythique} rows={equippedRows} items={inventoryRows} places={inventoryCap} rangement={rangementSac}
-      fx={forgeFx} onSacrifice={sacrifice} onEquip={equip} onClose={() => showBag = false} />
+      fx={forgeFx} onSacrifice={sacrifice} onEquip={equip} onClose={() => showBag = false} {familles} />
   {/if}
 
   {#if showArbre}
@@ -2963,7 +3007,7 @@
   {/if}
 
   {#if tirOuvert}
-    <PasDeTir depart={manche} record={tir.record} {enemy} {hpPercent} touche={isHit} decor={zone.bg}
+    <PasDeTir depart={manche} options={effetsDeFamille(familles)} record={tir.record} {enemy} {hpPercent} touche={isHit} decor={zone.bg}
       counts={alignes} troops={uniforms} order={TROOP_ORDER} montures={zone.mobs.map(m => m.spriteUrl)}
       onSon={sonnerTir} onPause={garderManche} onFini={finirManche} onRetour={rendreLaMain} />
   {/if}

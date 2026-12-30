@@ -27,6 +27,10 @@ export function delaiTicks(alea, tickMs) {
   return Math.round(ms / tickMs)
 }
 
+export function attenteTicks(alea, tickMs, lurePct = 0, attenteMult = 1) {
+  return Math.round(delaiTicks(alea, tickMs) * (1 - lurePct / 100) * attenteMult)
+}
+
 export function choisirVisiteur(alea, exclus = []) {
   const ids = Object.keys(VISITEURS).filter(id => !exclus.includes(id))
   let reste = alea * ids.reduce((s, id) => s + VISITEURS[id].poids, 0)
@@ -41,8 +45,8 @@ export function premierDelaiTicks(tickMs) {
   return Math.round(PREMIER_VISITEUR_MS / tickMs)
 }
 
-export function dureeVisiteurMs(id, rang = 1) {
-  return VISITEURS[id].chaine ? 7000 - 600 * (rang - 1) : VISITEUR_DUREE_MS
+export function dureeVisiteurMs(id, rang = 1, mult = 1) {
+  return Math.round((VISITEURS[id].chaine ? 7000 - 600 * (rang - 1) : VISITEUR_DUREE_MS) * mult)
 }
 
 export function butinColombe(revenu, recompense, rang) {

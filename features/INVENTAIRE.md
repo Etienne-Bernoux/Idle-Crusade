@@ -35,10 +35,17 @@ n'appartiennent à aucun lot : un besoin de changement se signale, il ne se fait
 ## Faits
 
 ### reliques
-Fichiers : `effets`, `butin`, `forge`, `fusion`, `sacrifice`, `inventaire`, `patine`.
-Modules : `reliques.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chances de rareté).
+Fichiers : `effets`, `butin`, `forge`, `fusion`, `sacrifice`, `inventaire`, `patine`, `familles`.
+Modules : `reliques.js`, `familles.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chances de rareté).
 - `logique` Vingt-quatre sortes, six par emplacement, à chances égales au butin, sauf la part que chaque relique portée attire vers sa sorte (`reliques.js`)
 - `logique` Une relique du sac se compare à celle portée dans son emplacement (`relique-compare.js`)
+- `logique` `navigateur` Le Max forge d'un geste tous les niveaux que l'or et le palier permettent, et s'arrête quand l'effet ne monte plus (`forgeReliqueMax`, `reliques.js`)
+- `logique` `navigateur` Les Oiseleurs retiennent les oiseaux plus longtemps, puis les rappellent plus tôt (`visiteur.js`)
+- `logique` `navigateur` La Meute ajoute des cibles dorées au Pas de tir, puis agrandit toutes les cibles (`tir.js`)
+- `logique` Deux puis quatre reliques portées d'une famille l'éveillent ; un Serment l'endort, un emplacement fermé ne compte pas (`familles.js`)
+- `logique` Une relique qui endort une famille n'est plus proposée à équiper, et la ligne du sac dit ce que le choix réveille (`familles.js`, `upgradeSlots`)
+- `logique` `navigateur` Une famille dont les effets ne sont pas encore livrés compte ses pièces, ne s'éveille pas et le dit (`familles.js`)
+- `navigateur` La pastille déplie les pièces de la famille, le sol de l'armée s'allume au palier, et le bandeau attend la fermeture du sac
 - `navigateur` Il faut toucher deux fois pour ranger une relique forgée
 - `navigateur` Le sac a son écran, l'écran principal garde les reliques portées et leur forge
 - `navigateur` Le bouton du sac invite pour une relique meilleure que la portée ou un emplacement vide, jamais pour un doublon moins bon, et ouvrir le sac ne l'acquitte pas (`upgradeSlots`, `relique-compare.js`)

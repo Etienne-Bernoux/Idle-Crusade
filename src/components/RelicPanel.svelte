@@ -2,6 +2,8 @@
   import { fade } from 'svelte/transition'
   import RelicIcon from './RelicIcon.svelte'
   import ForgeFx from './ForgeFx.svelte'
+  import FamillesPortees from './FamillesPortees.svelte'
+  import { marquesDe } from '../lib/familles.js'
   import { formatMult, formatNumber } from '../lib/format.js'
   import { RELIC_TIER_LEVELS, SLOT_ICONS, effectLabel } from '../lib/reliques.js'
 
@@ -13,12 +15,18 @@
   export let fx = null
   export let tierOpened = 0
   export let onForge = () => {}
+  export let onForgeMax = () => {}
   export let onOpenBag = () => {}
   export let bagCount = 0
   export let upgrades = []
   export let mythique = false
   export let waiting = []
   export let closed = []
+  export let familles = []
+  export let tirOuvert = true
+  export let equipped = {}
+  export let slots = []
+  export let inventory = []
 
   const ANVIL = 'M1 3h5V1h16v3c-4 0-6 2-7 5v2l3 3v3H7v-3l3-3V9C6 9 2 7 1 3z'
   const PIPS = Array.from({ length: RELIC_TIER_LEVELS }, (_, i) => i)
@@ -46,6 +54,7 @@
       {/if}
     </button>
   </div>
+  <FamillesPortees {familles} {equipped} {slots} {inventory} {tirOuvert} />
   {#if dorment}
     <div class="relic-dorment">💤 Ton Serment les endort : aucun effet pendant cette Croisade.</div>
   {/if}
@@ -57,7 +66,7 @@
         {#if row.relic}
           {@const [now, next] = gain(row)}
           <div class="relic-line-head">
-            <span class="relic-line-icon" class:struck={hit}><RelicIcon def={row.def} rarity={row.relic.rarity} size={60} /></span>
+            <span class="relic-line-icon" class:struck={hit}><RelicIcon def={row.def} rarity={row.relic.rarity} size={60} porte marques={marquesDe(row.relic.defId, familles)} /></span>
             <span class="relic-line-body">
               <span class="relic-line-slot">{row.label} · <span class="relic-line-rarity">{row.rarityLabel}</span></span>
               <span class="relic-line-name">
@@ -114,6 +123,13 @@
               <span class="forge-fill" style:width="{row.funded * 100}%"></span>
               <span class="forge-gain">🔨 {now} <span class="forge-arrow">→</span> <strong>{next}</strong></span>
               <span class="forge-price">🪙 {formatNumber(row.cost)}</span>
+            </button>
+            <button class="relic-forge-max" disabled={!row.lot} on:click={() => onForgeMax(row.slot)}>
+              <span class="max-name">⏫ Max</span>
+              {#if row.lot}
+                <span class="max-price">🪙 {formatNumber(row.lot.cost)}</span>
+                <span class="max-gain">+{formatNumber(row.lot.levels)} niveau{row.lot.levels > 1 ? 'x' : ''}</span>
+              {/if}
             </button>
           {/if}
 
@@ -267,6 +283,28 @@
   }
   .relic-forge.ready:hover { filter: brightness(1.12); }
   .relic-forge.ready:active { transform: scale(0.97); }
+  .relic-forge-max {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-family: 'EB Garamond', Georgia, serif;
+    color: var(--parchment);
+    background: linear-gradient(to bottom, var(--leather-light), var(--leather));
+    border: 1px solid var(--gold);
+    border-radius: 3px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .relic-forge-max:hover:not(:disabled) { filter: brightness(1.25); }
+  .relic-forge-max:disabled { opacity: 0.55; cursor: not-allowed; border-color: var(--leather-light); }
+  .max-name { font-family: 'Cinzel', serif; font-size: 0.85rem; }
+  .max-price { font-size: 0.9rem; color: var(--gold); white-space: nowrap; }
+  .max-gain { font-size: 0.8rem; }
   .forge-fill {
     position: absolute;
     inset: 0 auto 0 0;

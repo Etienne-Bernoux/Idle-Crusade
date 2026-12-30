@@ -19,6 +19,7 @@
   const ECLATS = [0, 45, 90, 135, 180, 225, 270, 315]
 
   export let depart
+  export let options
   export let record
   export let enemy
   export let hpPercent
@@ -151,7 +152,7 @@
     if (!actif || garde) return
     bilan = null
     plantees = []
-    manche = mancheNeuve(Math.floor(Math.random() * 2 ** 32))
+    manche = mancheNeuve(Math.floor(Math.random() * 2 ** 32), options)
   }
 
   function fermer() {
@@ -224,14 +225,14 @@
     {/each}
 
     {#each cibles as c (c.id)}
-      <span class="cible {c.taille} {c.mode}" data-cible={c.id} style:left="{c.place.x}px" style:top="{c.place.y}px" style:--r="{c.place.r}px" style:--leve={c.place.leve}>
+      <span class="cible {c.taille} {c.mode}" class:lune={c.lune} class:gros={c.gros} data-cible={c.id} style:left="{c.place.x}px" style:top="{c.place.y}px" style:--r="{c.place.r}px" style:--leve={c.place.leve}>
         {#if c.mode === 'glisse' && c.taille !== 'doree'}<img class="porteur" src={montures[c.id % montures.length]} alt="" />{/if}
         <span class="disque"></span>
       </span>
     {/each}
 
     {#each chutes as c (c.id)}
-      <span class="cible {c.cible.taille} {c.cible.mode}" class:fichee={c.fichee} style:left="{c.cible.place.x}px" style:top="{c.cible.place.y}px" style:--r="{c.cible.place.r}px" style:--leve="1">
+      <span class="cible {c.cible.taille} {c.cible.mode}" class:lune={c.cible.lune} class:gros={c.cible.gros} class:fichee={c.fichee} style:left="{c.cible.place.x}px" style:top="{c.cible.place.y}px" style:--r="{c.cible.place.r}px" style:--leve="1">
         {#if c.cible.mode === 'glisse' && c.cible.taille !== 'doree'}<img class="porteur" src={montures[c.cible.id % montures.length]} alt="" />{/if}
         <span class="tombant">
           <span class="disque"></span>
@@ -477,6 +478,15 @@
     font-size: 1.5rem;
     animation: sautille 0.3s infinite;
   }
+  .gros .disque {
+    border-color: #dfe6f5;
+    box-shadow: 0 0 0 4px #9fabc4, 0 0 0 6px #fff, 0 5px 12px rgba(0, 0, 0, 0.4);
+  }
+  .doree.lune .disque {
+    border-color: #fff;
+    box-shadow: 0 0 0 5px #dfe6f5, 0 0 30px 14px rgba(150, 175, 255, 0.95);
+  }
+  .doree.lune::after { content: '🌙'; }
   .tombant { position: absolute; left: 0; top: 0; }
   .fichee .tombant { animation: bascule 620ms cubic-bezier(0.4, 0, 0.9, 0.6) forwards; }
   .fichee.surgit::before { opacity: 0; }
