@@ -39,7 +39,7 @@
   .titre {
     position: absolute;
     z-index: 30;
-    top: 16%;
+    top: max(30%, 236px);
     left: 8px;
     right: 8px;
     font-family: 'Cinzel', serif;
