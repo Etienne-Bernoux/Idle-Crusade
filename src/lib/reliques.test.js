@@ -7,6 +7,8 @@ import {
   applyRelicMult, effectLabel, relicDamageMult, warCryDurationMult, sumEffects, WARCRY_DURATION_MAX, NICHE_LABELS,
   sacrificeCandidates, sacrificeRelique, stackInventory, nextRarity, fusableGroups, fuseRelique,
 } from './reliques.js'
+import { TRESOR_DU_TOUR } from './regles.js'
+import { rarityWeights } from './prestige.js'
 import { ENEMY_TYPES } from './combat.js'
 import { parseSave, serialize } from './save.js'
 
@@ -563,4 +565,49 @@ test('les enclumes se remplissent, puis repartent à zéro quand le palier suiva
   assert.deepEqual(forgeProgress(10, 10), { maxed: true, tier: 2, pips: 5 })
   assert.deepEqual(forgeProgress(12, 15), { maxed: false, tier: 3, pips: 2 })
   assert.deepEqual(forgeProgress(15, 15), { maxed: true, tier: 3, pips: 5 })
+})
+
+const mythique = (uid, level = 0, defId = 'oriflamme') => ({ uid, defId, rarity: 'mythique', level })
+
+test('aucun butin ne tire jamais de mythique, quelle que soit la Fortune', () => {
+  assert.equal(RARITIES.mythique.weight, 0)
+  const tables = [null, TRESOR_DU_TOUR.poids, ...Array.from({ length: 12 }, (_, i) => rarityWeights(i))]
+  for (const poids of tables) {
+    for (let i = 0; i < 10000; i++) {
+      const jets = [0, i / 10000]
+      assert.notEqual(rollRelique(() => jets.shift(), poids).rarity, 'mythique')
+    }
+  }
+  assert.notEqual(rollRelique(seqRng([0, 0.9999999999])).rarity, 'mythique')
+})
+
+test('une mythique vaut une légendaire de même niveau, et se forge au même prix', () => {
+  assert.deepEqual(reliqueEffect('oriflamme', 'mythique', 5), reliqueEffect('oriflamme', 'legendaire', 5))
+  assert.equal(forgeCost('mythique', 5, 10), forgeCost('legendaire', 5, 10))
+  assert.equal(meltValue('mythique'), 800)
+})
+
+test('une mythique ne fond jamais, même la plus ancienne d un sac plein', () => {
+  const res = rangeInventory([mythique(0)], [legendaire(5, 0, 'hache_brisee')], 1, 6)
+  assert.deepEqual(res.inventory, [mythique(0)])
+  assert.deepEqual(res.melted.map(m => [m.defId, m.rarity]), [['hache_brisee', 'legendaire']])
+})
+
+test('une mythique absorbe deux légendaires identiques et n est jamais sacrifiée', () => {
+  const sac = [legendaire(2), legendaire(3), mythique(4)]
+  const res = sacrificeRelique(mythique(1), sac, 5)
+  assert.equal(res.relic.level, 1)
+  assert.deepEqual(res.inventory, [mythique(4)])
+  assert.deepEqual(sacrificeCandidates(legendaire(1), [mythique(2), mythique(3)]), [])
+})
+
+test('ni les légendaires ni les mythiques ne fondent l une dans l autre sans geste', () => {
+  assert.deepEqual(fusableGroups([legendaire(1), legendaire(2), legendaire(3)]), [])
+  assert.deepEqual(fusableGroups([mythique(1), mythique(2), mythique(3)]), [])
+  assert.equal(nextRarity('legendaire'), null)
+})
+
+test('à effet égal, la mythique passe avant la légendaire', () => {
+  const piles = stackInventory([legendaire(1), mythique(2)])
+  assert.deepEqual(piles.map(p => p.relic.rarity), ['mythique', 'legendaire'])
 })

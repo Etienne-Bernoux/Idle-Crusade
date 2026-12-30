@@ -17,3 +17,8 @@ Fonctionnalité: Les reliques trouvées sur les boss
       | 0     | 70       | 25    | 5           |
       | 1     | 60       | 32    | 8           |
       | 2     | 50       | 39    | 11          |
+
+  Scénario: Le butin ne donne jamais de mythique
+    Étant donné un butin amélioré par 8 nœuds Providence
+    Quand le butin de 1 000 boss est ramassé
+    Alors le butin ne compte aucune mythique

@@ -83,7 +83,7 @@ Given('un butin amélioré par {int} nœuds Providence', function (noeuds) {
   this.chances = rarityWeights(noeuds)
 })
 
-When('le butin de {int} boss est ramassé', function (nombre) {
+When('le butin de {nombre} boss est ramassé', function (nombre) {
   this.butin = tirer(nombre, this.chances)
 })
 
@@ -488,4 +488,13 @@ Then('le sacrifice de reliques propose {string}', async function (texte) {
   await ouvrirLeSac(this)
   const lu = async () => (await this.page.locator('.relic-sacrifice').textContent()).replace(/\s+/g, ' ').includes(texte)
   await attendre(this, lu, `le sacrifice ne propose pas « ${texte} »`)
+})
+
+Then('l\'inventaire range la mythique avant la légendaire', function () {
+  assert.deepEqual(stackInventory(this.inventaire).map(p => p.relic.rarity), ['mythique', 'legendaire'])
+})
+
+Then('le butin ne compte aucune mythique', function () {
+  assert.equal(RARITIES.mythique.weight, 0)
+  assert.equal(this.butin.filter(r => r.rarity === 'mythique').length, 0)
 })

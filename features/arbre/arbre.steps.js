@@ -192,6 +192,11 @@ Then('l\'Arbre multiplie les dégâts par {nombre} avec {int} reliques portées 
   assert.equal(fin(haloMult(this.arbre.meta.haloPct, reliques)), facteur)
 })
 
+Then('l\'Arbre multiplie les dégâts par {nombre} avec {int} reliques portées dont {int} mythiques', function (facteur, portees, mythiques) {
+  const reliques = Array.from({ length: portees }, (_, i) => ({ rarity: i < mythiques ? 'mythique' : 'rare' }))
+  assert.equal(fin(haloMult(this.arbre.meta.haloPct, reliques)), facteur)
+})
+
 Then('l\'Arbre multiplie les dégâts par {nombre} après {int} coups sur le même ennemi', function (facteur, coups) {
   assert.equal(fin(rageMult(this.arbre.meta.ragePct, coups)), facteur)
 })

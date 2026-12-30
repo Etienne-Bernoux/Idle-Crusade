@@ -45,6 +45,7 @@ Fonctionnalité: Ce que rapporte une relique
       | commune    | +5 % dégâts  |
       | rare       | +12 % dégâts |
       | légendaire | +30 % dégâts |
+      | mythique   | +30 % dégâts |
 
   Plan du Scénario: Une relique spécialisée ne sert que contre sa cible
     Étant donné la relique "<relique>" en version commune

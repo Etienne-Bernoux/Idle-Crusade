@@ -13,6 +13,7 @@
   {:else}
     {def.sprite}
   {/if}
+  {#if rarity === 'mythique'}<span class="relic-spark" aria-hidden="true">✨</span>{/if}
 </span>
 
 <style>
@@ -32,6 +33,11 @@
   }
   .relic-frame.rare { box-shadow: 0 0 5px var(--rarity); }
   .relic-frame.legendaire { box-shadow: 0 0 9px 1px var(--rarity); }
+  .relic-frame.mythique {
+    position: relative;
+    box-shadow: inset 0 0 0 1px rgba(12, 8, 5, 0.9), inset 0 0 0 2px #e9d2ff, 0 0 12px 3px var(--rarity);
+  }
+  .relic-spark { position: absolute; top: -7px; right: -7px; font-size: max(11px, calc(var(--size) * 0.3)); }
   img {
     display: block;
     width: 92%;

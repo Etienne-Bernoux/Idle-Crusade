@@ -14,6 +14,10 @@ Fonctionnalité: Les Merveilles de l'Arbre
       | 4        | 0           | 1,04    |
       | 4        | 4           | 1,08    |
 
+  Scénario: Le Halo compte une mythique double, comme une légendaire
+    Étant donné l'Arbre avec le seul nœud "Halo"
+    Alors l'Arbre multiplie les dégâts par 1,08 avec 4 reliques portées dont 4 mythiques
+
   Plan du Scénario: L'Acharnement monte tant que l'ennemi tient
     Étant donné l'Arbre avec le seul nœud "Acharnement"
     Alors l'Arbre multiplie les dégâts par <facteur> après <coups> coups sur le même ennemi
