@@ -6,6 +6,7 @@ import {
   RELIC_LEVEL_LIMIT, forgeProgress, reliquesWithSprites, RELIC_TIER_LEVELS, EFFECT_LABELS, levelMult, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique,
   applyRelicMult, effectLabel, relicDamageMult, warCryDurationMult, sumEffects, WARCRY_DURATION_MAX, NICHE_LABELS,
   sacrificeCandidates, sacrificeRelique, stackInventory, nextRarity, fusableGroups, fuseRelique,
+  fusionsMythiques, forgerMythique,
 } from './reliques.js'
 import { TRESOR_DU_TOUR } from './regles.js'
 import { rarityWeights } from './prestige.js'
@@ -610,4 +611,44 @@ test('ni les légendaires ni les mythiques ne fondent l une dans l autre sans ge
 test('à effet égal, la mythique passe avant la légendaire', () => {
   const piles = stackInventory([legendaire(1), mythique(2)])
   assert.deepEqual(piles.map(p => p.relic.rarity), ['mythique', 'legendaire'])
+})
+
+const haches = (...levels) => levels.map((level, i) => ({ uid: i + 1, defId: 'hache_brisee', rarity: 'legendaire', level }))
+const nue = () => Object.fromEntries(RELIQUE_SLOTS.map(slot => [slot, null]))
+
+test('three legendaries of a kind offer one mythic, two offer nothing', () => {
+  assert.deepEqual(fusionsMythiques(haches(0, 0), nue()), [])
+  assert.deepEqual(fusionsMythiques(haches(0, 0, 0), nue()).map(f => [f.defId, f.slot, f.level]), [['hache_brisee', 'arme', 0]])
+  assert.equal(forgerMythique(haches(0, 0), nue(), 'hache_brisee', 50), null)
+})
+
+test('the mythic goes to the bag, born at the best level of the three it takes', () => {
+  const autre = { uid: 9, defId: 'lame_rouillee', rarity: 'rare', level: 18, equippedAt: 1 }
+  const equipped = { ...nue(), arme: autre }
+  const res = forgerMythique(haches(0, 7, 0), equipped, 'hache_brisee', 50)
+  assert.equal(res.portee, false)
+  assert.equal(res.equipped.arme, autre)
+  assert.deepEqual(res.relic, { uid: 50, defId: 'hache_brisee', rarity: 'mythique', level: 7 })
+  assert.deepEqual(res.inventory, [res.relic])
+})
+
+test('with more than three, the three lowest go and one touch takes three only', () => {
+  const res = forgerMythique(haches(7, 0, 0, 0, 0, 0), nue(), 'hache_brisee', 50)
+  assert.deepEqual(res.inventory.filter(r => r.rarity === 'legendaire').map(r => r.level), [7, 0, 0])
+  assert.equal(forgerMythique(res.inventory, res.equipped, 'hache_brisee', 51), null)
+})
+
+test('the mythic takes the level and patina of the worn legendary of its kind, and is worn', () => {
+  const portee = { uid: 20, defId: 'hache_brisee', rarity: 'legendaire', level: 12, equippedAt: 1234 }
+  const res = forgerMythique(haches(0, 0, 0), { ...nue(), arme: portee }, 'hache_brisee', 50)
+  assert.equal(res.portee, true)
+  assert.deepEqual(res.equipped.arme, { uid: 50, defId: 'hache_brisee', rarity: 'mythique', level: 12, equippedAt: 1234 })
+  assert.deepEqual(res.inventory, [portee])
+})
+
+test('a mythic already owned stops the offer, its doubles are left to the sacrifice', () => {
+  const mythe = { uid: 30, defId: 'hache_brisee', rarity: 'mythique', level: 0 }
+  assert.deepEqual(fusionsMythiques(haches(0, 0, 0), { ...nue(), arme: mythe }), [])
+  assert.deepEqual(fusionsMythiques([...haches(0, 0, 0), mythe], nue()), [])
+  assert.equal(sacrificeRelique(mythe, haches(0, 0, 0), 5).relic.level, 1)
 })

@@ -474,3 +474,49 @@ test('l armée comptée pèse sur de vraies parties : des soldats restent au cam
     assert.ok(run.state.auCamp > 0, `zone ${run.state.zonesCleared}, ${run.state.auCamp} soldats au camp`)
   }
 })
+
+const sansPouvoirs = sampleCampaign({ cycles: 10, mythique: 'sans' })
+const quatrePouvoirs = sampleCampaign({ cycles: 10, pouvoirsDes: 7 })
+const quatrePouvoirsSansForge = sampleCampaign({ cycles: 10, pouvoirsDes: 7, forge: false })
+const quatrePouvoirsSansCompagnonnages = sampleCampaign({ cycles: 10, pouvoirsDes: 7, compagnonnages: false })
+
+const mythiquesPortees = ({ run }) => Object.values(run.state.equipped).filter(r => r?.rarity === 'mythique').length
+const frontMoyen = parties => moyenne(parties.map(p => p.run.state.zonesCleared))
+
+test('le simulateur fond une légendaire portée en trois exemplaires au sac, et rien sans mythiques', () => {
+  const partie = mythique => runUntilZoneCleared([], 2, true, {}, 'croisade', { seed: 1, mythique, carry: {
+    equipped: { ...joueurNu([]).equipped, arme: { uid: 1, defId: 'hache_brisee', rarity: 'legendaire', level: 4 } },
+    inventory: [2, 3, 4].map(uid => ({ uid, defId: 'hache_brisee', rarity: 'legendaire', level: 0 })),
+    nextUid: 100, record: 0, frappe: 0,
+  } }).state
+  assert.equal(partie('prudent').equipped.arme.rarity, 'mythique')
+  assert.equal(partie('prudent').equipped.arme.level >= 4, true)
+  assert.equal(partie('sans').equipped.arme.rarity, 'legendaire')
+})
+
+test('sans mythiques le banc n en voit aucune, avec un joueur prudent une partie des dixièmes Croisades en porte', async () => {
+  assert.equal((await sansPouvoirs).flat().filter(mythiquesPortees).length, 0)
+  const derniere = (await carriere).croisades[9]
+  assert.ok(derniere.some(mythiquesPortees), 'aucune mythique portée à la Croisade 10')
+})
+
+test('quatre pouvoirs dès la Croisade 7 : la forge déplace le front d une zone au plus', async () => {
+  const [sans, avec] = [await quatrePouvoirsSansForge, await quatrePouvoirs].map(croisades => croisades.map(frontMoyen))
+  avec.forEach((f, c) => assert.ok(f - sans[c] <= 1 && f >= sans[c] - 0.5, `Croisade ${c + 1} : ${sans[c]} → ${f}`))
+})
+
+test('quatre pouvoirs dès la Croisade 7 : les compagnonnages ne ralentissent aucune Croisade de plus de 5 %', async () => {
+  const [seuls, lies] = [await quatrePouvoirsSansCompagnonnages, await quatrePouvoirs]
+  lies.forEach((parties, i) => {
+    const [seul, lie] = [tempsAuxZonesCommunes(seuls[i], parties), tempsAuxZonesCommunes(parties, seuls[i])]
+    assert.ok(lie <= seul * 1.05, `Croisade ${i + 1} : ${Math.round(seul)} → ${Math.round(lie)} ticks aux mêmes zones`)
+  })
+})
+
+test('quatre pouvoirs dès la Croisade 7 : chaque run retourne encore son verre, et le front de la dixième gagne', async () => {
+  const [sans, avec] = [await sansPouvoirs, await quatrePouvoirs]
+  for (const croisade of avec.slice(6)) {
+    for (const { run } of croisade) assert.ok(run.state.retournements > 0, `zone ${run.state.zonesCleared}`)
+  }
+  assert.ok(frontMoyen(avec[9]) - frontMoyen(sans[9]) >= 0.2, `${frontMoyen(sans[9])} → ${frontMoyen(avec[9])}`)
+})

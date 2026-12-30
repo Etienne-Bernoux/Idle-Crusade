@@ -11,12 +11,12 @@ const PREMIER_TOUR_A_REGLE = 3
 const CYCLE_REGLES = [['armee'], ['sablier'], ['armee', 'sablier']]
 const DU_PLUS_FORT_AU_PLUS_FAIBLE = [...TROOP_ORDER].reverse()
 
-export function reglesDe(zone, serment = null, { limiteMult = 1, sableMult = 1 } = {}) {
+export function reglesDe(zone, serment = null, { limiteMult = 1, sableMult = 1, placesEnPlus = 0 } = {}) {
   const rang = cycleOf(zone) - PREMIER_TOUR_A_REGLE
   const ids = serment || rang < 0 ? [] : CYCLE_REGLES[rang % CYCLE_REGLES.length]
   return {
     ids,
-    limite: ids.includes('armee') ? Math.round(ARMEE_COMPTEE.places * (rang + 1) * limiteMult) : null,
+    limite: ids.includes('armee') ? Math.round(ARMEE_COMPTEE.places * (rang + 1) * limiteMult) + placesEnPlus * (rang + 1) : null,
     sable: ids.includes('sablier') ? { ticks: SABLIER.ticks * sableMult, ticksBoss: SABLIER.ticksBoss * sableMult } : null,
   }
 }

@@ -184,6 +184,39 @@ export function fuseRelique(inventory, defId, rarity, nextUid) {
   }
 }
 
+export function fusionsMythiques(inventory = [], equipped = {}) {
+  const legendaires = new Map()
+  for (const r of inventory) {
+    if (!RELIQUES[r.defId] || r.rarity !== 'legendaire') continue
+    legendaires.set(r.defId, [...(legendaires.get(r.defId) ?? []), r])
+  }
+  const possedees = new Set([...inventory, ...Object.values(equipped)].filter(r => r?.rarity === 'mythique').map(r => r.defId))
+  return [...legendaires]
+    .filter(([defId, list]) => list.length >= FUSE_COUNT && !possedees.has(defId))
+    .map(([defId, list]) => {
+      const slot = RELIQUES[defId].slot
+      const pris = [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).slice(0, FUSE_COUNT)
+      const portee = equipped[slot]?.defId === defId && equipped[slot].rarity === 'legendaire' ? equipped[slot] : null
+      const level = Math.max(portee?.level ?? 0, ...pris.map(r => r.level ?? 0))
+      return { defId, slot, pris, portee, level }
+    })
+    .sort((a, b) =>
+      reliqueEffect(b.defId, 'mythique', b.level).pct - reliqueEffect(a.defId, 'mythique', a.level).pct ||
+      RELIQUE_SLOTS.indexOf(a.slot) - RELIQUE_SLOTS.indexOf(b.slot) ||
+      a.defId.localeCompare(b.defId))
+}
+
+export function forgerMythique(inventory, equipped, defId, nextUid) {
+  const fusion = fusionsMythiques(inventory, equipped).find(f => f.defId === defId)
+  if (!fusion) return null
+  const { slot, pris, portee, level } = fusion
+  const gone = new Set(pris.map(r => r.uid))
+  const reste = inventory.filter(r => !gone.has(r.uid))
+  const relic = { ...portee, uid: nextUid, defId, rarity: 'mythique', level }
+  if (!portee) return { inventory: [...reste, relic], equipped, relic, portee: false }
+  return { inventory: [...reste, portee], equipped: { ...equipped, [slot]: relic }, relic, portee: true }
+}
+
 // Effet (%) d'une instance, dérivé du catalogue et de ses niveaux forgés. null si
 // defId inconnu (relique fantôme d'une save plus ancienne) — l'appelant filtre.
 export function reliqueEffect(defId, rarity, level = 0) {

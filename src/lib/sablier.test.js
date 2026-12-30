@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { verreNeuf, ecouler, retourner, sableCoule } from './sablier.js'
+import { verreNeuf, ecouler, retourner, sableCoule, sableGarde, reprendre } from './sablier.js'
 import { reglesDe } from './regles.js'
 
 function retournements(taille, fin) {
@@ -52,4 +52,34 @@ test('the blow that kills on the last grain wins: the glass does not flip', () =
 
 test('pouring does not change the size of the glass', () => {
   assert.deepEqual(ecouler(verreNeuf(15)), { taille: 15, reste: 14 })
+})
+
+test('the open wound gives back half of the strength lost', () => {
+  const plaie = new Set(['plaie'])
+  assert.equal(reprendre(400, 1000, plaie), 700)
+  assert.equal(reprendre(100, 1000, plaie), 550)
+  assert.equal(reprendre(400, 1000, new Set()), 1000)
+})
+
+test('half of the sand left goes to the next glass, thirty ticks at most', () => {
+  const reste = ticks => ({ taille: 75, reste: ticks })
+  assert.equal(15 + sableGarde(reste(10)), 20)
+  assert.equal(15 + sableGarde(reste(70)), 45)
+  assert.equal(sableGarde(reste(1)), 0)
+  assert.equal(sableGarde(reste(0)), 0)
+  assert.equal(sableGarde(reste(-1)), 0)
+  assert.equal(sableGarde(null), 0)
+})
+
+test('twenty quick kills do not grow the glass for ever', () => {
+  let verre = verreNeuf(15)
+  for (let kill = 0; kill < 20; kill++) verre = verreNeuf(15 + sableGarde(ecouler(verre)))
+  assert.ok(verre.taille < 30, `${verre.taille}`)
+})
+
+test('frozen sand does not flow', () => {
+  const combat = { pv: 10, anime: true, cache: false, tir: false, transition: false, fenetre: false }
+  assert.equal(sableCoule(combat), true)
+  assert.equal(sableCoule({ ...combat, gele: false }), true)
+  assert.equal(sableCoule({ ...combat, gele: true }), false)
 })
