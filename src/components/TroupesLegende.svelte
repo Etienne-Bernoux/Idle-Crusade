@@ -8,7 +8,7 @@
 
 <div class="troupes-legende">
   <div class="troupes-titre">Troupes de Légende</div>
-  <div class="troupes-note">Un nouveau costume et un exploit qui part tout seul. À toi pour toujours.</div>
+  <div class="troupes-note">Un exploit qui part tout seul, et un nouveau costume au dernier rang de la troupe. À toi pour toujours.</div>
   {#each rows as r (r.id)}
     <div class="troupe" class:acquise={r.owned} data-legende={r.id}>
       <img src={r.spriteUrl} alt={r.skin} />

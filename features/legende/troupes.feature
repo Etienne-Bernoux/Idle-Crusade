@@ -1,7 +1,7 @@
 # language: fr
 Fonctionnalité: Les troupes de Légende
-  Cent points de Légende donnent à une troupe un nouveau costume et un exploit
-  qui part tout seul. C'est acquis pour toujours.
+  Cent points de Légende donnent à une troupe un exploit qui part tout seul, et
+  un costume qu'elle porte à son dernier rang. C'est acquis pour toujours.
 
   Scénario: La Légende débloque une troupe pour 100 points
     Alors la Légende avec 130 points débloque "La Jacquerie" et en garde 30
@@ -58,14 +58,24 @@ Fonctionnalité: Les troupes de Légende
     Alors la Légende lance le Jugement contre un boss neuf mais pas contre un boss déjà jugé
 
   @navigateur
-  Scénario: La Légende débloque la Jacquerie depuis son écran et le paysan change de costume
+  Scénario: La Légende débloque la Jacquerie et le paysan au dernier rang change de costume
     Étant donné une Légende déjà vécue, avec 150 points à placer
+    Et la Légende a entraîné le "paysan" jusqu'au dernier rang
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
     Quand la Légende me fait débloquer "La Jacquerie"
     Alors la Légende montre "La Jacquerie" comme "Débloquée"
     Et l'écran affiche "Panthéon — 50 points à placer"
     Et la Légende habille le "paysan" de son nouveau costume
+
+  @navigateur
+  Scénario: La Légende débloquée laisse son apparence au paysan qui n'est pas au dernier rang
+    Étant donné une Légende déjà vécue, avec 150 points à placer
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Légende"
+    Et la Légende me fait débloquer "La Jacquerie"
+    Alors la Légende montre "La Jacquerie" comme "Débloquée"
+    Et la Légende laisse au "paysan" son apparence ordinaire
 
   @navigateur
   Scénario: La Légende refuse une troupe quand les points manquent

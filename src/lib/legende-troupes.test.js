@@ -25,12 +25,12 @@ test('sanitizing keeps known ids once', () => {
   assert.deepEqual(sanitizeTroopLegends(undefined), [])
 })
 
-test('an owned upgrade dresses its troop at every rank and no other', () => {
+test('an owned upgrade replaces the final rank look of its troop and nothing else', () => {
   const troops = { paysan: { spriteUrl: 'a', finalSpriteUrl: 'b' }, soldat: { spriteUrl: 'c', finalSpriteUrl: 'd' } }
   const out = legendarySkins(troops, ['jacquerie'], { paysan_legende: 'z', soldat_legende: 'y' })
-  assert.deepEqual(out.paysan, { spriteUrl: 'z', finalSpriteUrl: 'z' })
+  assert.deepEqual(out.paysan, { spriteUrl: 'a', finalSpriteUrl: 'z' })
   assert.deepEqual(out.soldat, troops.soldat)
-  assert.equal(troops.paysan.spriteUrl, 'a')
+  assert.equal(troops.paysan.finalSpriteUrl, 'b')
 })
 
 test('the jacquerie tramples every fifth wave, never the boss', () => {

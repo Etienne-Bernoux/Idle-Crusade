@@ -1,11 +1,14 @@
 import { chromium, URL_JEU, ck, titre, bilan, SAVE, ouvrir, save, jusqua } from './_socle.mjs'
 import { zoneAt } from '../../src/lib/content.js'
+import { RANK_LEVELS } from '../../src/lib/upgrades.js'
+import { TROOP_ORDER } from '../../src/lib/content.js'
 
 const CLICHES = process.argv[4] ?? null
 const TEL = { width: 375, height: 812, hasTouch: true, isMobile: true }
 const BUREAU = { width: 1280, height: 900 }
 const VUES = { '375': TEL, '1280': BUREAU }
 
+const DERNIER_RANG = Object.fromEntries(TROOP_ORDER.map(id => [id, RANK_LEVELS.at(-1)]))
 const partie = (o = {}) => SAVE({
   currentZone: 14, zonesUnlocked: 14, zonesCleared: 13, deepestEver: 14, legendeDeepest: 14, legendeCount: 1,
   counts: { paysan: 1, soldat: 1, chevalier: 1, champion: 1, paladin: 1 }, ...o,
@@ -107,10 +110,17 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   await ctx.close()
 
   titre(`Costumes dans l'armée (${largeur} px)`)
-  const armee = await ouvrir(navigateur, partie({ legendTroops: ['jacquerie', 'lances', 'charge', 'geant', 'jugement'] }), vue)
+  const TOUTES = ['jacquerie', 'lances', 'charge', 'geant', 'jugement']
+  const simple = await ouvrir(navigateur, partie({ legendTroops: TOUTES }), vue)
+  await simple.page.waitForTimeout(2500)
+  const aucun = await costumes(simple.page)
+  ck('sous le dernier rang, chaque troupe garde son apparence', aucun.length === 0, aucun.join(' '))
+  await cliche(simple.page, `armee-sous-le-rang-${largeur}`, { fullPage: true })
+  await simple.ctx.close()
+  const armee = await ouvrir(navigateur, partie({ legendTroops: TOUTES, troopUpgrades: DERNIER_RANG }), vue)
   await jusqua(armee.page, async () => (await costumes(armee.page)).length === 5)
   const vus = await costumes(armee.page)
-  ck('les cinq costumes paraissent hors de la Légende', vus.length === 5, vus.join(' '))
+  ck('au dernier rang les cinq costumes paraissent', vus.length === 5, vus.join(' '))
   await armee.page.waitForTimeout(2500)
   await cliche(armee.page, `armee-${largeur}`, { fullPage: true })
   await armee.ctx.close()

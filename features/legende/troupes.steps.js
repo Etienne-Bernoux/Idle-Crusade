@@ -2,6 +2,7 @@ import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises } from '../../src/lib/legende-troupes.js'
 import { zoneAt } from '../../src/lib/content.js'
+import { RANK_LEVELS } from '../../src/lib/upgrades.js'
 import { attendre, apresRechargement } from '../_commun/navigateur.js'
 
 const legende = (nom) => TROOP_LEGENDS.find(l => l.name === nom)
@@ -52,6 +53,18 @@ Then('la Légende montre {string} comme {string}', async function (nom, etat) {
 
 Then('la Légende refuse le bouton de {string}', async function (nom) {
   assert.ok(await ligne(this, nom).locator('button').isDisabled())
+})
+
+Given('la Légende a entraîné le {string} jusqu\'au dernier rang', function (troupe) {
+  this.partie = { ...this.partie, troopUpgrades: { [troupe]: RANK_LEVELS.at(-1) } }
+})
+
+Then('la Légende laisse au {string} son apparence ordinaire', async function (troupe) {
+  await this.page.waitForTimeout(1000)
+  const images = await this.page.evaluate(() => [...document.querySelectorAll('img')]
+    .filter(img => !img.closest('.modal')).map(img => img.src))
+  assert.ok(images.some(src => src.includes(troupe)), `le ${troupe} n'est pas à l'écran`)
+  assert.ok(!images.some(src => src.includes(`${troupe}_legende`)), `le ${troupe} porte déjà son costume`)
 })
 
 Then('la Légende habille le {string} de son nouveau costume', async function (troupe) {

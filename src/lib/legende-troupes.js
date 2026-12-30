@@ -39,7 +39,7 @@ export function legendarySkins(troops, owned, spriteUrls) {
   const out = { ...troops }
   for (const { id, troop, skinKey } of TROOP_LEGENDS) {
     const url = spriteUrls[skinKey]
-    if (owned.includes(id) && url) out[troop] = { ...out[troop], spriteUrl: url, finalSpriteUrl: url }
+    if (owned.includes(id) && url) out[troop] = { ...out[troop], finalSpriteUrl: url }
   }
   return out
 }

@@ -183,6 +183,7 @@
       <div class="modal-title display">🌟 {troupe.name}</div>
       <img class="deblocage-skin" src={troupe.spriteUrl} alt={troupe.skin} />
       <p>{troupe.desc}</p>
+      <p>Le costume se porte au dernier rang de la troupe.</p>
       <p>
         <strong>{formatNumber(troupe.cost)} points de Légende</strong>, dépensés pour de bon :
         la redistribution ne les rend pas.

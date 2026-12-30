@@ -3040,7 +3040,7 @@
 
   {#if legendScene}
     {#key legendScene.key}
-      <LegendeScene kind={legendScene.kind} spriteUrl={uniforms[troopLegendById(legendScene.kind).troop].spriteUrl} />
+      <LegendeScene kind={legendScene.kind} spriteUrl={SPRITE_URLS[troopLegendById(legendScene.kind).skinKey]} />
     {/key}
   {/if}
 
