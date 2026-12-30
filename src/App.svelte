@@ -60,7 +60,7 @@
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
-  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, TROOP_LEGENDS } from './lib/legende-troupes.js'
+  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
   import LegendeScene from './components/LegendeScene.svelte'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
@@ -137,6 +137,8 @@
   const tickMs = TICK_MS
   const CARREFOUR_MS = 12000
   const LEGENDE_SCENE_MS = 1900
+  const LEGENDE_SONS = { jacquerie: 'marteau', charge: 'faille', lances: 'arc', geant: 'bossMort', jugement: 'prestige' }
+  const LEGENDE_SECOUSSES = ['charge', 'geant']
   const BUTIN_ANNONCE_MS = 4500
   const autosaveMs = 10000
   const PREMIERES_RECRUES = 3
@@ -224,6 +226,7 @@
   let legendTroops = []
   let legendScene = null
   let legendSceneId = 0
+  let legendQueue = []
   // Succès. Seuls les ids obtenus sont persistés : les conditions sont des
   // prédicats purs sur l'état, donc rien à maintenir en double.
   let achievements = []
@@ -296,6 +299,8 @@
   let bossTicksLeft = 0
   let breachTicksLeft = 0
   let failleFoudre = false
+  let bossCrushed = false
+  let bossJudged = false
   let showPrestigeScreen = false
   let showArbre = false
   let herald = null
@@ -1038,6 +1043,8 @@
     bossTelegraph = null
     bossTicksLeft = 0
     breachTicksLeft = 0
+    bossCrushed = false
+    bossJudged = false
     herald = null
     armerLeSablier()
   }
@@ -1062,6 +1069,13 @@
 
   function retournerLeVerre() {
     verre = retourner(verre)
+    if (isBoss && jugementRises({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, judged: bossJudged })) {
+      bossJudged = true
+      bossMissed = []
+      pushPop('visiteur', 'Le Jugement ! Le boss garde ses blessures.', 0)
+      jouerLegende('jugement')
+      return
+    }
     const actifs = pouvoirsIci()
     enemyHp = reprendre(enemyHp, pvDepart, actifs)
     pvPerdu = pvDepart - enemyHp
@@ -1090,6 +1104,8 @@
     mined = false
     vein = saved.vein > 0 ? currentMeta().goldenVein : 0
     if (!isBoss) return
+    bossCrushed = saved.bossCrushed === true
+    bossJudged = saved.bossJudged === true
     const fight = restoreBoss(saved, hp / enemy.hpMax)
     bossFired = fight.fired
     bossMissed = fight.missed
@@ -2043,12 +2059,31 @@
 
   function jouerLegende(kind) {
     if (document.hidden || fenetreOuverte || showBag || tirOuvert) return
+    if (legendScene) {
+      legendQueue = [...legendQueue.filter(k => k !== kind), kind]
+      return
+    }
     const my = ++legendSceneId
     legendScene = { key: my, kind }
     lecteur.reveiller()
-    sonner(kind === 'charge' ? 'faille' : 'marteau')
-    if (kind === 'charge') triggerShake()
-    later(() => { if (my === legendSceneId) legendScene = null }, LEGENDE_SCENE_MS)
+    sonner(LEGENDE_SONS[kind])
+    if (LEGENDE_SECOUSSES.includes(kind)) triggerShake()
+    later(() => {
+      if (my !== legendSceneId) return
+      legendScene = null
+      const [suivante, ...reste] = legendQueue
+      legendQueue = reste
+      if (suivante) jouerLegende(suivante)
+    }, LEGENDE_SCENE_MS)
+  }
+
+  function arracher(kind, hp, withAnim) {
+    if (hp === null) return
+    const arrache = Math.round(enemyHp - hp)
+    enemyHp = hp
+    if (!withAnim) return
+    pushPop('crit', arrache, 0)
+    jouerLegende(kind)
   }
 
   function enfoncerVagues(vagues, surge, withAnim) {
@@ -2067,7 +2102,7 @@
 
   function lancerPouvoirs(surge, withAnim) {
     if (isBoss) return false
-    const assaut = { owned: legendTroops, fighting: alignes, wave, waves: zoneOf(currentZone, biome, voie).waves }
+    const assaut = { owned: legendTroops, fighting: alignes, trained: troopUpgrades, wave, waves: zoneOf(currentZone, biome, voie).waves }
     const chargees = chargedWaves(assaut)
     if (!chargees && !jacquerieTramples(assaut)) return false
     if (chargees) enfoncerVagues(chargees - 1, surge, withAnim)
@@ -2093,6 +2128,11 @@
     // Scène de boss : on annonce, on laisse la fenêtre, on résout. Les deux
     // chemins (direct et rattrapage) la traversent — sinon un retour de longue
     // absence sauterait les annonces et le boss serait gratuit.
+    if (isBoss) {
+      const ecrase = geantCrushes({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, hp: enemyHp, hpMax: enemy.hpMax, crushed: bossCrushed })
+      if (ecrase !== null) bossCrushed = true
+      arracher('geant', ecrase, withAnim)
+    }
     if (isBoss && !muet) {
       if (bossTelegraph) {
         bossTicksLeft -= 1
@@ -2118,6 +2158,7 @@
           rendreLaMain()
           if (withAnim) sonner('telegraphe')
           bossTicksLeft = TELEGRAPH_TICKS
+          arracher('lances', lancesRain({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, hp: enemyHp, hpMax: enemy.hpMax }), withAnim)
         }
       }
     }
@@ -2394,7 +2435,7 @@
   // jamais les dérivés ni les transients comme enemy/pops/lastTickAt).
   function state() {
     return {
-      mobIdx, enemyName: enemy.name, enemyHp,
+      mobIdx, enemyName: enemy.name, enemyHp, bossCrushed: isBoss && bossCrushed, bossJudged: isBoss && bossJudged,
       ...bossSnapshot({ isBoss, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
@@ -2999,7 +3040,7 @@
 
   {#if legendScene}
     {#key legendScene.key}
-      <LegendeScene kind={legendScene.kind} spriteUrl={uniforms[legendScene.kind === 'charge' ? 'chevalier' : 'paysan'].spriteUrl} />
+      <LegendeScene kind={legendScene.kind} spriteUrl={SPRITE_URLS[troopLegendById(legendScene.kind).skinKey]} />
     {/key}
   {/if}
 
@@ -3058,7 +3099,7 @@
   {#if showLegendeScreen}
     <LegendeModal {canLegende} pending={pendingLegende} {legendeDeepest} {legendePoints}
       seuil={LEGENDE_MIN_ZONE} rows={pantheonRows} {serment} aDesSceaux={sceauxGagnes(sceaux).length > 0}
-      troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
+      troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), awake: legendAwake(l.id, troopUpgrades), troopName: TROOPS[l.troop].name, spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
       respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={doLegende} onClose={() => showLegendeScreen = false} />
   {/if}
 

@@ -8,20 +8,21 @@
 
 <div class="troupes-legende">
   <div class="troupes-titre">Troupes de Légende</div>
-  <div class="troupes-note">Un nouveau costume et un exploit qui part tout seul. À toi pour toujours.</div>
+  <div class="troupes-note">Un exploit qui part tout seul et un nouveau costume, quand la troupe est à son dernier rang. À toi pour toujours.</div>
   {#each rows as r (r.id)}
-    <div class="troupe" class:acquise={r.owned} class:bientot={!r.ready} data-legende={r.id}>
+    <div class="troupe" class:acquise={r.owned} data-legende={r.id}>
       <img src={r.spriteUrl} alt={r.skin} />
       <div class="troupe-texte">
         <div class="troupe-nom">{r.name}</div>
         <div class="troupe-skin">{r.skin}</div>
         <div class="troupe-desc">{r.desc}</div>
+        {#if r.owned && !r.awake}
+          <div class="troupe-sommeil">💤 S'éveille au dernier rang du {r.troopName}</div>
+        {/if}
       </div>
-      <button class="troupe-bouton" disabled={r.owned || !r.ready || points < r.cost} on:click={() => onChoisir(r.id)}>
+      <button class="troupe-bouton" disabled={r.owned || points < r.cost} on:click={() => onChoisir(r.id)}>
         {#if r.owned}
           ✓ Débloquée
-        {:else if !r.ready}
-          🔒 Bientôt
         {:else}
           Débloquer · {formatNumber(r.cost)} ✨
         {/if}
@@ -46,10 +47,10 @@
   }
   .troupe.acquise { border-color: var(--gold); box-shadow: 0 0 10px rgba(212, 175, 55, 0.5); }
   .troupe img { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; }
-  .troupe.bientot img { filter: grayscale(1) brightness(0.65); }
   .troupe-nom { font-family: 'Cinzel', serif; color: var(--gold); }
   .troupe-skin { font-size: 0.75rem; color: var(--parchment-dim); }
   .troupe-desc { font-size: 0.85rem; color: var(--parchment); }
+  .troupe-sommeil { margin-top: 4px; font-size: 0.85rem; color: var(--gold); }
   .troupe-bouton {
     grid-column: 1 / -1;
     min-height: 44px;

@@ -130,6 +130,8 @@ export function serialize(state) {
     bossMissed: state.bossMissed ?? null,
     bossPending: state.bossPending ?? null,
     bossTicksLeft: state.bossTicksLeft ?? 0,
+    bossCrushed: state.bossCrushed ?? false,
+    bossJudged: state.bossJudged ?? false,
     cooldowns: state.cooldowns ?? {},
     zonesUnlocked: state.zonesUnlocked ?? 1,
     inventory: state.inventory ?? [],

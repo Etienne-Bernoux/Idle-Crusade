@@ -1,21 +1,19 @@
 # language: fr
 Fonctionnalité: Les troupes de Légende
-  Cent points de Légende donnent à une troupe un nouveau costume et un exploit
-  qui part tout seul. C'est acquis pour toujours.
+  Cent points de Légende donnent à une troupe un exploit qui part tout seul et un
+  costume, acquis pour toujours. Les deux s'éveillent quand la troupe est à son
+  dernier rang.
 
   Scénario: La Légende débloque une troupe pour 100 points
     Alors la Légende avec 130 points débloque "La Jacquerie" et en garde 30
 
-  Plan du Scénario: La Légende refuse ce qu'on ne peut pas payer ou ce qui n'est pas prêt
+  Plan du Scénario: La Légende refuse ce qu'on ne peut pas payer
     Alors la Légende avec <points> points refuse de débloquer "<nom>"
 
     Exemples:
       | nom                | points |
       | La Jacquerie       | 99     |
       | La Grande Charge   | 0      |
-      | La Pluie de lances | 500    |
-      | Le Géant           | 500    |
-      | Le Jugement        | 500    |
 
   Plan du Scénario: La Légende lance la Jacquerie toutes les cinq vagues, jamais sur le boss
     Alors la Légende lance la Jacquerie à la vague <vague> sur 12 : "<réponse>"
@@ -36,16 +34,50 @@ Fonctionnalité: Les troupes de Légende
       | 1     | 4     | 3        |
       | 2     | 10    | 0        |
 
+  Plan du Scénario: La Légende fait pleuvoir les lances sur un boss qui annonce, sans jamais l'achever
+    Alors la Légende fait tomber un boss de <avant> à <apres> points de vie sur 1000 avec la Pluie de lances
+
+    Exemples:
+      | avant | apres |
+      | 750   | 670   |
+      | 500   | 420   |
+      | 50    | 1     |
+
+  Plan du Scénario: La Légende dresse le Géant à 60 % de la vie du boss, une seule fois
+    Alors la Légende avec le Géant laisse à un boss de <avant> points de vie sur 1000 "<apres>"
+
+    Exemples:
+      | avant | apres |
+      | 601   | 601   |
+      | 600   | 350   |
+      | 100   | 1     |
+
+  Scénario: La Légende ne relève pas deux fois le Géant contre le même boss
+    Alors la Légende avec le Géant déjà passé laisse au boss ses 500 points de vie
+
+  Scénario: La Légende lance le Jugement une seule fois contre le même boss
+    Alors la Légende lance le Jugement contre un boss neuf mais pas contre un boss déjà jugé
+
   @navigateur
-  Scénario: La Légende débloque la Jacquerie depuis son écran et le paysan change de costume
+  Scénario: La Légende débloque la Jacquerie et le paysan au dernier rang change de costume
     Étant donné une Légende déjà vécue, avec 150 points à placer
+    Et la Légende a entraîné le "paysan" jusqu'au dernier rang
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
-    Alors la Légende montre "La Pluie de lances" comme "Bientôt"
     Quand la Légende me fait débloquer "La Jacquerie"
     Alors la Légende montre "La Jacquerie" comme "Débloquée"
     Et l'écran affiche "Panthéon — 50 points à placer"
     Et la Légende habille le "paysan" de son nouveau costume
+
+  @navigateur
+  Scénario: La Légende débloquée laisse son apparence au paysan qui n'est pas au dernier rang
+    Étant donné une Légende déjà vécue, avec 150 points à placer
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Légende"
+    Et la Légende me fait débloquer "La Jacquerie"
+    Alors la Légende montre "La Jacquerie" comme "Débloquée"
+    Et la Légende laisse au "paysan" son apparence ordinaire
+    Et la Légende annonce que "La Jacquerie" s'éveille au dernier rang du "Paysan"
 
   @navigateur
   Scénario: La Légende refuse une troupe quand les points manquent
@@ -86,3 +118,60 @@ Fonctionnalité: Les troupes de Légende
     Étant donné une Légende armée de "La Grande Charge", à la vague 1 de la zone 14
     Et le jeu est ouvert
     Alors la Légende joue la scène "charge" et mène à la vague 6
+
+  @navigateur
+  Scénario: La Légende fait pleuvoir les lances dès que le boss annonce son attaque
+    Étant donné une Légende armée de "La Pluie de lances", face au boss de la zone 14 à 75 % de sa vie
+    Et le jeu est ouvert
+    Alors la Légende joue la scène "lances" et laisse au boss 67 % de sa vie
+
+  @navigateur
+  Scénario: La Légende dresse le Géant une seule fois, même après avoir relancé le jeu
+    Étant donné une Légende armée de "Le Géant", face au boss de la zone 14 à 58 % de sa vie
+    Et le jeu est ouvert
+    Alors la Légende joue la scène "geant" et laisse au boss 33 % de sa vie
+    Quand je relance le jeu
+    Alors la Légende laisse au boss 33 % de sa vie sans rejouer la scène
+
+  @navigateur
+  Scénario: La Légende relève l'armée quand le sablier se vide sur un boss
+    Étant donné une Légende armée de "Le Jugement", face au boss de la zone 16 à 70 % de sa vie
+    Et le jeu est ouvert
+    Quand la Légende laisse le sablier se vider
+    Alors la Légende joue la scène "jugement" et laisse au boss 70 % de sa vie
+
+  @navigateur
+  Scénario: La Légende garde la Jacquerie endormie sous le dernier rang
+    Étant donné une Légende armée de "La Jacquerie", à la vague 5 de la zone 14
+    Et la Légende n'a porté ses troupes qu'à un niveau sous le dernier rang
+    Et le jeu est ouvert
+    Alors la Légende endormie ne joue aucune scène et ne mène pas à la vague 6
+
+  @navigateur
+  Scénario: La Légende garde la Grande Charge endormie sous le dernier rang
+    Étant donné une Légende armée de "La Grande Charge", à la vague 1 de la zone 14
+    Et la Légende n'a porté ses troupes qu'à un niveau sous le dernier rang
+    Et le jeu est ouvert
+    Alors la Légende endormie ne joue aucune scène et ne mène pas à la vague 6
+
+  @navigateur
+  Scénario: La Légende garde la Pluie de lances endormie sous le dernier rang
+    Étant donné une Légende armée de "La Pluie de lances", face au boss de la zone 14 à 75 % de sa vie
+    Et la Légende n'a porté ses troupes qu'à un niveau sous le dernier rang
+    Et le jeu est ouvert
+    Alors la Légende endormie ne joue aucune scène et laisse au boss 75 % de sa vie
+
+  @navigateur
+  Scénario: La Légende garde le Géant endormi sous le dernier rang
+    Étant donné une Légende armée de "Le Géant", face au boss de la zone 14 à 58 % de sa vie
+    Et la Légende n'a porté ses troupes qu'à un niveau sous le dernier rang
+    Et le jeu est ouvert
+    Alors la Légende endormie ne joue aucune scène et laisse au boss 58 % de sa vie
+
+  @navigateur
+  Scénario: La Légende garde le Jugement endormi sous le dernier rang
+    Étant donné une Légende armée de "Le Jugement", face au boss de la zone 16 à 70 % de sa vie
+    Et la Légende n'a porté ses troupes qu'à un niveau sous le dernier rang
+    Et le jeu est ouvert
+    Quand la Légende laisse le sablier se vider
+    Alors la Légende endormie ne joue aucune scène et laisse au boss 100 % de sa vie

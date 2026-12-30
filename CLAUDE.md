@@ -7,7 +7,7 @@ Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pushe
 - **Vite + Svelte** (JS pur, pas de TypeScript)
 - Persistance : `localStorage`
 - Déploiement : GitHub Pages, auto via push sur `main` (workflow `.github/workflows/deploy.yml`)
-- Pas de backend, pas d'assets lourds (emojis + SVG inline, et des sprites `.webp` sous `src/assets/sprites/`, 5 Mo au total pour les cinq biomes), et des effets sonores `.m4a` sous `src/assets/sounds/` (moins de 25 Ko chacun, pas de musique, synthèse Web Audio en repli)
+- Pas de backend, pas d'assets lourds (emojis + SVG inline, et des sprites `.webp` sous `src/assets/sprites/`, 5,6 Mo au total), et des effets sonores `.m4a` sous `src/assets/sounds/` (moins de 25 Ko chacun, pas de musique, synthèse Web Audio en repli)
 
 ## Commandes
 
