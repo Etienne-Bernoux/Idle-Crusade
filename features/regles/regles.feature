@@ -411,7 +411,7 @@ Fonctionnalité: Les règles de tour
     Et le jeu est ouvert
     Alors la règle reste affichée : "400 au combat"
     Quand la règle porte la bannière "Mythique" tirée du sac
-    Alors la règle reste affichée : "500 au combat +100"
+    Alors la règle reste affichée : "400 +100 au combat"
     Et le jeton annonce "500 / 700" au total
     Quand la règle porte la bannière "Légendaire" tirée du sac
     Alors la règle reste affichée : "400 au combat"
