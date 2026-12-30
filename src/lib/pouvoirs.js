@@ -21,7 +21,9 @@ export function placesEnPlus(pouvoirs) {
 
 export function sommeilDuPouvoir(slot, zone, serment = null) {
   if (serment) return 'ton Serment le fait dormir'
-  let reveil = zone
-  while (!reglesDe(reveil).ids.includes(REGLE_PLIEE[slot])) reveil += 1
-  return reveil === zone ? null : `dort jusqu'à la zone ${reveil}`
+  if (!Number.isSafeInteger(zone)) return null
+  for (let reveil = zone; reveil <= zone + 30; reveil += 1) {
+    if (reglesDe(reveil).ids.includes(REGLE_PLIEE[slot])) return reveil === zone ? null : `dort jusqu'à la zone ${reveil}`
+  }
+  return null
 }
