@@ -489,7 +489,7 @@ Non couvert : règle dans App.svelte
 ## Lot I. Règles de tour
 
 ### regles
-Modules : `regles.js`, `sablier.js`, `route.js`. Sondes : `sablier.mjs`, `armee.mjs`, `mobile.mjs`, `fin.mjs`.
+Modules : `regles.js`, `sablier.js`, `route.js`, `pouvoirs.js`. Sondes : `sablier.mjs`, `armee.mjs`, `mobile.mjs`, `fin.mjs`.
 - `logique` À partir du tour III, armée comptée, sablier puis les deux, et un Serment fait dormir la règle (`reglesDe`)
 - `logique` Le verre vidé double (`ecouler`, `retourner`), le col étroit resserre la règle
 - `logique` Le sable attend en rattrapage, onglet caché, Pas de tir, transition, fenêtre et Croisade ; le coup mortel passe avant lui (`sableCoule`)
@@ -504,6 +504,14 @@ Modules : `regles.js`, `sablier.js`, `route.js`. Sondes : `sablier.mjs`, `armee.
 - `navigateur` Le sable attend pendant une absence, dans un onglet caché et sous les Réglages, les Statistiques et le Sac
 - `navigateur` Le col étroit est proposé à partir de la zone 11, pas sous un Serment, au Néant ni devant un boss à Trésor, et son boss lâche une légendaire
 - `navigateur` Un verre vidé rend au boss affaibli par l'Éveil sa vie de départ
+- `logique` La plaie ouverte ne rend que la moitié des forces perdues (`reprendre`)
+- `logique` Le sable gardé passe à moitié au verre suivant, 30 battements au plus (`sableGarde`)
+- `navigateur` La part perdue pour de bon reste marquée sur la vie et le verre vide l'annonce
+- `navigateur` Une relique mythique d'armure gèle le sable tant que dure la faille
+- `navigateur` Le sable gardé agrandit le verre suivant, en violet, sans compter comme un verre doublé ; il ne survit pas au rechargement
+
+Non couvert : règle dans App.svelte
+- La réserve ne change pas pendant un rattrapage (`applyOneTick`) et se vide dans une zone sans sablier, à la Croisade, à la Légende et à l'import.
 
 Non couvert : règle dans App.svelte
 - Le recrutement automatique ignore une recrue qui n'ajouterait rien au combat (`forceDeRecrue`).

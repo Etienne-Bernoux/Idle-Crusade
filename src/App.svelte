@@ -85,7 +85,8 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
-  import { verreNeuf, ecouler, retourner, sableCoule } from './lib/sablier.js'
+  import { verreNeuf, ecouler, retourner, sableCoule, sableGarde, reprendre } from './lib/sablier.js'
+  import { POUVOIRS, pouvoirsActifs } from './lib/pouvoirs.js'
   import Sablier from './components/Sablier.svelte'
   import { ARMEE_COMPTEE, SABLIER, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, colOuvert, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
@@ -171,6 +172,11 @@
   let verre = null
   let verreBase = 0
   let pvDepart = 0
+  let pvPerdu = 0
+  let reserve = 0
+  let sableDeReserve = 0
+  let sableRecu = 0
+  let sableRecuId = 0
   let isFlashing = false
   let showVictoryToast = false
   let army
@@ -469,6 +475,8 @@
   // Ce que porte chaque slot : effet exact, niveau, prix de la forge.
   // Le Vœu de Fer ramène l'armée à un seul emplacement de relique.
   $: usableSlots = vowFx.relicSlots ? RELIQUE_SLOTS.slice(0, vowFx.relicSlots) : RELIQUE_SLOTS
+  $: pouvoirs = pouvoirsActifs(equipped, usableSlots, serment?.id)
+  $: sableGele = breachTicksLeft > 0 && pouvoirs.has(POUVOIRS.armure.id)
   $: forgeCap = maxForgeLevel(deepestEver)
   $: forgeCapNext = nextForgeCap(deepestEver)
   $: equippedRows = usableSlots.map(slot => {
@@ -565,10 +573,18 @@
     return metaSousSerment(serment?.id, treeEffects(treeNodes, echoes))
   }
 
+  function emplacementsOuverts() {
+    const { relicSlots } = voeuEffects(voeu)
+    return relicSlots ? RELIQUE_SLOTS.slice(0, relicSlots) : RELIQUE_SLOTS
+  }
+
   function currentWorn() {
     if (sermentEffects(serment?.id).sansReliques) return []
-    const { relicSlots } = voeuEffects(voeu)
-    return wornReliques(equipped, relicSlots ? RELIQUE_SLOTS.slice(0, relicSlots) : RELIQUE_SLOTS)
+    return wornReliques(equipped, emplacementsOuverts())
+  }
+
+  function pouvoirsIci() {
+    return pouvoirsActifs(equipped, emplacementsOuverts(), serment?.id)
   }
 
   const runningActives = (states) => Object.values(states).filter(a => a.active).length
@@ -944,14 +960,26 @@
 
   function armerLeSablier() {
     pvDepart = enemyHp
+    pvPerdu = 0
     const { sable } = regleIci()
-    verreBase = sable ? (isBoss ? sable.ticksBoss : sable.ticks) : 0
+    if (!sable) reserve = 0
+    sableDeReserve = sable && pouvoirsIci().has(POUVOIRS.amulette.id) ? reserve : 0
+    verreBase = sable ? (isBoss ? sable.ticksBoss : sable.ticks) + sableDeReserve : 0
     verre = sable ? verreNeuf(verreBase) : null
+    montrerLeSableRecu(sableDeReserve)
+  }
+
+  function montrerLeSableRecu(ticks) {
+    const myId = ++sableRecuId
+    sableRecu = ticks
+    if (ticks) later(() => { if (myId === sableRecuId) sableRecu = 0 }, 2000)
   }
 
   function retournerLeVerre() {
     verre = retourner(verre)
-    enemyHp = pvDepart
+    const actifs = pouvoirsIci()
+    enemyHp = reprendre(enemyHp, pvDepart, actifs)
+    pvPerdu = pvDepart - enemyHp
     surplus = 0
     strikes = 0
     bossFired = []
@@ -959,7 +987,9 @@
     bossTelegraph = null
     bossTicksLeft = 0
     breachTicksLeft = 0
-    pushPop('visiteur', `${SABLIER.sprite} Le sable est écoulé ! L'ennemi reprend des forces.`, 0)
+    pushPop('visiteur', actifs.has(POUVOIRS.arme.id)
+      ? `${POUVOIRS.arme.sprite} La plaie reste ouverte !`
+      : `${SABLIER.sprite} Le sable est écoulé ! L'ennemi reprend des forces.`, 0)
   }
 
   function resumeEnemy(saved) {
@@ -1278,6 +1308,7 @@
     cancelTransition()
     hydrate(res.data)
     resumeActives(res.data)
+    reserve = 0
     resumeEnemy(res.data)
     achievementsSettled = false
     achievementFile = []
@@ -1345,6 +1376,7 @@
     zonesBattues = 0
     zonesForcees = 0
     resetWonders()
+    reserve = 0
     spawnNextEnemy()
     lastTickAt = performance.now()
     victoryMessage = `✨ LÉGENDE #${legendeCount} ✨`
@@ -1399,6 +1431,7 @@
     zonesBattues = 0
     zonesForcees = 0
     resetWonders()
+    reserve = 0
     spawnNextEnemy()
     // L'horloge du catch-up repart d'ici : sinon les ticks accumulés pendant que
     // l'écran de prestige était ouvert s'appliqueraient au nouveau run.
@@ -1982,7 +2015,7 @@
       }
     }
 
-    const combatRegarde = { pv: enemyHp, anime: withAnim, cache: document.hidden, tir: tirOuvert, transition: isTransitioning, fenetre: fenetreOuverte || showBag }
+    const combatRegarde = { pv: enemyHp, anime: withAnim, cache: document.hidden, tir: tirOuvert, transition: isTransitioning, fenetre: fenetreOuverte || showBag, gele: breachTicksLeft > 0 && pouvoirsIci().has(POUVOIRS.armure.id) }
     if (verre && sableCoule(combatRegarde)) {
       verre = ecouler(verre)
       if (verre.reste <= 0) retournerLeVerre()
@@ -1990,6 +2023,7 @@
 
     if (enemyHp <= 0) {
       herald = null
+      if (withAnim) reserve = pouvoirsIci().has(POUVOIRS.amulette.id) ? sableGarde(verre) : 0
       const earned = recompense(enemy.gold, product(fervorChain(surge)))
       gold += earned
       goldTotal += earned
@@ -2637,9 +2671,12 @@
         </div>
         <div class="hp-bar" class:low={isBoss && hpPercent < 25}>
           <div class="hp-fill" style="width: {hpPercent}%"></div>
+          {#if pvPerdu > 0 && enemyHp > 0}
+            <div class="hp-plaie" style="left: {(pvDepart - pvPerdu) / enemy.hpMax * 100}%; width: {pvPerdu / enemy.hpMax * 100}%"></div>
+          {/if}
         </div>
         {#if verre}
-          <Sablier reste={verre.reste} taille={verre.taille} base={verreBase} {tickMs} />
+          <Sablier reste={verre.reste} taille={verre.taille} base={verreBase} {tickMs} gele={sableGele} garde={sableDeReserve} recu={sableRecu} />
         {/if}
       </div>
       <div class="dps-readout">

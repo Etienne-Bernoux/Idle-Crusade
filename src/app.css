@@ -312,6 +312,13 @@ header {
   position: relative;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
 }
+.hp-plaie {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(45deg, #b14cff 0 3px, #2a1038 3px 6px);
+}
+
 .hp-fill {
   height: 100%;
   background: linear-gradient(to bottom, var(--blood-bright), var(--blood));
