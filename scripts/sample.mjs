@@ -18,7 +18,7 @@ const JOBS = {
   },
   durations: ({ first, seeds, options }) => dureesDeRun({ ...options, premiere: first, seeds }),
   bestGear: ({ args }) => meilleurStuff(...args),
-  rhythm: ({ first, seeds }) => mesurerRythme({ premiere: first, seeds, joueurs: ['absent', 'occasionnel', 'parfait'] }),
+  rhythm: ({ first, seeds, options }) => mesurerRythme({ ...options, premiere: first, seeds, joueurs: ['absent', 'occasionnel', 'parfait'] }),
   bossTicks: ({ first, seeds, treeNodes, faille }) => Array.from({ length: seeds }, (_, i) => {
     const trace = { events: [], waves: [] }
     runUntilZoneCleared(treeNodes, 16, true, {}, 'croisade', { seed: 1 + first + i, faille, trace, relics: false, actives: false })
@@ -96,7 +96,7 @@ export const sampleCareer = () => inChunks('career').then(chunks => ({
   banniere: mergeSeries(chunks.map(c => c.banniere)),
 }))
 
-export const sampleRhythm = () => inChunks('rhythm').then(chunks => chunks[0].map(({ cycle, joueurs }, i) => ({
+export const sampleRhythm = options => inChunks('rhythm', { options }).then(chunks => chunks[0].map(({ cycle, joueurs }, i) => ({
   cycle,
   joueurs: Object.fromEntries(Object.keys(joueurs).map(id => [id, chunks.flatMap(mesures => mesures[i].joueurs[id])])),
 })))

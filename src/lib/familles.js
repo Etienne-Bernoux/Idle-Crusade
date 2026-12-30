@@ -21,9 +21,13 @@ export const FAMILLES = {
     court: 'les Tambours',
     emoji: '🪘',
     couleur: '#ff9a3d',
-    aVenir: true,
+    eveil: 'Les Tambours s’éveillent !',
+    complet: 'Les Tambours sont complets !',
     pieces: { arme: 'masse_briseur', armure: 'gantelet_brise', banniere: 'timbales_guerre', amulette: 'grelots_fou' },
-    paliers: {},
+    paliers: {
+      2: { phrase: 'Ta cadence attend quand tu t’arrêtes.', effets: { silence: 4 } },
+      4: { phrase: 'Ton anneau se remplit deux fois plus vite.', effets: { remplissage: 2 } },
+    },
   },
   meute: {
     nom: 'La Meute',
@@ -51,7 +55,7 @@ export const FAMILLES = {
 
 export const FAMILLE_IDS = Object.keys(FAMILLES)
 
-export const EFFETS_NEUTRES = Object.freeze({ passageMult: 1, attenteMult: 1, dorees: 1, cibleMult: 1 })
+export const EFFETS_NEUTRES = Object.freeze({ passageMult: 1, attenteMult: 1, dorees: 1, cibleMult: 1, silence: 2, remplissage: 1 })
 
 export function familleDe(defId) {
   const slot = RELIQUES[defId]?.slot

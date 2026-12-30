@@ -8,6 +8,7 @@ import {
 } from '../../src/lib/reliques.js'
 import { VERDICTS, compareRelic, upgradeSlots } from '../../src/lib/relique-compare.js'
 import { FAMILLES, famillesPortees, effetsDeFamille, changementsSiPortee, texteChangement } from '../../src/lib/familles.js'
+import { BATTEMENT_MS, RYTHME_NEUF, jugerFrappe, laisserFiler } from '../../src/lib/rythme.js'
 import { voeuEffects } from '../../src/lib/voeux.js'
 import { horodater, patineMult, patinePalier, PATINE_HEURE_MS } from '../../src/lib/patine.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
@@ -743,6 +744,32 @@ Then('la relique portée retient l\'oie {string} et la première colombe {string
 Then('la relique portée ramène l\'oiseau suivant après {string} de l\'attente', function (part) {
   const { attenteMult } = effetsPortes(this)
   assert.equal(`${attenteTicks(0.5, 800, 0, attenteMult) / attenteTicks(0.5, 800) * 100} %`, part)
+})
+
+Then('la relique portée laisse passer {int} battements avant le premier point perdu', function (battements) {
+  const { silence } = effetsPortes(this)
+  let rythme = { ...RYTHME_NEUF, points: 4, dernierBattement: 0 }
+  let passes = 0
+  while (rythme.points === 4) rythme = laisserFiler(rythme, ++passes * BATTEMENT_MS, 1, silence)
+  assert.equal(passes - 1, battements)
+})
+
+Then('la relique portée donne {int} en rythme et {int} parfait', function (rythme, parfait) {
+  const { remplissage } = effetsPortes(this)
+  const gain = ecart => jugerFrappe(RYTHME_NEUF, BATTEMENT_MS + ecart, 0, 13, remplissage).rythme.points
+  assert.deepEqual([gain(100), gain(0)], [rythme, parfait])
+})
+
+Then('la relique des Tambours met des baguettes sous l\'anneau, sans second cercle', async function () {
+  await attendre(this, async () => (await this.page.locator('.tambour .baguettes').count()) === 1, 'pas de baguettes')
+  assert.equal(await this.page.locator('.tambour .second').count(), 0)
+})
+
+Then('la relique des Tambours met des baguettes sous l\'anneau et un second cercle qui bat', async function () {
+  await attendre(this, async () => (await this.page.locator('.tambour .baguettes').count()) === 1, 'pas de baguettes')
+  const second = this.page.locator('.tambour .second')
+  await attendre(this, async () => (await second.count()) === 1, 'pas de second cercle')
+  assert.equal(await second.evaluate(noeud => noeud.getAnimations()[0]?.playState), 'running')
 })
 
 Given('le jeu des reliques est ouvert avec ses oiseaux à la demande', async function () {

@@ -223,5 +223,40 @@ for (const vue of VUES) {
   await ctx.close()
 }
 
+const TAMBOURS = ['masse_briseur', 'gantelet_brise', 'timbales_guerre', 'grelots_fou']
+const SLOTS = ['arme', 'armure', 'banniere', 'amulette']
+const tambours = (palier) => Object.fromEntries(SLOTS.map((slot, i) => [slot,
+  i < palier ? { uid: i + 1, defId: TAMBOURS[i], rarity: 'commun', level: 0, patine: 0 } : null]))
+titre('8. Les Tambours')
+for (const vue of VUES) {
+  for (const palier of [2, 4]) {
+    const { ctx, page, erreurs } = await ouvrir(nav, partie(13, { wave: 3, counts: ARMEE, equipped: tambours(palier), nextReliqueUid: 10 }), vue)
+    const qui = `${vue.width} px, ${palier} pièces`
+    ck(`${qui} : les baguettes sous l anneau`, await page.locator('.tambour .baguettes').count() === 1)
+    ck(`${qui} : ${palier === 4 ? 'un second cercle' : 'pas de second cercle'}`, await page.locator('.tambour .second').count() === (palier === 4 ? 1 : 0))
+    await centrer(page)
+    await tenir(page, 1)
+    const premier = await cadence(page)
+    ck(`${qui} : un coup parfait donne ${palier === 4 ? 4 : 2}`, premier === (palier === 4 ? 4 : 2), `${premier}`)
+    ck(`${qui} : ${palier === 4 ? 'une étincelle' : 'pas d étincelle'}`, await page.locator('.tambour .etincelle').count() === (palier === 4 ? 1 : 0))
+    if (palier === 4) {
+      const phases = await page.evaluate(() => ['.anneau', '.second'].map(c => document.querySelector(`.tambour ${c}`).getAnimations()[0].startTime))
+      ck(`${qui} : le second cercle bat avec l anneau`, phases[0] === phases[1], phases.join(' / '))
+    }
+    await tenir(page, 8)
+    ck(`${qui} : l anneau plein vire à l orange`, await page.evaluate(() => getComputedStyle(document.querySelector('.tambour .plein')).stroke) === 'rgb(255, 154, 61)')
+    await page.waitForTimeout(550)
+    await capture(page, `tambours-${palier}-${vue.width}`)
+    const plein = await cadence(page)
+    await page.waitForTimeout(2050)
+    ck(`${qui} : la cadence tient après trois battements de silence`, await cadence(page) === plein, `${plein} → ${await cadence(page)}`)
+    await page.waitForTimeout(1800)
+    ck(`${qui} : puis elle baisse`, await cadence(page) < plein, `${plein} → ${await cadence(page)}`)
+    ck(`${qui} : pas de débordement horizontal`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    ck(`${qui} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+    await ctx.close()
+  }
+}
+
 await nav.close()
 bilan()

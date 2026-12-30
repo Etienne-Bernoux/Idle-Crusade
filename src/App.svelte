@@ -739,7 +739,7 @@
   function frapper(horodatage) {
     if (isTransitioning) return
     lecteur.reveiller()
-    const coup = jugerFrappe(rythme, instantDuGeste(horodatage, performance.now()), lastTickAt, deepestEver)
+    const coup = jugerFrappe(rythme, instantDuGeste(horodatage, performance.now()), lastTickAt, deepestEver, effetsDeFamille(famillesIci()).remplissage)
     rythme = coup.rythme
     coupDeTambour = { cle: (coupDeTambour?.cle ?? 0) + 1, verdict: coup.verdict }
     if (coup.verdict !== 'rate') sonner('tambour', 1 + cranDe(rythme.points) * 0.08)
@@ -2281,7 +2281,7 @@
     const n = Math.floor(elapsed / tickMs)
     if (n <= 0) return
     lastTickAt += n * tickMs
-    rythme = isTransitioning ? suspendre(rythme, lastTickAt) : laisserFiler(rythme, lastTickAt, n)
+    rythme = isTransitioning ? suspendre(rythme, lastTickAt) : laisserFiler(rythme, lastTickAt, n, effetsDeFamille(famillesIci()).silence)
     tir = tirRecharge(tir, n)
 
     if (n === 1) {
@@ -2692,7 +2692,7 @@
     <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length}>
       <div class="enemy-stage">
       <Tambour repere={lastTickAt} points={rythme.points} ouverts={cransOuverts(deepestEver).length}
-        coup={coupDeTambour} onde={ondes} boss={isBoss} away={isRespawning} discret={armeeDps > 0} />
+        coup={coupDeTambour} onde={ondes} boss={isBoss} away={isRespawning} discret={armeeDps > 0} palier={familles.find(f => f.id === 'tambours')?.palier ?? 0} />
       <button
         class="enemy-sprite"
         class:hit={isHit}
