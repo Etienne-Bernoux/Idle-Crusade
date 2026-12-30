@@ -11,6 +11,7 @@
   import { formatNumber, formatFine, formatExact } from '../lib/format.js'
   import TroupesLegende from './TroupesLegende.svelte'
   import DepartChoisiCarte from './DepartChoisiCarte.svelte'
+  import { DEPART_COST } from '../lib/depart-choisi.js'
 
   export let canLegende = false
   export let departAchete = false
@@ -32,16 +33,32 @@
   export let onClose = () => {}
 
   const NIVEAUX_MAX = 15
+  const ONGLETS = [
+    { id: 'entrer', label: 'Entrer' },
+    { id: 'troupes', label: 'Troupes' },
+    { id: 'pantheon', label: 'Panthéon' },
+  ]
 
   let quantite = DEFAULT_BUY_MODE
   let confirmation = false
   let choisie = null
+  let onglet = !canLegende && legendePoints > 0 ? 'pantheon' : 'entrer'
+  let corps
 
   $: spent = rows.reduce((s, v) => s + v.level, 0)
   $: qty = PANTHEON_BUY_MODES.find(m => m.id === quantite).qty
   $: lot = qty ?? Math.max(1, legendePoints)
 
   $: troupe = troupes.find(t => t.id === choisie)
+  $: achetable = {
+    troupes: troupes.some(t => !t.owned && legendePoints >= t.cost) || (!departAchete && legendePoints >= DEPART_COST),
+    pantheon: legendePoints > 0,
+  }
+
+  function montrer(id) {
+    onglet = id
+    corps.scrollTop = 0
+  }
 
   function debloquer() {
     onTroupe(choisie)
@@ -55,112 +72,132 @@
 </script>
 
 <div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={confirmation || choisie ? () => {} : onClose}>
-  <div class="modal">
-    <div class="modal-title display">✨ Entrer dans la Légende ✨</div>
-
-    {#if canLegende}
-      <div class="crusade-gain">
-        <span class="crusade-gain-value">+{formatNumber(pending)}</span>
-        <span class="crusade-gain-label">✨ Points de Légende</span>
-      </div>
-      {#if restants}<p class="boss-restants">Bats encore {restants} boss pour que les zones sautées comptent.</p>{/if}
-      <div class="niveaux">
-        <div class="niveaux-pions" aria-hidden="true">
-          {#each Array(Math.min(pending, NIVEAUX_MAX)) as _}<span>⬆️</span>{/each}{#if pending > NIVEAUX_MAX}<span>…</span>{/if}
-        </div>
-        <div class="niveaux-texte">
-          {#each rows as v (v.id)}<span aria-hidden="true">{v.sprite}</span>{/each}
-          <strong>+{formatNumber(pending)} niveau{pending > 1 ? 'x' : ''} de Panthéon</strong>
-        </div>
-      </div>
-      <div class="crusade-detail">
-        Pour être descendu jusqu'à la zone {legendeDeepest}. Chaque point est un
-        <strong>multiplicateur</strong> — c'est la seule puissance qui n'a pas de plafond.
-      </div>
-      <div class="crusade-columns">
-        <div class="crusade-col lost">
-          <div class="crusade-col-title">Tu perds</div>
-          <ul>
-            <li>🪙 Ton or</li>
-            <li>🏆 Ta Gloire, l'Arbre et les Échos</li>
-            <li>✋ Ton Vœu en cours</li>
-            {#if serment}<li>🚩 Ton Serment en cours</li>{/if}
-            <li>⚔ Tes troupes et leurs améliorations</li>
-            <li>🤝 Tes compagnonnages</li>
-            <li>🗺️ Ta progression de zone</li>
-            <li>🌿 Ton biome : retour aux Terres de Croisade</li>
-          </ul>
-        </div>
-        <div class="crusade-col kept">
-          <div class="crusade-col-title">Tu gardes</div>
-          <ul>
-            <li>💎 Toutes tes reliques</li>
-            {#if aDesSceaux}<li>🚩 Tes Sceaux de Serment</li>{/if}
-            <li>✨ Ton Panthéon et tes points</li>
-            <li>🗺️ Ton record de profondeur</li>
-            {#if troupes.some(t => t.owned)}<li>🌟 Tes troupes de Légende</li>{/if}
-          </ul>
-        </div>
-      </div>
-    {:else}
-      <div class="crusade-locked">
-        <div class="crusade-locked-icon">🔒</div>
-        <p>Bats le boss de la <strong>zone {seuil}</strong> pour entrer dans la Légende.</p>
-        <div class="crusade-progress">
-          Plus profond atteint : <strong>{legendeDeepest} / {seuil}</strong>
-        </div>
-        {#if restants}<p class="boss-restants">Bats encore {restants} boss pour que les zones sautées comptent.</p>{/if}
-      </div>
-    {/if}
-
-    <TroupesLegende rows={troupes} points={legendePoints} onChoisir={id => choisie = id} />
-    <DepartChoisiCarte owned={departAchete} points={legendePoints} onAcheter={onDepart} />
-
-    <div class="biome-picker">
-      <div class="biome-picker-title">
-        Panthéon — {formatNumber(legendePoints)} point{legendePoints > 1 ? 's' : ''} à placer
-      </div>
-      <div class="buy-modes">
-        {#each PANTHEON_BUY_MODES as m (m.id)}
+  <div class="modal ecran-legende">
+    <div class="entete">
+      <div class="modal-title display">✨ Entrer dans la Légende ✨</div>
+      <div class="solde">✨ <strong>{formatNumber(legendePoints)}</strong> point{legendePoints > 1 ? 's' : ''} de Légende à placer</div>
+      <div class="onglets" role="tablist">
+        {#each ONGLETS as o (o.id)}
           <button
-            class="buy-mode"
-            class:active={quantite === m.id}
-            aria-pressed={quantite === m.id}
-            on:click={() => quantite = m.id}
-          >{m.label}</button>
+            type="button"
+            class="onglet"
+            id="legende-onglet-{o.id}"
+            role="tab"
+            aria-selected={onglet === o.id}
+            aria-controls="legende-panneau"
+            on:click={() => montrer(o.id)}
+          >{o.label}{#if achetable[o.id]}<span class="pastille" aria-hidden="true"></span>{/if}</button>
         {/each}
-      </div>
-      {#each rows as v (v.id)}
-        <button
-          class="biome-option"
-          disabled={legendePoints < lot}
-          on:click={() => onVoie(v.id, quantite)}
-        >
-          <span class="biome-option-icon">{v.sprite}</span>
-          <span class="biome-option-body">
-            <span class="biome-option-name">
-              {v.name}
-              {#if v.level > 0}<span class="biome-option-tag">niveau {formatNumber(v.level)}</span>{/if}
-            </span>
-            <span class="biome-option-desc">×{formatFine(v.mult)} {v.desc} (×{formatExact(PANTHEON_MULT)} par niveau)</span>
-          </span>
-          <span class="biome-option-gain">+{formatNumber(lot)} ✨</span>
-        </button>
-      {/each}
-      <div class="biome-picker-next">
-        Tout miser sur une voie fait aller plus loin que partager ses points entre toutes.
-      </div>
-      <button class="modal-btn ghost respec" disabled={respecUsed || spent < 1} on:click={() => confirmation = true}>
-        ↺ Redistribuer mes points
-      </button>
-      <div class="respec-note">
-        {respecUsed ? 'Déjà fait : de retour à ta prochaine entrée dans la Légende.' : 'Une seule fois par Légende.'}
       </div>
     </div>
 
-    <div class="modal-actions">
+    <div class="corps" id="legende-panneau" role="tabpanel" aria-labelledby="legende-onglet-{onglet}" bind:this={corps}>
+      {#if onglet === 'entrer'}
+        {#if canLegende}
+          <div class="crusade-gain">
+            <span class="crusade-gain-value">+{formatNumber(pending)}</span>
+            <span class="crusade-gain-label">✨ Points de Légende</span>
+          </div>
+          {#if restants}<p class="boss-restants">Bats encore {restants} boss pour que les zones sautées comptent.</p>{/if}
+          <div class="niveaux">
+            <div class="niveaux-pions" aria-hidden="true">
+              {#each Array(Math.min(pending, NIVEAUX_MAX)) as _}<span>⬆️</span>{/each}{#if pending > NIVEAUX_MAX}<span>…</span>{/if}
+            </div>
+            <div class="niveaux-texte">
+              {#each rows as v (v.id)}<span aria-hidden="true">{v.sprite}</span>{/each}
+              <strong>+{formatNumber(pending)} niveau{pending > 1 ? 'x' : ''} de Panthéon</strong>
+            </div>
+          </div>
+          <div class="crusade-detail">
+            Pour être descendu jusqu'à la zone {legendeDeepest}. Chaque point est un
+            <strong>multiplicateur</strong> — c'est la seule puissance qui n'a pas de plafond.
+          </div>
+          <div class="crusade-columns">
+            <div class="crusade-col lost">
+              <div class="crusade-col-title">Tu perds</div>
+              <ul>
+                <li>🪙 Ton or</li>
+                <li>🏆 Ta Gloire, l'Arbre et les Échos</li>
+                <li>✋ Ton Vœu en cours</li>
+                {#if serment}<li>🚩 Ton Serment en cours</li>{/if}
+                <li>⚔ Tes troupes et leurs améliorations</li>
+                <li>🤝 Tes compagnonnages</li>
+                <li>🗺️ Ta progression de zone</li>
+                <li>🌿 Ton biome : retour aux Terres de Croisade</li>
+              </ul>
+            </div>
+            <div class="crusade-col kept">
+              <div class="crusade-col-title">Tu gardes</div>
+              <ul>
+                <li>💎 Toutes tes reliques</li>
+                {#if aDesSceaux}<li>🚩 Tes Sceaux de Serment</li>{/if}
+                <li>✨ Ton Panthéon et tes points</li>
+                <li>🗺️ Ton record de profondeur</li>
+                {#if troupes.some(t => t.owned)}<li>🌟 Tes troupes de Légende</li>{/if}
+              </ul>
+            </div>
+          </div>
+        {:else}
+          <div class="crusade-locked">
+            <div class="crusade-locked-icon">🔒</div>
+            <p>Bats le boss de la <strong>zone {seuil}</strong> pour entrer dans la Légende.</p>
+            <div class="crusade-progress">
+              Plus profond atteint : <strong>{legendeDeepest} / {seuil}</strong>
+            </div>
+            {#if restants}<p class="boss-restants">Bats encore {restants} boss pour que les zones sautées comptent.</p>{/if}
+          </div>
+        {/if}
+      {:else if onglet === 'troupes'}
+        <TroupesLegende rows={troupes} points={legendePoints} onChoisir={id => choisie = id}>
+          <DepartChoisiCarte owned={departAchete} points={legendePoints} onAcheter={onDepart} />
+        </TroupesLegende>
+      {:else}
+        <div class="biome-picker">
+          <div class="buy-modes">
+            {#each PANTHEON_BUY_MODES as m (m.id)}
+              <button
+                class="buy-mode"
+                class:active={quantite === m.id}
+                aria-pressed={quantite === m.id}
+                on:click={() => quantite = m.id}
+              >{m.label}</button>
+            {/each}
+          </div>
+          <div class="voies">
+            {#each rows as v (v.id)}
+              <button
+                class="biome-option"
+                disabled={legendePoints < lot}
+                on:click={() => onVoie(v.id, quantite)}
+              >
+                <span class="biome-option-icon">{v.sprite}</span>
+                <span class="biome-option-body">
+                  <span class="biome-option-name">
+                    {v.name}
+                    {#if v.level > 0}<span class="biome-option-tag">niveau {formatNumber(v.level)}</span>{/if}
+                  </span>
+                  <span class="biome-option-desc">×{formatFine(v.mult)} {v.desc} (×{formatExact(PANTHEON_MULT)} par niveau)</span>
+                </span>
+                <span class="biome-option-gain">+{formatNumber(lot)} ✨</span>
+              </button>
+            {/each}
+          </div>
+          <div class="biome-picker-next">
+            Tout miser sur une voie fait aller plus loin que partager ses points entre toutes.
+          </div>
+          <button class="modal-btn ghost respec" disabled={respecUsed || spent < 1} on:click={() => confirmation = true}>
+            ↺ Redistribuer mes points
+          </button>
+          <div class="respec-note">
+            {respecUsed ? 'Déjà fait : de retour à ta prochaine entrée dans la Légende.' : 'Une seule fois par Légende.'}
+          </div>
+        </div>
+      {/if}
+    </div>
+
+    <div class="modal-actions pied">
       <button class="modal-btn ghost" on:click={() => onClose()}>Fermer</button>
-      {#if canLegende}
+      {#if canLegende && onglet === 'entrer'}
         <button class="modal-btn primary" on:click={onLegende}>Entrer dans la Légende</button>
       {/if}
     </div>
@@ -204,6 +241,74 @@
 {/if}
 
 <style>
+  .modal.ecran-legende {
+    display: flex;
+    flex-direction: column;
+    max-width: 920px;
+    height: min(90vh, 720px);
+    padding: 0;
+    overflow: hidden;
+  }
+  .entete { padding: 14px 14px 0; border-bottom: 1px solid var(--leather); }
+  .entete .modal-title { margin-bottom: 4px; font-size: 1.2rem; }
+  .solde { margin-bottom: 8px; color: var(--gold); }
+  .onglets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .onglet {
+    position: relative;
+    min-height: 44px;
+    padding: 4px 2px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    color: var(--parchment-dim);
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--leather);
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    cursor: pointer;
+  }
+  .onglet[aria-selected='true'] {
+    color: var(--bg-deep);
+    font-weight: 700;
+    background: linear-gradient(to bottom, var(--gold), #b8912c);
+    border-color: var(--gold);
+  }
+  .pastille {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--blood-bright);
+  }
+  .corps { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 14px; }
+  .pied { margin-top: 0; padding: 10px 14px; border-top: 1px solid var(--leather); }
+  .biome-picker { margin-top: 0; }
+  .biome-option-tag { white-space: nowrap; }
+  .voies { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  @media (min-width: 700px) {
+    .voies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  }
+  @media (max-width: 560px) {
+    .modal.ecran-legende { height: 90vh; }
+    .entete { padding: 10px 8px 0; }
+    .entete .modal-title { font-size: 1rem; }
+    .corps { padding: 10px; }
+    .pied { flex-wrap: nowrap; padding: 8px; }
+    .pied .modal-btn { padding: 8px; }
+    .pied .ghost:not(:only-child) { flex: 0 0 auto; }
+  }
+  @media (max-width: 380px) {
+    .entete .modal-title { font-size: 0.9rem; letter-spacing: 0; }
+  }
+  @media (max-height: 500px) {
+    .modal.ecran-legende { height: calc(100vh - 16px); max-height: calc(100vh - 16px); }
+    .entete { padding-top: 6px; }
+    .entete .modal-title { display: none; }
+    .solde { margin-bottom: 4px; }
+    .corps { padding: 6px 10px; }
+    .pied { padding: 6px; }
+  }
   .deblocage { text-align: center; }
   .boss-restants { margin-bottom: 10px; text-align: center; color: var(--gold); }
   .deblocage-skin { width: 144px; height: 144px; object-fit: contain; image-rendering: pixelated; }

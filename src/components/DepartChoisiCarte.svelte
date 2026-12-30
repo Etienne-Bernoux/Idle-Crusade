@@ -41,7 +41,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin-bottom: 14px;
     padding: 8px;
     border: 1px solid rgba(212, 175, 55, 0.45);
     border-radius: 8px;
@@ -50,6 +49,7 @@
   .depart-choisi.acquis { border-color: var(--gold); box-shadow: 0 0 10px rgba(212, 175, 55, 0.5); }
   .depart-titre { font-family: 'Cinzel', serif; color: var(--gold); }
   .depart-desc { font-size: 0.85rem; color: var(--parchment); }
+  .depart-desc + .depart-actions, .depart-desc + .depart-bouton { margin-top: auto; }
   .depart-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .depart-bouton {
     min-height: 44px;

@@ -44,6 +44,11 @@ export async function apresRechargement(monde, action) {
   await monde.page.waitForSelector('.game')
 }
 
+export async function ouvrirOnglet(monde, nom) {
+  await monde.page.getByRole('tab', { name: nom, exact: true }).click()
+  await monde.page.getByRole('tab', { name: nom, exact: true, selected: true }).waitFor()
+}
+
 export async function ouvrirLeSac(monde) {
   if (await monde.page.locator('.bag-screen').count()) return
   await monde.page.locator('.bag-open').click()

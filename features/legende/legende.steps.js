@@ -1,7 +1,7 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import { PANTHEON, canEnterLegende, legendeGain, pantheonEffects, buyPantheon, buyPantheonMax, respecPantheon, emptyPantheon } from '../../src/lib/legende.js'
-import { attendre } from '../_commun/navigateur.js'
+import { attendre, ouvrirOnglet } from '../_commun/navigateur.js'
 
 const voie = (nom) => PANTHEON.find(v => v.name === nom)
 const propre = (texte) => texte.replace(/\s+/g, ' ').trim()
@@ -69,6 +69,10 @@ Given('une Légende encore fermée, la zone {int} étant la plus profonde attein
   this.partie = partieEnLegende(zone)
 })
 
+Given('une Légende encore fermée avec {int} points à placer', function (points) {
+  this.partie = { ...partieEnLegende(8), legendeCount: 1, legendePoints: points }
+})
+
 Given('une Légende prête, la zone {int} étant la plus profonde atteinte, avec {int} Gloire et le Cierge de Croisade acquis', function (zone, gloire) {
   this.partie = { ...partieEnLegende(zone), gloire, treeNodes: ['racine'] }
 })
@@ -77,15 +81,39 @@ Given('une Légende déjà vécue, avec {int} points à placer', function (point
   this.partie = { ...partieEnLegende(14), legendeCount: 1, legendePoints: points }
 })
 
+When('je consulte l\'onglet {string} de la Légende', async function (nom) {
+  await ouvrirOnglet(this, nom)
+})
+
+Then('la Légende propose les onglets {string}, {string} et {string}', async function (a, b, c) {
+  assert.deepEqual((await this.page.getByRole('tab').allTextContents()).map(propre), [a, b, c])
+})
+
+Then('la Légende s\'ouvre sur l\'onglet {string}', async function (nom) {
+  const choisi = async () => propre(await this.page.locator('[role="tab"][aria-selected="true"]').textContent()) === nom
+  await attendre(this, choisi, `l'onglet « ${nom} » n'est pas choisi`)
+})
+
+Then('la Légende garde {string} en vue sur chaque onglet', async function (texte) {
+  for (const nom of ['Entrer', 'Troupes', 'Panthéon']) {
+    await ouvrirOnglet(this, nom)
+    assert.equal(propre(await this.page.locator('.solde').textContent()), `✨ ${texte}`)
+    assert.ok(await this.page.locator('.solde').isVisible())
+  }
+})
+
 When('je choisis {string} au Panthéon', async function (libelle) {
+  await ouvrirOnglet(this, 'Panthéon')
   await this.page.locator('.modal .buy-modes').getByRole('button', { name: libelle, exact: true }).click()
 })
 
 When('je place au Panthéon des points sur {string}', async function (nom) {
+  await ouvrirOnglet(this, 'Panthéon')
   await this.page.locator('.modal .biome-option', { hasText: nom }).click()
 })
 
 When('je confirme la redistribution des points de Légende', async function () {
+  await ouvrirOnglet(this, 'Panthéon')
   await this.page.locator('.modal .respec').click()
   await this.page.locator('.modal.confirmation .modal-btn.primary').click()
   const fermee = async () => (await this.page.locator('.modal.confirmation').count()) === 0
@@ -93,15 +121,18 @@ When('je confirme la redistribution des points de Légende', async function () {
 })
 
 When('j\'entre de nouveau dans la Légende', async function () {
+  await ouvrirOnglet(this, 'Entrer')
   await this.page.locator('.modal .modal-btn.primary', { hasText: 'Légende' }).click()
 })
 
 Then('le Panthéon refuse de placer sur {string}', async function (nom) {
+  await ouvrirOnglet(this, 'Panthéon')
   const bouton = this.page.locator('.modal .biome-option', { hasText: nom })
   await attendre(this, () => bouton.isDisabled(), `« ${nom} » accepte encore des points`)
 })
 
 Then('la redistribution des points de Légende est {string}', async function (etat) {
+  await ouvrirOnglet(this, 'Panthéon')
   const bouton = this.page.locator('.modal .respec')
   const atteint = async () => (await bouton.isDisabled()) === (etat === 'refusée')
   await attendre(this, atteint, `la redistribution n'est pas ${etat}`)

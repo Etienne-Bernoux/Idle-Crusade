@@ -66,7 +66,7 @@ Fonctionnalité: Les troupes de Légende
     Quand j'ouvre l'écran "Légende"
     Quand la Légende me fait débloquer "La Jacquerie"
     Alors la Légende montre "La Jacquerie" comme "Débloquée"
-    Et l'écran affiche "Panthéon — 50 points à placer"
+    Et l'écran affiche "50 points de Légende à placer"
     Et la Légende habille le "paysan" de son nouveau costume
 
   @navigateur
@@ -104,7 +104,7 @@ Fonctionnalité: Les troupes de Légende
     Et la Légende me fait débloquer "La Jacquerie"
     Et je place au Panthéon des points sur "Fureur Éternelle"
     Et je confirme la redistribution des points de Légende
-    Alors l'écran affiche "Panthéon — 12 points à placer"
+    Alors l'écran affiche "12 points de Légende à placer"
     Et la Légende montre "La Jacquerie" comme "Débloquée"
 
   @navigateur
