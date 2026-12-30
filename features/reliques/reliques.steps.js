@@ -785,7 +785,7 @@ Given('la relique attend le boss qui lance sa carapace', function () {
 })
 
 Given('la relique attend sous le Vœu de Silence', function () {
-  this.partie = { ...this.partie, voeu: 'silence' }
+  this.partie = { ...this.partie, voeu: 'silence', treeNodes: ['guerre-apex'] }
 })
 
 When('la relique laisse passer le temps habituel de la parade', async function () {

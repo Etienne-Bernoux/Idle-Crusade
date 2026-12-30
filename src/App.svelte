@@ -2900,7 +2900,7 @@
     fx={forgeFx} {tierOpened} closed={RELIQUE_SLOTS.slice(usableSlots.length).map(s => SLOT_LABELS[s])}
     bagCount={inventoryRows.length} upgrades={bagUpgrades} mythique={fusions.length > 0}
     waiting={equippedRows.filter(r => !r.relic && bagUpgrades.includes(r.slot)).map(r => r.slot)}
-    onForge={forgeSlot} onForgeMax={forgeSlotMax} onOpenBag={() => showBag = true} {familles} {equipped} slots={usableSlots} {inventory} tirOuvert={tirDebloque(deepestEver)} />
+    onForge={forgeSlot} onForgeMax={forgeSlotMax} onOpenBag={() => showBag = true} {familles} {equipped} slots={usableSlots} {inventory} tirOuvert={tirDebloque(deepestEver)} {muet} />
 
   <!-- BOTTOM — ACTIVES -->
   <div class="actives" bind:clientHeight={activesHeight}>
