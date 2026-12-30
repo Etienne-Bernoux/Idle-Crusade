@@ -2,9 +2,9 @@ import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import {
   TRAINING, RANK_LEVELS, milestoneMult, nextMilestone, trainingPrice, levelOf,
-  trainTroop, trainingFromOldLines, doctrinesFromOldLines, roleUpgradeMult, troopDmgMult,
+  trainTroop, trainTroopMax, trainingFromOldLines, doctrinesFromOldLines, roleUpgradeMult, troopDmgMult,
 } from '../../src/lib/upgrades.js'
-import { frappeDamage, frappePrice, buyFrappe } from '../../src/lib/frappe.js'
+import { frappeDamage, frappePrice, buyFrappe, buyFrappeMax } from '../../src/lib/frappe.js'
 import { TROOPS } from '../../src/lib/content.js'
 import { formatExact } from '../../src/lib/format.js'
 import { attendre } from '../_commun/navigateur.js'
@@ -12,6 +12,7 @@ import { attendre } from '../_commun/navigateur.js'
 const espaces = (texte) => texte.replace(/\s+/g, ' ').trim()
 const bloc = (monde, troupe) => monde.page.locator('.barracks-troop', { hasText: TROOPS[troupe].name })
 const bouton = (monde, troupe) => bloc(monde, troupe).locator('.barracks-train')
+const boutonMax = (monde, troupe) => bloc(monde, troupe).locator('.barracks-max')
 const niveauActuel = (monde) => levelOf(monde.ameliorations, monde.troupeAmelioree)
 
 Then('les améliorations gratuites multiplient la force de {int} {troupe} par {int}', function (effectif, troupe, force) {
@@ -143,4 +144,35 @@ Then('l\'amélioration du {troupe} porte sa force à {string}', async function (
 
 When('la Frappe est aiguisée {int} fois à l\'écran', async function (fois) {
   for (let i = 0; i < fois; i++) await this.page.getByRole('button', { name: 'Aiguiser' }).click()
+})
+
+When('l\'amélioration est achetée au Max', function () {
+  const achat = trainTroopMax(this.ameliorations, this.troupeAmelioree, this.or, TROOPS[this.troupeAmelioree].baseCost)
+  if (!achat) return
+  this.or = achat.gold
+  this.ameliorations = achat.troopUpgrades
+})
+
+When('la Frappe est aiguisée au Max', function () {
+  const achat = buyFrappeMax(this.frappe, this.or)
+  if (!achat) return
+  this.frappe = achat.level
+  this.or = achat.gold
+})
+
+Then('l\'amélioration Max du {troupe} propose {string} pour {string} or', async function (troupe, niveaux, prix) {
+  const lire = async () => espaces(await boutonMax(this, troupe).textContent())
+  await attendre(this, async () => (await lire()).includes(niveaux) && (await lire()).includes(prix), `le bouton Max ne propose pas ${niveaux} pour ${prix}`)
+})
+
+When('l\'amélioration Max du {troupe} est cliquée', async function (troupe) {
+  await boutonMax(this, troupe).click()
+})
+
+Then('l\'amélioration Max du {troupe} est grisée', async function (troupe) {
+  await attendre(this, async () => await boutonMax(this, troupe).isDisabled(), 'le bouton Max reste actif')
+})
+
+Then('l\'amélioration Max du {troupe} n\'est plus proposée', async function (troupe) {
+  await attendre(this, async () => await boutonMax(this, troupe).count() === 0, 'le bouton Max est encore là')
 })

@@ -144,6 +144,9 @@ Modules : `upgrades.js`, `frappe.js`. Sonde : `ameliorer.mjs`.
 - `logique` Une amélioration trop chère ou au maximum est refusée (`upgrades.js`)
 - `logique` Une ancienne partie garde la force qu'elle a payée (`upgrades.js`)
 - `logique` Aiguiser la Frappe : prix et dégâts des six niveaux (`frappe.js`)
+- `logique` Le Max achète d'un coup tous les niveaux que l'or permet, troupe ou Frappe (`upgrades.js`, `frappe.js`)
+- `navigateur` Le Max entraîne une troupe de plusieurs niveaux d'un seul geste
+- `navigateur` Le Max jusqu'au bout ne joue que la dernière évolution
 - `navigateur` Entraîner une troupe depuis Améliorer les troupes
 - `navigateur` Au quatrième niveau, le rôle évolue sous les yeux du joueur
 - `navigateur` Aiguiser la Frappe jusqu'à « Affûtée à fond »

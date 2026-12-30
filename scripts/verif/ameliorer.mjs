@@ -1,12 +1,15 @@
 import { chromium, ouvrir, save, ck, titre, bilan, jusqua, SAVE } from './_socle.mjs'
 import { zoneAt } from '../../src/lib/content.js'
 import { ROLES, roleName, techniqueLine } from '../../src/lib/roles.js'
-import { RANK_LEVELS, TRAINING } from '../../src/lib/upgrades.js'
+import { RANK_LEVELS, TRAINING, trainingPrice } from '../../src/lib/upgrades.js'
+import { formatNumber } from '../../src/lib/format.js'
+import { TROOPS } from '../../src/lib/content.js'
 
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
 const captures = process.env.CAPTURES
 const vues = [{ width: 375, height: 740 }, { width: 1280, height: 900 }]
 const PREMIER = RANK_LEVELS[0]
+const prixDe = (niveaux) => Array.from({ length: niveaux }, (_, l) => trainingPrice(l, TROOPS.paysan.baseCost)).reduce((somme, p) => somme + p, 0)
 const ZONE = 5
 const troupes = (o) => ({ paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0, ...o })
 const valeur = (id, rang) => ROLES[id].technique.values[rang - 1]
@@ -85,7 +88,7 @@ for (const vp of vues) {
   ck('la fiche annonce la prochaine evolution et son effet', annonce.includes(`dans 1 : ${roleName('paysan', 1)}`) && annonce.includes(techniqueLine('paysan', 1)), annonce)
   const bouton = await paysan.locator('.barracks-train').innerText()
   ck('le bouton dit que le niveau d evolution renforce de moitie', bouton.includes('Force +50\u202f%'), bouton)
-  ck('un seul bouton par troupe', await paysan.locator('button').count() === 1)
+  ck('deux boutons par troupe, un niveau et le Max', await paysan.locator('button').count() === 2)
   await paysan.locator('.barracks-train').click()
   const scene = page.locator('.evolution')
   await scene.waitFor()
@@ -105,6 +108,46 @@ for (const vp of vues) {
   ck('le coup se voit au combat', await vus(page) >= 2)
   await jusqua(page, async () => (await save(page)).troopUpgrades?.paysan === PREMIER)
   ck('le niveau est sauve', (await save(page)).troopUpgrades?.paysan === PREMIER)
+  ck('sans erreur', erreurs.length === 0, erreurs.join(' | '))
+  await ctx.close()
+}
+
+for (const vp of [{ width: 320, height: 640 }, ...vues]) {
+  titre(`Le Max, d un seul geste — ${vp.width}px`)
+  const { ctx, page, erreurs } = await ouvrir(nav, partie({ gold: 2e7, counts: troupes({ paysan: 20, soldat: 5 }) }), vp)
+  await ouvrirFenetre(page)
+  const paysan = fiche(page, 'paysan')
+  const max = paysan.locator('.barracks-max')
+  const libelle = (await max.innerText()).replace(/\s+/g, ' ')
+  ck('le bouton Max dit les niveaux et le prix', libelle.includes('+12 niveaux') && libelle.includes(formatNumber(prixDe(TRAINING.maxLevel))), libelle)
+  if (captures) await page.screenshot({ path: `${captures}/max-avant-${vp.width}.png` })
+  const tailles = await mesures(page)
+  ck('tout bouton fait 44 px', tailles.boutons.every(h => h >= 44), tailles.boutons.join(' '))
+  ck('aucun debordement horizontal', tailles.debord <= 0, String(tailles.debord))
+  const sortis = await page.locator('.barracks-buy').evaluateAll(boutons => boutons.filter(b => {
+    const bord = b.getBoundingClientRect()
+    return [...b.children].some(e => e.getBoundingClientRect().left < bord.left || e.getBoundingClientRect().right > bord.right)
+  }).map(b => b.textContent.trim()))
+  ck('rien ne sort des boutons', sortis.length === 0, sortis.join(' | '))
+  await page.evaluate(() => {
+    window.__scenes = []
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+      if (n.classList?.contains('evolution')) window.__scenes.push(n.dataset.rang)
+    }))).observe(document.body, { subtree: true, childList: true })
+  })
+  await max.click()
+  const scene = page.locator('.evolution')
+  await scene.waitFor()
+  ck('la scene part du nom que la troupe portait', (await scene.locator('.evolution-avant').innerText()).toLowerCase() === roleName('paysan', 0).toLowerCase())
+  await jusqua(page, async () => await scene.count() === 0)
+  await page.waitForTimeout(600)
+  ck('une seule scene, celle du dernier rang', (await page.evaluate(() => window.__scenes.join(' '))) === '3')
+  ck('la troupe est au sommet, sans bouton Max', await paysan.locator('.pip.done').count() === TRAINING.maxLevel && await max.count() === 0)
+  ck('le niveau est sauve', (await save(page)).troopUpgrades?.paysan === TRAINING.maxLevel)
+  if (captures) await page.screenshot({ path: `${captures}/max-apres-${vp.width}.png` })
+  const frappe = page.locator('.barracks-frappe')
+  await frappe.locator('.barracks-max').click()
+  ck('la Frappe est affutee a fond d un geste', await jusqua(page, async () => await frappe.locator('.barracks-frappe-max').count() === 1))
   ck('sans erreur', erreurs.length === 0, erreurs.join(' | '))
   await ctx.close()
 }

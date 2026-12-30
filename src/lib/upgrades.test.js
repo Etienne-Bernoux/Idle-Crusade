@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   MILESTONES, MILESTONE_MULT, milestoneMult, nextMilestone,
   TRAINING, RANK_LEVELS, RANK_ROLE_MULT, trainingPrice, levelOf, totalLevels, rankAt, rankOf, nextRankLevel,
-  trainTroop, trainingMult, trainingMultAt, troopDmgMult, roleUpgradeMult, sanitizeTroopUpgrades,
+  trainTroop, trainTroopMax, trainingMult, trainingMultAt, troopDmgMult, roleUpgradeMult, sanitizeTroopUpgrades,
   trainingFromOldLines, migrateTroopUpgrades, doctrinesFromOldLines, sanitizeDoctrines,
 } from './upgrades.js'
 
@@ -144,4 +144,48 @@ test('la migration laisse passer un entraînement déjà converti et les saves v
   assert.deepEqual(migrateTroopUpgrades(undefined), {})
   assert.equal(trainingFromOldLines(null), 0)
   assert.equal(trainingFromOldLines({ banniere: 3, pillage: 2, doctrine: 1.7 }), 4)
+})
+
+const oneByOne = (start, gold) => {
+  let state = { troopUpgrades: start, gold }
+  for (let next; (next = trainTroop(state.troopUpgrades, 'paysan', state.gold, 10));) state = next
+  return state
+}
+
+test('entraîner au max est refusé quand pas un niveau n est payable, ou au sommet', () => {
+  assert.equal(trainTroopMax({}, 'paysan', 1499, 10), null)
+  assert.equal(trainTroopMax({ paysan: TRAINING.maxLevel }, 'paysan', 1e15, 10), null)
+})
+
+test('entraîner au max s arrête exactement là où l or manque', () => {
+  const before = { soldat: 2 }
+  assert.deepEqual(trainTroopMax(before, 'paysan', 4650, 10),
+    { gold: 0, troopUpgrades: { soldat: 2, paysan: 2 }, levels: 2, cost: 4650, evolved: null })
+  assert.equal(trainTroopMax(before, 'paysan', 4649, 10).levels, 1)
+  assert.deepEqual(before, { soldat: 2 })
+})
+
+test('entraîner au max ne dépasse jamais le sommet et annonce le plus haut rang atteint', () => {
+  const res = trainTroopMax({ paysan: 3 }, 'paysan', 1e15, 10)
+  assert.equal(res.troopUpgrades.paysan, TRAINING.maxLevel)
+  assert.equal(res.levels, TRAINING.maxLevel - 3)
+  assert.equal(res.evolved, 3)
+  assert.equal(trainTroopMax({}, 'paysan', 60000, 10).evolved, 1)
+})
+
+test('entraîner au max coûte la somme des niveaux et revient à entraîner un par un', () => {
+  for (const gold of [1500, 4650, 25156, 1234567.8, 1e15]) {
+    for (const level of [0, 3, 7, 11]) {
+      const res = trainTroopMax({ paysan: level }, 'paysan', gold, 10)
+      const loop = oneByOne({ paysan: level }, gold)
+      if (!res) {
+        assert.equal(loop.gold, gold)
+        continue
+      }
+      assert.deepEqual(res.troopUpgrades, loop.troopUpgrades)
+      assert.equal(res.gold, loop.gold)
+      const prices = Array.from({ length: res.levels }, (_, i) => trainingPrice(level + i, 10))
+      assert.equal(res.cost, prices.reduce((sum, p) => sum + p, 0))
+    }
+  }
 })
