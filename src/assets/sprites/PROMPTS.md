@@ -409,9 +409,10 @@ Même recette et mêmes gabarits que la section 7 ; seul `<sujet>` ou `<lieu>` c
 
 ## Icônes de reliques
 
-16 icônes Z Image (`--aspect_ratio 1:1`), nommées `relique_<id>` d'après `src/lib/reliques.js`.
+24 icônes Z Image (`--aspect_ratio 1:1`), nommées `relique_<id>` d'après `src/lib/reliques.js`.
 Détourage par `cutout-sprite.mjs` (`--solo` partout sauf `relique_banniere_loup`, plus `--holes` sur
-`amulette_os`, `anneau_corbeau`, `masse_briseur`, `oeil_faucon`, `lanterne_veilleur`), puis
+`amulette_os`, `anneau_corbeau`, `masse_briseur`, `oeil_faucon`, `lanterne_veilleur`, `arc_lunaire`,
+`etendard_aile`, `timbales_guerre`, `grelots_fou`, `pierre_foudre`), puis
 `npm run sprites` : le profil `relique_` recadre, centre et sort un 256×256 q68.
 
 Premier gabarit, seulement pour les lignes du premier tableau. Les mots « inventory item » et
@@ -455,6 +456,14 @@ isolated on a PLAIN PURE WHITE BACKGROUND, flat white studio backdrop
 | `relique_lame_rouillee` | short medieval sword seen flat, floating diagonally, straight double-edged blade covered in big orange rust patches with a notched edge, straight crossguard, brown leather grip and round pommel |
 | `relique_masse_briseur` | huge sledgehammer with one long brown wooden handle and one big rectangular grey stone head with two iron bands, floating diagonally |
 | `relique_cor_heraut` | viking drinking-horn shaped war trumpet, one smooth curved tapering ivory tube, wide open mouth on the left, pointed tip on the right, decorated with three wide gold bands |
+| `relique_arc_lunaire` | very chunky short toy bow filling the whole frame, the bow body is one single very thick fat crescent moon shape in solid bright pale blue silver with a dark outline, a fat brown leather grip in the middle, one thick white bowstring joining the two tips, a small yellow star charm on the string, no arrow, upright, bold simple shapes |
+| `relique_cape_plumes` | short cloak made of big overlapping turquoise and blue bird feathers, round golden clasp at the neck, front view, spread open, empty, nobody wearing it |
+| `relique_peau_loup` | empty short fur shoulder cape, a piece of clothing with no animal and no face, thick shaggy grey and white fur with jagged tufts, wide fur collar, closed at the front by two crossed white fangs on a brown leather cord, a bushy fur tail hanging at the bottom, front view, nobody wearing it |
+| `relique_etendard_aile` | battle standard on a short golden pole, topped by two large white spread wings, one bright turquoise square flag cloth hanging below the wings, the flag cloth is very large |
+| `relique_timbales_guerre` | big round copper war kettledrum with a cream white drum skin on top, a bright orange banner cloth with golden fringe wrapped around its front, two crossed wooden mallets resting on the drum skin |
+| `relique_etendard_foudre` | battle standard on a short black iron pole, one large deep purple flag cloth with a jagged torn bottom edge and one big bright yellow lightning bolt emblem in the middle, waving to the right |
+| `relique_grelots_fou` | round golden bracelet with five big shiny round golden jingle bells hanging from it, red and green ribbon wrapped around the ring, a large hole in the middle |
+| `relique_pierre_foudre` | pendant with one big jagged bright blue crystal, a glowing yellow lightning bolt inside the crystal, dark iron claw setting, small golden loop on top |
 
 Retouches à la main sur le `_raw.png`, avant détourage :
 
