@@ -38,7 +38,7 @@
 import { TROOPS, TROOP_ORDER, BASE_DPS, zoneAt } from '../src/lib/content.js'
 import { unitCost, bulkCost, maxAffordable } from '../src/lib/economy.js'
 import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from '../src/lib/prestige.js'
-import { rollRelique, reliqueEffect, equipRelique, forgeCost, maxForgeLevel, sacrificeRelique, rangeInventory, meltGold, BASE_INVENTORY_CAP, applyRelicMult, relicDamageMult, warCryDurationMult, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
+import { rollRelique, reliqueEffect, equipRelique, forgeCost, maxForgeLevel, sacrificeRelique, fusionsMythiques, forgerMythique, rangeInventory, meltGold, BASE_INVENTORY_CAP, applyRelicMult, relicDamageMult, warCryDurationMult, RELIQUES, RELIQUE_SLOTS } from '../src/lib/reliques.js'
 import { ACTIVES, activeTimings, isActiveUnlocked, passiveEffects } from '../src/lib/actives.js'
 import { biomeEffects, unlockedBiomes } from '../src/lib/biomes.js'
 import { averageHit, BASE_CRIT_CHANCE, BASE_CRIT_MULT } from '../src/lib/combat.js'
@@ -58,7 +58,8 @@ import { armeeDeDepart, rallier } from '../src/lib/ralliement.js'
 import { patineMult } from '../src/lib/patine.js'
 import { elanNeuf, elanEffets, elanSuivant, elanTicks } from '../src/lib/elan.js'
 import { peutPercher, apresBoss, peutRelacher } from '../src/lib/banniere.js'
-import { verreNeuf, ecouler, retourner } from '../src/lib/sablier.js'
+import { ecouler, retourner, verreArme, reserveDuSable, reprendre } from '../src/lib/sablier.js'
+import { pouvoirsActifs, placesEnPlus } from '../src/lib/pouvoirs.js'
 import { reglesDe, placer, colOuvert, tresorDuBoss, TRESOR_DU_TOUR } from '../src/lib/regles.js'
 import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
 import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
@@ -179,7 +180,7 @@ function partUtile(e, biomeId) {
 export function ramasser(state, eff, rolled, nowTick = 0) {
   const val = r => {
     const e = r && reliqueEffect(r.defId, r.rarity, r.level ?? 0)
-    return e ? e.pct * partUtile(e, state.biomeId) : -1
+    return e ? e.pct * partUtile(e, state.biomeId) + (r.rarity === 'mythique' ? 1e9 : 0) : -1
   }
   const ranger = (arrivals, cap) => {
     const range = rangeInventory(state.inventory, arrivals, cap, state.nextUid)
@@ -224,10 +225,13 @@ function appliquerForge(state, option) {
   state.spentOnForge += option.cost
 }
 
+const amasse = state => state.mythique === 'prudent' || state.mythique === 'libre'
+
 function sacrifier(state) {
   if (!state.forge) return
   for (const slot of RELIQUE_SLOTS) {
     for (;;) {
+      if (amasse(state) && state.equipped[slot]?.rarity !== 'mythique') break
       const res = sacrificeRelique(state.equipped[slot], state.inventory, maxForgeLevel(state.record))
       if (!res) break
       state.inventory = res.inventory
@@ -235,6 +239,36 @@ function sacrifier(state) {
       state.sacrifices += 1
     }
   }
+}
+
+function fusionner(state, nowTick) {
+  if (!amasse(state)) return
+  const valeur = fusion => {
+    const effet = reliqueEffect(fusion.defId, 'legendaire', 0)
+    return effet.pct * partUtile(effet, state.biomeId)
+  }
+  for (const slot of RELIQUE_SLOTS) {
+    const porte = state.equipped[slot]
+    if (porte?.rarity === 'mythique') continue
+    const [choix] = fusionsMythiques(state.inventory, state.equipped)
+      .filter(f => f.slot === slot && (state.mythique === 'libre' || !porte || f.portee))
+      .sort((a, b) => valeur(b) - valeur(a))
+    if (!choix) continue
+    const fondue = forgerMythique(state.inventory, state.equipped, choix.defId, state.nextUid++)
+    const { inventory, equipped } = fondue.portee
+      ? fondue
+      : equipRelique(fondue.inventory, fondue.equipped, { ...fondue.relic, equippedAtTick: nowTick })
+    state.inventory = inventory
+    state.equipped = equipped
+  }
+}
+
+function pouvoirsDe(state) {
+  if (state.mythique === 'sans') return new Set()
+  const portees = state.mythique === 'imposes'
+    ? Object.fromEntries(RELIQUE_SLOTS.map(slot => [slot, { rarity: 'mythique' }]))
+    : state.equipped
+  return pouvoirsActifs(portees, LIMITED_SLOTS ?? RELIQUE_SLOTS, state.serment)
 }
 
 function transmettre({ state }) {
@@ -454,7 +488,8 @@ const NO_DEBUFF = { armorPts: 0, dmgTakenMult: 1, goldMult: 1, critMult: 1 }
 const NO_BONUS = { relicDmg: 0, relicCrit: 0, critMultFactor: 1, act: { dmgMult: 1, goldMult: 1, critBonus: 0, ignoreArmor: false } }
 const CHOIX_DU_CAMP = Array.from({ length: 2 ** TROOP_ORDER.length - 1 }, (_, masque) => TROOP_ORDER.filter((_, i) => masque & (1 << i)))
 
-const limiteDe = state => reglesDe(state.zone ?? 1, state.serment, state.marche).limite
+const limiteDe = state => reglesDe(state.zone ?? 1, state.serment,
+  { ...state.marche, placesEnPlus: placesEnPlus(state.pouvoirs ?? new Set()) }).limite
 const effectif = counts => TROOP_ORDER.reduce((somme, id) => somme + counts[id], 0)
 
 function campsPossibles(state, limite) {
@@ -629,6 +664,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     forge: opts.forge ?? relics,
     relicMult: leg.relicMult,
     biomeId,
+    mythique: opts.mythique ?? 'prudent',
+    pouvoirs: new Set(),
     spentOnForge: 0,
     sacrifices: 0,
     tick: 0,
@@ -647,6 +684,9 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
     perches: {},
     relaches: {},
   }
+  fusionner(state, 0)
+  state.pouvoirs = pouvoirsDe(state)
+  let reserve = 0
   const banniere = opts.banniere ?? null
   let bossChoisi = null
   const frappeur = opts.joueur ? joueurDeRythme(JOUEURS[opts.joueur], seed) : null
@@ -770,7 +810,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
       surplus = 0
       const pvDepart = hp
       const { sable } = reglesDe(zone, state.serment, state.marche)
-      let verre = sable ? verreNeuf(isBoss ? sable.ticksBoss : sable.ticks) : null
+      let verre = sable ? verreArme(isBoss ? sable.ticksBoss : sable.ticks, reserve, state.pouvoirs).verre : null
+      let gele = false
       // Trois seuils de télégraphe par boss (boss.js). Chacun raté applique son
       // malus jusqu'à la fin du combat.
       // Ne tirer QUE si des contres peuvent échouer : sinon on consommerait le
@@ -811,6 +852,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         const geste = techniqueBlow(techniques, { beat: ++battement, strikes: coups, isBoss, armorPct: enemy.armor })
         let elanArbre = geste.mult * haloMult(eff.haloPct, portees()) * bannerMult(eff.bannerPct, state.zonesCleared)
           * rageMult(eff.ragePct, coups++) * blazeMult(eff.blazePct, muet ? 0 : ACTIVES.filter(x => act[x.id].left > 0).length)
+        gele = faille > 0 && state.pouvoirs.has('gel')
         if (faille > 0) { elanArbre *= BREACH_DMG_MULT; faille -= 1 }
         if (eff.chargeBonus && ticks - derniereCharge >= chargeTicks(TICK_MS)) {
           elanArbre *= 1 + eff.chargeBonus
@@ -839,11 +881,11 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         surplus = Math.max(0, dmg - Math.max(0, hp))
         hp -= dmg + clic
         if (finished(techniques, hp, pvMax)) hp = 0
-        if (verre && hp > 0) {
+        if (verre && hp > 0 && !gele) {
           verre = ecouler(verre)
           if (verre.reste <= 0) {
             verre = retourner(verre)
-            hp = pvDepart
+            hp = reprendre(hp, pvDepart, state.pouvoirs)
             faille = 0
             coups = 0
             state.retournements += 1
@@ -857,6 +899,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         }
         if (state.garde && isBoss && hp > 0) jouerLaBanniere(ticks - waveStartTick, hp / Math.max(1, sobre + clic))
       }
+      reserve = reserveDuSable(verre, !gele, state.pouvoirs)
       // L'or de la cible est encaissé au tick où elle meurt : la Ferveur ne
       // compte que si elle est active À CE MOMENT, pas en moyenne sur la vague.
       const earned = Math.floor(enemy.gold * eff.goldMult * bio.rewardMult * bio.goldMult
@@ -891,7 +934,9 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
           const sure = tresorDuBoss(zone, state.serment) || (state.marche.reliqueSure && reglesDe(zone, state.serment).ids.length > 0)
           ramasser(state, eff, Array.from({ length: n }, (_, i) => rollRelique(rng, sure && i === 0 ? TRESOR_DU_TOUR.poids : weights)), ticks)
           if (eff.refreshActives && n > 0) for (const s of Object.values(act)) s.cd = 0
+          fusionner(state, ticks)
           sacrifier(state)
+          state.pouvoirs = pouvoirsDe(state)
           state.relicFx = relicTotals(state.equipped, eff, leg.relicMult, ticks)
         }
       }
@@ -1352,15 +1397,16 @@ function bancTir(seeds) {
   }
 }
 
-export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, avantGarde = false, premiere = 0, ...opts } = {}) {
+export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, avantGarde = false, premiere = 0, pouvoirsDes = 0, ...opts } = {}) {
   const patience = patienceSec * 1000 / TICK_MS
   const croisades = Array.from({ length: cycles }, () => [])
   for (let s = premiere; s < premiere + seeds; s++) {
     let nodes = [], echoes = {}, purse = 0, carry = null, record = 0
     for (let c = 0; c < cycles; c++) {
       const trace = { events: [], waves: [] }
+      const impose = pouvoirsDes ? { mythique: c + 1 >= pouvoirsDes ? 'imposes' : 'sans' } : {}
       const run = runUntilZoneCleared(nodes, target, true, echoes, 'croisade',
-        { ...opts, patience, trace, carry, depart: avantGarde ? zoneDeDepart(record) : 1, seed: 2 + s * 1000 + c })
+        { ...opts, ...impose, patience, trace, carry, depart: avantGarde ? zoneDeDepart(record) : 1, seed: 2 + s * 1000 + c })
       record = Math.max(record, run.state.zonesCleared)
       carry = transmettre(run)
       const spend = spendGloire(nodes, purse + run.gloire, echoes)

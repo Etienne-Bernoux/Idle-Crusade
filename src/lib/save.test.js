@@ -332,3 +332,12 @@ test('le camp : le choix survit à la sauvegarde, une sauvegarde ancienne part s
   assert.deepEqual(serialize({ repos: ['chevalier'] }).repos, ['chevalier'])
   assert.deepEqual(serialize({}).repos, [])
 })
+
+test('une mythique survit à l export et à l import, et trois légendaires restent trois', () => {
+  const legendaires = [1, 2, 3].map(uid => ({ uid, defId: 'oriflamme', rarity: 'legendaire', level: 0 }))
+  const portee = { uid: 4, defId: 'hache_brisee', rarity: 'mythique', level: 3, equippedAt: 1000 }
+  const etat = { gold: 1, inventory: legendaires, equipped: { arme: portee, armure: null, banniere: null, amulette: null } }
+  const relue = parseImport(exportSave(etat)).data
+  assert.deepEqual(relue.equipped.arme, portee)
+  assert.deepEqual(relue.inventory, legendaires)
+})

@@ -103,3 +103,15 @@ Fonctionnalité: Forger une relique
     Alors la relique équipée porte le niveau "+5"
     Et l'écran affiche "Au maximum pour l'instant"
     Et l'écran affiche "Palier 2 : bats la zone 6, Forêt Sombre II"
+
+  Plan du Scénario: La mythique se forge au même prix que la légendaire
+    Étant donné mon record est la zone 6
+    Et la relique "Oriflamme" en version <rareté>
+    Et la relique est déjà forgée à +5
+    Alors la relique affiche "+105 % or"
+    Et la forge demande 250 000 000 or
+
+    Exemples:
+      | rareté     |
+      | légendaire |
+      | mythique   |

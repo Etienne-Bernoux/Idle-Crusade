@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { TROOP_ORDER, TROOPS } from './content.js'
 import { troopDmgMult } from './upgrades.js'
 import { reglesDe, placer, basculerRepos, forceAlignee, tresorDuBoss, sanitizeRepos, recalerRoles } from './regles.js'
+import { voieEffects } from './route.js'
 
 const ARMEE = { paysan: 383, soldat: 143, chevalier: 137, champion: 124, paladin: 6 }
 const total = counts => TROOP_ORDER.reduce((s, id) => s + counts[id], 0)
@@ -66,4 +67,14 @@ test('a change of roles moves the crit and army shares of the fight with it', ()
   const apres = { critChance: 5, critMultBonus: 0.5, armyDmgPct: 50 }
   const combat = { critChance: 30, critMult: 3, baseDmgMult: 4 }
   assert.deepEqual(recalerRoles(combat, avant, apres), { critChance: 15, critMult: 2.5, baseDmgMult: 3 })
+})
+
+test('the camp call adds a hundred places per turn, after the narrow pass', () => {
+  const places = (zone, marche = {}) => reglesDe(zone, null, { ...marche, placesEnPlus: 100 }).limite
+  assert.deepEqual([11, 21, 26].map(zone => places(zone)), [500, 1500, 2000])
+  assert.equal(places(12, voieEffects('etroit')), 450)
+  assert.equal(places(10), null)
+  assert.equal(places(16), null)
+  assert.equal(reglesDe(11, 'solde', { placesEnPlus: 100 }).limite, null)
+  assert.equal(reglesDe(11, null, { placesEnPlus: 0 }).limite, 400)
 })

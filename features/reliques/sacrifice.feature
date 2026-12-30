@@ -76,3 +76,21 @@ Fonctionnalité: Sacrifier deux copies d'une relique légendaire
     Et la relique portée a au sac une copie à +2 et une copie neuve
     Et le jeu est ouvert
     Alors le sacrifice de reliques propose "dont une +2"
+
+  Scénario: Une mythique absorbe deux légendaires identiques
+    Étant donné la relique "Lame Rouillée" en version mythique
+    Et un inventaire de reliques :
+      | relique       | rareté     | niveau | nombre |
+      | Lame Rouillée | Légendaire | 0      | 2      |
+      | Lame Rouillée | Mythique   | 0      | 1      |
+    Quand la relique reçoit le sacrifice de deux copies
+    Alors la relique est à +1
+    Et l'inventaire contient :
+      | relique       | rareté   | niveau | nombre |
+      | Lame Rouillée | Mythique | 0      | 1      |
+
+  Scénario: Une mythique n'est jamais sacrifiée
+    Étant donné un inventaire de reliques :
+      | relique       | rareté   | niveau | nombre |
+      | Lame Rouillée | Mythique | 0      | 2      |
+    Alors aucun sacrifice n'est proposé

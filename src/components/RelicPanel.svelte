@@ -16,6 +16,7 @@
   export let onOpenBag = () => {}
   export let bagCount = 0
   export let upgrades = []
+  export let mythique = false
   export let waiting = []
   export let closed = []
 
@@ -36,9 +37,11 @@
   {/if}
   <div class="panel-title">💎 Reliques</div>
   <div class="bag-bar">
-    <button class="bag-open" class:invite={upgrades.length} on:click={onOpenBag}>
+    <button class="bag-open" class:invite={upgrades.length} class:mythic={mythique} on:click={onOpenBag}>
       <span>🎒 Ouvrir le sac ({formatNumber(bagCount)})</span>
-      {#if upgrades.length}
+      {#if mythique}
+        <span class="bag-badge mythic">✨ Mythique !</span>
+      {:else if upgrades.length}
         <span class="bag-badge">▲ {upgrades.length} à équiper</span>
       {/if}
     </button>
@@ -74,6 +77,13 @@
               {/key}
             </span>
           </div>
+
+          {#if row.pouvoir}
+            <div class="relic-power" class:asleep={row.pouvoir.sommeil}>
+              <strong>{row.pouvoir.sprite} {row.pouvoir.nom}</strong> · {row.pouvoir.phrase}
+              {#if row.pouvoir.sommeil}<span class="relic-power-sleep">💤 {row.pouvoir.sommeil}</span>{/if}
+            </div>
+          {/if}
 
           <div class="forge-progress">
             {#key hit?.big && hit.id}
@@ -345,7 +355,18 @@
     border-radius: 999px;
   }
 
+  .relic-power { padding: 5px 8px; font-size: 0.84rem; line-height: 1.25; color: var(--parchment); background: rgba(177, 76, 255, 0.18); border: 1px solid #b14cff; border-radius: 6px; }
+  .relic-power strong { color: #d9a8ff; }
+  .relic-power-sleep { display: block; color: var(--parchment-dim); }
+  .bag-open.mythic { border: 2px solid #b14cff; animation: mythicCall 1.4s ease-in-out infinite; }
+  .bag-badge.mythic { color: #fff; background: #8a2be2; }
+  @keyframes mythicCall {
+    0%, 100% { box-shadow: 0 0 4px rgba(177, 76, 255, 0.5); }
+    50% { box-shadow: 0 0 16px 4px rgba(177, 76, 255, 0.95); }
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .bag-open.mythic { animation: none; box-shadow: 0 0 10px 1px rgba(177, 76, 255, 0.85); }
     .relic-forge.ready, .relic-line-icon.struck, .reliques.tier-open { animation: none; }
     .relic-forge.ready { box-shadow: 0 0 10px 1px rgba(255, 205, 80, 0.8); }
   }

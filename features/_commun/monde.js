@@ -21,7 +21,7 @@ defineParameterType({
 
 defineParameterType({
   name: 'rarete',
-  regexp: /[Cc]ommune?s?|[Rr]ares?|[Ll]égendaires?/,
+  regexp: /[Cc]ommune?s?|[Rr]ares?|[Ll]égendaires?|[Mm]ythiques?/,
   transformer: (texte) => RARETES[singulier(texte)],
 })
 

@@ -8,6 +8,7 @@ export const RARITIES = {
   commun:     { label: 'Commun',     weight: 70, color: '#9aa0a6', mult: 1 },
   rare:       { label: 'Rare',       weight: 25, color: '#4ea1ff', mult: 2.5 },
   legendaire: { label: 'Légendaire', weight: 5,  color: '#d4af37', mult: 6 },
+  mythique:   { label: 'Mythique',   weight: 0,  color: '#b14cff', mult: 6 },
 }
 
 // Définitions. effect.type ∈ { 'dmg', 'gold', 'crit', 'warcry' }.
@@ -103,7 +104,7 @@ export function levelMult(level = 0) {
 
 // Prix du prochain niveau. null = déjà au plafond du moment. Le coût suit la rareté : une
 // légendaire est plus chère à forger, ce qui évite de tout investir sur un commun.
-const FORGE_BASE_COST = { commun: 2000, rare: 12000, legendaire: 80000 }
+const FORGE_BASE_COST = { commun: 2000, rare: 12000, legendaire: 80000, mythique: 80000 }
 
 export function forgeCost(rarity, level = 0, maxLevel = RELIC_TIER_LEVELS) {
   const lvl = forgedLevel(level)
@@ -125,11 +126,13 @@ export function forgeRelique(relic, gold, maxLevel = RELIC_TIER_LEVELS) {
 
 export const SACRIFICE_COUNT = 2
 
+const SACRIFICE_TARGETS = ['legendaire', 'mythique']
+
 export function sacrificeCandidates(relic, inventory = []) {
-  if (!relic || !RELIQUES[relic.defId] || relic.rarity !== 'legendaire') return []
+  if (!relic || !RELIQUES[relic.defId] || !SACRIFICE_TARGETS.includes(relic.rarity)) return []
   const level = relic.level ?? 0
   return inventory
-    .filter(r => r.uid !== relic.uid && r.defId === relic.defId && r.rarity === relic.rarity && (r.level ?? 0) <= level)
+    .filter(r => r.uid !== relic.uid && r.defId === relic.defId && r.rarity === 'legendaire' && (r.level ?? 0) <= level)
     .sort((a, b) => (a.level ?? 0) - (b.level ?? 0))
 }
 
@@ -181,6 +184,39 @@ export function fuseRelique(inventory, defId, rarity, nextUid) {
   }
 }
 
+export function fusionsMythiques(inventory = [], equipped = {}) {
+  const legendaires = new Map()
+  for (const r of inventory) {
+    if (!RELIQUES[r.defId] || r.rarity !== 'legendaire') continue
+    legendaires.set(r.defId, [...(legendaires.get(r.defId) ?? []), r])
+  }
+  const possedees = new Set([...inventory, ...Object.values(equipped)].filter(r => r?.rarity === 'mythique').map(r => r.defId))
+  return [...legendaires]
+    .filter(([defId, list]) => list.length >= FUSE_COUNT && !possedees.has(defId))
+    .map(([defId, list]) => {
+      const slot = RELIQUES[defId].slot
+      const pris = [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).slice(0, FUSE_COUNT)
+      const portee = equipped[slot]?.defId === defId && equipped[slot].rarity === 'legendaire' ? equipped[slot] : null
+      const level = Math.max(portee?.level ?? 0, ...pris.map(r => r.level ?? 0))
+      return { defId, slot, pris, portee, level }
+    })
+    .sort((a, b) =>
+      reliqueEffect(b.defId, 'mythique', b.level).pct - reliqueEffect(a.defId, 'mythique', a.level).pct ||
+      RELIQUE_SLOTS.indexOf(a.slot) - RELIQUE_SLOTS.indexOf(b.slot) ||
+      a.defId.localeCompare(b.defId))
+}
+
+export function forgerMythique(inventory, equipped, defId, nextUid) {
+  const fusion = fusionsMythiques(inventory, equipped).find(f => f.defId === defId)
+  if (!fusion) return null
+  const { slot, pris, portee, level } = fusion
+  const gone = new Set(pris.map(r => r.uid))
+  const reste = inventory.filter(r => !gone.has(r.uid))
+  const relic = { ...portee, uid: nextUid, defId, rarity: 'mythique', level }
+  if (!portee) return { inventory: [...reste, relic], equipped, relic, portee: false }
+  return { inventory: [...reste, portee], equipped: { ...equipped, [slot]: relic }, relic, portee: true }
+}
+
 // Effet (%) d'une instance, dérivé du catalogue et de ses niveaux forgés. null si
 // defId inconnu (relique fantôme d'une save plus ancienne) — l'appelant filtre.
 export function reliqueEffect(defId, rarity, level = 0) {
@@ -225,7 +261,7 @@ export function sumEffects(effects) {
 }
 
 // Or rendu par la fonte (auto-recyclage) d'une relique, par rareté.
-export const MELT_GOLD = { commun: 15, rare: 50, legendaire: 200 }
+export const MELT_GOLD = { commun: 15, rare: 50, legendaire: 200, mythique: 800 }
 
 // Une relique forgée rend davantage : l'or investi n'est pas entièrement perdu
 // si le cap d'inventaire la sacrifie.
@@ -236,6 +272,8 @@ export function meltValue(rarity, level = 0) {
 export const BASE_INVENTORY_CAP = 30
 
 export const sorteKey = r => `${r.defId}:${r.rarity}`
+
+const rank = r => Object.keys(RARITIES).indexOf(r.rarity)
 
 export function stackInventory(inventory = []) {
   const stacks = new Map()
@@ -251,6 +289,7 @@ export function stackInventory(inventory = []) {
   return [...stacks.values()].sort((a, b) =>
     RELIQUE_SLOTS.indexOf(a.slot) - RELIQUE_SLOTS.indexOf(b.slot) ||
     b.effect.pct - a.effect.pct ||
+    rank(b.relic) - rank(a.relic) ||
     a.key.localeCompare(b.key))
 }
 
@@ -275,8 +314,9 @@ export function countSortes(inventory = []) {
 
 function weakestSorte(inventory) {
   return sortes(inventory)
+    .filter(relics => relics[0].rarity !== 'mythique')
     .map(relics => ({ relics, force: Math.max(...relics.map(strength)), age: Math.min(...relics.map(r => r.uid)) }))
-    .sort((a, b) => a.force - b.force || a.relics.length - b.relics.length || a.age - b.age)[0].relics
+    .sort((a, b) => a.force - b.force || a.relics.length - b.relics.length || a.age - b.age)[0]?.relics
 }
 
 export function rangeInventory(inventory, arrivals, cap, nextUid) {
@@ -290,8 +330,7 @@ export function rangeInventory(inventory, arrivals, cap, nextUid) {
     fusions.push({ defId: group.defId, from: group.rarity, relic: res.relic })
   }
   const melted = []
-  while (countSortes(bag) > room) {
-    const relics = weakestSorte(bag)
+  for (let relics = weakestSorte(bag); relics && countSortes(bag) > room; relics = weakestSorte(bag)) {
     const gone = new Set(relics)
     bag = bag.filter(r => !gone.has(r))
     melted.push({ defId: relics[0].defId, rarity: relics[0].rarity, relics })

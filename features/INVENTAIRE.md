@@ -44,6 +44,14 @@ Modules : `reliques.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chanc
 - `navigateur` Le titre du sac et son bouton comptent les places en sortes
 - `logique` `navigateur` Les filtres d'emplacement, de rareté et « Mieux » se combinent, ne sont pas retenus, et « Tout voir » les retire (`filterSections`, `relique-compare.js`)
 - `navigateur` Une fusion sans geste se lit dans la transition de zone, le sac, le résumé de chargement ou au retour sur l'onglet (`rangement.js`)
+- `logique` Le rang mythique ne tombe jamais au butin, se range avant la légendaire et ne fond ni seul ni sac plein (`reliques.js`)
+- `logique` À bonus égal, la mythique se range avant la légendaire (`rankCandidates`)
+- `navigateur` Trois légendaires proposent la fusion, au bouton du sac et en carte ; deux non, ni une mythique déjà possédée, ni après un sacrifice (`fusionsMythiques`)
+- `navigateur` Un toucher fond les trois et joue la scène, un double toucher n'en consomme pas six, un rechargement ne perd rien
+- `navigateur` La mythique prend le niveau et la place de la légendaire portée de sa sorte ; sinon elle attend au sac, et la carte dit quand une copie forgée y passe (`forgerMythique`)
+- `navigateur` Le panneau dit la règle d'une mythique portée, et pourquoi elle dort (tour sans sa règle, tout Serment)
+- `navigateur` Une seule fusion par scène : la scène prend les touchers et une seconde fusion attend sa fin
+- `navigateur` Le filtre « Mythique » garde les fusions proposées
 
 Non couvert : règle dans App.svelte
 - Les nœuds de l'Arbre qui agrandissent le sac (`addToInventory`).
@@ -489,7 +497,7 @@ Non couvert : règle dans App.svelte
 ## Lot I. Règles de tour
 
 ### regles
-Modules : `regles.js`, `sablier.js`, `route.js`. Sondes : `sablier.mjs`, `armee.mjs`, `mobile.mjs`, `fin.mjs`.
+Modules : `regles.js`, `sablier.js`, `route.js`, `pouvoirs.js`. Sondes : `sablier.mjs`, `armee.mjs`, `mobile.mjs`, `fin.mjs`.
 - `logique` À partir du tour III, armée comptée, sablier puis les deux, et un Serment fait dormir la règle (`reglesDe`)
 - `logique` Le verre vidé double (`ecouler`, `retourner`), le col étroit resserre la règle
 - `logique` Le sable attend en rattrapage, onglet caché, Pas de tir, transition, fenêtre et Croisade ; le coup mortel passe avant lui (`sableCoule`)
@@ -504,6 +512,18 @@ Modules : `regles.js`, `sablier.js`, `route.js`. Sondes : `sablier.mjs`, `armee.
 - `navigateur` Le sable attend pendant une absence, dans un onglet caché et sous les Réglages, les Statistiques et le Sac
 - `navigateur` Le col étroit est proposé à partir de la zone 11, pas sous un Serment, au Néant ni devant un boss à Trésor, et son boss lâche une légendaire
 - `navigateur` Un verre vidé rend au boss affaibli par l'Éveil sa vie de départ
+- `logique` La bannière mythique ajoute cent places par tour à règle, que le col étroit ne resserre pas (`reglesDe`, `placesEnPlus`)
+- `navigateur` La pastille et les jetons comptent les places appelées dès qu'on porte la bannière, les rendent quand elle repart ; sous un Serment, rien
+- `logique` La plaie ouverte ne rend que la moitié des forces perdues (`reprendre`)
+- `logique` Le sable gardé passe à moitié au verre suivant, 30 battements au plus (`sableGarde`)
+- `logique` Le sable gardé ne sert qu'à un verre, et ne se met de côté que si le sable coulait (`verreArme`, `reserveDuSable`)
+- `navigateur` Une absence ne redonne pas le sable gardé à chaque ennemi
+- `navigateur` La part perdue pour de bon reste marquée sur la vie et le verre vide l'annonce
+- `navigateur` Une relique mythique d'armure gèle le sable tant que dure la faille
+- `navigateur` Le sable gardé agrandit le verre suivant, en violet, sans compter comme un verre doublé ; il ne survit pas au rechargement
+
+Non couvert : règle dans App.svelte
+- La réserve se vide dans une zone sans sablier, à la Croisade, à la Légende et à l'import ; rien ne se met de côté sac ou Pas de tir ouvert (`applyOneTick`).
 
 Non couvert : règle dans App.svelte
 - Le recrutement automatique ignore une recrue qui n'ajouterait rien au combat (`forceDeRecrue`).

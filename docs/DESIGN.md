@@ -2089,3 +2089,54 @@ plus loin à chacune (de z7,2, 9,4, 12,3, 12,9, 13,5, 14,9 à z7,3, 9,9, 12,4, 1
 
 Sous 1280 px, dès qu'un Sceau flotte au-dessus de l'armée, les liens passent sous les pieds des
 troupes : les étendards occupent la place des fanions.
+
+## Reliques mythiques et pouvoirs (SAC-02)
+
+Trois légendaires de la même sorte au sac se fondent, au toucher seulement, en une mythique. Une
+mythique ne tombe jamais au butin, ne se sacrifie pas et ne fond pas quand le sac est plein. Elle
+multiplie le bonus par 6, comme une légendaire : ce qu'elle apporte de plus est une règle changée, un
+pouvoir par emplacement.
+
+| Emplacement | Pouvoir | Règle | Se réveille |
+|---|---|---|---|
+| Arme | La plaie ouverte | Un verre vidé ne rend à l'ennemi que la moitié des forces perdues | zone 16 |
+| Armure | Le sable gelé | Le sable ne coule pas tant qu'une faille est ouverte | zone 16 |
+| Bannière | L'appel du camp | Cent places de plus au combat par tour à règle | zone 11 |
+| Amulette | Le sable gardé | La moitié du sable restant passe au verre suivant, 30 battements au plus | zone 16 |
+
+La mythique naît au meilleur niveau des trois copies consommées (les trois les moins forgées). Seule la
+légendaire portée de la même sorte lui transmet son niveau et sa patine, et elle se porte alors toute
+seule. Les pouvoirs dorment sous le Serment des Mains nues et sur un emplacement fermé par le Vœu de
+Fer. Un pouvoir dort aussi dans tout tour qui n'a pas sa règle (la bannière en zones 16 à 20, les trois
+pouvoirs du sable en zones 26 à 30), et le panneau donne la zone de son réveil.
+
+Le sable gardé ne sert qu'à un verre : il se vide quand l'ennemi suivant le reçoit. Il ne se met de côté
+que si le sable coulait au coup fatal, donc ni sac ou Pas de tir ouvert, ni pendant une faille gelée, ni
+pendant un rattrapage.
+
+**Limite connue.** Une ancienne version du jeu restée en cache ne conserve pas les mythiques : elle
+charge toute sauvegarde quel que soit son numéro de version, fond la mythique d'un sac plein et réécrit
+la partie.
+
+### Ce que le banc mesure
+
+La borne de forge est lue avec un joueur **prudent** : il ne fond que la sorte qu'il porte déjà, donc
+ne quitte jamais une rare forgée pour une mythique +0. Écart de forge en zones, pire Croisade, et ratio
+des compagnonnages :
+
+| Graines | Avant les mythiques | Prudent | Quatre pouvoirs imposés dès la Croisade 7 |
+|---|---|---|---|
+| 200 verrouillées | 0,975 ± 0,050 ; 0,935 | 0,960 ± 0,078 ; 0,935 | 0,965 ± 0,077 ; 0,935 |
+| 200, `SEED_SET=1` | 1,050 ± 0,083 ; 0,934 | 1,025 ± 0,082 ; 0,934 | 1,050 ± 0,083 ; 0,934 |
+| 200, `SEED_SET=2` | 1,035 ± 0,052 ; 0,935 | 0,915 ± 0,071 ; 0,935 | 0,915 ± 0,071 ; 0,940 |
+| 1000 | 0,994 ± 0,023 ; 0,935 | 0,966 ± 0,034 ; 0,935 | 0,971 ± 0,034 |
+
+`SEED_SET=1` dépassait déjà la borne d'une zone avant ce lot.
+
+### Le joueur libre, mesuré à la main
+
+Il fond tout triple de légendaires et porte la mythique, même contre une rare bien forgée. Sur les 200
+graines verrouillées, l'écart de forge vaut 0,850, 1,130, 1,210 puis **1,330 ± 0,052** aux Croisades 7
+à 10 : il dépasse la borne, que les tests ne lisent pas sur lui. Il la dépassait déjà sans aucune
+mythique, en portant une légendaire possédée en trois exemplaires (1,273 ± 0,024 sur 1000 graines, mesure
+du plan). Au front de la Croisade 10, il atteint 18,4 zones contre 17,6 pour le prudent.

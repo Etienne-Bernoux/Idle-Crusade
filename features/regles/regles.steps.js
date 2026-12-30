@@ -6,8 +6,10 @@ import { SERMENTS } from '../../src/lib/serments.js'
 import { TREE } from '../../src/lib/tree.js'
 import { reglesDe, placer, tresorDuBoss, gainDeRecrue } from '../../src/lib/regles.js'
 import { exportSave } from '../../src/lib/save.js'
-import { verreNeuf, ecouler, retourner } from '../../src/lib/sablier.js'
-import { attendre, apresRechargement, ouvrirLeJeu } from '../_commun/navigateur.js'
+import { verreNeuf, ecouler, retourner, sableGarde, reprendre } from '../../src/lib/sablier.js'
+import { pouvoirsActifs, placesEnPlus } from '../../src/lib/pouvoirs.js'
+import { attendre, apresRechargement, ouvrirLeJeu, ouvrirLeSac } from '../_commun/navigateur.js'
+import { voieEffects } from '../../src/lib/route.js'
 
 const PLURIELS = { paysan: 'paysans', soldat: 'soldats', chevalier: 'chevaliers', champion: 'champions', paladin: 'paladins' }
 
@@ -396,3 +398,89 @@ Then('la règle laisse {int} légendaire dans le sac', async function (nombre) {
   await attendre(this, lue, `${nombre} légendaire attendu`)
 })
 
+
+const MYTHIQUES = { arme: 'hache_brisee', armure: 'cotte_maille', banniere: 'oriflamme', amulette: 'amulette_os' }
+
+Given('la règle porte une relique mythique à l\'emplacement {string}', function (slot) {
+  const relique = { uid: 1, defId: MYTHIQUES[slot], rarity: 'mythique', level: 0, equippedAt: 0 }
+  this.partie = { ...this.partie, equipped: { ...this.partie.equipped, [slot]: relique }, nextReliqueUid: 2 }
+})
+
+Then('la règle de la plaie, sur un ennemi parti à {int} et tombé à {int}, le remonte à {int}', function (depart, reste, vie) {
+  const pouvoirs = pouvoirsActifs({ arme: { rarity: 'mythique' } })
+  assert.equal(reprendre(reste, depart, pouvoirs), vie)
+})
+
+Then('la règle du sablier gardé, avec {int} battements restants, ajoute {int} au verre suivant', function (reste, gardes) {
+  assert.equal(sableGarde({ taille: 75, reste }), gardes)
+})
+
+Given('la règle d\'une partie au boss de la zone {int} qui lance sa carapace', function (zone) {
+  this.partie = {
+    ...entamee(zone, armee('10 paysans'), zoneAt(zone).boss, true),
+    bossFired: [0, 1], bossMissed: [], bossPending: 'carapace', bossTicksLeft: 3,
+  }
+})
+
+Given('la règle n\'a plus qu\'un point de vie à abattre', function () {
+  this.partie = { ...this.partie, enemyHp: 1 }
+})
+
+Then('le sablier de la règle montre la part perdue pour de bon', async function () {
+  assert.equal(await this.page.locator('.hp-plaie').count(), 1)
+})
+
+When('le sablier de la règle attend la faille ouverte par la percée', async function () {
+  await this.page.locator('.active-btn', { hasText: 'Percée' }).click({ force: true })
+  for (let i = 0; i < 8 && !(await this.page.locator('.breach').count()); i++) await this.page.clock.runFor(800)
+  assert.equal(await this.page.locator('.breach').count(), 1)
+})
+
+Then('le sablier de la règle est gelé et ne bouge pas tant que la faille dure', async function () {
+  assert.equal(await this.page.locator('.sablier.gele').count(), 1)
+  this.avantAttente = await lireTemps(this)
+  await this.page.clock.runFor(2400)
+  assert.equal(await this.page.locator('.breach').count(), 1)
+  assert.equal(await lireTemps(this), this.avantAttente)
+})
+
+Then('le sablier de la règle reprend après la faille', async function () {
+  await this.page.clock.runFor(8000)
+  assert.equal(await this.page.locator('.sablier.gele').count(), 0)
+  assert.ok(parseInt(await lireTemps(this), 10) < parseInt(this.avantAttente, 10))
+})
+
+Then('le sablier de la règle compte un verre sans sable gardé', async function () {
+  const lu = await lireTemps(this)
+  assert.ok(['12 s', '60 s'].includes(lu), `le verre compte ${lu}`)
+})
+
+Then('le sablier de la règle ne rappelle plus le sable gardé', async function () {
+  await attendre(this, async () => (await this.page.locator('.sablier-recu').count()) === 0, 'le sable gardé reste affiché')
+})
+
+const sousBanniere = () => ({ placesEnPlus: placesEnPlus(pouvoirsActifs({ banniere: { rarity: 'mythique' } })) })
+
+Then('la règle de la zone {int}, sous la bannière mythique, laisse {int} places au combat', function (zone, attendu) {
+  assert.equal(reglesDe(zone, null, sousBanniere()).limite ?? 0, attendu)
+})
+
+Then('la règle de la zone {int}, par le col et sous la bannière mythique, laisse {int} places au combat', function (zone, attendu) {
+  assert.equal(reglesDe(zone, null, { ...voieEffects('etroit'), ...sousBanniere() }).limite, attendu)
+})
+
+Given('la règle garde une bannière mythique dans le sac', function () {
+  const banniere = (uid, rarity) => ({ uid, defId: MYTHIQUES.banniere, rarity, level: 0 })
+  this.partie = { ...this.partie, inventory: [banniere(1, 'mythique'), banniere(2, 'legendaire')], nextReliqueUid: 3 }
+})
+
+When('la règle porte la bannière {string} tirée du sac', async function (rarete) {
+  await ouvrirLeSac(this)
+  await this.page.locator('.relic-item', { hasText: rarete }).click()
+  await this.page.keyboard.press('Escape')
+})
+
+Then('le jeton annonce {string} au total', async function (attendu) {
+  const lu = async () => (await this.page.locator('.jetons-total').innerText()).trim() === attendu
+  await attendre(this, lu, `total « ${attendu} » absent`)
+})

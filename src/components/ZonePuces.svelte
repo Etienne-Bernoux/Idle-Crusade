@@ -7,7 +7,7 @@
 
 {#if voeu || voie || regle}
   <div class="zone-puces" class:cachees>
-    {#if regle}<span class="puce puce-regle">{regle.sprite} {regle.texte}</span>{/if}
+    {#if regle}<span class="puce puce-regle">{regle.sprite} {regle.texte}{#if regle.plus}{' '}<span class="puce-plus">{regle.plus}</span>{/if}{#if regle.suite}{' '}{regle.suite}{/if}</span>{/if}
     {#if voeu}<span class="puce puce-voeu" title={voeu.renoncement}>{voeu.sprite} {voeu.name}</span>{/if}
     {#if voie}<span class="puce puce-voie" title={voie.desc}>{voie.sprite} {voie.nom}</span>{/if}
   </div>
@@ -27,4 +27,5 @@
   }
   .puce-voie { border-color: var(--gold); }
   .puce-regle { border-color: var(--gold); color: var(--gold); font-weight: 700; }
+  .puce-plus { color: #d9a8ff; }
 </style>

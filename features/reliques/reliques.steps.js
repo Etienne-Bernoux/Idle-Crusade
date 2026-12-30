@@ -83,7 +83,7 @@ Given('un butin amélioré par {int} nœuds Providence', function (noeuds) {
   this.chances = rarityWeights(noeuds)
 })
 
-When('le butin de {int} boss est ramassé', function (nombre) {
+When('le butin de {nombre} boss est ramassé', function (nombre) {
   this.butin = tirer(nombre, this.chances)
 })
 
@@ -488,4 +488,154 @@ Then('le sacrifice de reliques propose {string}', async function (texte) {
   await ouvrirLeSac(this)
   const lu = async () => (await this.page.locator('.relic-sacrifice').textContent()).replace(/\s+/g, ' ').includes(texte)
   await attendre(this, lu, `le sacrifice ne propose pas « ${texte} »`)
+})
+
+const legendairesAuSac = (monde, nombre, nom, niveaux = []) => {
+  const inventory = exemplairesDe(nom, 'legendaire', nombre, 10).map((r, i) => ({ ...r, level: niveaux[i] ?? 0 }))
+  monde.partie = { ...monde.partie, inventory, nextReliqueUid: 2000 }
+}
+
+Given('la fusion attend {int} {string} légendaires au sac', function (nombre, nom) {
+  legendairesAuSac(this, nombre, nom)
+})
+
+Given('la fusion attend {int} {string} légendaires au sac, dont une à +{int}', function (nombre, nom, niveau) {
+  legendairesAuSac(this, nombre, nom, [niveau])
+})
+
+Given('la relique portée est jouée en zone {int}', function (zone) {
+  this.partie = { ...this.partie, currentZone: zone, deepestEver: zone, zonesUnlocked: zone }
+})
+
+Given('la relique portée est jouée en zone {int} sous le Serment des Mains nues', function (zone) {
+  this.partie = { ...this.partie, currentZone: zone, deepestEver: zone, zonesUnlocked: zone, serment: { id: 'mains', cible: zone } }
+})
+
+Given('la fusion attend {int} {string} légendaires et {int} {string} légendaires au sac', function (nombre, nom, autreNombre, autre) {
+  const inventory = [...exemplairesDe(nom, 'legendaire', nombre, 10), ...exemplairesDe(autre, 'legendaire', autreNombre, 20)]
+  this.partie = { ...this.partie, inventory, nextReliqueUid: 2000 }
+})
+
+Given('la relique portée est jouée en zone {int} sous le Serment de la Solde', function (zone) {
+  this.partie = { ...this.partie, currentZone: zone, deepestEver: zone, zonesUnlocked: zone, serment: { id: 'solde', cible: zone } }
+})
+
+When('la fusion mythique en tête du sac est touchée deux fois au même endroit', async function () {
+  await ouvrirLeSac(this)
+  const boite = await this.page.locator('.mythic-fuse').first().boundingBox()
+  const x = boite.x + boite.width / 2
+  const y = boite.y + boite.height / 2
+  await this.page.mouse.click(x, y)
+  await this.page.mouse.click(x, y)
+})
+
+When('la fusion mythique de {string} est activée pendant la scène', async function (nom) {
+  await (await carteMythique(this, nom)).locator('.mythic-fuse').evaluate((bouton) => bouton.click())
+})
+
+Then('la fusion couvre le sac tant que sa scène joue', async function () {
+  const boite = await this.page.locator('.mythic-fuse').first().boundingBox()
+  const couvert = await this.page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('.mythic-scene')), [boite.x + boite.width / 2, boite.y + boite.height / 2])
+  assert.ok(couvert, 'le sac reçoit les touchers derrière la scène')
+})
+
+Then('l\'inventaire enregistré compte en tout {int} mythique(s) et {int} légendaire(s)', async function (mythiques, legendaires) {
+  const compte = async () => {
+    const { inventory, equipped } = await sauvegardee(this.page)
+    const toutes = [...inventory, ...Object.values(equipped).filter(Boolean)]
+    return ['mythique', 'legendaire'].map(rarity => toutes.filter(r => r.rarity === rarity).length).join()
+  }
+  await attendre(this, async () => (await compte()) === `${mythiques},${legendaires}`, `pas ${mythiques} mythique et ${legendaires} légendaires`)
+})
+
+Then('le sac de reliques dit sous la relique portée {string}', async function (texte) {
+  await attendre(this, async () => (await this.page.locator('.bag-power').allTextContents()).join(' ').includes(texte), `le sac ne dit pas « ${texte} »`)
+})
+
+const carteMythique = async (monde, nom) => {
+  await ouvrirLeSac(monde)
+  return monde.page.locator('.mythic-card', { hasText: nom })
+}
+
+Then('le bouton du sac de reliques annonce la mythique', async function () {
+  await attendre(this, async () => (await this.page.locator('.bag-badge.mythic').allTextContents()).join('').includes('Mythique !'), 'le bouton du sac n\'annonce pas la mythique')
+})
+
+Then('le bouton du sac de reliques n\'annonce plus la mythique', async function () {
+  assert.equal(await this.page.locator('.bag-open').count(), 1)
+  assert.equal(await this.page.locator('.bag-badge.mythic').count(), 0)
+})
+
+Then('la fusion mythique de {string} est proposée avec sa règle {string}', async function (nom, texte) {
+  const carte = await carteMythique(this, nom)
+  await attendre(this, async () => (await carte.allTextContents()).join(' ').replace(/\s+/g, ' ').includes(texte), `la carte ne dit pas « ${texte} »`)
+})
+
+Then('aucune fusion mythique n\'est proposée au sac', async function () {
+  await attendre(this, async () => (await this.page.locator('.bag-screen').count()) === 1, 'le sac n\'est pas ouvert')
+  await attendre(this, async () => (await this.page.locator('.mythic-card').count()) === 0, 'une fusion mythique est encore proposée')
+})
+
+When('la fusion mythique de {string} est touchée', async function (nom) {
+  await (await carteMythique(this, nom)).locator('.mythic-fuse').click()
+})
+
+When('la fusion mythique de {string} est touchée deux fois', async function (nom) {
+  await (await carteMythique(this, nom)).locator('.mythic-fuse').evaluate((bouton) => { bouton.click(); bouton.click() })
+})
+
+When('la fusion sacrifie deux de ces copies', async function () {
+  await this.page.locator('.relic-sacrifice').click()
+})
+
+Then('la fusion joue la scène de {string} et son pouvoir {string}', async function (nom, pouvoir) {
+  const scene = this.page.locator('.mythic-scene')
+  const complete = async () => {
+    const texte = (await scene.allTextContents()).join(' ')
+    return texte.includes(nom) && texte.includes('Mythique') && texte.includes(pouvoir)
+  }
+  await attendre(this, complete, `la scène de « ${nom} » ne se joue pas`)
+})
+
+Then('la fusion laisse la scène se refermer', async function () {
+  await this.page.waitForSelector('.mythic-scene', { state: 'detached', timeout: 8000 })
+})
+
+Then('la relique mythique {string} est portée à +{int}', async function (nom, niveau) {
+  const defId = definition(nom)
+  const lue = async () => {
+    const porte = (await sauvegardee(this.page)).equipped[RELIQUES[defId].slot]
+    return porte?.defId === defId && porte.rarity === 'mythique' && porte.level === niveau
+  }
+  await attendre(this, lue, `« ${nom} » mythique +${niveau} n'est pas portée`)
+})
+
+Then('la relique mythique {string} attend au sac à +{int}', async function (nom, niveau) {
+  const defId = definition(nom)
+  const lue = async () => (await sauvegardee(this.page)).inventory.some(r => r.defId === defId && r.rarity === 'mythique' && r.level === niveau)
+  await attendre(this, lue, `« ${nom} » mythique +${niveau} n'est pas au sac`)
+})
+
+Then('l\'inventaire enregistré compte {int} {string} légendaire(s) et {int} mythique(s)', async function (legendaires, nom, mythiques) {
+  const compte = async (rarity) => (await sauvegardee(this.page)).inventory
+    .filter(r => r.defId === definition(nom) && r.rarity === rarity).length
+  await attendre(this, async () => await compte('legendaire') === legendaires && await compte('mythique') === mythiques, 'le sac enregistré ne correspond pas')
+})
+
+Then('la relique portée dit {string}', async function (texte) {
+  const lu = async () => (await this.page.locator('.relic-power').allTextContents()).join(' ').replace(/\s+/g, ' ').includes(texte)
+  await attendre(this, lu, `la relique portée ne dit pas « ${texte} »`)
+})
+
+Then('la fusion ne compte aucune relique légendaire de plus', async function () {
+  assert.equal((await sauvegardee(this.page)).legendaryFound ?? 0, 0)
+})
+
+Then('l\'inventaire range la mythique avant la légendaire', function () {
+  assert.deepEqual(stackInventory(this.inventaire).map(p => p.relic.rarity), ['mythique', 'legendaire'])
+})
+
+Then('le butin ne compte aucune mythique', function () {
+  assert.equal(RARITIES.mythique.weight, 0)
+  assert.equal(this.butin.filter(r => r.rarity === 'mythique').length, 0)
 })

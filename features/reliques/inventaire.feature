@@ -240,3 +240,20 @@ Fonctionnalité: Ranger et équiper ses reliques
     Et le jeu est ouvert
     Quand la relique du sac "Hache Brisée" rare est touchée deux fois
     Alors l'inventaire enregistré garde "Lame Rouillée" commune à +3
+
+  Scénario: Une mythique ne fond jamais, même dans un sac plein
+    Étant donné un inventaire de reliques :
+      | relique   | rareté   | niveau | nombre |
+      | Oriflamme | Mythique | 0      | 1      |
+    Quand une relique "Hache Brisée" légendaire arrive dans un sac de 1 place
+    Alors l'inventaire fond "Hache Brisée" légendaire pour 200 or
+    Et l'inventaire contient :
+      | relique   | rareté   | niveau | nombre |
+      | Oriflamme | Mythique | 0      | 1      |
+
+  Scénario: À effet égal, la mythique se lit avant la légendaire
+    Étant donné un inventaire de reliques :
+      | relique   | rareté     | niveau | nombre |
+      | Oriflamme | Légendaire | 0      | 1      |
+      | Oriflamme | Mythique   | 0      | 1      |
+    Alors l'inventaire range la mythique avant la légendaire

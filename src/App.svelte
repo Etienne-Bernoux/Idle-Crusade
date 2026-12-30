@@ -19,6 +19,7 @@
   import Herald from './components/Herald.svelte'
   import ArmyRanks from './components/ArmyRanks.svelte'
   import EvolutionScene from './components/EvolutionScene.svelte'
+  import MythicScene from './components/MythicScene.svelte'
   import RankStars from './components/RankStars.svelte'
   import Sceau from './components/Sceau.svelte'
   import SermentStrip from './components/SermentStrip.svelte'
@@ -59,7 +60,7 @@
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
-  import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, BASE_INVENTORY_CAP,
+  import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, fusionsMythiques, forgerMythique, BASE_INVENTORY_CAP,
     applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique, SACRIFICE_COUNT,
     stackInventory } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
@@ -85,7 +86,8 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
-  import { verreNeuf, ecouler, retourner, sableCoule } from './lib/sablier.js'
+  import { ecouler, retourner, sableCoule, verreArme, reserveDuSable, reprendre } from './lib/sablier.js'
+  import { POUVOIRS, pouvoirsActifs, placesEnPlus, sommeilDuPouvoir } from './lib/pouvoirs.js'
   import Sablier from './components/Sablier.svelte'
   import { ARMEE_COMPTEE, SABLIER, TRESOR_DU_TOUR, CAMP, reglesDe, placer, tresorDuBoss, colOuvert, recalerRoles, gainDeRecrue, basculerRepos, sanitizeRepos } from './lib/regles.js'
   import { BASE_DPS, TROOPS as CONTENT_TROOPS, TROOP_ORDER, withSprites, troopsWithSprites, spriteAtRank, troopsInUniform, zoneAt, cycleOf, cycleLabel } from './lib/content.js'
@@ -171,6 +173,11 @@
   let verre = null
   let verreBase = 0
   let pvDepart = 0
+  let pvPerdu = 0
+  let reserve = 0
+  let sableDeReserve = 0
+  let sableRecu = 0
+  let sableRecuId = 0
   let isFlashing = false
   let showVictoryToast = false
   let army
@@ -431,6 +438,32 @@
     later(() => { if (my === forgeFxId) forgeFx = null }, 1000)
   }
 
+  let mythicScene = null
+  let mythicSceneId = 0
+  function triggerMythicScene(relic) {
+    const my = ++mythicSceneId
+    mythicScene = { key: my, relic }
+    later(() => { if (my === mythicSceneId) sonner('legendaire') }, 900)
+    later(() => { if (my === mythicSceneId) mythicScene = null }, 2800)
+  }
+
+  function fondreMythique(defId) {
+    if (mythicScene) return
+    const res = forgerMythique(inventory, equipped, defId, nextReliqueUid)
+    if (!res) return
+    inventory = res.inventory
+    equipped = res.portee ? { ...res.equipped, [RELIQUES[defId].slot]: horodater(res.relic, res.relic.equippedAt ?? Date.now()) } : res.equipped
+    nextReliqueUid += 1
+    saveNow(state())
+    triggerMythicScene(res.relic)
+  }
+
+  function pouvoirAffiche(relic, zone, sermentId) {
+    if (relic.rarity !== 'mythique') return null
+    const slot = RELIQUES[relic.defId].slot
+    return { ...POUVOIRS[slot], sommeil: sommeilDuPouvoir(slot, zone, sermentId) }
+  }
+
   function triggerForgeHit(kind, slot, level) {
     triggerForgeFx({ kind, slot, big: level % RELIC_TIER_LEVELS === 0 })
     lecteur.reveiller()
@@ -469,6 +502,8 @@
   // Ce que porte chaque slot : effet exact, niveau, prix de la forge.
   // Le Vœu de Fer ramène l'armée à un seul emplacement de relique.
   $: usableSlots = vowFx.relicSlots ? RELIQUE_SLOTS.slice(0, vowFx.relicSlots) : RELIQUE_SLOTS
+  $: pouvoirs = pouvoirsActifs(equipped, usableSlots, serment?.id)
+  $: sableGele = breachTicksLeft > 0 && pouvoirs.has(POUVOIRS.armure.id)
   $: forgeCap = maxForgeLevel(deepestEver)
   $: forgeCapNext = nextForgeCap(deepestEver)
   $: equippedRows = usableSlots.map(slot => {
@@ -505,6 +540,7 @@
       funded: cost ? Math.min(1, Math.max(0, gold / cost)) : 1,
       color: RARITIES[relic.rarity].color,
       rarityLabel: RARITIES[relic.rarity].label,
+      pouvoir: pouvoirAffiche(relic, currentZone, serment?.id),
     }
   })
 
@@ -514,6 +550,7 @@
   $: inventoryRows = stackInventory(inventory).map(s => ({ ...s, def: RELIQUES[s.relic.defId], effect: applyRelicMult(s.effect, relicBoost) }))
 
   $: bagUpgrades = upgradeSlots(equippedRows, inventoryRows)
+  $: fusions = fusionsMythiques(inventory, equipped).map(f => ({ ...f, def: RELIQUES[f.defId] }))
 
   function equip(relic) {
     // Horodaté à l'équipement : la Patine mûrit à partir d'ici, et repart de
@@ -565,10 +602,18 @@
     return metaSousSerment(serment?.id, treeEffects(treeNodes, echoes))
   }
 
+  function emplacementsOuverts() {
+    const { relicSlots } = voeuEffects(voeu)
+    return relicSlots ? RELIQUE_SLOTS.slice(0, relicSlots) : RELIQUE_SLOTS
+  }
+
   function currentWorn() {
     if (sermentEffects(serment?.id).sansReliques) return []
-    const { relicSlots } = voeuEffects(voeu)
-    return wornReliques(equipped, relicSlots ? RELIQUE_SLOTS.slice(0, relicSlots) : RELIQUE_SLOTS)
+    return wornReliques(equipped, emplacementsOuverts())
+  }
+
+  function pouvoirsIci() {
+    return pouvoirsActifs(equipped, emplacementsOuverts(), serment?.id)
   }
 
   const runningActives = (states) => Object.values(states).filter(a => a.active).length
@@ -605,7 +650,8 @@
   // Ce que la COMPOSITION apporte, en plus du dps : chance de critique
   // (paysans), dégâts d'armée (soldats), pénétration (chevaliers),
   // multiplicateur de critique (champions).
-  $: regleDuTour = reglesDe(currentZone, serment?.id, voieEffects(voie))
+  $: regleDuTour = reglesDe(currentZone, serment?.id, { ...voieEffects(voie), placesEnPlus: placesEnPlus(pouvoirs) })
+  $: placesAppelees = regleDuTour.limite - reglesDe(currentZone, serment?.id, voieEffects(voie)).limite
   $: alignes = placer(counts, regleDuTour.limite, repos)
   $: roleFx = roleEffects(alignes, roleMults)
   $: techniques = techniquesOf(alignes, troopUpgrades)
@@ -944,14 +990,27 @@
 
   function armerLeSablier() {
     pvDepart = enemyHp
+    pvPerdu = 0
     const { sable } = regleIci()
-    verreBase = sable ? (isBoss ? sable.ticksBoss : sable.ticks) : 0
-    verre = sable ? verreNeuf(verreBase) : null
+    const arme = sable ? verreArme(isBoss ? sable.ticksBoss : sable.ticks, reserve, pouvoirsIci()) : null
+    reserve = 0
+    sableDeReserve = arme ? arme.recu : 0
+    verre = arme ? arme.verre : null
+    verreBase = arme ? arme.verre.taille : 0
+    montrerLeSableRecu(sableDeReserve)
+  }
+
+  function montrerLeSableRecu(ticks) {
+    const myId = ++sableRecuId
+    sableRecu = ticks
+    if (ticks) later(() => { if (myId === sableRecuId) sableRecu = 0 }, 2000)
   }
 
   function retournerLeVerre() {
     verre = retourner(verre)
-    enemyHp = pvDepart
+    const actifs = pouvoirsIci()
+    enemyHp = reprendre(enemyHp, pvDepart, actifs)
+    pvPerdu = pvDepart - enemyHp
     surplus = 0
     strikes = 0
     bossFired = []
@@ -959,7 +1018,9 @@
     bossTelegraph = null
     bossTicksLeft = 0
     breachTicksLeft = 0
-    pushPop('visiteur', `${SABLIER.sprite} Le sable est écoulé ! L'ennemi reprend des forces.`, 0)
+    pushPop('visiteur', actifs.has(POUVOIRS.arme.id)
+      ? `${POUVOIRS.arme.sprite} La plaie reste ouverte !`
+      : `${SABLIER.sprite} Le sable est écoulé ! L'ennemi reprend des forces.`, 0)
   }
 
   function resumeEnemy(saved) {
@@ -1278,6 +1339,7 @@
     cancelTransition()
     hydrate(res.data)
     resumeActives(res.data)
+    reserve = 0
     resumeEnemy(res.data)
     achievementsSettled = false
     achievementFile = []
@@ -1345,6 +1407,7 @@
     zonesBattues = 0
     zonesForcees = 0
     resetWonders()
+    reserve = 0
     spawnNextEnemy()
     lastTickAt = performance.now()
     victoryMessage = `✨ LÉGENDE #${legendeCount} ✨`
@@ -1399,6 +1462,7 @@
     zonesBattues = 0
     zonesForcees = 0
     resetWonders()
+    reserve = 0
     spawnNextEnemy()
     // L'horloge du catch-up repart d'ici : sinon les ticks accumulés pendant que
     // l'écran de prestige était ouvert s'appliqueraient au nouveau run.
@@ -1785,7 +1849,7 @@
   }
 
   function regleIci() {
-    return reglesDe(currentZone, serment?.id, voieEffects(voie))
+    return reglesDe(currentZone, serment?.id, { ...voieEffects(voie), placesEnPlus: placesEnPlus(pouvoirsIci()) })
   }
 
   function annoncerRegle() {
@@ -1794,7 +1858,7 @@
   }
 
   function annoncesDeRegle(zone) {
-    const { limite, sable } = reglesDe(zone, serment?.id)
+    const { limite, sable } = reglesDe(zone, serment?.id, { placesEnPlus: placesEnPlus(pouvoirsIci()) })
     return [
       limite && { sprite: ARMEE_COMPTEE.sprite, text: annonceArmee(limite) },
       sable && { sprite: SABLIER.sprite, text: `${SABLIER.nom} : ${secondesDe(sable.ticks)}\u202fs par ennemi` },
@@ -1809,12 +1873,13 @@
     return JSON.stringify(reglesDe(currentZone, serment?.id))
   }
 
-  function puceDeRegle({ limite, sable }) {
+  function puceDeRegle({ limite, sable }, appelees) {
     const places = limite && `${formatNumber(limite)} au combat`
-    if (!sable) return places ? { sprite: ARMEE_COMPTEE.sprite, texte: places } : null
+    const plus = appelees > 0 ? `+${formatNumber(appelees)}` : null
+    if (!sable) return places ? { sprite: ARMEE_COMPTEE.sprite, texte: places, plus } : null
     const temps = `${secondesDe(sable.ticks)}\u202fs par ennemi`
     if (!places) return { sprite: SABLIER.sprite, texte: temps }
-    return { sprite: ARMEE_COMPTEE.sprite, texte: `${places} · ${SABLIER.sprite} ${secondesDe(sable.ticks)}\u202fs` }
+    return { sprite: ARMEE_COMPTEE.sprite, texte: places, plus, suite: `· ${SABLIER.sprite} ${secondesDe(sable.ticks)}\u202fs` }
   }
 
   function annonceArmee(limite) {
@@ -1982,7 +2047,7 @@
       }
     }
 
-    const combatRegarde = { pv: enemyHp, anime: withAnim, cache: document.hidden, tir: tirOuvert, transition: isTransitioning, fenetre: fenetreOuverte || showBag }
+    const combatRegarde = { pv: enemyHp, anime: withAnim, cache: document.hidden, tir: tirOuvert, transition: isTransitioning, fenetre: fenetreOuverte || showBag, gele: breachTicksLeft > 0 && pouvoirsIci().has(POUVOIRS.armure.id) }
     if (verre && sableCoule(combatRegarde)) {
       verre = ecouler(verre)
       if (verre.reste <= 0) retournerLeVerre()
@@ -1990,6 +2055,7 @@
 
     if (enemyHp <= 0) {
       herald = null
+      reserve = reserveDuSable(verre, sableCoule({ ...combatRegarde, pv: 1 }), pouvoirsIci())
       const earned = recompense(enemy.gold, product(fervorChain(surge)))
       gold += earned
       goldTotal += earned
@@ -2540,7 +2606,7 @@
         <div class="victory-toast" transition:fade={{ duration: 300 }}>{victoryMessage}</div>
       {/if}
       <div class="zone-name display">{zone.name}</div>
-      <ZonePuces regle={puceDeRegle(regleDuTour)} voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
+      <ZonePuces regle={puceDeRegle(regleDuTour, placesAppelees)} voeu={voeu ? VOEUX[voeu] : null} voie={voie !== 'directe' ? VOIES[voie] : null} cachees={!!annonce} />
       <div class="zone-progress">
         {#if isBoss}
           👑 <span class="display" style="color: var(--blood-bright)">BOSS · {enemy.name}</span>
@@ -2637,9 +2703,12 @@
         </div>
         <div class="hp-bar" class:low={isBoss && hpPercent < 25}>
           <div class="hp-fill" style="width: {hpPercent}%"></div>
+          {#if pvPerdu > 0 && enemyHp > 0}
+            <div class="hp-plaie" style="left: {(pvDepart - pvPerdu) / enemy.hpMax * 100}%; width: {pvPerdu / enemy.hpMax * 100}%"></div>
+          {/if}
         </div>
         {#if verre}
-          <Sablier reste={verre.reste} taille={verre.taille} base={verreBase} {tickMs} />
+          <Sablier reste={verre.reste} taille={verre.taille} base={verreBase} {tickMs} gele={sableGele} garde={sableDeReserve} recu={sableRecu} />
         {/if}
       </div>
       <div class="dps-readout">
@@ -2756,7 +2825,7 @@
   <RelicPanel dorment={reliquesDorment} rows={equippedRows} totals={relicTotals}
     capNext={forgeCapNext} capNextName={forgeCapNext ? zoneOf(forgeCapNext.zone, biome).name : ''}
     fx={forgeFx} {tierOpened} closed={RELIQUE_SLOTS.slice(usableSlots.length).map(s => SLOT_LABELS[s])}
-    bagCount={inventoryRows.length} upgrades={bagUpgrades}
+    bagCount={inventoryRows.length} upgrades={bagUpgrades} mythique={fusions.length > 0}
     waiting={equippedRows.filter(r => !r.relic && bagUpgrades.includes(r.slot)).map(r => r.slot)}
     onForge={forgeSlot} onOpenBag={() => showBag = true} />
 
@@ -2802,12 +2871,13 @@
   {/if}
 
   {#if evolution}{#key evolution.key}<EvolutionScene {evolution} />{/key}{/if}
+  {#if mythicScene}{#key mythicScene.key}<MythicScene relic={mythicScene.relic} def={RELIQUES[mythicScene.relic.defId]} />{/key}{/if}
 
   {#if showStats}
     <StatsModal stats={statsState} onClose={() => showStats = false} />
   {/if}
   {#if showBag}
-    <RelicBagModal dorment={reliquesDorment} rows={equippedRows} items={inventoryRows} places={inventoryCap} rangement={rangementSac}
+    <RelicBagModal dorment={reliquesDorment} {fusions} onFuse={fondreMythique} rows={equippedRows} items={inventoryRows} places={inventoryCap} rangement={rangementSac}
       fx={forgeFx} onSacrifice={sacrifice} onEquip={equip} onClose={() => showBag = false} />
   {/if}
 

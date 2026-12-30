@@ -31,6 +31,10 @@ test('le Halo compte les reliques portées, une légendaire pour deux', () => {
   assert.equal(wornReliques(equipped, ['armure']).length, 1)
 })
 
+test('le Halo compte une mythique pour deux, comme une légendaire', () => {
+  close(haloMult(2, [{ rarity: 'mythique' }]), 1.04)
+})
+
 test('l Acharnement monte de 3 % par coup et plafonne', () => {
   close(rageMult(15, 0), 1)
   close(rageMult(15, 2), 1.06)

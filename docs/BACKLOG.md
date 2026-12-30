@@ -93,9 +93,9 @@ Restent ouverts :
 - **SAC-01** · `[P1/M/core]` Le nœud de l'Arbre de Gloire qui porte le sac à 90 places, plus cher que les deux
   Sacoches (proposé : « Grand Coffre », 750 Gloire, sans refermer les Serments). Reporté au lot des reliques à
   pouvoir : avec seize reliques, les deux Sacoches couvrent déjà 60 des 64 sortes possibles.
-- **SAC-02** · `[P1/M/core]` Le rang mythique (trois légendaires pareilles, fusion au toucher, grande scène).
-  Reporté au lot des reliques à pouvoir : la mythique y portera un pouvoir, pas un multiplicateur plus grand.
-  Mesure qui l'a sorti (équipement imposé, patine 1,5, 4 graines ; la forge de départ à 500 000 or) :
+- **SAC-02** · `[P1/M/core]` ✅ **Livré** : le rang mythique (trois légendaires pareilles, fusion au toucher,
+  grande scène), avec un pouvoir par emplacement ([DESIGN.md](DESIGN.md)).
+  Mesure qui avait sorti le multiplicateur plus grand (équipement imposé, patine 1,5, 4 graines ; la forge de départ à 500 000 or) :
 
   | Borne | Légendaire | ×7,5 à or égal | ×7,5 même niveau | ×7 à or égal | ×7 même niveau |
   |---|---|---|---|---|---|

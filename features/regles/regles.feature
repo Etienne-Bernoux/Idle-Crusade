@@ -327,3 +327,108 @@ Fonctionnalité: Les règles de tour
     Alors le sablier de la règle voit l'ennemi revenir à 98 % de sa vie
     Et le sablier de la règle est marqué "×2"
 
+
+  Plan du Scénario: La plaie ouverte ne rend à l'ennemi que la moitié des forces perdues
+    Alors la règle de la plaie, sur un ennemi parti à 1000 et tombé à <reste>, le remonte à <vie>
+
+    Exemples:
+      | reste | vie |
+      | 400   | 700 |
+      | 100   | 550 |
+
+  Plan du Scénario: Le sable gardé passe à moitié au verre suivant, trente battements au plus
+    Alors la règle du sablier gardé, avec <reste> battements restants, ajoute <gardes> au verre suivant
+
+    Exemples:
+      | reste | gardes |
+      | 10    | 5      |
+      | 70    | 30     |
+
+  @navigateur
+  Scénario: Avec la plaie ouverte, un sablier vidé ne rend que la moitié des forces
+    Étant donné la règle d'une partie entamée en zone 16 avec "10 paysans"
+    Et la règle porte une relique mythique à l'emplacement "arme"
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle s'écoule pendant 13 secondes
+    Alors l'écran affiche "La plaie reste ouverte !"
+    Et le sablier de la règle voit l'ennemi revenir à 75 % de sa vie
+    Et le sablier de la règle montre la part perdue pour de bon
+    Et le sablier de la règle est marqué "×2"
+
+  @navigateur
+  Scénario: Le sable gelé s'arrête pendant une faille
+    Étant donné la règle d'une partie au boss de la zone 16 qui lance sa carapace
+    Et la règle porte une relique mythique à l'emplacement "armure"
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle attend la faille ouverte par la percée
+    Alors le sablier de la règle est gelé et ne bouge pas tant que la faille dure
+    Et le sablier de la règle reprend après la faille
+
+  @navigateur
+  Scénario: Le sable gardé agrandit le verre de l'ennemi suivant
+    Étant donné la règle d'une partie entamée en zone 16 avec "10 paysans"
+    Et la règle n'a plus qu'un point de vie à abattre
+    Et la règle porte une relique mythique à l'emplacement "amulette"
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle s'écoule pendant 2 secondes
+    Alors l'écran affiche "+6 s"
+    Et le sablier de la règle compte au plus "18 s"
+    Et le sablier de la règle n'est pas doublé
+    Quand le sablier de la règle s'écoule pendant 3 secondes
+    Alors le sablier de la règle ne rappelle plus le sable gardé
+    Quand le sablier de la règle s'écoule pendant 16 secondes
+    Alors le sablier de la règle est marqué "×2"
+    Quand je relance le jeu
+    Alors le sablier de la règle affiche "12 s"
+
+  @navigateur
+  Scénario: Le sable gardé ne sert qu'une fois pendant une absence
+    Étant donné la règle d'une partie entamée en zone 16 avec "30000000 champions"
+    Et la règle n'a plus qu'un point de vie à abattre
+    Et la règle porte une relique mythique à l'emplacement "amulette"
+    Et le jeu est ouvert, horloge du sablier en main
+    Quand le sablier de la règle s'écoule pendant 2 secondes
+    Et le sablier de la règle saute 2 minutes d'absence
+    Alors le sablier de la règle compte un verre sans sable gardé
+
+  Plan du Scénario: La bannière mythique appelle cent places de plus par tour à règle
+    Alors la règle de la zone <zone>, sous la bannière mythique, laisse <places> places au combat
+
+    Exemples:
+      | zone | places |
+      | 11   | 500    |
+      | 16   | 0      |
+      | 21   | 1500   |
+      | 26   | 2000   |
+
+  Scénario: Le col étroit resserre le camp, pas les places de la bannière
+    Alors la règle de la zone 12, par le col et sous la bannière mythique, laisse 450 places au combat
+
+  @navigateur
+  Scénario: La bannière mythique du sac appelle cent soldats de plus, et les renvoie quand elle repart
+    Étant donné la règle d'une partie calée en zone 12 avec "700 paysans"
+    Et la règle garde une bannière mythique dans le sac
+    Et le jeu est ouvert
+    Alors la règle reste affichée : "400 au combat"
+    Quand la règle porte la bannière "Mythique" tirée du sac
+    Alors la règle reste affichée : "500 au combat +100"
+    Et le jeton annonce "500 / 700" au total
+    Quand la règle porte la bannière "Légendaire" tirée du sac
+    Alors la règle reste affichée : "400 au combat"
+    Et le jeton annonce "400 / 700" au total
+
+  @navigateur
+  Scénario: La zone 11 annonce les places de la bannière mythique
+    Étant donné la règle d'une partie calée en zone 11 avec "700 paysans"
+    Et la règle porte une relique mythique à l'emplacement "banniere"
+    Et le jeu est ouvert
+    Alors l'écran affiche "L'armée comptée : 500 au combat"
+    Et le jeton annonce "500 / 700" au total
+
+  @navigateur
+  Scénario: Sous un Serment, ni règle ni places en plus
+    Étant donné la règle d'une partie calée en zone 18 avec "700 paysans"
+    Et la règle est tue par un serment
+    Et la règle porte une relique mythique à l'emplacement "banniere"
+    Et le jeu est ouvert
+    Alors la règle n'affiche rien

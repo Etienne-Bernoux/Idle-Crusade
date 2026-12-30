@@ -3,7 +3,8 @@ export const RAGE_STEP_PCT = 3
 export const CHARGE_MS = 45000
 export const FANFARE_FIGHT_MS = 12000
 
-const legendaryWeight = relique => (relique.rarity === 'legendaire' ? 2 : 1)
+const DOUBLES = ['legendaire', 'mythique']
+const legendaryWeight = relique => (DOUBLES.includes(relique.rarity) ? 2 : 1)
 
 export function wornReliques(equipped, slots) {
   return slots.map(slot => equipped[slot]).filter(Boolean)

@@ -318,7 +318,7 @@ for (const vp of VUES.map(v => ({ ...v, height: v.width < 900 ? 740 : 900 }))) {
     banniere: relique(3, 'oriflamme', 'legendaire'), amulette: relique(4, 'anneau_corbeau', 'legendaire'),
   }
   const { ctx, page, erreurs } = await ouvrir(nav, partie({ equipped: portees, inventory, treeNodes: BRANCHE('reliques') }), vp)
-  ck(`${w} · des centaines de doublons moins bons n invitent à rien`, await page.locator('.bag-open').count() === 1 && await invitation(page) === '', await invitation(page))
+  ck(`${w} · des centaines de doublons moins bons n invitent à équiper`, await page.locator('.bag-open').count() === 1 && !(await invitation(page)).includes('à équiper'), await invitation(page))
   await ouvrirSac(page)
   ck(`${w} · le titre compte les places en sortes`, (await page.textContent('.bag-places')).startsWith(`${await page.locator('.relic-item').count()} / `), await page.textContent('.bag-places'))
   const filtres = await page.$$eval('.bag-filter', bs => bs.map(b => { const r = b.getBoundingClientRect(); return { h: r.height, dedans: r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth } }))
@@ -353,6 +353,82 @@ for (const vp of VUES.map(v => ({ ...v, height: v.width < 900 ? 740 : 900 }))) {
   ck(`${w} · la relique portée reste en vue au-dessus des candidates`, !!fin?.porte, JSON.stringify(fin))
   await sain(page, erreurs, `${w} · gros sac`)
   await ctx.close()
+}
+
+for (const vp of [...VUES, { width: 320, height: 700, hasTouch: true, isMobile: true }]) {
+  const w = vp.width
+  titre(`9. Fusion mythique — ${w}px`)
+  const inventory = [2, 3, 4].map(uid => relique(uid, 'hache_brisee', 'legendaire', uid === 4 ? 7 : 0)).concat(relique(9, 'oriflamme', 'commun'))
+  const etat = partie({ currentZone: 16, deepestEver: 16, zonesUnlocked: 16, equipped: NUS, inventory })
+  const photo = async (page, nom) => {
+    if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/mythique-${nom}-${w}.png` })
+  }
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const calme = reducedMotion === 'reduce'
+    const nom = calme ? `${w} mouvement réduit` : `${w}`
+    const { ctx, page, erreurs } = await ouvrir(nav, etat, { ...vp, reducedMotion })
+    const badge = page.locator('.bag-badge.mythic')
+    ck(`${nom} · le bouton du sac annonce la mythique`, await badge.count() === 1 && (await badge.textContent()).includes('Mythique !'))
+    const bouton = await page.locator('.bag-open').boundingBox()
+    ck(`${nom} · il fait au moins 44 px`, bouton?.height >= 44, `${bouton?.height}`)
+    const anime = await page.locator('.bag-open').evaluate(b => getComputedStyle(b).animationName)
+    ck(`${nom} · ${calme ? 'il ne bouge pas' : 'il pulse'}`, calme ? anime === 'none' : anime.includes('mythicCall'), anime)
+    await ouvrirSac(page)
+    const filtres = await page.$$eval('.bag-filter:not(.slot)', bs => bs.map(b => { const r = b.getBoundingClientRect(); return { h: Math.round(r.height), dedans: r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth } }))
+    ck(`${nom} · les filtres de rareté, rang mythique compris, tiennent dans l écran`, filtres.length >= 5 && filtres.every(f => f.h >= 44 && f.dedans), JSON.stringify(filtres))
+    const carte = await page.evaluate(() => {
+      const c = document.querySelector('.mythic-card'), l = document.querySelector('.bag-list'), b = c?.querySelector('.mythic-fuse')
+      if (!c || !b) return null
+      const liste = l.getBoundingClientRect(), r = b.getBoundingClientRect(), k = c.getBoundingClientRect()
+      return { h: Math.round(r.height), visible: k.top >= liste.top - 1 && r.bottom <= liste.bottom + 1 && r.bottom <= innerHeight, tape: b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }
+    })
+    ck(`${nom} · la carte et son bouton de 48 px se voient sans défiler`, !!carte && carte.h >= 48 && carte.visible && carte.tape, JSON.stringify(carte))
+    const petits = await tropPetits(page, '.bag-screen')
+    ck(`${nom} · aucun texte sous 12 px`, petits.length === 0, petits.join(' | '))
+    await sain(page, erreurs, `${nom} · carte`)
+    await photo(page, calme ? 'carte-calme' : 'carte')
+    if (await page.locator('.mythic-fuse').count()) await page.locator('.mythic-fuse').click()
+    ck(`${nom} · la scène se joue`, await page.locator('.mythic-scene').count() === 1)
+    await page.waitForTimeout(calme ? 300 : 1900)
+    const scene = await page.evaluate(() => {
+      const s = document.querySelector('.mythic-scene')
+      if (!s) return null
+      const mots = [...s.querySelectorAll('.mythic-words > *, .mythic-born .relic-frame')].map(e => e.getBoundingClientRect())
+      return {
+        dedans: mots.length >= 5 && mots.every(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight),
+        opacite: getComputedStyle(s.querySelector('.mythic-words')).opacity,
+        sources: [...s.querySelectorAll('.mythic-source')].filter(e => getComputedStyle(e).display !== 'none').length,
+        mouvements: s.getAnimations({ subtree: true }).filter(a => a.animationName && a.playState === 'running').length,
+      }
+    })
+    ck(`${nom} · son nom et son pouvoir tiennent dans l écran`, !!scene?.dedans && scene.opacite === '1', JSON.stringify(scene))
+    if (calme) ck(`${nom} · rien ne bouge`, scene?.mouvements === 0 && scene?.sources === 0, JSON.stringify(scene))
+    else ck(`${nom} · les trois sources convergent`, scene?.sources === 3, JSON.stringify(scene))
+    await photo(page, calme ? 'scene-calme' : 'scene')
+    ck(`${nom} · elle se referme seule`, await jusqua(page, async () => await page.locator('.mythic-scene').count() === 0))
+    const st = await save(page)
+    ck(`${nom} · trois légendaires fondues, la mythique au sac à +7`, st.inventory.filter(r => r.rarity === 'legendaire').length === 0 && st.inventory.some(r => r.rarity === 'mythique' && r.level === 7))
+    const ligne = page.locator('.relic-item', { hasText: 'Mythique' })
+    ck(`${nom} · au sac, la mythique dit sa règle`, await ligne.count() === 1 && (await ligne.textContent()).includes('la moitié de ses forces'))
+    await photo(page, calme ? 'sac-calme' : 'sac-mythique')
+    if (await ligne.count()) {
+      await ligne.click()
+      if (await page.locator('.relic-item-confirm').count()) await page.locator('.relic-item.armed').click()
+    }
+    if (await page.locator('.bag-screen').count()) await page.locator('.bag-screen .modal-btn').click()
+    await jusqua(page, async () => await page.locator('.bag-screen').count() === 0)
+    const pouvoir = page.locator('.relic-power')
+    ck(`${nom} · portée, elle dit son pouvoir au panneau`, await jusqua(page, async () => await pouvoir.count() === 1) && (await pouvoir.textContent()).includes('La plaie ouverte'))
+    const cadres = await page.$$eval('.relic-line[data-slot="arme"] .relic-frame', fs => fs.map(f => `${f.getAttribute('class')} ${getComputedStyle(f).borderTopColor}`))
+    ck(`${nom} · au panneau, son cadre violet`, cadres.join().includes('rgb(177, 76, 255)'), cadres.join())
+    await sain(page, erreurs, `${nom} · portée`)
+    if (process.env.CAPTURES && !calme) {
+      await page.locator('.reliques').scrollIntoViewIfNeeded()
+      await page.waitForTimeout(600)
+      await page.locator('.reliques').screenshot({ path: `${process.env.CAPTURES}/mythique-portee-${w}.png` })
+    }
+    await ctx.close()
+  }
 }
 
 await nav.close()

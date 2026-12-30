@@ -8,6 +8,8 @@
   export let orbit = []
   export let fx = []
   export let away = false
+
+  const ORBIT_SIZES = { legendaire: 34, mythique: 40 }
 </script>
 
 <div class="wonder-foe" aria-hidden="true">
@@ -21,8 +23,8 @@
     <span class="ring">
       <span class="orbit">
         {#each orbit as relic, i (i)}
-          <span class="relic" class:legendary={relic.rarity === 'legendaire'} style:--turn="{i / orbit.length}turn">
-            <span class="upright"><span class="level"><RelicIcon def={relic.def} rarity={relic.rarity} size={relic.rarity === 'legendaire' ? 34 : 26} /></span></span>
+          <span class="relic" class:legendary={relic.rarity === 'legendaire'} class:mythic={relic.rarity === 'mythique'} style:--turn="{i / orbit.length}turn">
+            <span class="upright"><span class="level"><RelicIcon def={relic.def} rarity={relic.rarity} size={ORBIT_SIZES[relic.rarity] ?? 26} /></span></span>
           </span>
         {/each}
       </span>
@@ -86,6 +88,7 @@
   }
   .upright { animation: turn 16s linear infinite reverse; filter: drop-shadow(0 0 5px rgba(255, 230, 150, 0.8)); }
   .legendary .upright { filter: drop-shadow(0 0 12px #ffd84a); }
+  .mythic .upright { filter: drop-shadow(0 0 14px #b14cff); }
   .scythe {
     font-size: 4.6rem;
     animation: sweep 0.7s ease-out forwards;

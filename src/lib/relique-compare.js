@@ -17,6 +17,8 @@ export function compareRelic(candidate, current) {
 const RANK = { libre: 0, mieux: 0, egal: 1, autre: 2, moins: 3 }
 const UPGRADES = new Set(['libre', 'mieux'])
 
+const mythicFirst = (item) => (item.relic?.rarity === 'mythique' ? 0 : 1)
+
 const worn = (row) => (row.relic ? row.effect : null)
 
 export function upgradeSlots(rows, items) {
@@ -28,7 +30,7 @@ export function upgradeSlots(rows, items) {
 export function rankCandidates(row, items) {
   return items
     .map(item => ({ ...item, verdict: row ? compareRelic(item.effect, worn(row)) : null }))
-    .sort((a, b) => (RANK[a.verdict] ?? 0) - (RANK[b.verdict] ?? 0) || b.effect.pct - a.effect.pct)
+    .sort((a, b) => (RANK[a.verdict] ?? 0) - (RANK[b.verdict] ?? 0) || b.effect.pct - a.effect.pct || mythicFirst(a) - mythicFirst(b))
 }
 
 export const NO_FILTER = { slot: null, rarity: null, better: false }
