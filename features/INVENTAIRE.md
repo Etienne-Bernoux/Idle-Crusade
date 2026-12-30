@@ -44,7 +44,9 @@ Modules : `reliques.js`, `familles.js`, `relique-compare.js`, `patine.js`, `pres
 - `logique` `navigateur` La Meute ajoute des cibles dorées au Pas de tir, puis agrandit toutes les cibles (`tir.js`)
 - `logique` Deux puis quatre reliques portées d'une famille l'éveillent ; un Serment l'endort, un emplacement fermé ne compte pas (`familles.js`)
 - `logique` Une relique qui endort une famille n'est plus proposée à équiper, et la ligne du sac dit ce que le choix réveille (`familles.js`, `upgradeSlots`)
-- `logique` `navigateur` Une famille dont les effets ne sont pas encore livrés compte ses pièces, ne s'éveille pas et le dit (`familles.js`)
+- `logique` `navigateur` Les Tambours font attendre la cadence, puis la font monter deux fois plus vite ; baguettes sous l'anneau, puis second cercle (`rythme.js`)
+- `logique` `navigateur` Les Pourfendeurs laissent plus de temps pour parer, puis élargissent la faille ; annonce bordée d'éclairs, puis éclair sur le boss (`boss.js`)
+- `navigateur` Sous le Vœu de Silence, les Pourfendeurs disent qu'il n'y a pas d'annonce
 - `navigateur` La pastille déplie les pièces de la famille, le sol de l'armée s'allume au palier, et le bandeau attend la fermeture du sac
 - `navigateur` Il faut toucher deux fois pour ranger une relique forgée
 - `navigateur` Le sac a son écran, l'écran principal garde les reliques portées et leur forge

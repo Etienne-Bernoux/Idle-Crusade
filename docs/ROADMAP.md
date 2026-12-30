@@ -259,6 +259,13 @@ d'offrir un choix.
   son emplacement. Mesures dans [DESIGN.md](DESIGN.md).
 - [x] Le nœud Grand Coffre de l'Arbre porte le sac à 90 places (SAC-01).
 
+## Les familles de reliques
+
+- [x] Porter deux puis quatre reliques d'une famille (Oiseleurs, Meute, Tambours, Pourfendeurs) change les
+  oiseaux, le Pas de tir, la Frappe en rythme ou l'annonce du boss. Une pastille par famille compte les
+  pièces. Effets et mesures dans [DESIGN.md](DESIGN.md).
+- [ ] Hausse de l'écart de forge avec les Tambours complets : à arbitrer (voir DESIGN, « Tout allumé »).
+
 ## L'écran des statistiques (V5-12)
 
 Bouton « Stats » dans l'en-tête. Les facteurs des dégâts, de l'or et de la Gloire sont des listes
