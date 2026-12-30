@@ -1,6 +1,7 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves } from '../../src/lib/legende-troupes.js'
+import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves, lancesRain } from '../../src/lib/legende-troupes.js'
+import { zoneAt } from '../../src/lib/content.js'
 import { attendre } from '../_commun/navigateur.js'
 
 const legende = (nom) => TROOP_LEGENDS.find(l => l.name === nom)
@@ -8,7 +9,7 @@ const ligne = (monde, nom) => monde.page.locator(`.troupe[data-legende="${legend
 
 const partie = (legendTroops) => ({
   currentZone: 14, zonesUnlocked: 14, zonesCleared: 13, deepestEver: 14, legendeDeepest: 14, legendeCount: 1,
-  counts: { paysan: 1, soldat: 0, chevalier: 1, champion: 0, paladin: 0 }, legendTroops,
+  counts: { paysan: 1, soldat: 1, chevalier: 1, champion: 1, paladin: 1 }, legendTroops,
 })
 
 Then('la Légende avec {int} points débloque {string} et en garde {int}', function (points, nom, reste) {
@@ -64,4 +65,29 @@ Then('la Légende joue la scène {string} et mène à la vague {int}', async fun
   await attendre(this, jouee, `la scène « ${scene} » n'a pas paru`)
   const arrive = async () => (await this.page.getByText(`Vague ${vague} /`).count()) > 0
   await attendre(this, arrive, `on n'est pas à la vague ${vague}`)
+})
+
+const faceAuBoss = (nom, zone, pct) => {
+  const { waves, boss } = zoneAt(zone)
+  return { ...partie([legende(nom).id]), currentZone: zone, zonesUnlocked: zone, wave: waves, enemyName: boss.name, bossFired: [], enemyHp: Math.floor(boss.hpMax * pct / 100) }
+}
+
+const vieDuBoss = async (monde) => {
+  await monde.page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
+  const { enemyHp, currentZone } = await monde.page.evaluate(() => JSON.parse(localStorage.getItem('croisade.save')))
+  return Math.round(enemyHp / zoneAt(currentZone).boss.hpMax * 100)
+}
+
+Then('la Légende fait tomber un boss de {int} à {int} points de vie sur {int} avec la Pluie de lances', function (avant, apres, max) {
+  assert.equal(lancesRain({ owned: ['lances'], fighting: { soldat: 1 }, hp: avant, hpMax: max }), apres)
+})
+
+Given('une Légende armée de {string}, face au boss de la zone {int} à {int} % de sa vie', function (nom, zone, pct) {
+  this.partie = faceAuBoss(nom, zone, pct)
+})
+
+Then('la Légende joue la scène {string} et laisse au boss {int} % de sa vie', async function (scene, pct) {
+  const jouee = async () => (await this.page.locator(`.scene.${scene}`).count()) > 0
+  await attendre(this, jouee, `la scène « ${scene} » n'a pas paru`)
+  assert.equal(await vieDuBoss(this), pct)
 })

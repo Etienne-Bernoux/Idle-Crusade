@@ -13,7 +13,6 @@ Fonctionnalité: Les troupes de Légende
       | nom                | points |
       | La Jacquerie       | 99     |
       | La Grande Charge   | 0      |
-      | La Pluie de lances | 500    |
       | Le Géant           | 500    |
       | Le Jugement        | 500    |
 
@@ -36,12 +35,20 @@ Fonctionnalité: Les troupes de Légende
       | 1     | 4     | 3        |
       | 2     | 10    | 0        |
 
+  Plan du Scénario: La Légende fait pleuvoir les lances sur un boss qui annonce, sans jamais l'achever
+    Alors la Légende fait tomber un boss de <avant> à <apres> points de vie sur 1000 avec la Pluie de lances
+
+    Exemples:
+      | avant | apres |
+      | 750   | 670   |
+      | 500   | 420   |
+      | 50    | 1     |
+
   @navigateur
   Scénario: La Légende débloque la Jacquerie depuis son écran et le paysan change de costume
     Étant donné une Légende déjà vécue, avec 150 points à placer
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
-    Alors la Légende montre "La Pluie de lances" comme "Bientôt"
     Quand la Légende me fait débloquer "La Jacquerie"
     Alors la Légende montre "La Jacquerie" comme "Débloquée"
     Et l'écran affiche "Panthéon — 50 points à placer"
@@ -86,3 +93,9 @@ Fonctionnalité: Les troupes de Légende
     Étant donné une Légende armée de "La Grande Charge", à la vague 1 de la zone 14
     Et le jeu est ouvert
     Alors la Légende joue la scène "charge" et mène à la vague 6
+
+  @navigateur
+  Scénario: La Légende fait pleuvoir les lances dès que le boss annonce son attaque
+    Étant donné une Légende armée de "La Pluie de lances", face au boss de la zone 14 à 75 % de sa vie
+    Et le jeu est ouvert
+    Alors la Légende joue la scène "lances" et laisse au boss 67 % de sa vie

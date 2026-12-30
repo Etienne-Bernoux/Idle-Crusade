@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { TROOP_LEGENDS, TROOP_LEGEND_COST, sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves } from './legende-troupes.js'
+import { TROOP_LEGENDS, TROOP_LEGEND_COST, sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain } from './legende-troupes.js'
 import { TROOP_ORDER } from './content.js'
 
 test('one upgrade per troop, a hundred points each', () => {
@@ -18,7 +18,7 @@ test('buying is refused short of points, twice, unknown or not ready', () => {
   assert.equal(buyTroopLegend([], 'jacquerie', 99), null)
   assert.equal(buyTroopLegend(['jacquerie'], 'jacquerie', 500), null)
   assert.equal(buyTroopLegend([], 'dragon', 500), null)
-  for (const id of ['lances', 'geant', 'jugement']) assert.equal(buyTroopLegend([], id, 500), null)
+  for (const id of ['geant', 'jugement']) assert.equal(buyTroopLegend([], id, 500), null)
 })
 
 test('sanitizing keeps known ids once', () => {
@@ -48,4 +48,13 @@ test('the great charge fells five waves at the gate of a zone and leaves the bos
   assert.equal(chargedWaves({ ...base, wave: 2 }), 0)
   assert.equal(chargedWaves({ ...base, owned: [] }), 0)
   assert.equal(chargedWaves({ ...base, fighting: { chevalier: 0 } }), 0)
+})
+
+test('the rain of spears tears eight percent off an announcing boss and never finishes it', () => {
+  const base = { owned: ['lances'], fighting: { soldat: 1 }, hp: 750, hpMax: 1000 }
+  assert.equal(lancesRain(base), 670)
+  assert.equal(lancesRain({ ...base, hp: 50 }), 1)
+  assert.equal(lancesRain({ ...base, hp: 0 }), null)
+  assert.equal(lancesRain({ ...base, owned: [] }), null)
+  assert.equal(lancesRain({ ...base, fighting: { soldat: 0 } }), null)
 })

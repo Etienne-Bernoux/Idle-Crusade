@@ -4,12 +4,20 @@
   export let kind
   export let spriteUrl
 
-  const TITRES = { jacquerie: 'LA JACQUERIE !', charge: 'LA GRANDE CHARGE !' }
+  const TITRES = { jacquerie: 'LA JACQUERIE !', charge: 'LA GRANDE CHARGE !', lances: 'LA PLUIE DE LANCES !' }
   const COUREURS = { jacquerie: 18, charge: 9 }
+  const LANCES = 44
+  const TIREURS = 5
 
   const rang = (i, pas, modulo) => (i * pas) % modulo
 
-  $: coureurs = Array.from({ length: COUREURS[kind] }, (_, i) => ({
+  const lances = Array.from({ length: LANCES }, (_, i) => ({
+    x: rang(i, 17, LANCES) / LANCES,
+    y: rang(i, 29, LANCES) / LANCES,
+    delai: rang(i, 13, LANCES) / LANCES,
+  }))
+
+  $: coureurs = Array.from({ length: COUREURS[kind] ?? 0 }, (_, i) => ({
     bas: rang(i, 7, COUREURS[kind]) / COUREURS[kind],
     delai: rang(i, 5, COUREURS[kind]) / COUREURS[kind],
     feu: kind === 'jacquerie' && i % 3 === 0,
@@ -23,6 +31,14 @@
       {#if c.feu}<i>🔥</i>{/if}
     </span>
   {/each}
+  {#if kind === 'lances'}
+    {#each lances as l, i (i)}
+      <span class="lance" style:--x={l.x} style:--y={l.y} style:--delai={l.delai}></span>
+    {/each}
+    <div class="rang">
+      {#each Array(TIREURS) as _}<img src={spriteUrl} alt="" />{/each}
+    </div>
+  {/if}
   <strong class="titre">{TITRES[kind]}</strong>
 </div>
 
@@ -36,6 +52,34 @@
   }
   .jacquerie { background: linear-gradient(to top, rgba(150, 50, 0, 0.75), rgba(255, 120, 20, 0.25) 55%, rgba(20, 8, 0, 0.45)); }
   .charge { background: linear-gradient(to top, rgba(120, 90, 40, 0.8), rgba(212, 175, 55, 0.25) 55%, rgba(8, 10, 30, 0.45)); }
+  .lances { background: linear-gradient(to bottom, rgba(10, 16, 40, 0.85), rgba(90, 120, 170, 0.3) 55%, rgba(8, 10, 20, 0.55)); }
+  .lance {
+    position: absolute;
+    left: calc(var(--x) * 100vw);
+    top: calc(14vh + var(--y) * 40vh);
+    width: 6px;
+    height: clamp(90px, 18vh, 170px);
+    background: linear-gradient(to bottom, #5a3b1c, #b98a4a 75%, #dfe6f0 75%);
+    clip-path: polygon(25% 0, 75% 0, 75% 76%, 100% 80%, 50% 100%, 0 80%, 25% 76%);
+    filter: drop-shadow(0 0 6px rgba(180, 210, 255, 0.9));
+    animation: pique 0.55s cubic-bezier(0.5, 0, 1, 1) calc(var(--delai) * 1.1s) both;
+  }
+  .rang {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3vh;
+    display: flex;
+    justify-content: center;
+  }
+  .rang img {
+    width: 20%;
+    max-width: 180px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.8));
+    animation: trepigne 0.22s ease-in-out infinite alternate;
+  }
   .titre {
     position: absolute;
     z-index: 30;
@@ -96,11 +140,17 @@
   @keyframes trepigne {
     to { transform: translateY(-9%) rotate(3deg); }
   }
+  @keyframes pique {
+    from { opacity: 0; transform: translate(-30vw, -70vh) rotate(-22deg); }
+    20% { opacity: 1; }
+    to { transform: rotate(-22deg); }
+  }
   @keyframes claque {
     from { opacity: 0; transform: scale(2.4); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .titre, .coureur img, .coureur i { animation: none; }
+    .titre, .coureur img, .coureur i, .lance, .rang img { animation: none; }
+    .lance { rotate: -22deg; }
     .coureur { animation: none; left: calc(var(--delai) * (100vw - var(--taille))); }
   }
 </style>

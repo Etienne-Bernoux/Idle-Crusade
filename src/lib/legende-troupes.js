@@ -1,12 +1,13 @@
 export const TROOP_LEGEND_COST = 100
 export const JACQUERIE_EVERY = 5
 export const CHARGE_WAVES = 5
+export const LANCES_PCT = 8
 
 export const TROOP_LEGENDS = [
   { id: 'jacquerie', troop: 'paysan', name: 'La Jacquerie', skin: 'Meneur de la Jacquerie', skinKey: 'paysan_legende', cost: TROOP_LEGEND_COST, ready: true,
     desc: `Toutes les ${JACQUERIE_EVERY} vagues, une foule aux fourches et aux torches piétine la vague entière.` },
-  { id: 'lances', troop: 'soldat', name: 'La Pluie de lances', skin: 'Lancier du Ciel', skinKey: 'soldat_legende', cost: TROOP_LEGEND_COST, ready: false,
-    desc: 'Dès qu\'un boss annonce une attaque, des lances tombent du ciel sur lui.' },
+  { id: 'lances', troop: 'soldat', name: 'La Pluie de lances', skin: 'Lancier du Ciel', skinKey: 'soldat_legende', cost: TROOP_LEGEND_COST, ready: true,
+    desc: `Dès qu'un boss annonce une attaque, des lances tombent du ciel et lui arrachent ${LANCES_PCT}\u202f% de sa vie. Elles ne l'achèvent jamais.` },
   { id: 'charge', troop: 'chevalier', name: 'La Grande Charge', skin: 'Cavalier de la Grande Charge', skinKey: 'chevalier_legende', cost: TROOP_LEGEND_COST, ready: true,
     desc: `À l'entrée d'une zone, les chevaliers chargent à cheval : jusqu'à ${CHARGE_WAVES} vagues tombent d'un coup.` },
   { id: 'geant', troop: 'champion', name: 'Le Géant', skin: 'Titan', skinKey: 'champion_legende', cost: TROOP_LEGEND_COST, ready: false,
@@ -43,6 +44,14 @@ export function legendarySkins(troops, owned, spriteUrls) {
 
 function leads(owned, id, fighting) {
   return owned.includes(id) && fighting[troopLegendById(id).troop] > 0
+}
+
+function torn(hp, hpMax, pct) {
+  return hp > 1 ? Math.max(1, hp - Math.round(hpMax * pct / 100)) : null
+}
+
+export function lancesRain({ owned, fighting, hp, hpMax }) {
+  return leads(owned, 'lances', fighting) ? torn(hp, hpMax, LANCES_PCT) : null
 }
 
 export function jacquerieTramples({ owned, fighting, wave, waves }) {

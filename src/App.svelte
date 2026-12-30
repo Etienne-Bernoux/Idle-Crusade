@@ -60,7 +60,7 @@
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
-  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, TROOP_LEGENDS } from './lib/legende-troupes.js'
+  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
   import LegendeScene from './components/LegendeScene.svelte'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
@@ -137,6 +137,8 @@
   const tickMs = TICK_MS
   const CARREFOUR_MS = 12000
   const LEGENDE_SCENE_MS = 1900
+  const LEGENDE_SONS = { jacquerie: 'marteau', charge: 'faille', lances: 'arc' }
+  const LEGENDE_SECOUSSES = ['charge']
   const BUTIN_ANNONCE_MS = 4500
   const autosaveMs = 10000
   const PREMIERES_RECRUES = 3
@@ -224,6 +226,7 @@
   let legendTroops = []
   let legendScene = null
   let legendSceneId = 0
+  let legendQueue = []
   // Succès. Seuls les ids obtenus sont persistés : les conditions sont des
   // prédicats purs sur l'état, donc rien à maintenir en double.
   let achievements = []
@@ -2043,12 +2046,31 @@
 
   function jouerLegende(kind) {
     if (document.hidden || fenetreOuverte || showBag || tirOuvert) return
+    if (legendScene) {
+      legendQueue = [...legendQueue.filter(k => k !== kind), kind]
+      return
+    }
     const my = ++legendSceneId
     legendScene = { key: my, kind }
     lecteur.reveiller()
-    sonner(kind === 'charge' ? 'faille' : 'marteau')
-    if (kind === 'charge') triggerShake()
-    later(() => { if (my === legendSceneId) legendScene = null }, LEGENDE_SCENE_MS)
+    sonner(LEGENDE_SONS[kind])
+    if (LEGENDE_SECOUSSES.includes(kind)) triggerShake()
+    later(() => {
+      if (my !== legendSceneId) return
+      legendScene = null
+      const [suivante, ...reste] = legendQueue
+      legendQueue = reste
+      if (suivante) jouerLegende(suivante)
+    }, LEGENDE_SCENE_MS)
+  }
+
+  function arracher(kind, hp, withAnim) {
+    if (hp === null) return
+    const arrache = Math.round(enemyHp - hp)
+    enemyHp = hp
+    if (!withAnim) return
+    pushPop('crit', arrache, 0)
+    jouerLegende(kind)
   }
 
   function enfoncerVagues(vagues, surge, withAnim) {
@@ -2118,6 +2140,7 @@
           rendreLaMain()
           if (withAnim) sonner('telegraphe')
           bossTicksLeft = TELEGRAPH_TICKS
+          arracher('lances', lancesRain({ owned: legendTroops, fighting: alignes, hp: enemyHp, hpMax: enemy.hpMax }), withAnim)
         }
       }
     }
@@ -2999,7 +3022,7 @@
 
   {#if legendScene}
     {#key legendScene.key}
-      <LegendeScene kind={legendScene.kind} spriteUrl={uniforms[legendScene.kind === 'charge' ? 'chevalier' : 'paysan'].spriteUrl} />
+      <LegendeScene kind={legendScene.kind} spriteUrl={uniforms[troopLegendById(legendScene.kind).troop].spriteUrl} />
     {/key}
   {/if}
 
