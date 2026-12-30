@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { TROOP_LEGENDS, TROOP_LEGEND_COST, sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes } from './legende-troupes.js'
+import { TROOP_LEGENDS, TROOP_LEGEND_COST, sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises } from './legende-troupes.js'
 import { TROOP_ORDER } from './content.js'
 
 test('one upgrade per troop, a hundred points each', () => {
@@ -14,11 +14,10 @@ test('buying spends the cost and records the upgrade', () => {
   assert.deepEqual(buyTroopLegend(['jacquerie'], 'charge', 100), { owned: ['jacquerie', 'charge'], points: 0 })
 })
 
-test('buying is refused short of points, twice, unknown or not ready', () => {
+test('buying is refused short of points, twice or unknown', () => {
   assert.equal(buyTroopLegend([], 'jacquerie', 99), null)
   assert.equal(buyTroopLegend(['jacquerie'], 'jacquerie', 500), null)
   assert.equal(buyTroopLegend([], 'dragon', 500), null)
-  for (const id of ['jugement']) assert.equal(buyTroopLegend([], id, 500), null)
 })
 
 test('sanitizing keeps known ids once', () => {
@@ -67,4 +66,12 @@ test('the giant tears a quarter off a boss at sixty percent, once, and never fin
   assert.equal(geantCrushes({ ...base, crushed: true }), null)
   assert.equal(geantCrushes({ ...base, owned: [] }), null)
   assert.equal(geantCrushes({ ...base, fighting: { champion: 0 } }), null)
+})
+
+test('the judgment rises once per boss and needs a paladin fighting', () => {
+  const base = { owned: ['jugement'], fighting: { paladin: 1 }, judged: false }
+  assert.equal(jugementRises(base), true)
+  assert.equal(jugementRises({ ...base, judged: true }), false)
+  assert.equal(jugementRises({ ...base, owned: [] }), false)
+  assert.equal(jugementRises({ ...base, fighting: { paladin: 0 } }), false)
 })

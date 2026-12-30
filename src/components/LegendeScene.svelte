@@ -4,7 +4,7 @@
   export let kind
   export let spriteUrl
 
-  const TITRES = { jacquerie: 'LA JACQUERIE !', charge: 'LA GRANDE CHARGE !', lances: 'LA PLUIE DE LANCES !', geant: 'LE GÉANT !' }
+  const TITRES = { jacquerie: 'LA JACQUERIE !', charge: 'LA GRANDE CHARGE !', lances: 'LA PLUIE DE LANCES !', geant: 'LE GÉANT !', jugement: 'LE JUGEMENT !' }
   const COUREURS = { jacquerie: 18, charge: 9 }
   const LANCES = 44
   const TIREURS = 5
@@ -42,6 +42,12 @@
   {#if kind === 'geant'}
     <span class="onde"></span>
     <img class="titan" src={spriteUrl} alt="" />
+  {/if}
+  {#if kind === 'jugement'}
+    <span class="ciel"></span>
+    <span class="colonne"></span>
+    <img class="archange" src={spriteUrl} alt="" />
+    <span class="eclair"></span>
   {/if}
   <strong class="titre">{TITRES[kind]}</strong>
 </div>
@@ -109,6 +115,44 @@
     border-radius: 50%;
     opacity: 0;
     animation: choc 0.55s ease-out 1.25s forwards;
+  }
+  .jugement { background: rgba(8, 6, 30, 0.75); }
+  .ciel {
+    position: absolute;
+    left: -25vw;
+    right: -25vw;
+    top: -30vh;
+    height: 70vh;
+    background: radial-gradient(ellipse 50% 50%, #fffbe6, rgba(255, 214, 90, 0.7) 45%, transparent);
+    animation: ouvre 0.6s ease-out both;
+  }
+  .colonne {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background: linear-gradient(to right, transparent, rgba(255, 230, 150, 0.75) 28%, #fffdf2 50%, rgba(255, 230, 150, 0.75) 72%, transparent);
+    transform-origin: top center;
+    animation: descend 1.9s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .archange {
+    position: absolute;
+    left: calc(50% - min(40vw, 30vh));
+    bottom: 8vh;
+    width: min(80vw, 60vh);
+    height: min(80vw, 60vh);
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0 30px #ffd75a) drop-shadow(0 0 6px #000);
+    animation: eleve 1.9s ease-out both;
+  }
+  .eclair {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    animation: eblouit 0.5s ease-out 0.75s forwards;
   }
   .titre {
     position: absolute;
@@ -186,11 +230,29 @@
     from { opacity: 1; transform: scale(0.3); }
     to { opacity: 0; transform: scale(3.4); }
   }
+  @keyframes ouvre {
+    from { opacity: 0; transform: scale(0.1, 0.4); }
+  }
+  @keyframes descend {
+    0% { transform: scale(0.04, 0); }
+    25% { transform: scale(0.08, 1); }
+    55% { transform: scale(1.3, 1); }
+    100% { transform: scale(0.8, 1); }
+  }
+  @keyframes eleve {
+    from { opacity: 0; transform: translateY(14vh); }
+    45% { opacity: 1; }
+    to { transform: translateY(-6vh); }
+  }
+  @keyframes eblouit {
+    from { opacity: 0.85; }
+    to { opacity: 0; }
+  }
   @keyframes claque {
     from { opacity: 0; transform: scale(2.4); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .titre, .coureur img, .coureur i, .lance, .rang img, .titan, .onde { animation: none; }
+    .titre, .coureur img, .coureur i, .lance, .rang img, .titan, .onde, .ciel, .colonne, .archange, .eclair { animation: none; }
     .lance { rotate: -22deg; }
     .coureur { animation: none; left: calc(var(--delai) * (100vw - var(--taille))); }
   }

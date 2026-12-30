@@ -1,8 +1,8 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves, lancesRain, geantCrushes } from '../../src/lib/legende-troupes.js'
+import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises } from '../../src/lib/legende-troupes.js'
 import { zoneAt } from '../../src/lib/content.js'
-import { attendre } from '../_commun/navigateur.js'
+import { attendre, apresRechargement } from '../_commun/navigateur.js'
 
 const legende = (nom) => TROOP_LEGENDS.find(l => l.name === nom)
 const ligne = (monde, nom) => monde.page.locator(`.troupe[data-legende="${legende(nom).id}"]`)
@@ -106,4 +106,16 @@ Then('la Légende laisse au boss {int} % de sa vie sans rejouer la scène', asyn
   await this.page.waitForTimeout(2500)
   assert.equal(await this.page.locator('.scene').count(), 0)
   assert.equal(await vieDuBoss(this), pct)
+})
+
+Then('la Légende lance le Jugement contre un boss neuf mais pas contre un boss déjà jugé', function () {
+  const boss = { owned: ['jugement'], fighting: { paladin: 1 } }
+  assert.equal(jugementRises({ ...boss, judged: false }), true)
+  assert.equal(jugementRises({ ...boss, judged: true }), false)
+})
+
+When('la Légende laisse le sablier se vider', async function () {
+  await this.page.clock.install()
+  await apresRechargement(this, () => this.page.reload())
+  await this.page.clock.runFor(60500)
 })

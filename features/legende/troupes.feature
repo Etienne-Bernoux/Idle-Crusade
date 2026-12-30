@@ -6,14 +6,13 @@ Fonctionnalité: Les troupes de Légende
   Scénario: La Légende débloque une troupe pour 100 points
     Alors la Légende avec 130 points débloque "La Jacquerie" et en garde 30
 
-  Plan du Scénario: La Légende refuse ce qu'on ne peut pas payer ou ce qui n'est pas prêt
+  Plan du Scénario: La Légende refuse ce qu'on ne peut pas payer
     Alors la Légende avec <points> points refuse de débloquer "<nom>"
 
     Exemples:
       | nom                | points |
       | La Jacquerie       | 99     |
       | La Grande Charge   | 0      |
-      | Le Jugement        | 500    |
 
   Plan du Scénario: La Légende lance la Jacquerie toutes les cinq vagues, jamais sur le boss
     Alors la Légende lance la Jacquerie à la vague <vague> sur 12 : "<réponse>"
@@ -54,6 +53,9 @@ Fonctionnalité: Les troupes de Légende
 
   Scénario: La Légende ne relève pas deux fois le Géant contre le même boss
     Alors la Légende avec le Géant déjà passé laisse au boss ses 500 points de vie
+
+  Scénario: La Légende lance le Jugement une seule fois contre le même boss
+    Alors la Légende lance le Jugement contre un boss neuf mais pas contre un boss déjà jugé
 
   @navigateur
   Scénario: La Légende débloque la Jacquerie depuis son écran et le paysan change de costume
@@ -118,3 +120,10 @@ Fonctionnalité: Les troupes de Légende
     Alors la Légende joue la scène "geant" et laisse au boss 33 % de sa vie
     Quand je relance le jeu
     Alors la Légende laisse au boss 33 % de sa vie sans rejouer la scène
+
+  @navigateur
+  Scénario: La Légende relève l'armée quand le sablier se vide sur un boss
+    Étant donné une Légende armée de "Le Jugement", face au boss de la zone 16 à 70 % de sa vie
+    Et le jeu est ouvert
+    Quand la Légende laisse le sablier se vider
+    Alors la Légende joue la scène "jugement" et laisse au boss 70 % de sa vie

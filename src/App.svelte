@@ -60,7 +60,7 @@
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
-  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
+  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
   import LegendeScene from './components/LegendeScene.svelte'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
@@ -137,7 +137,7 @@
   const tickMs = TICK_MS
   const CARREFOUR_MS = 12000
   const LEGENDE_SCENE_MS = 1900
-  const LEGENDE_SONS = { jacquerie: 'marteau', charge: 'faille', lances: 'arc', geant: 'bossMort' }
+  const LEGENDE_SONS = { jacquerie: 'marteau', charge: 'faille', lances: 'arc', geant: 'bossMort', jugement: 'prestige' }
   const LEGENDE_SECOUSSES = ['charge', 'geant']
   const BUTIN_ANNONCE_MS = 4500
   const autosaveMs = 10000
@@ -300,6 +300,7 @@
   let breachTicksLeft = 0
   let failleFoudre = false
   let bossCrushed = false
+  let bossJudged = false
   let showPrestigeScreen = false
   let showArbre = false
   let herald = null
@@ -1043,6 +1044,7 @@
     bossTicksLeft = 0
     breachTicksLeft = 0
     bossCrushed = false
+    bossJudged = false
     herald = null
     armerLeSablier()
   }
@@ -1067,6 +1069,13 @@
 
   function retournerLeVerre() {
     verre = retourner(verre)
+    if (isBoss && jugementRises({ owned: legendTroops, fighting: alignes, judged: bossJudged })) {
+      bossJudged = true
+      bossMissed = []
+      pushPop('visiteur', 'Le Jugement ! Le boss garde ses blessures.', 0)
+      jouerLegende('jugement')
+      return
+    }
     const actifs = pouvoirsIci()
     enemyHp = reprendre(enemyHp, pvDepart, actifs)
     pvPerdu = pvDepart - enemyHp
@@ -1096,6 +1105,7 @@
     vein = saved.vein > 0 ? currentMeta().goldenVein : 0
     if (!isBoss) return
     bossCrushed = saved.bossCrushed === true
+    bossJudged = saved.bossJudged === true
     const fight = restoreBoss(saved, hp / enemy.hpMax)
     bossFired = fight.fired
     bossMissed = fight.missed
@@ -2425,7 +2435,7 @@
   // jamais les dérivés ni les transients comme enemy/pops/lastTickAt).
   function state() {
     return {
-      mobIdx, enemyName: enemy.name, enemyHp, bossCrushed: isBoss && bossCrushed,
+      mobIdx, enemyName: enemy.name, enemyHp, bossCrushed: isBoss && bossCrushed, bossJudged: isBoss && bossJudged,
       ...bossSnapshot({ isBoss, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
