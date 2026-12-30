@@ -125,7 +125,7 @@ titre('armee comptee : franchir la zone 11 en rattrapage ne garde pas les roles 
 }
 
 for (const vp of [{ width: 1280, height: 900 }, { width: 375, height: 740 }, { width: 320, height: 640 }]) {
-  for (const [zone, pastille, total] of [[11, '500 au combat +100', '500 / 1 870'], [21, '1 500 au combat +300 · ⌛ 12 s', '1 500 / 1 870']]) {
+  for (const [zone, pastille, total] of [[11, '400 +100 au combat', '500 / 1 870'], [21, '1 200 +300 au combat · ⌛ 12 s', '1 500 / 1 870']]) {
     titre(`banniere mythique, zone ${zone} — ${vp.width}px`)
     const { ctx, page, erreurs } = await ouvrir(nav, SAVE({
       gold: 0, counts: { paysan: 1500, soldat: 200, chevalier: 150, champion: 20, paladin: 0 },

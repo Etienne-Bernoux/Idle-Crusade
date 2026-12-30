@@ -1874,12 +1874,11 @@
   }
 
   function puceDeRegle({ limite, sable }, appelees) {
-    const places = limite && `${formatNumber(limite)} au combat`
     const plus = appelees > 0 ? `+${formatNumber(appelees)}` : null
-    if (!sable) return places ? { sprite: ARMEE_COMPTEE.sprite, texte: places, plus } : null
-    const temps = `${secondesDe(sable.ticks)}\u202fs par ennemi`
-    if (!places) return { sprite: SABLIER.sprite, texte: temps }
-    return { sprite: ARMEE_COMPTEE.sprite, texte: places, plus, suite: `· ${SABLIER.sprite} ${secondesDe(sable.ticks)}\u202fs` }
+    const places = limite && (plus ? formatNumber(limite - appelees) : `${formatNumber(limite)} au combat`)
+    const apres = [plus && 'au combat', sable && `· ${SABLIER.sprite} ${secondesDe(sable.ticks)}\u202fs`].filter(Boolean).join(' ')
+    if (!places) return sable ? { sprite: SABLIER.sprite, texte: `${secondesDe(sable.ticks)}\u202fs par ennemi` } : null
+    return { sprite: ARMEE_COMPTEE.sprite, texte: places, plus, suite: apres || null }
   }
 
   function annonceArmee(limite) {
