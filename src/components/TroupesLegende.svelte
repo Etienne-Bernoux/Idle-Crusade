@@ -1,0 +1,65 @@
+<script>
+  import { formatNumber } from '../lib/format.js'
+
+  export let rows = []
+  export let points = 0
+  export let onChoisir = () => {}
+</script>
+
+<div class="troupes-legende">
+  <div class="troupes-titre">Troupes de Légende</div>
+  <div class="troupes-note">Un nouveau costume et un exploit qui part tout seul. À toi pour toujours.</div>
+  {#each rows as r (r.id)}
+    <div class="troupe" class:acquise={r.owned} class:bientot={!r.ready} data-legende={r.id}>
+      <img src={r.spriteUrl} alt={r.skin} />
+      <div class="troupe-texte">
+        <div class="troupe-nom">{r.name}</div>
+        <div class="troupe-skin">{r.skin}</div>
+        <div class="troupe-desc">{r.desc}</div>
+      </div>
+      <button class="troupe-bouton" disabled={r.owned || !r.ready || points < r.cost} on:click={() => onChoisir(r.id)}>
+        {#if r.owned}
+          ✓ Débloquée
+        {:else if !r.ready}
+          🔒 Bientôt
+        {:else}
+          Débloquer · {formatNumber(r.cost)} ✨
+        {/if}
+      </button>
+    </div>
+  {/each}
+</div>
+
+<style>
+  .troupes-legende { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .troupes-titre { font-family: 'Cinzel', serif; text-align: center; color: var(--gold); }
+  .troupes-note { font-size: 0.8rem; text-align: center; color: var(--parchment-dim); }
+  .troupe {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 6px 10px;
+    align-items: center;
+    padding: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 8px;
+    text-align: left;
+  }
+  .troupe.acquise { border-color: var(--gold); box-shadow: 0 0 10px rgba(212, 175, 55, 0.5); }
+  .troupe img { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; }
+  .troupe.bientot img { filter: grayscale(1) brightness(0.65); }
+  .troupe-nom { font-family: 'Cinzel', serif; color: var(--gold); }
+  .troupe-skin { font-size: 0.75rem; color: var(--parchment-dim); }
+  .troupe-desc { font-size: 0.85rem; color: var(--parchment); }
+  .troupe-bouton {
+    grid-column: 1 / -1;
+    min-height: 44px;
+    border: 1px solid var(--gold);
+    border-radius: 6px;
+    background: rgba(212, 175, 55, 0.18);
+    color: var(--parchment);
+    font: inherit;
+    cursor: pointer;
+  }
+  .troupe-bouton:disabled { opacity: 0.55; cursor: default; border-color: rgba(212, 175, 55, 0.35); background: transparent; }
+  .troupe.acquise .troupe-bouton { opacity: 1; color: var(--gold); }
+</style>

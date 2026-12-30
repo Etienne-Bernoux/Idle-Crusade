@@ -316,6 +316,24 @@ Deux pièges :
 - **Le paladin a un grain plus fin que les autres** : à 512 px il pèse 65 Ko. Son profil dans
   `optimize-sprites.mjs` le sort en 384 px q75.
 
+## Troupes de Légende
+
+Une image par troupe, `<id>_legende`, montrée quand son amélioration de Légende est achetée. Même modèle,
+même détourage et même gabarit que les troupes au rang final ; la référence est cette fois l'image
+`<id>_final`, posée sur `#FF00FF` en 1024×1024.
+
+```
+Redraw the character of the reference image as his legendary mythical form. It must clearly be THE SAME <nom> character, promoted beyond legend. <sujet>. The new equipment must be big, simple and readable at 32 pixels. Full body, feet visible, 3/4 view facing RIGHT exactly like the reference, nothing cropped by the edges. EXACT SAME ART STYLE as the reference image: pixel art 16-bit sprite, same chunky pixel size, same chibi proportions, same thick black contour line, same palette family, top-left lighting. SOLID FLAT MAGENTA BACKGROUND (#FF00FF, pure RGB 255 0 255, fill the entire background, no gradient, no glow on the background), no magenta, pink or purple on the character, no text, no UI, no ground shadow, no signature, no watermark, no logo. NO GLOW, NO AURA, NO LIGHT HAZE, NO TRANSPARENCY anywhere: every element is opaque with hard pixel edges and a thick black outline, directly against the flat magenta
+```
+
+| Fichier | `<nom>` | `<sujet>` | Essais |
+|---|---|---|---|
+| `paysan_legende` | peasant | Keep the tousled brown hair, the same determined face, the off-white cream linen tunic, the brown trousers and boots. Upgrade into the leader of a peasant uprising: a very large wide-brimmed yellow STRAW HAT, a big bright ORANGE-RED scarf and short ragged crimson cape, a huge burning TORCH with a big solid orange and yellow flame raised high in his back hand, a big iron three-pronged war pitchfork in the front hand pointing forward to the right | 1 |
+| `soldat_legende` | foot soldier | Keep the same face, the chainmail, the red tunic, the brown boots. Upgrade into the master of spears: a VERY LONG golden SPEAR held upright that rises well above his head with a big broad leaf-shaped blade, a quiver of three more long spears strapped on his back fanning out behind him, an emerald GREEN cape, a polished bronze muscle breastplate, a bronze helmet with a tall emerald green crest, a round emerald green shield with a golden rim | 1 |
+| `chevalier_legende` | armored knight | Keep the closed great helm with the tall electric blue feather plume, the silver and gold plate armor, the crimson red tabard with the white cross. Upgrade: he is now RIDING a powerful WHITE WAR HORSE, seated in the saddle, the horse galloping toward the right with a crimson red caparison cloth with golden trim and a golden head armor, the knight holding a long striped jousting lance couched and pointing forward to the right, his electric blue cape flying behind. Horse and rider fit entirely inside the picture, side view facing right | 1 |
+| `champion_legende` | black armored champion | Keep the obsidian black plate armor with gold trim, the open black helmet with the same fierce face, the big golden crown, the crimson red cape. Upgrade into a colossal GIANT: enormously broad massive body with a small head, gigantic oversized golden stone GAUNTLETS fists as big as his torso, a gigantic two-handed stone WAR MAUL with golden bands resting over his shoulder, huge spiked golden shoulder plates, glowing-free solid orange cracks on the armor | 1 |
+| `paladin_legende` | holy paladin | Keep the white and gold plate armor, the winged golden helmet with the same face. Upgrade into the angel of final judgement: FOUR huge wide open white angel wings with golden tips, a gigantic straight SWORD made of solid bright gold and white held upright with both hands in front, a golden SCALES of justice emblem floating above his head instead of a halo, a long flowing deep NAVY BLUE and gold robe-tabard over the armor | 1 |
+
 ## Bestiaire et décors de l'Abîme Écarlate
 
 35 images Z Image (Higgsfield CLI), mêmes gabarits que la section 7. Après détourage, les sprites sortis tournés vers la droite ont été retournés en miroir (`ecarlate_nageur`, `ecarlate_filet`, `ecarlate_trident`, `ecarlate_apprenti`, `ecarlate_braise`, `ecarlate_forgeron`, `ecarlate_champion`), et les petites ombres au sol de `ecarlate_artere`, `ecarlate_veine` et `ecarlate_instinct` effacées.

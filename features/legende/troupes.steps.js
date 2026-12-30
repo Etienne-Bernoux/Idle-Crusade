@@ -1,0 +1,67 @@
+import { Given, When, Then } from '@cucumber/cucumber'
+import assert from 'node:assert/strict'
+import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves } from '../../src/lib/legende-troupes.js'
+import { attendre } from '../_commun/navigateur.js'
+
+const legende = (nom) => TROOP_LEGENDS.find(l => l.name === nom)
+const ligne = (monde, nom) => monde.page.locator(`.troupe[data-legende="${legende(nom).id}"]`)
+
+const partie = (legendTroops) => ({
+  currentZone: 14, zonesUnlocked: 14, zonesCleared: 13, deepestEver: 14, legendeDeepest: 14, legendeCount: 1,
+  counts: { paysan: 1, soldat: 0, chevalier: 1, champion: 0, paladin: 0 }, legendTroops,
+})
+
+Then('la Légende avec {int} points débloque {string} et en garde {int}', function (points, nom, reste) {
+  const { id } = legende(nom)
+  assert.deepEqual(buyTroopLegend([], id, points), { owned: [id], points: reste })
+})
+
+Then('la Légende avec {int} points refuse de débloquer {string}', function (points, nom) {
+  assert.equal(buyTroopLegend([], legende(nom).id, points), null)
+})
+
+Then('la Légende lance la Jacquerie à la vague {int} sur {int} : {string}', function (wave, waves, reponse) {
+  const part = jacquerieTramples({ owned: ['jacquerie'], fighting: { paysan: 1 }, wave, waves })
+  assert.equal(part ? 'oui' : 'non', reponse)
+})
+
+Then('la Légende lance la Grande Charge à la vague {int} sur {int} et abat {int} vagues', function (wave, waves, abattues) {
+  assert.equal(chargedWaves({ owned: ['charge'], fighting: { chevalier: 1 }, wave, waves }), abattues)
+})
+
+Given('une Légende prête avec la troupe {string} déjà débloquée', function (nom) {
+  this.partie = partie([legende(nom).id])
+})
+
+Given('une Légende armée de {string}, à la vague {int} de la zone {int}', function (nom, wave, zone) {
+  this.partie = { ...partie([legende(nom).id]), wave, currentZone: zone }
+})
+
+When('la Légende me fait débloquer {string}', async function (nom) {
+  await ligne(this, nom).locator('button').click()
+  await this.page.locator('.modal.deblocage .modal-btn.primary').click()
+  const fermee = async () => (await this.page.locator('.modal.deblocage').count()) === 0
+  await attendre(this, fermee, 'la confirmation est restée ouverte')
+})
+
+Then('la Légende montre {string} comme {string}', async function (nom, etat) {
+  const atteint = async () => (await ligne(this, nom).locator('button').textContent()).includes(etat)
+  await attendre(this, atteint, `« ${nom} » n'est pas « ${etat} »`)
+})
+
+Then('la Légende refuse le bouton de {string}', async function (nom) {
+  assert.ok(await ligne(this, nom).locator('button').isDisabled())
+})
+
+Then('la Légende habille le {string} de son nouveau costume', async function (troupe) {
+  const habille = async () => this.page.evaluate(cle => [...document.querySelectorAll('img')]
+    .some(img => !img.closest('.modal') && img.src.includes(cle)), `${troupe}_legende`)
+  await attendre(this, habille, `le ${troupe} garde son ancien costume`)
+})
+
+Then('la Légende joue la scène {string} et mène à la vague {int}', async function (scene, vague) {
+  const jouee = async () => (await this.page.locator(`.scene.${scene}`).count()) > 0
+  await attendre(this, jouee, `la scène « ${scene} » n'a pas paru`)
+  const arrive = async () => (await this.page.getByText(`Vague ${vague} /`).count()) > 0
+  await attendre(this, arrive, `on n'est pas à la vague ${vague}`)
+})

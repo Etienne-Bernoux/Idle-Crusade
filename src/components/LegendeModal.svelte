@@ -9,8 +9,11 @@
   import { fade } from 'svelte/transition'
   import { fermable } from '../lib/modal.js'
   import { formatNumber, formatFine, formatExact } from '../lib/format.js'
+  import TroupesLegende from './TroupesLegende.svelte'
 
   export let canLegende = false
+  export let troupes = []
+  export let onTroupe = () => {}
   export let pending = 0
   export let legendeDeepest = 0
   export let legendePoints = 0
@@ -28,10 +31,18 @@
 
   let quantite = DEFAULT_BUY_MODE
   let confirmation = false
+  let choisie = null
 
   $: spent = rows.reduce((s, v) => s + v.level, 0)
   $: qty = PANTHEON_BUY_MODES.find(m => m.id === quantite).qty
   $: lot = qty ?? Math.max(1, legendePoints)
+
+  $: troupe = troupes.find(t => t.id === choisie)
+
+  function debloquer() {
+    onTroupe(choisie)
+    choisie = null
+  }
 
   function redistribuer() {
     onRedistribuer()
@@ -39,7 +50,7 @@
   }
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={confirmation ? () => {} : onClose}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={confirmation || choisie ? () => {} : onClose}>
   <div class="modal">
     <div class="modal-title display">✨ Entrer dans la Légende ✨</div>
 
@@ -82,6 +93,7 @@
             {#if aDesSceaux}<li>🚩 Tes Sceaux de Serment</li>{/if}
             <li>✨ Ton Panthéon et tes points</li>
             <li>🗺️ Ton record de profondeur</li>
+            {#if troupes.some(t => t.owned)}<li>🌟 Tes troupes de Légende</li>{/if}
           </ul>
         </div>
       </div>
@@ -94,6 +106,8 @@
         </div>
       </div>
     {/if}
+
+    <TroupesLegende rows={troupes} points={legendePoints} onChoisir={id => choisie = id} />
 
     <div class="biome-picker">
       <div class="biome-picker-title">
@@ -163,7 +177,27 @@
   </div>
 {/if}
 
+{#if troupe}
+  <div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={() => choisie = null}>
+    <div class="modal deblocage">
+      <div class="modal-title display">🌟 {troupe.name}</div>
+      <img class="deblocage-skin" src={troupe.spriteUrl} alt={troupe.skin} />
+      <p>{troupe.desc}</p>
+      <p>
+        <strong>{formatNumber(troupe.cost)} points de Légende</strong>, dépensés pour de bon :
+        la redistribution ne les rend pas.
+      </p>
+      <div class="modal-actions">
+        <button class="modal-btn ghost" on:click={() => choisie = null}>Annuler</button>
+        <button class="modal-btn primary" on:click={debloquer}>Débloquer</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 <style>
+  .deblocage { text-align: center; }
+  .deblocage-skin { width: 144px; height: 144px; object-fit: contain; image-rendering: pixelated; }
   .buy-modes { padding: 0; border-bottom: none; }
   .buy-mode { min-height: 44px; }
   .respec { margin-top: 10px; }

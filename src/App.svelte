@@ -60,6 +60,8 @@
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
+  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, TROOP_LEGENDS } from './lib/legende-troupes.js'
+  import LegendeScene from './components/LegendeScene.svelte'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
   import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, fusionsMythiques, forgerMythique, BASE_INVENTORY_CAP,
@@ -134,6 +136,7 @@
   // tant que c'est entier ; un buff qui modifierait tickMs corromprait l'horloge.
   const tickMs = TICK_MS
   const CARREFOUR_MS = 12000
+  const LEGENDE_SCENE_MS = 1900
   const BUTIN_ANNONCE_MS = 4500
   const autosaveMs = 10000
   const PREMIERES_RECRUES = 3
@@ -218,6 +221,9 @@
   let legendeCount = 0
   let pantheonRespecUsed = false
   let showLegendeScreen = false
+  let legendTroops = []
+  let legendScene = null
+  let legendSceneId = 0
   // Succès. Seuls les ids obtenus sont persistés : les conditions sont des
   // prédicats purs sur l'état, donc rien à maintenir en double.
   let achievements = []
@@ -950,7 +956,8 @@
   $: fenetreOuverte = showBarracks || showArbre || showSettings || showAchievements || showLegendeScreen
     || showPrestigeScreen || showStats || (showConseil && (conseil.length > 0 || Boolean(conseilBilan)))
 
-  $: uniforms = troopsInUniform(TROOPS, troopUpgrades)
+  $: dressed = legendarySkins(TROOPS, legendTroops, SPRITE_URLS)
+  $: uniforms = troopsInUniform(dressed, troopUpgrades)
 
   $: troopRows = TROOP_ORDER.map(id => {
     const plan = purchaseOf(id, buyMode, meta.costMult)
@@ -1414,6 +1421,16 @@
     saveNow(state())
   }
 
+  function unlockTroopLegend(id) {
+    const res = buyTroopLegend(legendTroops, id, legendePoints)
+    if (!res) return
+    legendTroops = res.owned
+    legendePoints = res.points
+    lecteur.reveiller()
+    sonner('legendaire')
+    saveNow(state())
+  }
+
   function redistributePantheon() {
     if (pantheonRespecUsed) return
     const res = respecPantheon(pantheon, legendePoints)
@@ -1575,7 +1592,7 @@
   let evolutionId = 0
   function triggerEvolution(id, rank, from) {
     const my = ++evolutionId
-    evolution = { key: my, id, rank, troop: TROOPS[id].name, spriteUrl: spriteAtRank(TROOPS[id], rank),
+    evolution = { key: my, id, rank, troop: TROOPS[id].name, spriteUrl: spriteAtRank(dressed[id], rank),
       before: roleName(id, from), name: roleName(id, rank), effect: techniqueLine(id, rank) }
     lecteur.reveiller()
     sonner('legendaire')
@@ -2024,6 +2041,41 @@
     }, 350)
   }
 
+  function jouerLegende(kind) {
+    if (document.hidden || fenetreOuverte || showBag || tirOuvert) return
+    const my = ++legendSceneId
+    legendScene = { key: my, kind }
+    lecteur.reveiller()
+    sonner(kind === 'charge' ? 'faille' : 'marteau')
+    if (kind === 'charge') triggerShake()
+    later(() => { if (my === legendSceneId) legendScene = null }, LEGENDE_SCENE_MS)
+  }
+
+  function enfoncerVagues(vagues, surge, withAnim) {
+    const { mobs } = zoneOf(currentZone, biome, voie)
+    const ferveur = product(fervorChain(surge)) / (golden ? meta.goldenMult : 1)
+    let butin = 0
+    for (let i = 1; i <= vagues; i++) butin += recompense(scaledEnemy(mobs[(mobIdx + i) % mobs.length]).gold, ferveur)
+    gold += butin
+    goldTotal += butin
+    wavesCleared += vagues
+    wavesTotal += vagues
+    wave += vagues
+    mobIdx = (mobIdx + vagues) % mobs.length
+    if (withAnim && vagues) pushPop('gold', butin, 0)
+  }
+
+  function lancerPouvoirs(surge, withAnim) {
+    if (isBoss) return false
+    const assaut = { owned: legendTroops, fighting: alignes, wave, waves: zoneOf(currentZone, biome, voie).waves }
+    const chargees = chargedWaves(assaut)
+    if (!chargees && !jacquerieTramples(assaut)) return false
+    if (chargees) enfoncerVagues(chargees - 1, surge, withAnim)
+    enemyHp = 0
+    if (withAnim) jouerLegende(chargees ? 'charge' : 'jacquerie')
+    return true
+  }
+
   function applyOneTick(withAnim) {
     if (meta.autoRecruit && autoRecruitOn) autoRecruit(withAnim)
     // Guard du path live uniquement : le catch-up ne lève jamais isRespawning.
@@ -2078,7 +2130,8 @@
     // Le plancher de 1 dégât de computeHit() existe pour qu'une armure épaisse
     // ne bloque jamais un joueur qui a des troupes ; appliqué à une armée VIDE,
     // il grignotait l'ennemi tout seul et rendait le clic facultatif.
-    if (armeeDps > 0) {
+    const emporte = lancerPouvoirs(surge, withAnim)
+    if (armeeDps > 0 && !emporte) {
       // le hasard du jeu, c'est le critique, et il est visible.
       const charge = chargeNow()
       const blow = techniqueBlow(techniques, { beat: ++techniqueBeat, strikes, isBoss, armorPct: enemy.armor })
@@ -2346,7 +2399,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
-      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount,
+      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, tir, golden, vein,
@@ -2384,6 +2437,7 @@
     pantheon = { ...emptyPantheon(), ...(raw.pantheon ?? {}) }
     legendeCount = Math.max(0, Math.floor(raw.legendeCount ?? 0))
     pantheonRespecUsed = raw.pantheonRespecUsed === true
+    legendTroops = sanitizeTroopLegends(raw.legendTroops)
     achievements = sanitizeAchievements(raw.achievements)
     conseil = sanitizeConseil(raw.conseil, Date.now())
     frappeNiveau = clampFrappe(raw.frappeNiveau)
@@ -2799,7 +2853,7 @@
            rapportent RÉELLEMENT contre cet ennemi, et quoi recruter ensuite. -->
       {#if premiersPas}
         <button class="premiere-recrue" on:click={() => recruit('paysan')}>
-          <img src={TROOPS.paysan.spriteUrl} alt="" />
+          <img src={uniforms.paysan.spriteUrl} alt="" />
           Recruter un {TROOPS.paysan.name} · 🪙 {formatNumber(troopRows[0].cost)}
         </button>
       {/if}
@@ -2944,6 +2998,12 @@
       onTrain={trainUnit} onTrainMax={id => trainUnit(id, trainTroopMax)} onClose={() => showBarracks = false} />
   {/if}
 
+  {#if legendScene}
+    {#key legendScene.key}
+      <LegendeScene kind={legendScene.kind} spriteUrl={uniforms[legendScene.kind === 'charge' ? 'chevalier' : 'paysan'].spriteUrl} />
+    {/key}
+  {/if}
+
   {#if evolution}{#key evolution.key}<EvolutionScene {evolution} />{/key}{/if}
   {#if mythicScene}{#key mythicScene.key}<MythicScene relic={mythicScene.relic} def={RELIQUES[mythicScene.relic.defId]} />{/key}{/if}
 
@@ -2999,6 +3059,7 @@
   {#if showLegendeScreen}
     <LegendeModal {canLegende} pending={pendingLegende} {legendeDeepest} {legendePoints}
       seuil={LEGENDE_MIN_ZONE} rows={pantheonRows} {serment} aDesSceaux={sceauxGagnes(sceaux).length > 0}
+      troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
       respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={doLegende} onClose={() => showLegendeScreen = false} />
   {/if}
 
