@@ -1,4 +1,5 @@
 import { chromium, URL_JEU, ck, titre, bilan, SAVE, ouvrir, save, jusqua } from './_socle.mjs'
+import { zoneAt } from '../../src/lib/content.js'
 
 const CLICHES = process.argv[4] ?? null
 const TEL = { width: 375, height: 812, hasTouch: true, isMobile: true }
@@ -16,11 +17,56 @@ const costumes = (page) => page.evaluate(() => [...new Set([...document.querySel
   .filter(i => !i.closest('.modal') && !i.closest('.scene'))
   .map(i => i.src.match(/(\w+)_legende/)?.[1]).filter(Boolean))].sort())
 
+const faceAuBoss = (zone, pct, legendTroops, o = {}) => {
+  const { waves, boss } = zoneAt(zone)
+  return partie({
+    legendTroops, currentZone: zone, zonesUnlocked: zone, zonesCleared: zone - 1, deepestEver: zone, legendeDeepest: zone,
+    wave: waves, enemyName: boss.name, enemyHp: Math.floor(boss.hpMax * pct / 100), bossFired: [], ...o,
+  })
+}
+const vie = async (page) => {
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
+  const { enemyHp, currentZone } = await save(page)
+  return Math.round(enemyHp / zoneAt(currentZone).boss.hpMax * 100)
+}
+const libre = (page) => page.evaluate(() => {
+  const boutons = [...document.querySelectorAll('.game button')].filter(b => {
+    const r = b.getBoundingClientRect()
+    return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && !b.disabled
+  })
+  return boutons.length > 0 && boutons.every(b => {
+    const r = b.getBoundingClientRect()
+    return !document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.scene')
+  })
+})
+const titreLibre = (page) => page.evaluate(() => {
+  const t = document.querySelector('.scene .titre')?.getBoundingClientRect()
+  const a = document.querySelector('.annonce')?.getBoundingClientRect()
+  if (!t) return { ok: false, detail: 'pas de titre' }
+  if (!a) return { ok: false, detail: 'pas de bandeau à comparer' }
+  return { ok: t.top >= a.bottom || t.bottom <= a.top, detail: `titre ${Math.round(t.top)}, bandeau ${Math.round(a.top)}-${Math.round(a.bottom)}` }
+})
+const scenes = (page) => page.locator('.scene').count()
+const parait = (page, scene) => jusqua(page, async () => (await page.locator(`.scene.${scene}`).count()) > 0, { pas: 50, max: 80 })
+
+async function ouvrirAvecHorloge(partieJouee, vue) {
+  const { width, height, ...reste } = vue
+  const ctx = await navigateur.newContext({ viewport: { width, height }, ...reste })
+  await ctx.clock.install()
+  await ctx.addInitScript(s => localStorage.setItem('croisade.save', s), JSON.stringify(partieJouee))
+  const page = await ctx.newPage()
+  const erreurs = []
+  page.on('pageerror', e => erreurs.push(String(e)))
+  await page.goto(URL_JEU, { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.game')
+  return { ctx, page, erreurs }
+}
+
 const navigateur = await chromium.launch({ channel: 'chrome', headless: true })
 
 for (const [largeur, vue] of Object.entries(VUES)) {
   titre(`Écran de la Légende (${largeur} px)`)
-  const { ctx, page, erreurs } = await ouvrir(navigateur, partie({ legendePoints: 250 }), vue)
+  const { ctx, page, erreurs } = await ouvrir(navigateur, partie({ legendePoints: 550 }), vue)
   await page.locator('.header-btn', { hasText: 'Légende' }).click()
   await page.waitForSelector('.troupes-legende')
   await jusqua(page, () => page.evaluate(() => [...document.querySelectorAll('.troupe img')].every(i => i.complete && i.naturalWidth > 0)), { pas: 100 })
@@ -28,12 +74,13 @@ for (const [largeur, vue] of Object.entries(VUES)) {
     const boutons = [...document.querySelectorAll('.troupe-bouton')].map(b => b.getBoundingClientRect().height)
     const modale = document.querySelector('.troupes-legende').closest('.modal')
     return {
-      lignes: boutons.length, min: Math.min(...boutons),
+      lignes: boutons.length, min: Math.min(...boutons), achetables: document.querySelectorAll('.troupe-bouton:not(:disabled)').length,
       deborde: document.documentElement.scrollWidth > innerWidth || modale.scrollWidth > modale.clientWidth,
       images: [...document.querySelectorAll('.troupe img')].every(i => i.naturalWidth > 0),
     }
   })
   ck('cinq troupes listées, images chargées', mesure.lignes === 5 && mesure.images)
+  ck('les cinq sont achetables', mesure.achetables === 5, `${mesure.achetables}`)
   ck('aucun débordement horizontal', !mesure.deborde)
   ck('boutons de 44 px au moins', mesure.min >= 44, `${mesure.min}`)
   await page.locator('.troupes-legende').scrollIntoViewIfNeeded()
@@ -47,14 +94,14 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   await cliche(page, `legende-confirmation-${largeur}`)
   await page.locator('.modal.deblocage .ghost').click()
   await page.waitForSelector('.modal.deblocage', { state: 'detached' })
-  ck('annuler ne dépense rien', (await save(page)).legendePoints === 250)
-  for (const id of ['jacquerie', 'charge']) {
+  ck('annuler ne dépense rien', (await save(page)).legendePoints === 550)
+  for (const id of ['jacquerie', 'lances', 'charge', 'geant', 'jugement']) {
     await page.locator(`.troupe[data-legende="${id}"] button`).click()
     await page.locator('.modal.deblocage .primary').click()
     await page.waitForSelector('.modal.deblocage', { state: 'detached' })
   }
   const apres = await save(page)
-  ck('deux achats enregistrés aussitôt', apres.legendePoints === 50 && apres.legendTroops.join() === 'jacquerie,charge', `${apres.legendePoints} ${apres.legendTroops}`)
+  ck('cinq achats enregistrés aussitôt', apres.legendePoints === 50 && apres.legendTroops.join() === 'jacquerie,lances,charge,geant,jugement', `${apres.legendePoints} ${apres.legendTroops}`)
   await cliche(page, `legende-achetee-${largeur}`)
   ck('aucune erreur', erreurs.length === 0, erreurs[0])
   await ctx.close()
@@ -74,18 +121,10 @@ for (const [largeur, vue] of Object.entries(VUES)) {
     const parue = await jusqua(jeu.page, async () => (await jeu.page.locator(`.scene.${scene}`).count()) > 0, { pas: 50, max: 80 })
     await jeu.page.waitForTimeout(650)
     await cliche(jeu.page, `scene-${scene}-${largeur}`)
-    const touche = await jeu.page.evaluate(() => {
-      const boutons = [...document.querySelectorAll('.game button')].filter(b => {
-        const r = b.getBoundingClientRect()
-        return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && !b.disabled
-      })
-      return boutons.length > 0 && boutons.every(b => {
-        const r = b.getBoundingClientRect()
-        return !document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.scene')
-      })
-    })
+    const degage = await titreLibre(jeu.page)
     ck('la scène paraît', parue)
-    ck('la scène laisse passer le doigt', touche)
+    ck('le titre ne chevauche pas le bandeau', degage.ok, degage.detail)
+    ck('la scène laisse passer le doigt', await libre(jeu.page))
     ck('la vague avance', await vague(jeu.page) === 6, `${await vague(jeu.page)}`)
     ck('la scène se retire', await jusqua(jeu.page, async () => (await jeu.page.locator('.scene').count()) === 0))
     await jeu.page.waitForTimeout(1700)
@@ -93,6 +132,51 @@ for (const [largeur, vue] of Object.entries(VUES)) {
     ck('aucune erreur', jeu.erreurs.length === 0, jeu.erreurs[0])
     await jeu.ctx.close()
   }
+
+  for (const [id, pct, reste, instant, nom] of [['lances', 75, 67, 650, 'la Pluie de lances'], ['geant', 58, 33, 850, 'le Géant']]) {
+    titre(`Boss : ${nom} (${largeur} px)`)
+    const jeu = await ouvrir(navigateur, faceAuBoss(14, pct, [id]), vue)
+    const parue = await parait(jeu.page, id)
+    await jeu.page.waitForTimeout(instant)
+    await cliche(jeu.page, `scene-${id}-${largeur}`)
+    const degage = await titreLibre(jeu.page)
+    ck('la scène paraît', parue)
+    ck('le titre ne chevauche pas le bandeau', degage.ok, degage.detail)
+    ck('la scène laisse passer le doigt', await libre(jeu.page))
+    ck(`le boss tombe à ${reste} %`, await vie(jeu.page) === reste, `${await vie(jeu.page)}`)
+    ck('la scène se retire', await jusqua(jeu.page, async () => await scenes(jeu.page) === 0))
+    await jeu.page.waitForTimeout(2500)
+    ck('une seule fois', await scenes(jeu.page) === 0 && await vie(jeu.page) === reste)
+    ck('aucun débordement horizontal', await jeu.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    ck('aucune erreur', jeu.erreurs.length === 0, jeu.erreurs[0])
+    await jeu.ctx.close()
+  }
+
+  titre(`Scène du Jugement (${largeur} px)`)
+  const juge = await ouvrirAvecHorloge(faceAuBoss(16, 70, ['jugement']), vue)
+  await juge.page.clock.runFor(60500)
+  const parue = await parait(juge.page, 'jugement')
+  await juge.page.waitForTimeout(650)
+  await cliche(juge.page, `scene-jugement-${largeur}`)
+  const degage = await titreLibre(juge.page)
+  ck('la scène paraît au sable écoulé', parue)
+  ck('le titre ne chevauche pas le bandeau', degage.ok, degage.detail)
+  ck('la scène laisse passer le doigt', await libre(juge.page))
+  ck('le boss garde ses blessures', await vie(juge.page) === 70, `${await vie(juge.page)}`)
+  await juge.page.clock.runFor(2500)
+  ck('la scène se retire', await scenes(juge.page) === 0)
+  await juge.page.clock.runFor(121000)
+  ck('une seule fois : au second sable le boss reprend ses forces', await vie(juge.page) === 100, `${await vie(juge.page)}`)
+  ck('aucune seconde scène', await scenes(juge.page) === 0)
+  ck('aucune erreur', juge.erreurs.length === 0, juge.erreurs[0])
+  await juge.ctx.close()
+
+  titre(`Deux exploits de suite (${largeur} px)`)
+  const deux = await ouvrir(navigateur, faceAuBoss(14, 55, ['lances', 'geant'], { bossFired: [0] }), vue)
+  ck('le Géant d\'abord', await parait(deux.page, 'geant'))
+  ck('puis les lances, sans le couper', await parait(deux.page, 'lances'))
+  ck('les deux retirent leur part', await vie(deux.page) === 22, `${await vie(deux.page)}`)
+  await deux.ctx.close()
 }
 
 titre('Rattrapage : la règle s\'applique sans scène')
@@ -114,6 +198,35 @@ for (const [id, depart] of [['jacquerie', 5], ['charge', 1]]) {
   const avance = await jusqua(page, async () => await vague(page) === 6, { pas: 100, max: 30 })
   ck(`${id} : la vague 6 est atteinte`, avance, `${await vague(page)}`)
   ck(`${id} : aucune scène`, await page.evaluate(() => window.__scenes) === 0)
+  await ctx.close()
+}
+
+for (const [id, pct, reste] of [['lances', 75, 67], ['geant', 58, 33]]) {
+  const ctx = await navigateur.newContext({ viewport: BUREAU })
+  await ctx.addInitScript(([s]) => {
+    localStorage.setItem('croisade.save', s)
+    const maintenant = performance.now.bind(performance)
+    window.__saut = 0
+    window.__scenes = 0
+    performance.now = () => maintenant() + window.__saut
+    new MutationObserver(() => { if (document.querySelector('.scene')) window.__scenes++ })
+      .observe(document, { childList: true, subtree: true })
+  }, [JSON.stringify(faceAuBoss(14, pct, [id]))])
+  const page = await ctx.newPage()
+  await page.goto(URL_JEU, { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.game')
+  await page.evaluate(() => { window.__saut = 8000 })
+  const applique = await jusqua(page, async () => await vie(page) === reste, { pas: 100, max: 30 })
+  ck(`${id} : le boss tombe à ${reste} %`, applique, `${await vie(page)}`)
+  ck(`${id} : aucune scène`, await page.evaluate(() => window.__scenes) === 0)
+  await ctx.close()
+}
+
+titre('Sans amélioration, le boss est intact')
+{
+  const { ctx, page } = await ouvrir(navigateur, faceAuBoss(14, 55, []))
+  await page.waitForTimeout(2500)
+  ck('boss inchangé, aucune scène', await vie(page) === 55 && await scenes(page) === 0)
   await ctx.close()
 }
 
