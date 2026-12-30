@@ -16,7 +16,7 @@ Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pushe
 - `npm run build` — build prod (`dist/`)
 - `npm run preview` — preview du build local
 - `npm test` — tests unitaires (`npm run test:unit`) puis scénarios Gherkin de logique (`npm run features`). Quelques secondes : c'est la boucle de dev. Le banc n'en fait pas partie
-- `npm run banc` — banc des invariants (`scripts/simulate.test.js`, plusieurs minutes sur tous les cœurs). À lancer dès qu'une constante d'équilibrage ou le simulateur change ; la CI le joue sur chaque PR
+- `npm run banc` — banc des invariants (`scripts/simulate.test.js`, plusieurs minutes sur tous les cœurs). À lancer à la main dès qu'une constante d'équilibrage ou le simulateur change : rien ne le joue d'office
 - `npm run test:tout` — `npm test` puis le banc, avant d'ouvrir une PR
 - `npm run features:navigateur -- <port> <chemin playwright>` — scénarios `@navigateur`, contre un preview déjà lancé
 - `npm run features:ecarts` — écarts connus entre le jeu et ce qu'il annonce, rouges par nature
