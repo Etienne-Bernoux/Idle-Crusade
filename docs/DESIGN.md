@@ -2249,6 +2249,11 @@ l'écart de forge avec et sans famille.
   aussi (0,025 ± 0,009 et 0,018 ± 0,007), pas le premier.
 - Pourfendeurs 4 : aucune hausse au delà de deux erreurs types.
 
-Le protocole du plan demandait la valeur de repli dans ce cas. Les valeurs écrites sont gardées en
-attendant un arbitrage.
+- Les quatre familles ensemble : hausse à la cinquième Croisade sur les deux jeux (0,045 ± 0,011 puis
+  0,050 ± 0,012).
+
+La valeur de repli du plan (un point de plus par coup au lieu du doublement) a été mesurée sur les
+mêmes graines et ne suffit pas : 0,017 ± 0,006 à la cinquième Croisade du premier jeu, 0,018 ± 0,008
+à la septième et 0,013 ± 0,006 à la dixième du second. Le plan demande alors de s'arrêter. Les valeurs
+écrites sont gardées en attendant un arbitrage.
 

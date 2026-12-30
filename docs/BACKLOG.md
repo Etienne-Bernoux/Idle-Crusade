@@ -111,6 +111,12 @@ Restent ouverts :
 
 ---
 
+### Familles de reliques
+
+- **FAM-01** · `[P2/S/core]` Arbitrer le palier 4 des Tambours : l'écart de forge monte de 0,017 zone à la
+  cinquième Croisade, au delà de deux erreurs types sur deux jeux de graines (`docs/DESIGN.md`, « Tout
+  allumé »). La valeur de repli du plan (+1 point par coup au lieu du doublement) ne suffit pas.
+
 ## V1 — MVP jouable ✅ livré
 
 ### Setup
