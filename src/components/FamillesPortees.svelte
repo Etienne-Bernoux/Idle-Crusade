@@ -6,6 +6,7 @@
   export let equipped = {}
   export let slots = []
   export let inventory = []
+  export let tirOuvert = true
 
   const ETATS = { portee: 'portée', sac: 'dans le sac', manque: 'à trouver', fermee: '⛓️ fermé' }
 
@@ -31,15 +32,20 @@
       <div class="famille-detail" style:--couleur={detail.couleur}>
         <div class="famille-nom">{detail.emoji} {detail.nom}</div>
         {#if detail.dort}<div class="famille-sommeil">💤 ton Serment la fait dormir</div>{/if}
-        {#each PALIERS as seuil (seuil)}
-          <div class="famille-phrase" class:endormie={detail.palier < seuil}>
-            <strong>{seuil} pièces</strong> · {detail.paliers[seuil].phrase}
-          </div>
-        {/each}
+        {#if detail.aVenir}
+          <div class="famille-attente">Ses effets arrivent bientôt.</div>
+        {:else}
+          {#each PALIERS as seuil (seuil)}
+            <div class="famille-phrase" class:endormie={detail.palier < seuil}>
+              <strong>{seuil} pièces</strong> · {detail.paliers[seuil].phrase}
+            </div>
+          {/each}
+          {#if detail.id === 'meute' && !tirOuvert}<div class="famille-attente">🏹 s’éveille avec le Pas de tir</div>{/if}
+        {/if}
         <ul class="famille-pieces">
           {#each lignes as ligne (ligne.slot)}
             <li class="famille-piece {ligne.etat}">
-              <span>{SLOT_ICONS[ligne.slot]} {ligne.defIds.map(id => RELIQUES[id].name).join(' ou ')}</span>
+              <span>{SLOT_ICONS[ligne.slot]} {RELIQUES[ligne.defId].name}</span>
               <span class="famille-etat">{ETATS[ligne.etat]}</span>
             </li>
           {/each}
@@ -92,7 +98,7 @@
   .famille-nom { font-family: 'Cinzel', serif; font-weight: 700; color: var(--couleur); }
   .famille-phrase strong { color: var(--couleur); }
   .famille-phrase.endormie { opacity: 0.55; }
-  .famille-sommeil { color: var(--parchment-dim); }
+  .famille-sommeil, .famille-attente { color: var(--parchment-dim); }
   .famille-pieces { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
   .famille-piece { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .famille-etat { flex: none; font-size: 0.8rem; font-weight: 700; color: var(--parchment-dim); }

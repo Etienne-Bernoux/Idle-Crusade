@@ -29,9 +29,11 @@ test('quatre pièces d Oiseleurs : les mêmes visiteurs dans le même ordre, plu
   }
 })
 
-test('quatre pièces de Pourfendeurs allongent la faille et raccourcissent la partie', () => {
-  const total = famille => GRAINES.reduce((s, seed) => s + partie(seed, { famille }).ticks, 0)
-  assert.ok(total('pourfendeurs') < total('sans'))
+test('les Tambours et les Pourfendeurs n ont pas encore d effet', () => {
+  for (const seed of GRAINES) {
+    const temoin = resume(partie(seed))
+    for (const famille of ['tambours', 'pourfendeurs']) assert.deepEqual(resume(partie(seed, { famille })), temoin, `graine ${seed} ${famille}`)
+  }
 })
 
 test('un Serment sans reliques endort la famille imposée', () => {

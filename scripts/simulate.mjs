@@ -886,7 +886,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         state.degats += Math.min(dmg + clic, hp)
         state.degatsElan += Math.max(0, Math.min(elance, hp) - sobre)
         state.degatsTir += Math.max(0, Math.min(dmg, hp) - elance)
-        if (seuils.some(p => hp > p && hp - dmg - clic <= p)) faille = BREACH_TICKS + eff.breachTicks + familles.failleTicks
+        if (seuils.some(p => hp > p && hp - dmg - clic <= p)) faille = BREACH_TICKS + eff.breachTicks
         surplus = Math.max(0, dmg - Math.max(0, hp))
         hp -= dmg + clic
         if (finished(techniques, hp, pvMax)) hp = 0

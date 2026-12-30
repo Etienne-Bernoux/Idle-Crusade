@@ -19,8 +19,8 @@
   {/if}
   {#if rarity === 'mythique'}<span class="relic-spark" aria-hidden="true">✨</span>{/if}
   {#if size >= 36}
-    {#each marques as m, i (m.id)}
-      <span class="relic-marque" class:second={i > 0} class:grise={porte && !m.palier} class:allumee={porte && m.palier}
+    {#each marques as m (m.id)}
+      <span class="relic-marque" class:grise={porte && !m.palier} class:allumee={porte && m.palier}
         style:--couleur={m.couleur} data-famille={m.id} aria-hidden="true">{m.emoji}</span>
     {/each}
   {/if}
@@ -64,7 +64,6 @@
     border: 1px solid var(--leather-light);
     border-radius: 50%;
   }
-  .relic-marque.second { right: -5px; left: auto; }
   .relic-marque.grise { filter: grayscale(1) brightness(0.8); }
   .relic-marque.allumee { border: 2px solid var(--couleur); box-shadow: 0 0 6px var(--couleur); }
   img {

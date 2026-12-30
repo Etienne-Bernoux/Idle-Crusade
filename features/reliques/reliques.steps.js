@@ -228,8 +228,9 @@ Then('la patine est {string} et multiplie le bonus par {nombre}', function (pali
 
 Given('la relique {string} {rarete} à +{int} est équipée', function (nom, rarity, niveau) {
   const defId = definition(nom)
-  const relique = { uid: PORTEE, defId, rarity, level: niveau }
-  this.partie = { ...this.partie, equipped: { [RELIQUES[defId].slot]: relique }, nextReliqueUid: PORTEE + 1 }
+  const portees = this.partie?.equipped ?? {}
+  const uid = PORTEE + Object.keys(portees).length
+  this.partie = { ...this.partie, equipped: { ...portees, [RELIQUES[defId].slot]: { uid, defId, rarity, level: niveau } }, nextReliqueUid: uid + 1 }
 })
 
 When('la relique équipée reçoit un coup de marteau', async function () {
@@ -722,4 +723,9 @@ When('la relique pastille {string} est touchée', async function (texte) {
 Then('la relique de famille montre {string} comme {string}', async function (nom, etat) {
   const ligne = this.page.locator('.famille-piece', { hasText: nom })
   await attendre(this, async () => (await ligne.locator('.famille-etat').textContent())?.trim() === etat, `« ${nom} » n'est pas « ${etat} »`)
+})
+
+Then('la relique de famille annonce {string}', async function (texte) {
+  await attendre(this, async () => (await this.page.locator('.famille-detail').innerText()).includes(texte),
+    `le détail de famille n'annonce pas « ${texte} »`)
 })
