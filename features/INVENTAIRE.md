@@ -369,7 +369,7 @@ Non couvert : règle dans App.svelte
 - Ce qui est remis à zéro (`doLegende`, 1014).
 
 ### depart
-Modules : `depart.js`, `avant-garde.js`. Sondes voisines : `depart.mjs`, `avantgarde.mjs`.
+Modules : `depart.js`, `avant-garde.js`, `depart-choisi.js`. Sondes voisines : `depart.mjs`, `avantgarde.mjs`, `depart-choisi.mjs`.
 - `logique` Le héraut sonne quand l'ennemi demande plus de cinq minutes (`depart.js`)
 - `logique` Le héraut se tait seulement sous deux minutes et demie (`depart.js`)
 - `logique` Le héraut se tait si la Croisade n'achète rien de nouveau (`depart.js`)
@@ -381,6 +381,10 @@ Modules : `depart.js`, `avant-garde.js`. Sondes voisines : `depart.mjs`, `avantg
 - `logique` Parti en Avant-garde, il faut encore cinq zones pour repartir (`avant-garde.js`)
 - `navigateur` Partir en Avant-garde commence à la zone annoncée
 - `navigateur` Le héraut apparaît quand l'armée cale
+- `logique` Le départ choisi coûte 100 points une fois et s'arrête cinq zones sous le record (`depart-choisi.js`)
+- `logique` Le départ choisi ouvre les troupes des zones sautées, qui ne comptent qu'après cinq boss (`depart-choisi.js`)
+- `navigateur` Acheter le départ choisi, puis choisir sa zone en entrant dans la Légende ou à la Croisade
+- `navigateur` Sous un Serment le départ choisi attend ; parti trop loin, la Croisade de retour ne compte pas
 
 Non couvert : règle dans App.svelte
 - L'Avant-garde n'existe qu'aux Terres de Croisade (`avantGardeZone`, 881).

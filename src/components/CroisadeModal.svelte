@@ -10,6 +10,7 @@
   import { fermable } from '../lib/modal.js'
   import { formatNumber, formatExact } from '../lib/format.js'
   import SermentPicker from './SermentPicker.svelte'
+  import ChoixDepart from './ChoixDepart.svelte'
   import { SERMENTS, sceauxGagnes, sermentTenu, sermentsEnVue, sermentsOuverts, noeudsManquants } from '../lib/serments.js'
 
   export let canPrestige = false
@@ -33,6 +34,10 @@
   export let sceaux = {}
   export let treeNodes = []
   export let zonesVaincues = 0
+  export let departAchete = false
+  export let choixDepart = {}
+  export let onZone = () => {}
+  export let restants = 0
   export let avantGardeZone = 1
   export let avantGardeNom = ''
   export let seuil = 0
@@ -45,7 +50,7 @@
   export let onClose = () => {}
 
   $: biomeChoisi = biomes.find(b => b.picked)?.name ?? ''
-  $: departChoisi = avantGardeZone > 1 ? ` · zone ${pendingAvantGarde ? avantGardeZone : 1}` : ''
+  $: departChoisi = !departAchete && avantGardeZone > 1 ? ` · zone ${pendingAvantGarde ? avantGardeZone : 1}` : ''
   $: voeuChoisi = voeuRows.find(v => v.picked)?.name ?? 'Aucun Vœu'
   $: avecVoeux = voeuRows.some(v => v.unlocked)
   $: sermentChoisi = pendingSerment
@@ -63,6 +68,9 @@
           <span class="crusade-gain-value">+{formatNumber(pending)}</span>
           <span class="crusade-gain-label">🏆 Points de Gloire</span>
         </div>
+        {#if restants}
+          <p class="boss-restants">Bats encore {restants} boss pour que les zones sautées comptent.</p>
+        {/if}
         <div class="crusade-detail">
           Pour {formatNumber(wavesCleared)} vagues vaincues sur {zonesCleared} zone{zonesCleared > 1 ? 's' : ''}{#if biomeInfo.hpMult > 1}
           dans les {biomeInfo.name}{/if}.
@@ -141,8 +149,11 @@
           </details>
         {/if}
         {#if pendingSerment}
-          <div class="crusade-seul">Un Serment se jure seul : tu repars de la zone 1, dans les Terres de Croisade, sans Vœu.</div>
+          <div class="crusade-seul">Un Serment se jure seul : tu repars de la zone 1, dans les Terres de Croisade, sans Vœu.{#if departAchete} Le départ choisi attendra la fin du Serment.{/if}</div>
         {:else}
+          {#if departAchete}
+            <ChoixDepart {...choixDepart} {onZone} />
+          {/if}
           <div class="biome-picker">
             <details class="croisade-section section-biomes">
               <summary><span class="section-nom">Où repartir</span><span class="section-choix">{biomeChoisi}{departChoisi}</span></summary>
@@ -172,7 +183,7 @@
                     {/if}
                   </button>
                 {/each}
-                {#if avantGardeZone > 1}
+                {#if !departAchete && avantGardeZone > 1}
                   <div class="biome-picker-title" style="margin-top:12px">D'où repartir ?</div>
                   <button class="biome-option depart-option" class:picked={!pendingAvantGarde} on:click={() => pendingAvantGarde = false}>
                     <span class="biome-option-icon">🚩</span>
@@ -247,6 +258,9 @@
           <div class="crusade-progress">
             Zones vaincues : <strong>{zonesCleared} / {seuil}</strong>
           </div>
+          {#if restants}
+            <p class="boss-restants">Bats encore {restants} boss pour que les zones sautées comptent.</p>
+          {/if}
         </div>
         <SermentPicker {sceaux} {treeNodes} jurable={false} />
       {/if}
@@ -292,6 +306,7 @@
   .section-corps { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
   .section-serments :global(.serments) { margin-top: 0; padding: 8px; }
   .biome-picker { margin-top: 0; gap: 0; }
+  .boss-restants { color: var(--gold); }
   .crusade-serment { margin-top: 6px; color: var(--gold); }
   .crusade-seul { margin-top: 12px; padding: 10px; font-size: 0.9rem; color: var(--parchment); background: rgba(0, 0, 0, 0.25); border-radius: 4px; }
   .achats { margin-bottom: 14px; }

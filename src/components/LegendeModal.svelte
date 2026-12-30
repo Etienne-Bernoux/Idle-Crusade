@@ -10,8 +10,12 @@
   import { fermable } from '../lib/modal.js'
   import { formatNumber, formatFine, formatExact } from '../lib/format.js'
   import TroupesLegende from './TroupesLegende.svelte'
+  import DepartChoisiCarte from './DepartChoisiCarte.svelte'
 
   export let canLegende = false
+  export let departAchete = false
+  export let restants = 0
+  export let onDepart = () => {}
   export let troupes = []
   export let onTroupe = () => {}
   export let pending = 0
@@ -59,6 +63,7 @@
         <span class="crusade-gain-value">+{formatNumber(pending)}</span>
         <span class="crusade-gain-label">✨ Points de Légende</span>
       </div>
+      {#if restants}<p class="boss-restants">Bats encore {restants} boss pour que les zones sautées comptent.</p>{/if}
       <div class="niveaux">
         <div class="niveaux-pions" aria-hidden="true">
           {#each Array(Math.min(pending, NIVEAUX_MAX)) as _}<span>⬆️</span>{/each}{#if pending > NIVEAUX_MAX}<span>…</span>{/if}
@@ -104,10 +109,12 @@
         <div class="crusade-progress">
           Plus profond atteint : <strong>{legendeDeepest} / {seuil}</strong>
         </div>
+        {#if restants}<p class="boss-restants">Bats encore {restants} boss pour que les zones sautées comptent.</p>{/if}
       </div>
     {/if}
 
     <TroupesLegende rows={troupes} points={legendePoints} onChoisir={id => choisie = id} />
+    <DepartChoisiCarte owned={departAchete} points={legendePoints} onAcheter={onDepart} />
 
     <div class="biome-picker">
       <div class="biome-picker-title">
@@ -198,6 +205,7 @@
 
 <style>
   .deblocage { text-align: center; }
+  .boss-restants { margin-bottom: 10px; text-align: center; color: var(--gold); }
   .deblocage-skin { width: 144px; height: 144px; object-fit: contain; image-rendering: pixelated; }
   .buy-modes { padding: 0; border-bottom: none; }
   .buy-mode { min-height: 44px; }

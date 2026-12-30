@@ -46,6 +46,8 @@
   import { upgradeSlots } from './lib/relique-compare.js'
   import { famillesPortees, effetsDeFamille, changementsSiPortee, paliersChanges, annonceFamille } from './lib/familles.js'
   import { zoneDeDepart, croisadeOuverte, butinSaute, departSauve } from './lib/avant-garde.js'
+  import { buyDepart, zoneMaxDepart, bornerDepart, troupesOuvertes, bossRestants, profondeurComptee, retourOuvert } from './lib/depart-choisi.js'
+  import DepartLegende from './components/DepartLegende.svelte'
   import { armeeDeDepart, rallier, annonceDeRalliement } from './lib/ralliement.js'
   import StatsModal from './components/StatsModal.svelte'
   import { ARMY_FACTORS, BASE_FACTORS, FERVOR_FACTORS, GLORY_FACTORS, GOLD_FACTORS, factorList, product, goldEarned, gloryEarned, tierDps } from './lib/factors.js'
@@ -157,6 +159,9 @@
   let pendingVoeu = null
   let pendingAvantGarde = false
   let runDepart = 1
+  let departAchete = false
+  let departChoisi = 1
+  let choixLegende = false
   let serment = null
   let pendingSerment = null
   let sceaux = {}
@@ -1282,7 +1287,8 @@
     }))
 
   // --- Croisade (prestige) ---
-  $: canPrestige = croisadeOuverte(zonesCleared, runDepart)
+  $: croisadeMeritee = croisadeOuverte(zonesCleared, runDepart)
+  $: canPrestige = croisadeMeritee || retourOuvert(departAchete, runDepart)
   $: zonesJouees = zonesCleared - (runDepart - 1)
   $: avantGardeZone = pendingBiome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
   $: gloryChain = factorList(GLORY_FACTORS, {
@@ -1295,8 +1301,46 @@
     biomeReward: biomeEffects(biome).rewardMult,
     biomeRule: biomeEffects(biome).gloireMult,
   })
-  $: pendingGloire = gloryEarned(gloireGain(wavesCleared, zonesCleared), gloryChain)
-  $: croisadeAchats = canPrestige ? croisadeBuys(gloire, pendingGloire, treeNodes, echoes) : []
+  $: profondeurGloire = profondeurComptee(zonesCleared, runDepart)
+  $: restants = bossRestants(zonesCleared, runDepart)
+  $: pendingGloire = gloryEarned(gloireGain(wavesCleared, profondeurGloire), gloryChain)
+  $: departPropose = bornerDepart(departChoisi, deepestEver)
+  $: choixDeBiome = choixDeDepart(departPropose, deepestEver, pendingBiome)
+  $: choixDeLegende = choixDeDepart(departPropose, deepestEver, DEFAULT_BIOME)
+
+  function choixDeDepart(zone, record, biomeId) {
+    const { name, bgSprite } = zoneOf(zone, biomeId)
+    return {
+      zone, max: zoneMaxDepart(record), nom: name, visuel: SPRITE_URLS[bgSprite] ?? null,
+      troupes: troupesOuvertes(zone).map(id => TROOPS[id].name),
+    }
+  }
+
+  function choisirDepart(zone) {
+    departChoisi = bornerDepart(zone, deepestEver)
+    saveNow(state())
+  }
+
+  function acheterDepart() {
+    const res = buyDepart(departAchete, legendePoints)
+    if (!res) return
+    departAchete = true
+    legendePoints = res.points
+    lecteur.reveiller()
+    sonner('legendaire')
+    saveNow(state())
+  }
+
+  function demanderLegende() {
+    if (departAchete) choixLegende = true
+    else doLegende()
+  }
+
+  function orDeDepart(zone, fx, voeuMult) {
+    const porte = orDesReliques(effetsPortes(emplacementsOuverts(), equipped, fx.relicEffectMult * legFx.relicMult * achFx.relicMult * voeuMult, maintenant))
+    return Math.floor(butinSaute(zone, biome) * porte * fx.goldMult * legFx.goldMult * achFx.goldMult)
+  }
+  $: croisadeAchats = croisadeMeritee ? croisadeBuys(gloire, pendingGloire, treeNodes, echoes) : []
 
   // --- Succès ---
   // Instantané recalculé par Svelte : la vérification suit l'état sans qu'aucun
@@ -1462,6 +1506,8 @@
   // fait d'elle un vrai changement d'échelle et pas une Croisade en plus grand.
   function doLegende() {
     if (!canLegende) return
+    const depart = departAchete ? bornerDepart(departChoisi, deepestEver) : 1
+    choixLegende = false
     army?.march()
     legendePoints += pendingLegende
     legendeCount += 1
@@ -1478,7 +1524,7 @@
     biome = DEFAULT_BIOME
     pendingBiome = DEFAULT_BIOME
     pendingAvantGarde = false
-    runDepart = 1
+    runDepart = depart
     gold = 0
     counts = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
     repos = []
@@ -1489,10 +1535,10 @@
     elan = null
     tir = tirSansBonus(tir)
     manche = null
-    currentZone = 1
+    currentZone = depart
     wave = 1
-    zonesUnlocked = 1
-    zonesCleared = 0
+    zonesUnlocked = depart
+    zonesCleared = depart - 1
     wavesCleared = 0
     mobIdx = 0
     showLegendeScreen = false
@@ -1502,8 +1548,14 @@
     zonesForcees = 0
     resetWonders()
     reserve = 0
+    if (depart > 1) {
+      const fx = currentMeta()
+      gold = fx.startGold + orDeDepart(depart, fx, 1)
+      counts = armeeDeDepart(depart, fx)
+    }
     spawnNextEnemy()
     lastTickAt = performance.now()
+    annoncerRegle()
     victoryMessage = `✨ LÉGENDE #${legendeCount} ✨`
     showVictoryToast = true
     later(() => showVictoryToast = false, 3000)
@@ -1517,7 +1569,7 @@
     if (!canPrestige) return
     army?.march()
     gloire += pendingGloire
-    prestigeCount += 1
+    if (croisadeMeritee) prestigeCount += 1
     // Le biome retenu dans l'écran de Croisade prend effet maintenant.
     if (biome === 'neant') neantCrusades += 1
     const manque = serment && !sermentTenu(serment, zonesCleared) ? serment.id : null
@@ -1528,10 +1580,11 @@
     voeu = serment ? null : resolveVoeu(pendingVoeu, treeNodes)
     // Le départ du nouveau run est celui que l'Arbre a payé : or, troupes et
     // zones déjà conquises. Sans arbre, c'est un reset sec (0 / 0 / zone 1).
-    runDepart = !serment && pendingAvantGarde && biome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
+    runDepart = serment ? 1
+      : departAchete ? bornerDepart(departChoisi, deepestEver)
+      : pendingAvantGarde && biome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
     const depart = metaSousSerment(serment?.id, treeEffects(treeNodes, echoes))
-    const orPorte = orDesReliques(effetsPortes(usableSlots, equipped, depart.relicEffectMult * legFx.relicMult * achFx.relicMult * vowFx.relicMult, maintenant))
-    gold = depart.startGold + Math.floor(butinSaute(runDepart, biome) * orPorte * depart.goldMult * legFx.goldMult * achFx.goldMult)
+    gold = depart.startGold + orDeDepart(runDepart, depart, vowFx.relicMult)
     counts = armeeDeDepart(runDepart, depart)
     repos = []
     troopUpgrades = {}
@@ -2284,7 +2337,7 @@
         deepestEver = Math.max(deepestEver, currentZone)   // record permanent
         const capAfter = maxForgeLevel(deepestEver)
         if (withAnim) feats = [...feats, ...cransGagnes(recordAvant, deepestEver).map(c => ({ sprite: c.sprite, text: `Tambour : ${c.name} !` }))]
-        legendeDeepest = Math.max(legendeDeepest, currentZone)
+        legendeDeepest = Math.max(legendeDeepest, profondeurComptee(zonesCleared, runDepart))
         if (treeNodes.length === 0) deepestNoTree = Math.max(deepestNoTree, currentZone)
         if (!biomesSeen.includes(biome)) biomesSeen = [...biomesSeen, biome]
         const sceauxAvant = sceaux
@@ -2424,7 +2477,7 @@
     goldChain: goldChain(bossFx.goldMult), fervorChain: fervorChain(elanFx), relicGoldMult,
     killGold: recompense(enemy.gold, product(fervorChain(elanFx))),
     revenue: armeeDps > 0 && baseDmgMult && lasting ? revenuCourant() : 0,
-    wavesCleared, gloire, gloryChain, pendingGloire, canPrestige, runDepart, zonesBattues,
+    wavesCleared, gloire, gloryChain, pendingGloire, canPrestige, runDepart, profondeurGloire, zonesBattues,
     relicCount: butinsParBoss(), dropWeights, inventoryCap, inventoryLength: inventoryRows.length,
     zonesUnlocked, activeTiming, activeLeft: remaining(activeEnds), cooldownLeft: cooldownsLeft(cooldownEnds, activeState, performance.now()),
     records: { wavesTotal, bossKills, critCount, activesCast, prestigeCount, legendeCount, deepestEver, goldTotal,
@@ -2440,7 +2493,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
-      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops,
+      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops, departAchete, departChoisi,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, tir, golden, vein,
@@ -2479,6 +2532,8 @@
     legendeCount = Math.max(0, Math.floor(raw.legendeCount ?? 0))
     pantheonRespecUsed = raw.pantheonRespecUsed === true
     legendTroops = sanitizeTroopLegends(raw.legendTroops)
+    departAchete = raw.departAchete === true
+    departChoisi = Math.max(1, Math.floor(raw.departChoisi ?? 1))
     achievements = sanitizeAchievements(raw.achievements)
     conseil = sanitizeConseil(raw.conseil, Date.now())
     frappeNiveau = clampFrappe(raw.frappeNiveau)
@@ -2640,13 +2695,13 @@
       </button>
       <button
         class="header-btn crusade"
-        class:ready={canPrestige}
+        class:ready={croisadeMeritee}
         on:click={() => showPrestigeScreen = true}
       >
         {#if herald === 'croisade'}<Herald target="croisade" />{/if}
         <span class="icon">⚔</span>
         <span class="label">Croisade</span>
-        {#if canPrestige}<span class="badge">+{formatNumber(pendingGloire)}</span>{/if}
+        {#if croisadeMeritee}<span class="badge">+{formatNumber(pendingGloire)}</span>{/if}
       </button>
       {#if legendeCount > 0 || legendeDeepest >= LEGENDE_MIN_ZONE - 2}
         <button
@@ -3100,7 +3155,12 @@
     <LegendeModal {canLegende} pending={pendingLegende} {legendeDeepest} {legendePoints}
       seuil={LEGENDE_MIN_ZONE} rows={pantheonRows} {serment} aDesSceaux={sceauxGagnes(sceaux).length > 0}
       troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), awake: legendAwake(l.id, troopUpgrades), troopName: TROOPS[l.troop].name, spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
-      respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={doLegende} onClose={() => showLegendeScreen = false} />
+      respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={demanderLegende} onClose={() => { if (!choixLegende) showLegendeScreen = false }}
+      {departAchete} {restants} onDepart={acheterDepart} />
+  {/if}
+
+  {#if showLegendeScreen && choixLegende}
+    <DepartLegende choix={choixDeLegende} onZone={choisirDepart} onLegende={doLegende} onClose={() => choixLegende = false} />
   {/if}
 
   {#if showPrestigeScreen}
@@ -3108,6 +3168,7 @@
       {zonesBattues} {zonesForcees}
       {biomeInfo} {gold} {deepestEver} {biome} biomes={biomeChoices} {voeuRows} {upcomingBiome}
       bind:pendingBiome bind:pendingVoeu bind:pendingAvantGarde bind:pendingSerment
+      {departAchete} choixDepart={choixDeBiome} onZone={choisirDepart} {restants}
       {serment} {sceaux} {treeNodes} zonesVaincues={zonesCleared} featPct={meta.featPct}
       {avantGardeZone} avantGardeNom={zoneOf(avantGardeZone, DEFAULT_BIOME).name}
       seuil={PRESTIGE_MIN_ZONES} zoneSeuil={zoneOf(runDepart - 1 + PRESTIGE_MIN_ZONES, biome).name}
