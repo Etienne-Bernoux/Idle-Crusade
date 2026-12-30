@@ -44,6 +44,12 @@ Modules : `reliques.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chanc
 - `navigateur` Le titre du sac et son bouton comptent les places en sortes
 - `logique` `navigateur` Les filtres d'emplacement, de rareté et « Mieux » se combinent, ne sont pas retenus, et « Tout voir » les retire (`filterSections`, `relique-compare.js`)
 - `navigateur` Une fusion sans geste se lit dans la transition de zone, le sac, le résumé de chargement ou au retour sur l'onglet (`rangement.js`)
+- `logique` Le rang mythique ne tombe jamais au butin, se range avant la légendaire et ne fond ni seul ni sac plein (`reliques.js`)
+- `logique` À bonus égal, la mythique se range avant la légendaire (`rankCandidates`)
+- `navigateur` Trois légendaires proposent la fusion, au bouton du sac et en carte ; deux non, ni une mythique déjà possédée, ni après un sacrifice (`fusionsMythiques`)
+- `navigateur` Un toucher fond les trois et joue la scène, un double toucher n'en consomme pas six, un rechargement ne perd rien
+- `navigateur` La mythique prend le niveau et la place de la légendaire portée de sa sorte ; sinon elle attend au sac, et la carte dit quand une copie forgée y passe (`forgerMythique`)
+- `navigateur` Le panneau dit la règle d'une mythique portée, et pourquoi elle dort (zone, Serment)
 
 Non couvert : règle dans App.svelte
 - Les nœuds de l'Arbre qui agrandissent le sac (`addToInventory`).

@@ -253,6 +253,12 @@ d'offrir un choix.
   20 soldats en zone 2, 20 chevaliers en zone 4, puis 30 paysans libérés par boss vaincu. L'écran de victoire
   annonce qui arrive. Mesures et pistes écartées dans [DESIGN.md](DESIGN.md).
 
+## Les reliques à pouvoir (SAC-02)
+
+- [x] Trois légendaires pareilles se fondent au toucher en une mythique, qui change une règle de tour selon
+  son emplacement. Mesures dans [DESIGN.md](DESIGN.md).
+- [ ] Le sac à 90 places (SAC-01).
+
 ## L'écran des statistiques (V5-12)
 
 Bouton « Stats » dans l'en-tête. Les facteurs des dégâts, de l'or et de la Gloire sont des listes

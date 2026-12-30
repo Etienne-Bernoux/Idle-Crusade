@@ -179,6 +179,18 @@ Then('la partie rouverte possède {string} et {string}', async function (premier
   assert.deepEqual((await rouvrir()).treeNodes.map(id => nodeById(id).name), [premier, second])
 })
 
+Given('une partie qui porte une mythique à +{int} et garde {int} légendaires', function (niveau, nombre) {
+  const arme = { uid: 1, defId: 'hache_brisee', rarity: 'mythique', level: niveau, equippedAt: 1000 }
+  const inventory = Array.from({ length: nombre }, (_, i) => ({ uid: 2 + i, defId: 'oriflamme', rarity: 'legendaire', level: 0 }))
+  this.jeu = { gold: 1, inventory, equipped: { arme, armure: null, banniere: null, amulette: null }, nextReliqueUid: 2 + nombre }
+})
+
+Then('la partie rouverte porte la même mythique et garde ses {int} légendaires', function (nombre) {
+  assert.deepEqual(this.rouverte.equipped.arme, this.jeu.equipped.arme)
+  assert.equal(this.rouverte.inventory.length, nombre)
+  assert.deepEqual(this.rouverte.inventory, this.jeu.inventory)
+})
+
 When('le code de cette partie est copié puis collé', function () {
   this.lecture = parseImport(exportSave(this.jeu))
   this.rouverte = this.lecture.data

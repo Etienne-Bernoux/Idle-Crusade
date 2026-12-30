@@ -94,3 +94,11 @@ test('tapping an active filter removes it, another value of the group replaces i
   assert.equal(toggleFilter(rare, 'rarity', 'commun').rarity, 'commun')
   assert.equal(isFiltered(toggleFilter(rare, 'rarity', 'rare')), false)
 })
+
+test('at equal numbers the mythic ranks before the legendary', () => {
+  const items = [
+    { slot: 'arme', effect: dmg(5), key: 'legendary', relic: { rarity: 'legendaire' } },
+    { slot: 'arme', effect: dmg(5), key: 'mythic', relic: { rarity: 'mythique' } },
+  ]
+  assert.deepEqual(rankCandidates(porte('arme', dmg(10)), items).map(i => i.key), ['mythic', 'legendary'])
+})

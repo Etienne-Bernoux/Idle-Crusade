@@ -19,6 +19,7 @@
   import Herald from './components/Herald.svelte'
   import ArmyRanks from './components/ArmyRanks.svelte'
   import EvolutionScene from './components/EvolutionScene.svelte'
+  import MythicScene from './components/MythicScene.svelte'
   import RankStars from './components/RankStars.svelte'
   import Sceau from './components/Sceau.svelte'
   import SermentStrip from './components/SermentStrip.svelte'
@@ -59,7 +60,7 @@
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
-  import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, BASE_INVENTORY_CAP,
+  import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, fusionsMythiques, forgerMythique, BASE_INVENTORY_CAP,
     applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, sacrificeCandidates, sacrificeRelique, SACRIFICE_COUNT,
     stackInventory } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
@@ -437,6 +438,35 @@
     later(() => { if (my === forgeFxId) forgeFx = null }, 1000)
   }
 
+  let mythicScene = null
+  let mythicSceneId = 0
+  function triggerMythicScene(relic) {
+    const my = ++mythicSceneId
+    mythicScene = { key: my, relic }
+    later(() => { if (my === mythicSceneId) sonner('legendaire') }, 900)
+    later(() => { if (my === mythicSceneId) mythicScene = null }, 2800)
+  }
+
+  function fondreMythique(defId) {
+    const res = forgerMythique(inventory, equipped, defId, nextReliqueUid)
+    if (!res) return
+    inventory = res.inventory
+    equipped = res.portee ? { ...res.equipped, [RELIQUES[defId].slot]: horodater(res.relic, res.relic.equippedAt ?? Date.now()) } : res.equipped
+    nextReliqueUid += 1
+    saveNow(state())
+    triggerMythicScene(res.relic)
+  }
+
+  function pouvoirAffiche(relic, zone, dort) {
+    if (relic.rarity !== 'mythique') return null
+    const slot = RELIQUES[relic.defId].slot
+    const reveil = slot === 'banniere' ? 11 : 16
+    return {
+      ...POUVOIRS[slot],
+      sommeil: dort ? 'ton Serment le fait dormir' : zone < reveil ? `dort jusqu'à la zone ${reveil}` : null,
+    }
+  }
+
   function triggerForgeHit(kind, slot, level) {
     triggerForgeFx({ kind, slot, big: level % RELIC_TIER_LEVELS === 0 })
     lecteur.reveiller()
@@ -513,6 +543,7 @@
       funded: cost ? Math.min(1, Math.max(0, gold / cost)) : 1,
       color: RARITIES[relic.rarity].color,
       rarityLabel: RARITIES[relic.rarity].label,
+      pouvoir: pouvoirAffiche(relic, currentZone, reliquesDorment),
     }
   })
 
@@ -522,6 +553,7 @@
   $: inventoryRows = stackInventory(inventory).map(s => ({ ...s, def: RELIQUES[s.relic.defId], effect: applyRelicMult(s.effect, relicBoost) }))
 
   $: bagUpgrades = upgradeSlots(equippedRows, inventoryRows)
+  $: fusions = fusionsMythiques(inventory, equipped).map(f => ({ ...f, def: RELIQUES[f.defId] }))
 
   function equip(relic) {
     // Horodaté à l'équipement : la Patine mûrit à partir d'ici, et repart de
@@ -2795,7 +2827,7 @@
   <RelicPanel dorment={reliquesDorment} rows={equippedRows} totals={relicTotals}
     capNext={forgeCapNext} capNextName={forgeCapNext ? zoneOf(forgeCapNext.zone, biome).name : ''}
     fx={forgeFx} {tierOpened} closed={RELIQUE_SLOTS.slice(usableSlots.length).map(s => SLOT_LABELS[s])}
-    bagCount={inventoryRows.length} upgrades={bagUpgrades}
+    bagCount={inventoryRows.length} upgrades={bagUpgrades} mythique={fusions.length > 0}
     waiting={equippedRows.filter(r => !r.relic && bagUpgrades.includes(r.slot)).map(r => r.slot)}
     onForge={forgeSlot} onOpenBag={() => showBag = true} />
 
@@ -2841,12 +2873,13 @@
   {/if}
 
   {#if evolution}{#key evolution.key}<EvolutionScene {evolution} />{/key}{/if}
+  {#if mythicScene}{#key mythicScene.key}<MythicScene relic={mythicScene.relic} def={RELIQUES[mythicScene.relic.defId]} />{/key}{/if}
 
   {#if showStats}
     <StatsModal stats={statsState} onClose={() => showStats = false} />
   {/if}
   {#if showBag}
-    <RelicBagModal dorment={reliquesDorment} rows={equippedRows} items={inventoryRows} places={inventoryCap} rangement={rangementSac}
+    <RelicBagModal dorment={reliquesDorment} {fusions} onFuse={fondreMythique} rows={equippedRows} items={inventoryRows} places={inventoryCap} rangement={rangementSac}
       fx={forgeFx} onSacrifice={sacrifice} onEquip={equip} onClose={() => showBag = false} />
   {/if}
 

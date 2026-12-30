@@ -56,3 +56,8 @@ Fonctionnalité: Emporter sa partie avec un code
     Alors l'écran affiche "PARTIE CHARGÉE"
     Et la partie à l'écran se joue à "Cathédrale Profanée"
     Et la partie à l'écran compte 777 paysans
+
+  Scénario: Le code garde une mythique et les légendaires qui attendent leur fusion
+    Étant donné une partie qui porte une mythique à +3 et garde 3 légendaires
+    Quand le code de cette partie est copié puis collé
+    Alors la partie rouverte porte la même mythique et garde ses 3 légendaires
