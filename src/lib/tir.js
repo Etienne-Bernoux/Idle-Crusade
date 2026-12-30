@@ -104,7 +104,9 @@ function hasard(graine) {
   }
 }
 
-export function planDeTir(graine) {
+const RENFORTS = [{ de: 1500, jusqua: 2600 }, { de: 8200, jusqua: 8900 }]
+
+export function planDeTir(graine, { dorees = 1, cibleMult = 1 } = {}) {
   const rng = hasard(graine)
   const plan = [PREMIERE]
   let ligne = 0
@@ -121,14 +123,19 @@ export function planDeTir(graine) {
       }
     }
   }
-  plan.push({ id: plan.length, taille: 'doree', mode: 'glisse', sens: rng() < 0.5 ? 1 : -1, y: 0.26, onde: 0.12, ne: 4600 + Math.floor(rng() * 2600), duree: 2700 })
-  return plan
+  const doree = (ne) => ({ id: plan.length, taille: 'doree', mode: 'glisse', sens: rng() < 0.5 ? 1 : -1, y: 0.26, onde: 0.12, ne, duree: 2700, ...(dorees > 1 && { lune: true }) })
+  plan.push(doree(4600 + Math.floor(rng() * 2600)))
+  for (const { de, jusqua } of RENFORTS.slice(0, dorees - 1)) {
+    const ne = de + Math.floor(rng() * (jusqua - de))
+    plan.push(doree(ne))
+  }
+  return cibleMult > 1 ? plan.map(c => ({ ...c, gros: cibleMult })) : plan
 }
 
 export function placeCible(cible, t, champ) {
   const age = t - cible.ne
   if (age < 0 || age > cible.duree) return null
-  const r = RAYONS[cible.taille] * (champ.w >= LARGE_ECRAN ? GROSSISSEMENT : 1)
+  const r = RAYONS[cible.taille] * (champ.w >= LARGE_ECRAN ? GROSSISSEMENT : 1) * (cible.gros ?? 1)
   if (cible.mode === 'surgit') {
     const leve = Math.min(1, age / LEVEE_MS, (cible.duree - age) / LEVEE_MS)
     return { x: r + cible.x * (champ.w - 2 * r), y: Math.max(r, cible.y * champ.h), r, leve }
@@ -139,8 +146,8 @@ export function placeCible(cible, t, champ) {
   return { x: avance * (champ.w + 2 * r) - r, y: Math.max(r, y), r, leve: 1 }
 }
 
-export function mancheNeuve(graine) {
-  return { plan: planDeTir(graine), t: 0, decompte: DECOMPTE_MS, pret: 0, score: 0, serie: 0, meilleure: 0, tirs: 0, touchees: [], finie: false }
+export function mancheNeuve(graine, options) {
+  return { plan: planDeTir(graine, options), t: 0, decompte: DECOMPTE_MS, pret: 0, score: 0, serie: 0, meilleure: 0, tirs: 0, touchees: [], finie: false }
 }
 
 export function mancheAvance(manche, dt) {

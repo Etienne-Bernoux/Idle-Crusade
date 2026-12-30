@@ -39,6 +39,8 @@ Fichiers : `effets`, `butin`, `forge`, `fusion`, `sacrifice`, `inventaire`, `pat
 Modules : `reliques.js`, `familles.js`, `relique-compare.js`, `patine.js`, `prestige.js` (chances de rareté).
 - `logique` Vingt-quatre sortes, six par emplacement, à chances égales au butin, sauf la part que chaque relique portée attire vers sa sorte (`reliques.js`)
 - `logique` Une relique du sac se compare à celle portée dans son emplacement (`relique-compare.js`)
+- `logique` `navigateur` Les Oiseleurs retiennent les oiseaux plus longtemps, puis les rappellent plus tôt (`visiteur.js`)
+- `logique` `navigateur` La Meute ajoute des cibles dorées au Pas de tir, puis agrandit toutes les cibles (`tir.js`)
 - `logique` Deux puis quatre reliques portées d'une famille l'éveillent ; un Serment l'endort, un emplacement fermé ne compte pas (`familles.js`)
 - `logique` Une relique qui endort une famille n'est plus proposée à équiper, et la ligne du sac dit ce que le choix réveille (`familles.js`, `upgradeSlots`)
 - `logique` `navigateur` Une famille dont les effets ne sont pas encore livrés compte ses pièces, ne s'éveille pas et le dit (`familles.js`)

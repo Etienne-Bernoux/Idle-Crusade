@@ -63,7 +63,7 @@ import { pouvoirsActifs, placesEnPlus } from '../src/lib/pouvoirs.js'
 import { FAMILLE_IDS, PALIERS, effetsDeFamille, famillesPortees, piecesDe } from '../src/lib/familles.js'
 import { reglesDe, placer, colOuvert, tresorDuBoss, TRESOR_DU_TOUR } from '../src/lib/regles.js'
 import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
-import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
+import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, attenteTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
 import { COMPAGNONNAGES, compagnonnageMult, compagnonnageReuni, buyCompagnonnage } from '../src/lib/compagnonnages.js'
 import { frappeDamage, frappePrice, FRAPPE_MAX } from '../src/lib/frappe.js'
 import { RYTHME_NEUF, BATTEMENT_MS, jugerFrappe, laisserFiler, degatsDuClic, bonusCritique } from '../src/lib/rythme.js'
@@ -703,7 +703,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   const portees = () => SANS_RELIQUES ? [] : wornReliques(state.equipped, LIMITED_SLOTS ?? RELIQUE_SLOTS)
   const auButin = () => wornReliques(state.equipped, LIMITED_SLOTS ?? RELIQUE_SLOTS)
   const familles = famillesImposees(opts.famille, opts.famillePieces, opts.serment)
-  const delaiVisite = tirage => Math.round(delaiTicks(tirage, TICK_MS) * (1 - eff.lurePct / 100) * familles.attenteMult)
+  const delaiVisite = tirage => attenteTicks(tirage, TICK_MS, eff.lurePct, familles.attenteMult)
   let derniereCharge = 0
   let battement = 0
   let surplus = 0

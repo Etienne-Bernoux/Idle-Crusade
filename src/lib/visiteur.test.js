@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { VISITEUR_DELAI_MIN_MS, VISITEUR_DELAI_MAX_MS, OIE_SECONDES, OIE_PLANCHER_VICTIMES,
-  delaiTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './visiteur.js'
+  delaiTicks, attenteTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './visiteur.js'
 
 test('le délai reste entre les deux bornes', () => {
   assert.equal(delaiTicks(0, 800), VISITEUR_DELAI_MIN_MS / 800)
@@ -67,4 +67,14 @@ test('the forced visitor hook is inert in production without the test parameter'
   assert.equal(visiteurForce('oie', false, ''), 'oie')
   assert.equal(visiteurForce('toString', false, ''), null)
   assert.equal(visiteurForce(undefined, false, ''), null)
+})
+
+test('a longer stay stretches every visitor, chained ones included', () => {
+  assert.equal(dureeVisiteurMs('oie', 1, 1.5), 18000)
+  assert.equal(dureeVisiteurMs('colombe', 1, 1.5), 10500)
+})
+
+test('the wait shortens after the lure, not instead of it', () => {
+  assert.equal(attenteTicks(0.5, 800), delaiTicks(0.5, 800))
+  assert.equal(attenteTicks(0.5, 800, 20, 0.8), Math.round(delaiTicks(0.5, 800) * 0.8 * 0.8))
 })

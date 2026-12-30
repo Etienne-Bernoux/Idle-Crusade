@@ -34,6 +34,46 @@ Fonctionnalité: Les familles de reliques
     Quand les reliques portées sont "Peau de Loup, Bannière du Loup, Arc Lunaire"
     Alors la relique du sac "Amulette d'Os" annonce "🌙 complète la Meute" et reste à équiper
 
+  Plan du Scénario: les Oiseleurs retiennent les oiseaux, puis les rappellent plus tôt
+    Quand les reliques portées sont "<reliques>"
+    Alors la relique portée retient l'oie "<oie>" et la première colombe "<colombe>"
+    Et la relique portée ramène l'oiseau suivant après "<attente>" de l'attente
+
+    Exemples:
+      | reliques                                                                  | oie  | colombe | attente |
+      | Dague du Traître                                                          | 12 s | 7 s     | 100 %   |
+      | Dague du Traître, Cape de Plumes                                          | 18 s | 10,5 s  | 100 %   |
+      | Dague du Traître, Cape de Plumes, Étendard Ailé, Anneau du Corbeau        | 18 s | 10,5 s  | 80 %    |
+
+  @navigateur
+  Scénario: deux pièces des Oiseleurs gardent l'oiseau plus longtemps, et ça se voit
+    Étant donné la relique "Dague du Traître" rare à +0 est équipée
+    Et la relique "Cape de Plumes" rare à +0 est équipée
+    Et le jeu des reliques est ouvert avec ses oiseaux à la demande
+    Quand la relique attend l'oie
+    Alors la relique des Oiseleurs la montre avec sa traînée, pour "18 s", sans petit
+
+  @navigateur
+  Scénario: quatre pièces des Oiseleurs font voler un petit à côté, qu'on peut toucher
+    Étant donné la relique "Dague du Traître" rare à +0 est équipée
+    Et la relique "Cape de Plumes" rare à +0 est équipée
+    Et la relique "Étendard Ailé" rare à +0 est équipée
+    Et la relique "Anneau du Corbeau" rare à +0 est équipée
+    Et le jeu des reliques est ouvert avec ses oiseaux à la demande
+    Quand la relique attend l'oie
+    Et la relique du petit oiseau est touchée
+    Alors l'écran affiche "🪿 +"
+
+  Plan du Scénario: la Meute envoie plus de cibles dorées, puis des cibles plus grandes
+    Quand les reliques portées sont "<reliques>"
+    Alors la relique portée ouvre une manche à "<dorées>" cibles dorées, des cibles à "<taille>"
+
+    Exemples:
+      | reliques                                                     | dorées | taille |
+      | Peau de Loup                                                 | 1      | 100 %  |
+      | Peau de Loup, Bannière du Loup                               | 2      | 100 %  |
+      | Peau de Loup, Bannière du Loup, Arc Lunaire, Amulette d'Os   | 3      | 125 %  |
+
   @navigateur
   Scénario: la deuxième pièce allume la pastille et le sol, et le bandeau attend la fermeture du sac
     Étant donné la relique "Peau de Loup" rare à +0 est équipée
@@ -67,3 +107,14 @@ Fonctionnalité: Les familles de reliques
     Alors la relique compte à l'écran "🪘 2/4" et le sol de l'armée reste nu
     Quand la relique pastille "🪘 2/4" est touchée
     Alors la relique de famille annonce "Ses effets arrivent bientôt."
+
+  @navigateur
+  Scénario: la Meute complète se voit au Pas de tir
+    Étant donné mon record est la zone 3
+    Et la relique "Peau de Loup" rare à +0 est équipée
+    Et la relique "Bannière du Loup" rare à +0 est équipée
+    Et la relique "Arc Lunaire" rare à +0 est équipée
+    Et la relique "Amulette d'Os" rare à +0 est équipée
+    Et le jeu est ouvert
+    Quand la relique est mise à l’épreuve au Pas de tir
+    Alors la relique de la Meute montre une cible cerclée d'argent et une cible de lune

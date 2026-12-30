@@ -243,3 +243,41 @@ test('no arrow leaves during the countdown, while nocking or after the end', () 
   assert.equal(decocher(mancheAvance(manche, ENCOCHE_MS), point, MOBILE).tir.zone, 'mouche')
   assert.equal(decocher({ ...enJeu(1, 400), finie: true }, point, MOBILE).tir, null)
 })
+
+const GRAINES_MEUTE = Array.from({ length: 200 }, (_, i) => i + 1)
+const dorees = plan => plan.filter(c => c.taille === 'doree')
+
+test('the pack adds golden targets on top of the same base plan, all gone before the end', () => {
+  for (const graine of GRAINES_MEUTE) {
+    const base = planDeTir(graine)
+    assert.equal(dorees(base).length, 1)
+    for (const nombre of [2, 3]) {
+      const plan = planDeTir(graine, { dorees: nombre })
+      assert.equal(dorees(plan).length, nombre)
+      assert.deepEqual(plan.slice(0, base.length).map(({ lune, ...c }) => c), base)
+      assert.ok(plan.every(c => c.ne + c.duree <= MANCHE_MS || c.taille !== 'doree'))
+    }
+  }
+})
+
+test('bigger targets are a quarter wider, stay in the narrowest field and still count at their edge', () => {
+  const champ = { w: 320, h: 360 }
+  for (const graine of GRAINES_MEUTE.slice(0, 20)) {
+    const plan = planDeTir(graine, { dorees: 3, cibleMult: 1.25 })
+    plan.forEach((cible) => {
+      const t = cible.ne + cible.duree / 2
+      const place = placeCible(cible, t, champ)
+      const petite = placeCible({ ...cible, gros: 1 }, t, champ)
+      assert.equal(place.r, petite.r * 1.25)
+      assert.ok(place.y - place.r >= 0 && place.y <= champ.h, `${graine} ${cible.id}`)
+      if (cible.mode === 'surgit') assert.ok(place.x - place.r >= 0 && place.x + place.r <= champ.w, `${graine} ${cible.id}`)
+    })
+  }
+  const manche = { ...mancheNeuve(1, { cibleMult: 1.25 }), decompte: 0, t: 1000 }
+  const [premiere] = ciblesVisibles(manche, champ)
+  assert.equal(decocher(manche, { x: premiere.place.x + premiere.place.r, y: premiere.place.y }, champ).tir.zone, 'bord')
+})
+
+test('more golden targets never push the bonus past its cap', () => {
+  assert.equal(multDuScore(POINTS.doree * 3 * 3 + SCORE_PLEIN), MULT_MAX)
+})

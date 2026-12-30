@@ -268,5 +268,34 @@ await etape(async () => {
   await ctx.close()
 })
 
+const MEUTE = { arme: 'arc_lunaire', armure: 'peau_loup', banniere: 'banniere_loup', amulette: 'amulette_os' }
+const meute = (n) => Object.fromEntries(Object.entries(MEUTE).slice(0, n).map(([slot, defId], i) => [slot, { uid: i + 1, defId, rarity: 'rare', level: 0 }]))
+for (const vp of VUES) {
+  titre(`7. La Meute — ${vp.width}px`)
+  for (const [pieces, attendues] of [[0, 1], [2, 2], [4, 3]]) {
+    await etape(async () => {
+      const { ctx, page, erreurs } = await entree(CAMP({ equipped: meute(pieces), nextReliqueUid: 10 }), vp)
+      await entrer(page)
+      const dorees = new Set()
+      let grosses = 0
+      let pris = false
+      for (let i = 0; i < 180 && await compte(page, '.bilan') === 0; i++) {
+        for (const id of await page.locator('.cible.doree[data-cible]').evaluateAll(es => es.map(e => e.dataset.cible))) dorees.add(id)
+        grosses = Math.max(grosses, await compte(page, '.cible.gros'))
+        if (!pris && dorees.size && pieces) {
+          await capture(page, `meute-${pieces}-${vp.width}`)
+          pris = true
+        }
+        await page.waitForTimeout(90)
+      }
+      ck(`${pieces} pièces : ${attendues} cible(s) dorée(s) vue(s)`, dorees.size === attendues, `${dorees.size}`)
+      ck(`${pieces} pièces : ${pieces === 4 ? 'cibles agrandies' : 'cibles à taille normale'}`, pieces === 4 ? grosses > 0 : grosses === 0)
+      ck(`${pieces} pièces : aucun débordement horizontal`, await debord(page) <= 0)
+      sansErreur(erreurs)
+      await ctx.close()
+    })
+  }
+}
+
 await nav.close()
 bilan()

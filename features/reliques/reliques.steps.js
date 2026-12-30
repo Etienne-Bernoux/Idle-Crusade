@@ -7,14 +7,16 @@ import {
   stackInventory, rangeInventory, equipRelique, meltValue, RELIC_TIER_LEVELS, meltGold, countSortes,
 } from '../../src/lib/reliques.js'
 import { VERDICTS, compareRelic, upgradeSlots } from '../../src/lib/relique-compare.js'
-import { FAMILLES, famillesPortees, changementsSiPortee, texteChangement } from '../../src/lib/familles.js'
+import { FAMILLES, famillesPortees, effetsDeFamille, changementsSiPortee, texteChangement } from '../../src/lib/familles.js'
 import { voeuEffects } from '../../src/lib/voeux.js'
 import { horodater, patineMult, patinePalier, PATINE_HEURE_MS } from '../../src/lib/patine.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
 import { ENEMY_TYPES } from '../../src/lib/combat.js'
 import { formatMult } from '../../src/lib/format.js'
 import { zoneAt } from '../../src/lib/content.js'
-import { attendre, ouvrirLeSac } from '../_commun/navigateur.js'
+import { dureeVisiteurMs, attenteTicks } from '../../src/lib/visiteur.js'
+import { mancheNeuve } from '../../src/lib/tir.js'
+import { attendre, ouvrirLeSac, ouvrirLeJeu } from '../_commun/navigateur.js'
 
 const MAINTENANT = Date.UTC(2026, 0, 1)
 const PORTEE = 1000
@@ -728,4 +730,57 @@ Then('la relique de famille montre {string} comme {string}', async function (nom
 Then('la relique de famille annonce {string}', async function (texte) {
   await attendre(this, async () => (await this.page.locator('.famille-detail').innerText()).includes(texte),
     `le détail de famille n'annonce pas « ${texte} »`)
+})
+
+const secondes = ms => `${String(ms / 1000).replace('.', ',')} s`
+const effetsPortes = monde => effetsDeFamille(famillesPortees(monde.equipement))
+
+Then('la relique portée retient l\'oie {string} et la première colombe {string}', function (oie, colombe) {
+  const { passageMult } = effetsPortes(this)
+  assert.deepEqual(['oie', 'colombe'].map(id => secondes(dureeVisiteurMs(id, 1, passageMult))), [oie, colombe])
+})
+
+Then('la relique portée ramène l\'oiseau suivant après {string} de l\'attente', function (part) {
+  const { attenteMult } = effetsPortes(this)
+  assert.equal(`${attenteTicks(0.5, 800, 0, attenteMult) / attenteTicks(0.5, 800) * 100} %`, part)
+})
+
+Given('le jeu des reliques est ouvert avec ses oiseaux à la demande', async function () {
+  await ouvrirLeJeu(this)
+  await this.page.goto(`${this.page.url()}?verif=1`, { waitUntil: 'domcontentloaded' })
+  await this.page.waitForSelector('.game')
+})
+
+When('la relique attend l\'oie', async function () {
+  await this.page.evaluate(() => { window.__visiteur = 'oie' })
+  await this.page.waitForSelector('[data-visiteur="oie"]', { timeout: 8000 })
+  await this.page.waitForTimeout(1500)
+})
+
+Then('la relique des Oiseleurs la montre avec sa traînée, pour {string}, sans petit', async function (duree) {
+  const oie = this.page.locator('[data-visiteur="oie"]')
+  assert.equal(secondes(Number(await oie.getAttribute('data-duree'))), duree)
+  assert.equal(await oie.locator('.trainee').count(), 1)
+  assert.equal(await oie.locator('.petit').count(), 0)
+})
+
+When('la relique du petit oiseau est touchée', async function () {
+  const boite = await this.page.locator('.visiteur .petit').boundingBox()
+  await this.page.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2)
+})
+
+Then('la relique portée ouvre une manche à {string} cibles dorées, des cibles à {string}', function (nombre, taille) {
+  const { plan } = mancheNeuve(7, effetsPortes(this))
+  assert.equal(String(plan.filter(c => c.taille === 'doree').length), nombre)
+  assert.equal(`${(plan[0].gros ?? 1) * 100} %`, taille)
+})
+
+When('la relique est mise à l’épreuve au Pas de tir', async function () {
+  await this.page.locator('.tir-btn').click()
+  await this.page.waitForSelector('.champ')
+})
+
+Then('la relique de la Meute montre une cible cerclée d\'argent et une cible de lune', async function () {
+  await this.page.locator('.cible.gros').first().waitFor({ state: 'attached', timeout: 10000 })
+  await this.page.locator('.cible.doree.lune').waitFor({ state: 'attached', timeout: 12000 })
 })
