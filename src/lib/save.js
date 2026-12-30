@@ -169,6 +169,8 @@ export function serialize(state) {
     legendeCount: state.legendeCount ?? 0,
     legendeDeepest: state.legendeDeepest ?? 0,
     legendTroops: state.legendTroops ?? [],
+    departAchete: state.departAchete ?? false,
+    departChoisi: state.departChoisi ?? 1,
     // Succès : seuls les ids obtenus et les deux compteurs à vie que les
     // prédicats ne peuvent pas reconstituer depuis l'état courant.
     achievements: state.achievements ?? [],
@@ -245,7 +247,7 @@ const NUMBERS = [
   'zonesCleared', 'wavesCleared', 'runDepart', 'gloire', 'zonesBattues', 'zonesForcees', 'deepestEver',
   'prestigeCount', 'legendePoints', 'legendeCount', 'legendeDeepest', 'bossKills', 'legendaryFound',
   'wavesTotal', 'critCount', 'activesCast', 'forgeCount', 'fuseCount', 'goldTotal', 'neantCrusades',
-  'deepestNoTree', 'savedAt', 'frappeNiveau',
+  'deepestNoTree', 'savedAt', 'frappeNiveau', 'departChoisi',
 ]
 const LISTS = ['repos', 'inventory', 'treeNodes', 'achievements', 'biomesSeen', 'conseil', 'compagnonnages', 'bossFired', 'bossMissed', 'legendTroops']
 const MAPS = ['counts', 'cooldowns', 'equipped', 'sceaux', 'troopUpgrades', 'oldDoctrines', 'pantheon']
