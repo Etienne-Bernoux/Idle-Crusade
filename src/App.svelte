@@ -59,6 +59,7 @@
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
+  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, TROOP_LEGENDS } from './lib/legende-troupes.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
   import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, fusionsMythiques, forgerMythique, BASE_INVENTORY_CAP,
@@ -217,6 +218,7 @@
   let legendeCount = 0
   let pantheonRespecUsed = false
   let showLegendeScreen = false
+  let legendTroops = []
   // Succès. Seuls les ids obtenus sont persistés : les conditions sont des
   // prédicats purs sur l'état, donc rien à maintenir en double.
   let achievements = []
@@ -948,7 +950,8 @@
   $: fenetreOuverte = showBarracks || showArbre || showSettings || showAchievements || showLegendeScreen
     || showPrestigeScreen || showStats || (showConseil && (conseil.length > 0 || Boolean(conseilBilan)))
 
-  $: uniforms = troopsInUniform(TROOPS, troopUpgrades)
+  $: dressed = legendarySkins(TROOPS, legendTroops, SPRITE_URLS)
+  $: uniforms = troopsInUniform(dressed, troopUpgrades)
 
   $: troopRows = TROOP_ORDER.map(id => {
     const plan = purchaseOf(id, buyMode, meta.costMult)
@@ -1412,6 +1415,16 @@
     saveNow(state())
   }
 
+  function unlockTroopLegend(id) {
+    const res = buyTroopLegend(legendTroops, id, legendePoints)
+    if (!res) return
+    legendTroops = res.owned
+    legendePoints = res.points
+    lecteur.reveiller()
+    sonner('legendaire')
+    saveNow(state())
+  }
+
   function redistributePantheon() {
     if (pantheonRespecUsed) return
     const res = respecPantheon(pantheon, legendePoints)
@@ -1573,7 +1586,7 @@
   let evolutionId = 0
   function triggerEvolution(id, rank, from) {
     const my = ++evolutionId
-    evolution = { key: my, id, rank, troop: TROOPS[id].name, spriteUrl: spriteAtRank(TROOPS[id], rank),
+    evolution = { key: my, id, rank, troop: TROOPS[id].name, spriteUrl: spriteAtRank(dressed[id], rank),
       before: roleName(id, from), name: roleName(id, rank), effect: techniqueLine(id, rank) }
     lecteur.reveiller()
     sonner('legendaire')
@@ -2343,7 +2356,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
-      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount,
+      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, tir, golden, vein,
@@ -2381,6 +2394,7 @@
     pantheon = { ...emptyPantheon(), ...(raw.pantheon ?? {}) }
     legendeCount = Math.max(0, Math.floor(raw.legendeCount ?? 0))
     pantheonRespecUsed = raw.pantheonRespecUsed === true
+    legendTroops = sanitizeTroopLegends(raw.legendTroops)
     achievements = sanitizeAchievements(raw.achievements)
     conseil = sanitizeConseil(raw.conseil, Date.now())
     frappeNiveau = clampFrappe(raw.frappeNiveau)
@@ -2791,7 +2805,7 @@
            rapportent RÉELLEMENT contre cet ennemi, et quoi recruter ensuite. -->
       {#if premiersPas}
         <button class="premiere-recrue" on:click={() => recruit('paysan')}>
-          <img src={TROOPS.paysan.spriteUrl} alt="" />
+          <img src={uniforms.paysan.spriteUrl} alt="" />
           Recruter un {TROOPS.paysan.name} · 🪙 {formatNumber(troopRows[0].cost)}
         </button>
       {/if}
@@ -2991,6 +3005,7 @@
   {#if showLegendeScreen}
     <LegendeModal {canLegende} pending={pendingLegende} {legendeDeepest} {legendePoints}
       seuil={LEGENDE_MIN_ZONE} rows={pantheonRows} {serment} aDesSceaux={sceauxGagnes(sceaux).length > 0}
+      troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
       respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={doLegende} onClose={() => showLegendeScreen = false} />
   {/if}
 

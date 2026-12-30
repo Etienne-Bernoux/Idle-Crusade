@@ -10,6 +10,7 @@ import { COMPAGNONNAGES } from './compagnonnages.js'
 import { CARTES } from './conseil.js'
 import { TROOPS } from './content.js'
 import { ELANS } from './elan.js'
+import { TROOP_LEGENDS } from './legende-troupes.js'
 import { PANTHEON } from './legende.js'
 import { RELIQUES, effectLabel } from './reliques.js'
 import { ROLES, techniqueLine } from './roles.js'
@@ -56,6 +57,7 @@ test('no catalogue text drifts from the glossary', () => {
     ...pick('elan', Object.values(ELANS), ['nom', 'stat']),
     ...pick('compagnonnage', COMPAGNONNAGES, ['name']),
     ...pick('pantheon', PANTHEON, ['name', 'desc']),
+    ...pick('legendTroop', TROOP_LEGENDS, ['name', 'skin', 'desc']),
     ...Object.entries(ROLES).flatMap(([id, role]) => role.ranks.flatMap((name, i) => [['role.rank', name], ['role.technique', techniqueLine(id, i + 1)]])),
     ...pick('visitor', Object.values(VISITEURS), ['label']),
     ...pick('conseil', Object.values(CARTES), ['titre', 'texte']),
