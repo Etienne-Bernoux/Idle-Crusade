@@ -200,7 +200,7 @@ Restent ouverts :
 - **V2-08** · `[P0/M/loot]` Inventaire de Reliques (composant)
 - **V2-09** · `[P0/M/loot]` 4 slots équipables (Arme / Armure / Bannière / Amulette)
 - **V2-10** · `[P0/M/loot]` Effets passifs des Reliques (multiplicateurs sur stats)
-- **V2-11** · `[P0/M/content]` 12 reliques distinctes minimum
+- **V2-11** · `[P0/M/content]` 12 reliques distinctes minimum → **livré** : 24 sortes, six par emplacement
 - **V2-12** · `[P1/S/ui]` Tooltip de relique (effet, rareté, source)
 
 ### Actifs
