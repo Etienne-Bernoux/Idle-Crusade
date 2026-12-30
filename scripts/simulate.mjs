@@ -60,6 +60,7 @@ import { elanNeuf, elanEffets, elanSuivant, elanTicks } from '../src/lib/elan.js
 import { peutPercher, apresBoss, peutRelacher } from '../src/lib/banniere.js'
 import { ecouler, retourner, verreArme, reserveDuSable, reprendre } from '../src/lib/sablier.js'
 import { pouvoirsActifs, placesEnPlus } from '../src/lib/pouvoirs.js'
+import { FAMILLE_IDS, PALIERS, effetsDeFamille, famillesPortees, piecesDe } from '../src/lib/familles.js'
 import { reglesDe, placer, colOuvert, tresorDuBoss, TRESOR_DU_TOUR } from '../src/lib/regles.js'
 import { TIR_ZONE, MANCHE_MS, DECOMPTE_MS, tirNeuf, tirGagne, tirMult, tirSuivant, tirRecharge, tirPret } from '../src/lib/tir.js'
 import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, choisirVisiteur, revenuParSeconde, butinOie, butinColombe } from '../src/lib/visiteur.js'
@@ -261,6 +262,12 @@ function fusionner(state, nowTick) {
     state.inventory = inventory
     state.equipped = equipped
   }
+}
+
+function famillesImposees(famille = 'sans', palier = 4, serment = null) {
+  const ids = sermentEffects(serment).sansReliques || famille === 'sans' ? []
+    : famille === 'toutes' ? FAMILLE_IDS : [famille].flat()
+  return effetsDeFamille(ids.map(id => ({ id, palier })))
 }
 
 function pouvoirsDe(state) {
@@ -695,7 +702,8 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
   const mrng = mulberry32(seed * 53 + 11)
   const portees = () => SANS_RELIQUES ? [] : wornReliques(state.equipped, LIMITED_SLOTS ?? RELIQUE_SLOTS)
   const auButin = () => wornReliques(state.equipped, LIMITED_SLOTS ?? RELIQUE_SLOTS)
-  const delaiVisite = tirage => Math.round(delaiTicks(tirage, TICK_MS) * (1 - eff.lurePct / 100))
+  const familles = famillesImposees(opts.famille, opts.famillePieces, opts.serment)
+  const delaiVisite = tirage => Math.round(delaiTicks(tirage, TICK_MS) * (1 - eff.lurePct / 100) * familles.attenteMult)
   let derniereCharge = 0
   let battement = 0
   let surplus = 0
@@ -878,7 +886,7 @@ export function runUntilZoneCleared(treeNodes = [], targetZone = 5, buy = true, 
         state.degats += Math.min(dmg + clic, hp)
         state.degatsElan += Math.max(0, Math.min(elance, hp) - sobre)
         state.degatsTir += Math.max(0, Math.min(dmg, hp) - elance)
-        if (seuils.some(p => hp > p && hp - dmg - clic <= p)) faille = BREACH_TICKS + eff.breachTicks
+        if (seuils.some(p => hp > p && hp - dmg - clic <= p)) faille = BREACH_TICKS + eff.breachTicks + familles.failleTicks
         surplus = Math.max(0, dmg - Math.max(0, hp))
         hp -= dmg + clic
         if (finished(techniques, hp, pvMax)) hp = 0
@@ -1398,7 +1406,7 @@ function bancTir(seeds) {
   }
 }
 
-export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, avantGarde = false, premiere = 0, pouvoirsDes = 0, ...opts } = {}) {
+export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300, avantGarde = false, premiere = 0, pouvoirsDes = 0, famillesDes = 0, ...opts } = {}) {
   const patience = patienceSec * 1000 / TICK_MS
   const croisades = Array.from({ length: cycles }, () => [])
   for (let s = premiere; s < premiere + seeds; s++) {
@@ -1406,8 +1414,9 @@ export function campagne({ cycles = 5, seeds = 4, target = 60, patienceSec = 300
     for (let c = 0; c < cycles; c++) {
       const trace = { events: [], waves: [] }
       const impose = pouvoirsDes ? { mythique: c + 1 >= pouvoirsDes ? 'imposes' : 'sans' } : {}
+      const tardive = famillesDes && c + 1 < famillesDes ? { famille: 'sans' } : {}
       const run = runUntilZoneCleared(nodes, target, true, echoes, 'croisade',
-        { ...opts, ...impose, patience, trace, carry, depart: avantGarde ? zoneDeDepart(record) : 1, seed: 2 + s * 1000 + c })
+        { ...opts, ...impose, ...tardive, patience, trace, carry, depart: avantGarde ? zoneDeDepart(record) : 1, seed: 2 + s * 1000 + c })
       record = Math.max(record, run.state.zonesCleared)
       carry = transmettre(run)
       const spend = spendGloire(nodes, purse + run.gloire, echoes)
@@ -1596,6 +1605,41 @@ function courbe(opts) {
   })
 }
 
+function piecesReunies({ equipped, inventory }) {
+  return FAMILLE_IDS.map(id => ({
+    id,
+    pieces: piecesDe(id, equipped, RELIQUE_SLOTS, inventory).filter(p => p.etat !== 'manque').length,
+  }))
+}
+
+export function mesurerFamilles({ cycles = 10, seeds = 8, croisades = campagne({ cycles, seeds }) } = {}) {
+  return croisades.map(parties => {
+    const joueurs = parties.map(({ run }) => ({
+      courant: famillesPortees(run.state.equipped),
+      chercheur: piecesReunies(run.state),
+    }))
+    const part = test => mean(joueurs.map(j => test(j) ? 1 : 0))
+    const parPalier = mesure => Object.fromEntries(PALIERS.map(palier => [palier, mesure(palier)]))
+    return {
+      courant: parPalier(palier => part(j => j.courant.some(f => f.pieces >= palier))),
+      chercheur: parPalier(palier => part(j => j.chercheur.some(f => f.pieces >= palier))),
+      familles: parPalier(palier => Object.fromEntries(FAMILLE_IDS.map(id =>
+        [id, part(j => j.chercheur.some(f => f.id === id && f.pieces >= palier))]))),
+    }
+  })
+}
+
+function tableFamilles(cycles, seeds) {
+  const pct = v => `${Math.round(v * 100)} %`
+  console.log(`\n=== Familles de reliques, ${seeds} graines : part des joueurs qui en tiennent au moins une ===`)
+  console.log('courant : porte au chiffre · chercheur : porte ce qui réunit, avec le porté et le sac')
+  console.log(`| Croisade | courant 2 | courant 4 | chercheur 2 | chercheur 4 | ${FAMILLE_IDS.map(id => `${id} 2/4`).join(' | ')} |`)
+  mesurerFamilles({ cycles, seeds }).forEach(({ courant, chercheur, familles }, i) => {
+    console.log(`| ${i + 1} | ${pct(courant[2])} | ${pct(courant[4])} | ${pct(chercheur[2])} | ${pct(chercheur[4])} | ` +
+      `${FAMILLE_IDS.map(id => `${pct(familles[2][id])} / ${pct(familles[4][id])}`).join(' | ')} |`)
+  })
+}
+
 function main() {
   const args = process.argv.slice(2)
   const valeur = nom => args.find(a => a.startsWith(`--${nom}=`))?.split('=')[1]
@@ -1622,6 +1666,7 @@ function main() {
     return
   }
   if (flags.has('--banc')) { banc(target, seeds); return }
+  if (flags.has('--familles')) { tableFamilles(Number(pos[0] ?? 10), seeds); return }
   if (flags.has('--serments')) { tableSerments(seeds); return }
   if (flags.has('--banniere')) { tableBanniere(seeds); return }
   if (flags.has('--rythme')) { tableRythme(seeds); return }
