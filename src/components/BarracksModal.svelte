@@ -7,11 +7,13 @@
 
   export let rows = []
   export let gold = 0
-  export let frappe = { niveau: 0, max: 0, degats: 0, prix: null }
+  export let frappe = { niveau: 0, max: 0, degats: 0, prix: null, lot: null }
   export let crans = []
   export let part = 0
   export let onFrappe = () => {}
   export let onTrain = () => {}
+  export let onFrappeMax = () => {}
+  export let onTrainMax = () => {}
   export let onClose = () => {}
 </script>
 
@@ -33,11 +35,20 @@
         <span class="barracks-frappe-degats">Gardée à la Croisade et à la Légende</span>
       </span>
       {#if frappe.prix !== null}
-        <button class="barracks-buy barracks-frappe-buy" disabled={gold < frappe.prix} on:click={onFrappe}>
-          <span class="barracks-kind-icon">⚒</span>
-          <span class="barracks-kind-name">Aiguiser</span>
-          <span class="barracks-kind-price">🪙 {formatNumber(frappe.prix)}</span>
-        </button>
+        <div class="barracks-actions barracks-frappe-actions">
+          <button class="barracks-buy barracks-frappe-buy" disabled={gold < frappe.prix} on:click={() => onFrappe()}>
+            <span class="barracks-kind-icon">⚒</span>
+            <span class="barracks-kind-name">Aiguiser</span>
+            <span class="barracks-kind-price">🪙 {formatNumber(frappe.prix)}</span>
+          </button>
+          <button class="barracks-buy barracks-max" disabled={!frappe.lot} on:click={() => onFrappeMax()}>
+            <span class="barracks-kind-name">⏫ Max</span>
+            {#if frappe.lot}
+              <span class="barracks-kind-price">🪙 {formatNumber(frappe.lot.cost)}</span>
+              <span class="barracks-gain">+{formatNumber(frappe.lot.levels)} niveau{frappe.lot.levels > 1 ? 'x' : ''}</span>
+            {/if}
+          </button>
+        </div>
       {:else}
         <span class="barracks-frappe-max">⚔ Affûtée à fond</span>
       {/if}
@@ -67,15 +78,26 @@
               Rôle au sommet
             {/if}
           </div>
-          <button class="barracks-buy barracks-train" class:evolves={t.next?.missing === 1} disabled={!t.affordable} on:click={() => onTrain(t.id)}>
-            {#if t.price === null}
-              <span class="barracks-kind-name">Entraînement au maximum</span>
-            {:else}
-              <span class="barracks-kind-name">{t.next.missing === 1 ? '★ Faire évoluer' : '⚒ Entraîner'}</span>
-              <span class="barracks-kind-price">🪙 {formatNumber(t.price)}</span>
-              <span class="barracks-gain">Force +{t.gain}&#8239;%</span>
+          <div class="barracks-actions barracks-troop-actions">
+            <button class="barracks-buy barracks-train" class:evolves={t.next?.missing === 1} disabled={!t.affordable} on:click={() => onTrain(t.id)}>
+              {#if t.price === null}
+                <span class="barracks-kind-name">Entraînement au maximum</span>
+              {:else}
+                <span class="barracks-kind-name">{t.next.missing === 1 ? '★ Faire évoluer' : '⚒ Entraîner'}</span>
+                <span class="barracks-kind-price">🪙 {formatNumber(t.price)}</span>
+                <span class="barracks-gain">Force +{t.gain}&#8239;%</span>
+              {/if}
+            </button>
+            {#if t.price !== null}
+              <button class="barracks-buy barracks-max" disabled={!t.lot} on:click={() => onTrainMax(t.id)}>
+                <span class="barracks-kind-name">⏫ Max</span>
+                {#if t.lot}
+                  <span class="barracks-kind-price">🪙 {formatNumber(t.lot.cost)}</span>
+                  <span class="barracks-gain">+{formatNumber(t.lot.levels)} niveau{t.lot.levels > 1 ? 'x' : ''}</span>
+                {/if}
+              </button>
             {/if}
-          </button>
+          </div>
         </div>
       {/each}
     </div>
@@ -116,7 +138,7 @@
   .barracks-frappe-corps { display: flex; flex-direction: column; gap: 2px; }
   .barracks-frappe-degats { font-size: 0.8rem; color: var(--parchment-dim); }
   .barracks-frappe-max { margin-left: auto; font-size: 0.8rem; color: var(--gold); }
-  .barracks-frappe-buy { margin-left: auto; min-width: 170px; }
+  .barracks-frappe-actions { margin-left: auto; min-width: 170px; }
   .tambour-carte { margin-top: 14px; padding: 10px; text-align: left; border: 1px solid var(--gold); border-radius: 4px; background: rgba(212, 175, 55, 0.08); }
   .tambour-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; }
   .tambour-crans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -183,7 +205,9 @@
     border-radius: 3px;
     cursor: pointer;
   }
-  .barracks-train { grid-area: buy; align-self: center; flex-wrap: wrap; gap: 2px 8px; }
+  .barracks-actions { display: flex; flex-direction: column; gap: 6px; }
+  .barracks-troop-actions { grid-area: buy; align-self: center; }
+  .barracks-frappe-buy, .barracks-train, .barracks-max { flex-wrap: wrap; gap: 2px 8px; }
   .barracks-train.evolves:not(:disabled) { box-shadow: 0 0 14px rgba(255, 215, 90, 0.65); }
   .barracks-buy:hover:not(:disabled) { filter: brightness(1.25); }
   .barracks-buy:disabled { opacity: 0.55; cursor: not-allowed; border-color: var(--leather-light); }
@@ -207,7 +231,9 @@
 
   @media (max-width: 640px) {
     .barracks-frappe { flex-wrap: wrap; }
-    .barracks-frappe-buy { margin-left: 0; flex-basis: 100%; }
+    .barracks-frappe-actions { margin-left: 0; flex-basis: 100%; }
+    .barracks-actions { flex-direction: row; }
+    .barracks-actions > .barracks-buy { flex: 1 1 0; min-width: 0; padding: 6px 8px; }
     .tambour-crans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .barracks-troop {
       grid-template-columns: 44px minmax(0, 1fr);
@@ -222,6 +248,6 @@
       padding: 9px 10px;
     }
     .barracks-sprite { width: 44px; height: 44px; }
-    .barracks-train { align-self: stretch; margin-top: 5px; }
+    .barracks-troop-actions { align-self: stretch; margin-top: 5px; }
   }
 </style>

@@ -53,6 +53,21 @@ export function buyFrappe(level = 0, gold = 0) {
   return { level: frappeLevel(level) + 1, gold: gold - prix }
 }
 
+export function buyFrappeMax(level = 0, gold = 0) {
+  let step = buyFrappe(level, gold)
+  if (!step) return null
+  let last
+  let levels = 0
+  let cost = 0
+  while (step) {
+    last = step
+    cost += frappePrice(last.level - 1)
+    levels += 1
+    step = buyFrappe(last.level, last.gold)
+  }
+  return { ...last, levels, cost }
+}
+
 // Ce que la Frappe vaut en dps si on clique sans relâche. Sert à la comparer à
 // l'armée — et à vérifier qu'elle ne la remplace jamais.
 export function frappeDps(level = 0, globalMult = 1) {

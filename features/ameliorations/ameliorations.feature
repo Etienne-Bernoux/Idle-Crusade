@@ -2,7 +2,8 @@
 Fonctionnalité: Améliorer les troupes
   Une troupe nombreuse gagne en force toute seule, à 25, 100 et 400 recrues.
   L'or achète aussi, troupe par troupe, un entraînement en douze niveaux dont
-  trois changent son rôle, et aiguise la Frappe du joueur.
+  trois changent son rôle, et aiguise la Frappe du joueur. Le bouton Max achète
+  d'un seul coup tous les niveaux que l'or permet.
 
   Plan du Scénario: Une troupe double sa force à 25, 100 et 400 recrues
     Alors les améliorations gratuites multiplient la force de <effectif> Paysans par <force>
@@ -94,6 +95,34 @@ Fonctionnalité: Améliorer les troupes
     Alors l'amélioration est au niveau 12
     Et il me reste 900 000 000 or
 
+  Plan du Scénario: Le Max achète d'un coup tous les niveaux que l'or permet
+    Étant donné l'amélioration du Paysan au niveau <départ>
+    Et j'ai <or> or
+    Quand l'amélioration est achetée au Max
+    Alors l'amélioration est au niveau <arrivée>
+    Et il me reste <reste> or
+
+    Exemples:
+      | départ | or         | arrivée | reste      |
+      | 0      | 20 000 000 | 12      | 9 970 693  |
+      | 0      | 5 000      | 2       | 350        |
+      | 0      | 1 499      | 0       | 1 499      |
+      | 12     | 20 000 000 | 12      | 20 000 000 |
+
+  Plan du Scénario: Le Max aiguise la Frappe autant que l'or le permet
+    Étant donné la Frappe au niveau <départ>
+    Et j'ai <or> or
+    Quand la Frappe est aiguisée au Max
+    Alors la Frappe inflige <dégâts> dégâts par clic
+    Et il me reste <reste> or
+
+    Exemples:
+      | départ | or     | dégâts | reste  |
+      | 0      | 1 000  | 22     | 639    |
+      | 0      | 20 000 | 60     | 7 811  |
+      | 0      | 24     | 8      | 24     |
+      | 6      | 20 000 | 60     | 20 000 |
+
   Plan du Scénario: Une ancienne partie garde la force qu'elle a payée
     Étant donné une amélioration d'avant : Entraînement <entraînement>, Équipement <équipement>, Doctrine <doctrine>
     Alors l'amélioration est convertie au niveau <niveau>
@@ -180,3 +209,23 @@ Fonctionnalité: Améliorer les troupes
     Alors l'écran affiche "Affûtée à fond"
     Et l'écran affiche "60 dégâts par clic · niveau 6/6"
     Et l'écran affiche "🪙 7 811 disponible"
+
+  @navigateur
+  Scénario: Le Max entraîne une troupe de plusieurs niveaux d'un seul geste
+    Étant donné l'amélioration à l'écran part de 5 000 or et d'aucune recrue
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Améliorer"
+    Alors l'amélioration Max du Paysan propose "+2 niveaux" pour "4 650" or
+    Quand l'amélioration Max du Paysan est cliquée
+    Alors l'amélioration du Paysan annonce "dans 2 : Marée montante"
+    Et l'écran affiche "🪙 350 disponible"
+    Et l'amélioration Max du Paysan est grisée
+
+  @navigateur
+  Scénario: Le Max jusqu'au bout ne joue que la dernière évolution
+    Étant donné l'amélioration du Paysan à l'écran part du niveau 0 avec assez d'or
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Améliorer"
+    Et l'amélioration Max du Paysan est cliquée
+    Alors l'amélioration du rôle s'affiche en grand : "Raz-de-marée"
+    Et l'amélioration Max du Paysan n'est plus proposée

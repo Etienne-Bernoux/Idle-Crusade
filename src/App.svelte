@@ -50,7 +50,7 @@
   import { VISITEURS, COLOMBE_MAX, PREMIER_VISITEUR, delaiTicks, premierDelaiTicks, dureeVisiteurMs, butinColombe, choisirVisiteur, revenuParSeconde, butinOie, actifsPrets, visiteurForce } from './lib/visiteur.js'
   import { croisadeBuys, nextHerald, sansActifs, stallSeconds } from './lib/depart.js'
   import { tirerCartes, montants, sanitizeConseil, estExpiree, orOrdinaire } from './lib/conseil.js'
-  import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, FRAPPE_MAX } from './lib/frappe.js'
+  import { frappeLevel as clampFrappe, frappeDamage, frappePrice, buyFrappe, buyFrappeMax, FRAPPE_MAX } from './lib/frappe.js'
   import { CRANS, PART_ARMEE, RYTHME_NEUF, bonusCritique, coupEnRythme, cranDe, cransGagnes, cransOuverts, instantDuGeste, jugerFrappe, laisserFiler, pointsMax, poidsDuCoup, suspendre } from './lib/rythme.js'
   import { gesteDeFrappe } from './lib/gestes.js'
   import { creerLecteur, clampVolume, urlsDesSons } from './lib/audio.js'
@@ -83,7 +83,7 @@
     telegraphsFor, isCountered, bossDebuffs } from './lib/boss.js'
   import { newlyUnlocked, achievementEffects,
     progress as achievementProgress, sanitizeAchievements, achievementById } from './lib/achievements.js'
-  import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades } from './lib/upgrades.js'
+  import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades, trainTroopMax } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
   import { ecouler, retourner, sableCoule, verreArme, reserveDuSable, reprendre } from './lib/sablier.js'
@@ -735,8 +735,8 @@
     if (hit.crit) { critCount += 1; triggerCritFlash() }
   }
 
-  function ameliorerFrappe() {
-    const res = buyFrappe(frappeNiveau, gold)
+  function ameliorerFrappe(acheter) {
+    const res = acheter(frappeNiveau, gold)
     if (!res) return
     frappeNiveau = res.level
     gold = res.gold
@@ -1499,22 +1499,23 @@
     later(() => { if (my === sermentToastId) sermentToast = null }, 4500)
   }
 
-  function trainUnit(troopId) {
-    const res = trainTroop(troopUpgrades, troopId, gold, TROOPS[troopId].baseCost)
+  function trainUnit(troopId, train = trainTroop) {
+    const res = train(troopUpgrades, troopId, gold, TROOPS[troopId].baseCost)
     if (!res) return
+    const before = rankOf(troopUpgrades, troopId)
     gold = res.gold
     troopUpgrades = res.troopUpgrades
     army?.hop(troopId)
-    if (res.evolved) triggerEvolution(troopId, res.evolved)
+    if (res.evolved) triggerEvolution(troopId, res.evolved, before)
     saveNow(state())
   }
 
   let evolution = null
   let evolutionId = 0
-  function triggerEvolution(id, rank) {
+  function triggerEvolution(id, rank, from) {
     const my = ++evolutionId
     evolution = { key: my, id, rank, troop: TROOPS[id].name, spriteUrl: spriteAtRank(TROOPS[id], rank),
-      before: roleName(id, rank - 1), name: roleName(id, rank), effect: techniqueLine(id, rank) }
+      before: roleName(id, from), name: roleName(id, rank), effect: techniqueLine(id, rank) }
     lecteur.reveiller()
     sonner('legendaire')
     later(() => { if (my === evolutionId) evolution = null }, 2800)
@@ -1579,6 +1580,7 @@
       nextAt: nextMilestone(counts[id]),
       price,
       affordable: price !== null && gold >= price,
+      lot: trainTroopMax(troopUpgrades, id, gold, TROOPS[id].baseCost),
     }
   })
 
@@ -2864,9 +2866,10 @@
 
   {#if showBarracks}
     <BarracksModal rows={barracksRows} {gold}
-      frappe={{ niveau: frappeNiveau, max: FRAPPE_MAX, degats: frappeDegats, prix: frappePrix }}
+      frappe={{ niveau: frappeNiveau, max: FRAPPE_MAX, degats: frappeDegats, prix: frappePrix, lot: buyFrappeMax(frappeNiveau, gold) }}
       crans={CRANS.map(c => ({ ...c, ouvert: deepestEver >= c.zone }))} part={PART_ARMEE[cransOuverts(deepestEver).length]}
-      onFrappe={ameliorerFrappe} onTrain={trainUnit} onClose={() => showBarracks = false} />
+      onFrappe={() => ameliorerFrappe(buyFrappe)} onFrappeMax={() => ameliorerFrappe(buyFrappeMax)}
+      onTrain={trainUnit} onTrainMax={id => trainUnit(id, trainTroopMax)} onClose={() => showBarracks = false} />
   {/if}
 
   {#if evolution}{#key evolution.key}<EvolutionScene {evolution} />{/key}{/if}

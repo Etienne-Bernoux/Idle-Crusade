@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   FRAPPE_BASE, FRAPPE_MAX, FRAPPE_CLICS_PAR_SEC,
-  frappeLevel, frappeDamage, frappePrice, buyFrappe, frappeDps,
+  frappeLevel, frappeDamage, frappePrice, buyFrappe, buyFrappeMax, frappeDps,
 } from './frappe.js'
 
 test('un clic nu fait quelque chose, et améliorer le fait grandir', () => {
@@ -62,4 +62,32 @@ test('sans armée, la Frappe est le SEUL moyen d avancer', () => {
   // La raison d'être de la mécanique : à zéro troupe, il faut cliquer.
   assert.ok(frappeDamage(0) > 0)
   assert.equal(FRAPPE_CLICS_PAR_SEC > 0, true)
+})
+
+test('aiguiser au max est refusé sans or ou au maximum', () => {
+  assert.equal(buyFrappeMax(0, 24), null)
+  assert.equal(buyFrappeMax(FRAPPE_MAX, 1e9), null)
+})
+
+test('aiguiser au max s arrête là où l or manque et ne dépasse pas le maximum', () => {
+  assert.deepEqual(buyFrappeMax(0, 361), { level: 3, gold: 0, levels: 3, cost: 361 })
+  assert.equal(buyFrappeMax(0, 360).level, 2)
+  assert.equal(buyFrappeMax(2, 1e9).level, FRAPPE_MAX)
+})
+
+test('aiguiser au max coûte la somme des niveaux et revient à aiguiser un par un', () => {
+  for (const gold of [25, 361, 5000.5, 1e9]) {
+    for (let level = 0; level < FRAPPE_MAX; level++) {
+      let loop = { level, gold }
+      for (let next; (next = buyFrappe(loop.level, loop.gold));) loop = next
+      const res = buyFrappeMax(level, gold)
+      if (!res) {
+        assert.equal(loop.level, level)
+        continue
+      }
+      assert.deepEqual({ level: res.level, gold: res.gold }, loop)
+      const prices = Array.from({ length: res.levels }, (_, i) => frappePrice(level + i))
+      assert.equal(res.cost, prices.reduce((sum, p) => sum + p, 0))
+    }
+  }
 })

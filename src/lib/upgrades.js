@@ -53,6 +53,23 @@ export function trainTroop(troopUpgrades, troopId, gold, troopBaseCost) {
   }
 }
 
+export function trainTroopMax(troopUpgrades, troopId, gold, troopBaseCost) {
+  let step = trainTroop(troopUpgrades, troopId, gold, troopBaseCost)
+  if (!step) return null
+  let last
+  let levels = 0
+  let cost = 0
+  let evolved = null
+  while (step) {
+    last = step
+    cost += trainingPrice(levelOf(last.troopUpgrades, troopId) - 1, troopBaseCost)
+    levels += 1
+    evolved = last.evolved ?? evolved
+    step = trainTroop(last.troopUpgrades, troopId, last.gold, troopBaseCost)
+  }
+  return { ...last, levels, cost, evolved }
+}
+
 export function trainingMultAt(level) {
   const rank = rankAt(level)
   return Math.pow(TRAINING.mult, level - rank) * Math.pow(TRAINING.rankMult, rank)
