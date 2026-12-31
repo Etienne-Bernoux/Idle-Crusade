@@ -1,41 +1,43 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises } from '../../src/lib/legende-troupes.js'
-import { zoneAt, TROOP_ORDER } from '../../src/lib/content.js'
-import { RANK_LEVELS } from '../../src/lib/upgrades.js'
+import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, trainingCap } from '../../src/lib/legende-troupes.js'
+import { zoneAt, TROOP_ORDER, TROOPS } from '../../src/lib/content.js'
+import { RANK_LEVELS, LEGEND_LEVEL, trainTroopMax } from '../../src/lib/upgrades.js'
 import { attendre, apresRechargement, ouvrirOnglet } from '../_commun/navigateur.js'
 
 const legende = (nom) => TROOP_LEGENDS.find(l => l.name === nom)
 const ligne = (monde, nom) => monde.page.locator(`.troupe[data-legende="${legende(nom).id}"]`)
 
-const DERNIER_RANG = Object.fromEntries(TROOP_ORDER.map(id => [id, RANK_LEVELS.at(-1)]))
-const SOUS_LE_RANG = Object.fromEntries(TROOP_ORDER.map(id => [id, RANK_LEVELS.at(-1) - 1]))
+const QUATRIEME = Object.fromEntries(TROOP_ORDER.map(id => [id, LEGEND_LEVEL]))
+const SOUS_LA_QUATRIEME = Object.fromEntries(TROOP_ORDER.map(id => [id, LEGEND_LEVEL - 1]))
 
 const partie = (legendTroops) => ({
   currentZone: 14, zonesUnlocked: 14, zonesCleared: 13, deepestEver: 14, legendeDeepest: 14, legendeCount: 1,
-  counts: { paysan: 1, soldat: 1, chevalier: 1, champion: 1, paladin: 1 }, legendTroops, troopUpgrades: DERNIER_RANG,
+  counts: { paysan: 1, soldat: 1, chevalier: 1, champion: 1, paladin: 1 }, legendTroops, troopUpgrades: QUATRIEME,
 })
 
 Then('la Légende avec {int} points débloque {string} et en garde {int}', function (points, nom, reste) {
   const { id } = legende(nom)
-  assert.deepEqual(buyTroopLegend([], id, points, DERNIER_RANG), { owned: [id], points: reste })
+  assert.deepEqual(buyTroopLegend([], id, points), { owned: [id], points: reste })
 })
 
 Then('la Légende avec {int} points refuse de débloquer {string}', function (points, nom) {
-  assert.equal(buyTroopLegend([], legende(nom).id, points, DERNIER_RANG), null)
+  assert.equal(buyTroopLegend([], legende(nom).id, points), null)
 })
 
-Then('la Légende avec {int} points refuse {string} sous la troisième étoile', function (points, nom) {
-  assert.equal(buyTroopLegend([], legende(nom).id, points, SOUS_LE_RANG), null)
+Then('la Légende laisse le {string} s\'arrêter à {int} tant que {string} n\'est pas débloquée, puis monter à {int}', function (troupe, avant, nom, apres) {
+  const atteint = owned => trainTroopMax({}, troupe, Infinity, TROOPS[troupe].baseCost, trainingCap(troupe, owned)).troopUpgrades[troupe]
+  assert.equal(atteint([]), avant)
+  assert.equal(atteint([legende(nom).id]), apres)
 })
 
 Then('la Légende lance la Jacquerie à la vague {int} sur {int} : {string}', function (wave, waves, reponse) {
-  const part = jacquerieTramples({ owned: ['jacquerie'], fighting: { paysan: 1 }, trained: DERNIER_RANG, wave, waves })
+  const part = jacquerieTramples({ owned: ['jacquerie'], fighting: { paysan: 1 }, trained: QUATRIEME, wave, waves })
   assert.equal(part ? 'oui' : 'non', reponse)
 })
 
 Then('la Légende lance la Grande Charge à la vague {int} sur {int} et abat {int} vagues', function (wave, waves, abattues) {
-  assert.equal(chargedWaves({ owned: ['charge'], fighting: { chevalier: 1 }, trained: DERNIER_RANG, wave, waves }), abattues)
+  assert.equal(chargedWaves({ owned: ['charge'], fighting: { chevalier: 1 }, trained: QUATRIEME, wave, waves }), abattues)
 })
 
 Given('une Légende prête avec la troupe {string} déjà débloquée', function (nom) {
@@ -102,7 +104,7 @@ const vieDuBoss = async (monde) => {
 }
 
 Then('la Légende fait tomber un boss de {int} à {int} points de vie sur {int} avec la Pluie de lances', function (avant, apres, max) {
-  assert.equal(lancesRain({ owned: ['lances'], fighting: { soldat: 1 }, trained: DERNIER_RANG, hp: avant, hpMax: max }), apres)
+  assert.equal(lancesRain({ owned: ['lances'], fighting: { soldat: 1 }, trained: QUATRIEME, hp: avant, hpMax: max }), apres)
 })
 
 Given('une Légende armée de {string}, face au boss de la zone {int} à {int} % de sa vie', function (nom, zone, pct) {
@@ -115,7 +117,7 @@ Then('la Légende joue la scène {string} et laisse au boss {int} % de sa vie', 
   assert.equal(await vieDuBoss(this), pct)
 })
 
-const geant = (hp, crushed = false) => geantCrushes({ owned: ['geant'], fighting: { champion: 1 }, trained: DERNIER_RANG, hp, hpMax: 1000, crushed })
+const geant = (hp, crushed = false) => geantCrushes({ owned: ['geant'], fighting: { champion: 1 }, trained: QUATRIEME, hp, hpMax: 1000, crushed })
 
 Then('la Légende avec le Géant laisse à un boss de {int} points de vie sur 1000 {string}', function (avant, apres) {
   assert.equal(String(geant(avant) ?? avant), apres)
@@ -132,7 +134,7 @@ Then('la Légende laisse au boss {int} % de sa vie sans rejouer la scène', asyn
 })
 
 Then('la Légende lance le Jugement contre un boss neuf mais pas contre un boss déjà jugé', function () {
-  const boss = { owned: ['jugement'], fighting: { paladin: 1 }, trained: DERNIER_RANG }
+  const boss = { owned: ['jugement'], fighting: { paladin: 1 }, trained: QUATRIEME }
   assert.equal(jugementRises({ ...boss, judged: false }), true)
   assert.equal(jugementRises({ ...boss, judged: true }), false)
 })
@@ -143,8 +145,8 @@ When('la Légende laisse le sablier se vider', async function () {
   await this.page.clock.runFor(60500)
 })
 
-Given('la Légende n\'a porté ses troupes qu\'à un niveau sous le dernier rang', function () {
-  this.partie = { ...this.partie, troopUpgrades: SOUS_LE_RANG }
+Given('la Légende n\'a porté ses troupes qu\'à un niveau sous la quatrième étoile', function () {
+  this.partie = { ...this.partie, troopUpgrades: SOUS_LA_QUATRIEME }
 })
 
 Then('la Légende endormie ne joue aucune scène et ne mène pas à la vague {int}', async function (vague) {
@@ -159,16 +161,10 @@ Then('la Légende endormie ne joue aucune scène et laisse au boss {int} % de sa
   assert.equal(await vieDuBoss(this), pct)
 })
 
-Then('la Légende annonce que {string} s\'allume aux trois étoiles du {string}', async function (nom, troupe) {
+Then('la Légende annonce que {string} s\'éveille à la quatrième étoile du {string}', async function (nom, troupe) {
   await ouvrirOnglet(this, 'Troupes')
   const texte = await ligne(this, nom).locator('.troupe-sommeil').textContent()
-  assert.ok(texte.includes(`S'allume aux trois étoiles du ${troupe}`), texte)
-})
-
-Then('la Légende réclame d\'abord trois étoiles au {string} pour {string}', async function (troupe, nom) {
-  await ouvrirOnglet(this, 'Troupes')
-  assert.equal(await ligne(this, nom).locator('.troupe-manque').textContent(), `Il faut d'abord trois étoiles au ${troupe}`)
-  assert.ok(await ligne(this, nom).locator('button').isDisabled())
+  assert.ok(texte.includes(`S'éveille à la 4ᵉ étoile du ${troupe}`), texte)
 })
 
 const fiche = (monde, troupe) => monde.page.locator(`.barracks-troop[data-troop="${troupe}"]`)
@@ -178,18 +174,22 @@ Given('une Légende encore inconnue, avec le {string} à trois étoiles', functi
   this.partie = { troopUpgrades: { [troupe]: RANK_LEVELS.at(-1) }, counts: { [troupe]: 1 } }
 })
 
-Given('la Légende a déjà payé {string} mais le {string} est retombé sous trois étoiles', function (nom, troupe) {
-  this.partie = { ...this.partie, counts: { [troupe]: 1 }, legendTroops: [legende(nom).id], troopUpgrades: { [troupe]: RANK_LEVELS.at(-1) - 1 }, gold: 1e9 }
+Given('la Légende a débloqué {string} et le {string} est au niveau {int}', function (nom, troupe, niveau) {
+  this.partie = { ...this.partie, counts: { [troupe]: 1 }, legendTroops: [legende(nom).id], troopUpgrades: { [troupe]: niveau }, gold: 1e12 }
 })
 
-When('la Légende me fait faire évoluer le {string}', async function (troupe) {
-  await fiche(this, troupe).locator('.barracks-train').click()
-  await this.page.locator('.modal.deblocage .modal-btn.primary').click()
-  await this.page.locator('.evolution[data-etoile="awake"]').waitFor()
+When('la Légende me fait entraîner {int} fois le {string}', async function (fois, troupe) {
+  for (let i = 0; i < fois; i++) await fiche(this, troupe).locator('.barracks-train').click()
 })
 
-When('la Légende me fait remonter le {string} à trois étoiles', async function (troupe) {
-  await fiche(this, troupe).locator('.barracks-train').click()
+When('la Légende me fait monter le {string} au maximum', async function (troupe) {
+  await fiche(this, troupe).locator('.barracks-max').click()
+})
+
+Then('la Légende renvoie le {string} à l\'écran Légende', async function (troupe) {
+  const texte = await fiche(this, troupe).locator('.barracks-sommeil').textContent()
+  assert.ok(texte.includes('se débloque à l\'écran Légende, 100 points'), texte)
+  assert.equal(await etoiles(this, troupe).locator('.fourth.missing').count(), 1)
 })
 
 Then('la Légende compte au {string} {int} étoiles sur {int}', async function (troupe, rang, total) {

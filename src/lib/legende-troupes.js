@@ -1,4 +1,4 @@
-import { RANK_LEVELS, rankOf } from './upgrades.js'
+import { LEGEND_LEVEL, TRAINING, levelOf } from './upgrades.js'
 
 export const TROOP_LEGEND_COST = 100
 export const JACQUERIE_EVERY = 5
@@ -35,23 +35,27 @@ export function sanitizeTroopLegends(raw) {
   return TROOP_LEGENDS.filter(l => raw.includes(l.id)).map(l => l.id)
 }
 
-export function buyTroopLegend(owned, id, points, trained) {
+export function trainingCap(troopId, owned) {
+  return owned.includes(legendOfTroop(troopId).id) ? LEGEND_LEVEL : TRAINING.maxLevel
+}
+
+export function buyTroopLegend(owned, id, points) {
   const legend = troopLegendById(id)
-  if (!legend || owned.includes(id) || points < legend.cost || !legendAwake(id, trained)) return null
+  if (!legend || owned.includes(id) || points < legend.cost) return null
   return { owned: [...owned, id], points: points - legend.cost }
 }
 
-export function legendarySkins(troops, owned, spriteUrls) {
+export function legendarySkins(troops, owned, spriteUrls, trained) {
   const out = { ...troops }
   for (const { id, troop, skinKey } of TROOP_LEGENDS) {
     const url = spriteUrls[skinKey]
-    if (owned.includes(id) && url) out[troop] = { ...out[troop], finalSpriteUrl: url }
+    if (owned.includes(id) && url && legendAwake(id, trained)) out[troop] = { ...out[troop], finalSpriteUrl: url }
   }
   return out
 }
 
 export function legendAwake(id, trained) {
-  return rankOf(trained, troopLegendById(id).troop) >= RANK_LEVELS.length
+  return levelOf(trained, troopLegendById(id).troop) >= LEGEND_LEVEL
 }
 
 export function fourthStar(troopId, owned, trained, known) {

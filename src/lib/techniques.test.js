@@ -91,6 +91,19 @@ test('la fiche annonce toujours le prochain rang, jusqu au dernier', () => {
   assert.equal(top.gain, null)
 })
 
+test('an unlocked troop shows three more pips and evolves at the sixteenth level', () => {
+  assert.equal(trainingView('soldat', 12).pips.length, 12)
+  const open = trainingView('soldat', 13, 16)
+  assert.equal(open.pips.length, 15)
+  assert.equal(open.pips.filter(p => p.done).length, 13)
+  assert.equal(open.gain, 22)
+  assert.equal(open.evolves, false)
+  const last = trainingView('soldat', 15, 16)
+  assert.equal(last.gain, 50)
+  assert.equal(last.evolves, true)
+  assert.equal(trainingView('soldat', 16, 16).gain, null)
+})
+
 test('a hit outside a technique beat leaves the army hit untouched', () => {
   const args = { base: 1000, armorPct: 50, critChancePct: 20, ignoreArmor: false }
   assert.deepEqual(withBlow(args, NO_BLOW), args)

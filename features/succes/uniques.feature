@@ -26,7 +26,7 @@ Fonctionnalité: Les succès uniques
       | Première mythique   | Posséder une relique mythique                                       | aucune mythique                 | une mythique possédée        |
       | Les quatre pouvoirs | Porter quatre reliques mythiques en même temps                      | trois mythiques portées         | quatre mythiques portées     |
       | Coup de maître      | Gagner 5 niveaux de forge d'un coup avec « Max »                    | aucun coup de Max assez grand   | cinq niveaux forgés d un coup |
-      | Légende vivante     | Mener une troupe légendaire à son dernier rang                      | aucune troupe légendaire au sommet | une troupe légendaire au sommet |
+      | Légende vivante     | Mener une troupe légendaire à sa 4ᵉ étoile                         | aucune troupe légendaire au sommet | une troupe légendaire au sommet |
       | La Jacquerie        | Voir les fourches piétiner une vague                                | la foule jamais vue             | la foule vue                 |
       | La Pluie de lances  | Voir les lances tomber sur un boss                                  | les lances jamais vues          | les lances vues              |
       | La Grande Charge    | Voir les chevaliers charger à l'entrée d'une zone                   | la charge jamais vue            | la charge vue                |

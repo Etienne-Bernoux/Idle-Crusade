@@ -14,8 +14,8 @@
     <img class="deblocage-skin" src={troupe.spriteUrl} alt={troupe.skin} />
     <p>{troupe.desc}</p>
     <p>
-      C'est la 4ᵉ étoile du {troupe.troopName}. Elle reste après Croisade et Légende, et se rallume
-      dès que la troupe revient à trois étoiles.
+      Ouvre dans Améliorer trois entraînements de plus et la 4ᵉ étoile du {troupe.troopName}, payés en or.
+      Le costume et l'exploit s'éveillent à cette étoile, à regagner après chaque Croisade.
     </p>
     <p>
       <strong>{formatNumber(troupe.cost)} points de Légende</strong>, dépensés pour de bon :

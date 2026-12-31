@@ -62,7 +62,7 @@
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
-  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake, fourthStar, legendOfTroop, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
+  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake, fourthStar, legendOfTroop, troopLegendById, TROOP_LEGENDS, trainingCap } from './lib/legende-troupes.js'
   import LegendeScene from './components/LegendeScene.svelte'
   import { noterExploits, sanitizeExploits, exploitsDesReliques, releveExploits, FORGE_DUN_COUP } from './lib/exploits.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
@@ -90,7 +90,7 @@
     telegraphsFor, isCountered, issueAnnonce, bossDebuffs, mobTelegraph, annonceGelee, tellOf } from './lib/boss.js'
   import { newlyUnlocked, achievementEffects,
     progress as achievementProgress, sanitizeAchievements, achievementById } from './lib/achievements.js'
-  import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades, trainTroopMax } from './lib/upgrades.js'
+  import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades, trainTroopMax, RANK_LEVELS } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
   import { ecouler, retourner, sableCoule, verreArme, reserveDuSable, reprendre } from './lib/sablier.js'
@@ -973,7 +973,7 @@
 
   $: legendeConnue = legendeKnown(legendeCount, legendeDeepest)
 
-  $: dressed = legendarySkins(TROOPS, legendTroops, SPRITE_URLS)
+  $: dressed = legendarySkins(TROOPS, legendTroops, SPRITE_URLS, troopUpgrades)
   $: uniforms = troopsInUniform(dressed, troopUpgrades)
 
   $: troopRows = TROOP_ORDER.map(id => {
@@ -1510,11 +1510,12 @@
   }
 
   function unlockTroopLegend(id) {
-    const res = buyTroopLegend(legendTroops, id, legendePoints, troopUpgrades)
+    const res = buyTroopLegend(legendTroops, id, legendePoints)
     if (!res) return
     legendTroops = res.owned
     legendePoints = res.points
-    revealTroopLegend(troopLegendById(id))
+    lecteur.reveiller()
+    sonner('legendaire')
     saveNow(state())
   }
 
@@ -1676,7 +1677,7 @@
   }
 
   function trainUnit(troopId, train = trainTroop) {
-    const res = train(troopUpgrades, troopId, gold, TROOPS[troopId].baseCost)
+    const res = train(troopUpgrades, troopId, gold, TROOPS[troopId].baseCost, trainingCap(troopId, legendTroops))
     if (!res) return
     const before = rankOf(troopUpgrades, troopId)
     gold = res.gold
@@ -1688,15 +1689,13 @@
 
   let evolution = null
   let evolutionId = 0
-  function triggerEvolution(id, rank, from) {
-    showEvolution({ id, rank, etoile: fourthStar(id, legendTroops, troopUpgrades, false), spriteUrl: spriteAtRank(dressed[id], rank),
-      before: roleName(id, from), name: roleName(id, rank), effect: techniqueLine(id, rank) })
-  }
-
-  function revealTroopLegend({ troop, name, desc, skinKey }) {
-    const rank = rankOf(troopUpgrades, troop)
-    showEvolution({ id: troop, rank, etoile: 'awake', spriteUrl: SPRITE_URLS[skinKey] ?? spriteAtRank(dressed[troop], rank),
-      before: roleName(troop, rank), name, effect: desc })
+  function triggerEvolution(id, stars, from) {
+    const etoile = fourthStar(id, legendTroops, troopUpgrades, false)
+    const rank = rankOf(troopUpgrades, id)
+    const legende = stars > RANK_LEVELS.length ? legendOfTroop(id) : null
+    showEvolution({ id, rank, etoile,
+      spriteUrl: legende ? SPRITE_URLS[legende.skinKey] : spriteAtRank(TROOPS[id], rank),
+      before: roleName(id, from), name: legende?.name ?? roleName(id, rank), effect: legende?.desc ?? techniqueLine(id, rank) })
   }
 
   function showEvolution(scene) {
@@ -1753,10 +1752,11 @@
 
   $: barracksRows = TROOP_ORDER.filter(id => isTroopUnlocked(id, meta.troopsUnlocked)).map(id => {
     const level = levelOf(troopUpgrades, id)
-    const price = trainingPrice(level, TROOPS[id].baseCost)
+    const cap = trainingCap(id, legendTroops)
+    const price = trainingPrice(level, TROOPS[id].baseCost, cap)
     return {
       id,
-      ...trainingView(id, level),
+      ...trainingView(id, level, cap),
       troop: TROOPS[id].name,
       spriteUrl: uniforms[id].spriteUrl,
       sprite: ROLES[id].sprite,
@@ -1766,7 +1766,7 @@
       nextAt: nextMilestone(counts[id]),
       price,
       affordable: price !== null && gold >= price,
-      lot: trainTroopMax(troopUpgrades, id, gold, TROOPS[id].baseCost),
+      lot: trainTroopMax(troopUpgrades, id, gold, TROOPS[id].baseCost, cap),
       etoile: fourthStar(id, legendTroops, troopUpgrades, legendeConnue),
       legende: { ...legendOfTroop(id), troopName: TROOPS[id].name, spriteUrl: SPRITE_URLS[legendOfTroop(id).skinKey] },
     }
@@ -3146,7 +3146,7 @@
   </div>
 
   {#if showBarracks}
-    <BarracksModal rows={barracksRows} {gold} points={legendePoints} {legendeConnue} onEtoile={unlockTroopLegend}
+    <BarracksModal rows={barracksRows} {gold} {legendeConnue}
       frappe={{ niveau: frappeNiveau, max: FRAPPE_MAX, degats: frappeDegats, prix: frappePrix, lot: buyFrappeMax(frappeNiveau, gold) }}
       crans={CRANS.map(c => ({ ...c, ouvert: deepestEver >= c.zone }))} part={PART_ARMEE[cransOuverts(deepestEver).length]}
       onFrappe={() => ameliorerFrappe(buyFrappe)} onFrappeMax={() => ameliorerFrappe(buyFrappeMax)}

@@ -13,11 +13,12 @@ export function nextMilestone(count) {
 export const TRAINING = { mult: 1.22, rankMult: 1.5, maxLevel: 12, costFactor: 150, costGrowth: 2.1 }
 export const RANK_LEVELS = [4, 8, 12]
 export const RANK_ROLE_MULT = 1.38
+export const LEGEND_LEVEL = 16
 
 const OLD_DOCTRINE_ROLE_MULT = 1.5
 
-export function trainingPrice(level, troopBaseCost) {
-  if (level >= TRAINING.maxLevel) return null
+export function trainingPrice(level, troopBaseCost, cap = TRAINING.maxLevel) {
+  if (level >= cap) return null
   return Math.floor(troopBaseCost * TRAINING.costFactor * Math.pow(TRAINING.costGrowth, level))
 }
 
@@ -33,6 +34,10 @@ export function rankAt(level) {
   return RANK_LEVELS.filter(l => level >= l).length
 }
 
+export function starsAt(level) {
+  return rankAt(level) + (level >= LEGEND_LEVEL ? 1 : 0)
+}
+
 export function rankOf(troopUpgrades, troopId) {
   return rankAt(levelOf(troopUpgrades, troopId))
 }
@@ -41,20 +46,20 @@ export function nextRankLevel(level) {
   return RANK_LEVELS.find(l => level < l) ?? null
 }
 
-export function trainTroop(troopUpgrades, troopId, gold, troopBaseCost) {
+export function trainTroop(troopUpgrades, troopId, gold, troopBaseCost, cap = TRAINING.maxLevel) {
   const level = levelOf(troopUpgrades, troopId)
-  const price = trainingPrice(level, troopBaseCost)
+  const price = trainingPrice(level, troopBaseCost, cap)
   if (price === null || gold < price) return null
-  const rank = rankAt(level + 1)
+  const stars = starsAt(level + 1)
   return {
     gold: gold - price,
     troopUpgrades: { ...troopUpgrades, [troopId]: level + 1 },
-    evolved: rank > rankAt(level) ? rank : null,
+    evolved: stars > starsAt(level) ? stars : null,
   }
 }
 
-export function trainTroopMax(troopUpgrades, troopId, gold, troopBaseCost) {
-  let step = trainTroop(troopUpgrades, troopId, gold, troopBaseCost)
+export function trainTroopMax(troopUpgrades, troopId, gold, troopBaseCost, cap = TRAINING.maxLevel) {
+  let step = trainTroop(troopUpgrades, troopId, gold, troopBaseCost, cap)
   if (!step) return null
   let last
   let levels = 0
@@ -62,17 +67,17 @@ export function trainTroopMax(troopUpgrades, troopId, gold, troopBaseCost) {
   let evolved = null
   while (step) {
     last = step
-    cost += trainingPrice(levelOf(last.troopUpgrades, troopId) - 1, troopBaseCost)
+    cost += trainingPrice(levelOf(last.troopUpgrades, troopId) - 1, troopBaseCost, cap)
     levels += 1
     evolved = last.evolved ?? evolved
-    step = trainTroop(last.troopUpgrades, troopId, last.gold, troopBaseCost)
+    step = trainTroop(last.troopUpgrades, troopId, last.gold, troopBaseCost, cap)
   }
   return { ...last, levels, cost, evolved }
 }
 
 export function trainingMultAt(level) {
-  const rank = rankAt(level)
-  return Math.pow(TRAINING.mult, level - rank) * Math.pow(TRAINING.rankMult, rank)
+  const stars = starsAt(level)
+  return Math.pow(TRAINING.mult, level - stars) * Math.pow(TRAINING.rankMult, stars)
 }
 
 export function trainingMult(troopUpgrades, troopId) {
@@ -92,7 +97,7 @@ export function sanitizeTroopUpgrades(raw, troopIds) {
   const out = {}
   for (const troopId of troopIds) {
     const level = raw?.[troopId]
-    if (Number.isFinite(level) && level >= 1) out[troopId] = Math.min(Math.floor(level), TRAINING.maxLevel)
+    if (Number.isFinite(level) && level >= 1) out[troopId] = Math.min(Math.floor(level), LEGEND_LEVEL)
   }
   return out
 }
