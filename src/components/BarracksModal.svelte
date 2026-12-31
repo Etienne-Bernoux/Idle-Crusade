@@ -4,26 +4,42 @@
   import { formatNumber, formatExact } from '../lib/format.js'
   import { FORCE_RYTHME } from '../lib/rythme.js'
   import RankStars from './RankStars.svelte'
+  import DeblocageLegende from './DeblocageLegende.svelte'
 
   export let rows = []
   export let gold = 0
   export let frappe = { niveau: 0, max: 0, degats: 0, prix: null, lot: null }
   export let crans = []
   export let part = 0
+  export let points = 0
+  export let legendeConnue = false
+  export let onEtoile = () => {}
   export let onFrappe = () => {}
   export let onTrain = () => {}
   export let onFrappeMax = () => {}
   export let onTrainMax = () => {}
   export let onClose = () => {}
+
+  let choisie = null
+
+  $: ligne = rows.find(t => t.id === choisie)
+
+  function debloquer() {
+    onEtoile(ligne.legende.id)
+    choisie = null
+  }
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={onClose}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={choisie ? () => {} : onClose}>
   <div class="modal wide">
     <div class="modal-title display">⚒ Améliorer les troupes</div>
     <div class="scope-note">
       Payé en <strong>or</strong> · entraînement <strong>remis à zéro par la Croisade</strong>
     </div>
-    <div class="forge-gloire">🪙 {formatNumber(gold)} disponible</div>
+    {#if legendeConnue}
+      <div class="scope-note">La 4ᵉ étoile, payée en points de Légende, reste après Croisade et Légende : elle se rallume à trois étoiles.</div>
+    {/if}
+    <div class="forge-gloire">🪙 {formatNumber(gold)} disponible{#if legendeConnue}&ensp;·&ensp;✨ {formatNumber(points)} point{points > 1 ? 's' : ''} de Légende{/if}</div>
 
     <div class="barracks-frappe">
       <span class="barracks-frappe-icone">🗡️</span>
@@ -56,7 +72,8 @@
 
     <div class="barracks-list">
       {#each rows as t (t.id)}
-        <div class="barracks-troop" data-troop={t.id} data-rang={t.rank}>
+        {@const offre = t.price === null && t.etoile === 'missing'}
+        <div class="barracks-troop" data-troop={t.id} data-rang={t.rank} data-etoile={t.etoile}>
           <img src={t.spriteUrl} alt="" class="barracks-sprite" />
           <div class="barracks-head">
             <span class="barracks-name">{t.troop}</span>
@@ -65,22 +82,34 @@
           </div>
           <div class="barracks-role">
             <span class="barracks-role-name">{t.sprite} {t.name}</span>
-            <RankStars rank={t.rank} size={13} />
+            <RankStars rank={t.rank} fourth={t.etoile} size={13} />
           </div>
           <div class="barracks-effect">{t.effect ?? t.desc}</div>
           <div class="barracks-pips" role="img" aria-label="Entraînement {t.level} sur {t.pips.length}">
             {#each t.pips as pip}<span class="pip" class:done={pip.done} class:star={pip.star}></span>{/each}
+            {#if t.etoile}<span class="pip star fourth {t.etoile}"></span>{/if}
           </div>
           <div class="barracks-next">
             {#if t.next}
               ★ dans <strong>{t.next.missing}</strong> : <strong>{t.next.name}</strong>. {t.next.effect}, et son rôle rapporte +{t.next.roleGain}&#8239;%
+            {:else if offre}
+              ★ 4ᵉ étoile : <strong>{t.legende.name}</strong>, costume {t.legende.skin}. {t.legende.desc}
+            {:else if t.etoile === 'awake'}
+              ★ <strong>{t.legende.name}</strong> : {t.legende.desc}
             {:else}
               Rôle au sommet
             {/if}
+            {#if t.etoile === 'asleep'}
+              <div class="barracks-sommeil">💤 {t.legende.name} acquise : la 4ᵉ étoile s'allume aux trois étoiles.</div>
+            {/if}
           </div>
           <div class="barracks-actions barracks-troop-actions">
-            <button class="barracks-buy barracks-train" class:evolves={t.next?.missing === 1} disabled={!t.affordable} on:click={() => onTrain(t.id)}>
-              {#if t.price === null}
+            <button class="barracks-buy barracks-train" class:evolves={offre || t.next?.missing === 1} class:legendaire={offre}
+              disabled={offre ? points < t.legende.cost : !t.affordable} on:click={() => offre ? choisie = t.id : onTrain(t.id)}>
+              {#if offre}
+                <span class="barracks-kind-name">★ Faire évoluer</span>
+                <span class="barracks-kind-price">✨ {formatNumber(t.legende.cost)} points de Légende</span>
+              {:else if t.price === null}
                 <span class="barracks-kind-name">Entraînement au maximum</span>
               {:else}
                 <span class="barracks-kind-name">{t.next.missing === 1 ? '★ Faire évoluer' : '⚒ Entraîner'}</span>
@@ -121,6 +150,10 @@
     </div>
   </div>
 </div>
+
+{#if ligne}
+  <DeblocageLegende troupe={ligne.legende} onAnnuler={() => choisie = null} onDebloquer={debloquer} />
+{/if}
 
 <style>
   .barracks-frappe {
@@ -178,6 +211,7 @@
   .barracks-role { grid-area: role; display: flex; align-items: center; gap: 8px; }
   .barracks-role-name { font-family: 'Cinzel', serif; font-size: 0.9rem; color: var(--gold); }
   .barracks-effect { grid-area: effect; font-size: 0.9rem; line-height: 1.25; }
+  .barracks-troop[data-etoile='awake'] { border-color: var(--etoile-legende); }
   .barracks-pips { grid-area: pips; display: flex; align-items: center; gap: 4px; margin-top: 6px; }
   .pip { flex: 1; height: 7px; border-radius: 2px; background: rgba(232, 217, 184, 0.16); }
   .pip.done { background: var(--gold); }
@@ -189,6 +223,10 @@
     clip-path: polygon(50% 0, 63% 34%, 100% 38%, 72% 62%, 81% 100%, 50% 79%, 19% 100%, 28% 62%, 0 38%, 37% 34%);
   }
   .pip.star.done { background: var(--gold); }
+  .pip.star.fourth { background: rgba(199, 125, 255, 0.3); }
+  .pip.star.fourth.asleep { background: rgba(199, 125, 255, 0.6); }
+  .pip.star.fourth.awake { background: var(--etoile-legende); }
+  .barracks-sommeil { color: var(--etoile-legende); }
   .barracks-next { grid-area: next; font-size: 0.85rem; line-height: 1.3; color: var(--parchment-dim); }
   .barracks-next strong { color: var(--parchment); }
   .barracks-buy {
@@ -209,6 +247,8 @@
   .barracks-troop-actions { grid-area: buy; align-self: center; }
   .barracks-frappe-buy, .barracks-train, .barracks-max { flex-wrap: wrap; gap: 2px 8px; }
   .barracks-train.evolves:not(:disabled) { box-shadow: 0 0 14px rgba(255, 215, 90, 0.65); }
+  .barracks-train.legendaire { border-color: var(--etoile-legende); }
+  .barracks-train.legendaire:not(:disabled) { box-shadow: 0 0 14px rgba(199, 125, 255, 0.7); }
   .barracks-buy:hover:not(:disabled) { filter: brightness(1.25); }
   .barracks-buy:disabled { opacity: 0.55; cursor: not-allowed; border-color: var(--leather-light); }
   .barracks-kind-icon { font-size: 1.1rem; }

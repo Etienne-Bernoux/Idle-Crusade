@@ -62,7 +62,7 @@
   import { VOIES, voiesPour, voieEffects, resolveVoie, gloireMarche } from './lib/route.js'
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
-  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
+  import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake, fourthStar, legendOfTroop, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
   import LegendeScene from './components/LegendeScene.svelte'
   import { noterExploits, sanitizeExploits, exploitsDesReliques, releveExploits, FORGE_DUN_COUP } from './lib/exploits.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
@@ -80,7 +80,7 @@
   import { compositionValue, bestNextStep } from './lib/composition.js'
   import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, passiveEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
   import { BIOMES, DEFAULT_BIOME, biomeById, biomeEffects, isBiomeUnlocked, resolveBiome, nextBiome } from './lib/biomes.js'
-  import { PANTHEON, PANTHEON_BUY_MODES, LEGENDE_MIN_ZONE, legendeGain, canEnterLegende, emptyPantheon,
+  import { PANTHEON, PANTHEON_BUY_MODES, LEGENDE_MIN_ZONE, legendeKnown, legendeGain, canEnterLegende, emptyPantheon,
     levelOf as pantheonLevel, buyPantheon, buyPantheonMax, respecPantheon, pantheonEffects, totalSpent as legendeSpent } from './lib/legende.js'
   import { VOEUX, VOEU_IDS, voeuEffects, unlockedVoeux, resolveVoeu } from './lib/voeux.js'
   import { etendardActif, peutPercher, peutRelacher, oiseauRepris, dureeDeGarde, apresBoss, gerbesDEnvol, NOMS_OISEAUX } from './lib/banniere.js'
@@ -970,6 +970,8 @@
   $: fenetreOuverte = showBarracks || showArbre || showSettings || showAchievements || showLegendeScreen
     || showPrestigeScreen || showStats || (showConseil && (conseil.length > 0 || Boolean(conseilBilan)))
 
+  $: legendeConnue = legendeKnown(legendeCount, legendeDeepest)
+
   $: dressed = legendarySkins(TROOPS, legendTroops, SPRITE_URLS)
   $: uniforms = troopsInUniform(dressed, troopUpgrades)
 
@@ -990,6 +992,7 @@
       affinity: affinityLabel(id, enemy?.type ?? null),
       role: ROLES[id],
       rank: rankOf(troopUpgrades, id),
+      etoile: fourthStar(id, legendTroops, troopUpgrades, false),
       roleProgress: roleProgress(id, counts[id], roleMults[id]),
       nextAt: nextMilestone(counts[id]),
       autoBought: !!autoFlash[id],
@@ -1495,12 +1498,11 @@
   }
 
   function unlockTroopLegend(id) {
-    const res = buyTroopLegend(legendTroops, id, legendePoints)
+    const res = buyTroopLegend(legendTroops, id, legendePoints, troopUpgrades)
     if (!res) return
     legendTroops = res.owned
     legendePoints = res.points
-    lecteur.reveiller()
-    sonner('legendaire')
+    revealTroopLegend(troopLegendById(id))
     saveNow(state())
   }
 
@@ -1675,9 +1677,19 @@
   let evolution = null
   let evolutionId = 0
   function triggerEvolution(id, rank, from) {
+    showEvolution({ id, rank, etoile: fourthStar(id, legendTroops, troopUpgrades, false), spriteUrl: spriteAtRank(dressed[id], rank),
+      before: roleName(id, from), name: roleName(id, rank), effect: techniqueLine(id, rank) })
+  }
+
+  function revealTroopLegend({ troop, name, desc, skinKey }) {
+    const rank = rankOf(troopUpgrades, troop)
+    showEvolution({ id: troop, rank, etoile: 'awake', spriteUrl: SPRITE_URLS[skinKey] ?? spriteAtRank(dressed[troop], rank),
+      before: roleName(troop, rank), name, effect: desc })
+  }
+
+  function showEvolution(scene) {
     const my = ++evolutionId
-    evolution = { key: my, id, rank, troop: TROOPS[id].name, spriteUrl: spriteAtRank(dressed[id], rank),
-      before: roleName(id, from), name: roleName(id, rank), effect: techniqueLine(id, rank) }
+    evolution = { ...scene, key: my, troop: TROOPS[scene.id].name }
     lecteur.reveiller()
     sonner('legendaire')
     later(() => { if (my === evolutionId) evolution = null }, 2800)
@@ -1743,6 +1755,8 @@
       price,
       affordable: price !== null && gold >= price,
       lot: trainTroopMax(troopUpgrades, id, gold, TROOPS[id].baseCost),
+      etoile: fourthStar(id, legendTroops, troopUpgrades, legendeConnue),
+      legende: { ...legendOfTroop(id), troopName: TROOPS[id].name, spriteUrl: SPRITE_URLS[legendOfTroop(id).skinKey] },
     }
   })
 
@@ -2722,7 +2736,7 @@
         <span class="label">Croisade</span>
         {#if croisadeMeritee}<span class="badge">+{formatNumber(pendingGloire)}</span>{/if}
       </button>
-      {#if legendeCount > 0 || legendeDeepest >= LEGENDE_MIN_ZONE - 2}
+      {#if legendeConnue}
         <button
           class="header-btn legende"
           class:ready={canLegende}
@@ -2799,7 +2813,7 @@
             {#if t.role}
               <div class="unit-role" title={t.role.desc}>
                 <span class="unit-role-name"><span class="unit-role-icon">{t.role.sprite}</span> {roleName(t.id, t.rank)}</span>
-                {#if t.rank}<RankStars rank={t.rank} empty={false} size={11} />{/if}
+                {#if t.rank}<RankStars rank={t.rank} fourth={t.etoile} empty={false} size={11} />{/if}
                 {#if t.roleProgress.current > 0}
                   <span class="unit-role-value">{roleLabel(t.id, t.roleProgress.current)}</span>
                 {:else if t.roleProgress.next !== null}
@@ -2907,7 +2921,7 @@
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees} />
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} legends={legendTroops} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees} />
       {#if bossTelegraph}
         <div class="telegraph" class:foudre={effetsDeFamille(familles).sursis} transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
@@ -3105,7 +3119,7 @@
   </div>
 
   {#if showBarracks}
-    <BarracksModal rows={barracksRows} {gold}
+    <BarracksModal rows={barracksRows} {gold} points={legendePoints} {legendeConnue} onEtoile={unlockTroopLegend}
       frappe={{ niveau: frappeNiveau, max: FRAPPE_MAX, degats: frappeDegats, prix: frappePrix, lot: buyFrappeMax(frappeNiveau, gold) }}
       crans={CRANS.map(c => ({ ...c, ouvert: deepestEver >= c.zone }))} part={PART_ARMEE[cransOuverts(deepestEver).length]}
       onFrappe={() => ameliorerFrappe(buyFrappe)} onFrappeMax={() => ameliorerFrappe(buyFrappeMax)}
@@ -3173,7 +3187,7 @@
   {#if showLegendeScreen}
     <LegendeModal {canLegende} pending={pendingLegende} {legendeDeepest} {legendePoints}
       seuil={LEGENDE_MIN_ZONE} rows={pantheonRows} {serment} aDesSceaux={sceauxGagnes(sceaux).length > 0}
-      troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), awake: legendAwake(l.id, troopUpgrades), troopName: TROOPS[l.troop].name, spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
+      troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), ready: legendAwake(l.id, troopUpgrades), troopName: TROOPS[l.troop].name, spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
       respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={demanderLegende} onClose={() => { if (!choixLegende) showLegendeScreen = false }}
       {departAchete} {restants} onDepart={acheterDepart} />
   {/if}

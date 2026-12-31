@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { TROOP_LEGENDS, TROOP_LEGEND_COST, sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake } from './legende-troupes.js'
+import { TROOP_LEGENDS, TROOP_LEGEND_COST, sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake, fourthStar } from './legende-troupes.js'
 import { TROOP_ORDER } from './content.js'
 import { RANK_LEVELS } from './upgrades.js'
 
@@ -13,14 +13,29 @@ test('one upgrade per troop, a hundred points each', () => {
 })
 
 test('buying spends the cost and records the upgrade', () => {
-  assert.deepEqual(buyTroopLegend([], 'jacquerie', 130), { owned: ['jacquerie'], points: 30 })
-  assert.deepEqual(buyTroopLegend(['jacquerie'], 'charge', 100), { owned: ['jacquerie', 'charge'], points: 0 })
+  assert.deepEqual(buyTroopLegend([], 'jacquerie', 130, trained), { owned: ['jacquerie'], points: 30 })
+  assert.deepEqual(buyTroopLegend(['jacquerie'], 'charge', 100, trained), { owned: ['jacquerie', 'charge'], points: 0 })
 })
 
 test('buying is refused short of points, twice or unknown', () => {
-  assert.equal(buyTroopLegend([], 'jacquerie', 99), null)
-  assert.equal(buyTroopLegend(['jacquerie'], 'jacquerie', 500), null)
-  assert.equal(buyTroopLegend([], 'dragon', 500), null)
+  assert.equal(buyTroopLegend([], 'jacquerie', 99, trained), null)
+  assert.equal(buyTroopLegend(['jacquerie'], 'jacquerie', 500, trained), null)
+  assert.equal(buyTroopLegend([], 'jacquerie', 500, {}), null)
+})
+
+test('the fourth star needs the three training stars of its troop', () => {
+  const short = { paysan: RANK_LEVELS.at(-1) - 1 }
+  assert.equal(buyTroopLegend([], 'jacquerie', 500, short), null)
+  assert.equal(buyTroopLegend([], 'charge', 500, { paysan: RANK_LEVELS.at(-1) }), null)
+})
+
+test('the fourth star is offered once the legend is known, kept asleep under three stars and lit at three', () => {
+  const short = { paysan: RANK_LEVELS.at(-1) - 1 }
+  assert.equal(fourthStar('paysan', [], trained, false), null)
+  assert.equal(fourthStar('paysan', [], trained, true), 'missing')
+  assert.equal(fourthStar('paysan', ['jacquerie'], short, true), 'asleep')
+  assert.equal(fourthStar('paysan', ['jacquerie'], {}, false), 'asleep')
+  assert.equal(fourthStar('paysan', ['jacquerie'], trained, false), 'awake')
 })
 
 test('sanitizing keeps known ids once', () => {

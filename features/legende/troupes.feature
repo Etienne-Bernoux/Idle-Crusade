@@ -1,8 +1,9 @@
 # language: fr
 Fonctionnalité: Les troupes de Légende
-  Cent points de Légende donnent à une troupe un exploit qui part tout seul et un
-  costume, acquis pour toujours. Les deux s'éveillent quand la troupe est à son
-  dernier rang.
+  La quatrième étoile d'une troupe coûte cent points de Légende et demande ses
+  trois étoiles. Elle donne un exploit qui part tout seul et un costume, acquis
+  pour toujours, qui s'éteignent tant que la troupe n'a pas retrouvé ses trois
+  étoiles.
 
   Scénario: La Légende débloque une troupe pour 100 points
     Alors la Légende avec 130 points débloque "La Jacquerie" et en garde 30
@@ -14,6 +15,9 @@ Fonctionnalité: Les troupes de Légende
       | nom                | points |
       | La Jacquerie       | 99     |
       | La Grande Charge   | 0      |
+
+  Scénario: La Légende refuse la quatrième étoile sous la troisième
+    Alors la Légende avec 500 points refuse "La Jacquerie" sous la troisième étoile
 
   Plan du Scénario: La Légende lance la Jacquerie toutes les cinq vagues, jamais sur le boss
     Alors la Légende lance la Jacquerie à la vague <vague> sur 12 : "<réponse>"
@@ -70,18 +74,52 @@ Fonctionnalité: Les troupes de Légende
     Et la Légende habille le "paysan" de son nouveau costume
 
   @navigateur
-  Scénario: La Légende débloquée laisse son apparence au paysan qui n'est pas au dernier rang
+  Scénario: La Légende réclame trois étoiles avant de vendre la quatrième
     Étant donné une Légende déjà vécue, avec 150 points à placer
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
-    Et la Légende me fait débloquer "La Jacquerie"
-    Alors la Légende montre "La Jacquerie" comme "Débloquée"
+    Alors la Légende réclame d'abord trois étoiles au "Paysan" pour "La Jacquerie"
     Et la Légende laisse au "paysan" son apparence ordinaire
-    Et la Légende annonce que "La Jacquerie" s'éveille au dernier rang du "Paysan"
+
+  @navigateur
+  Scénario: La Légende se gagne aussi depuis l'écran Améliorer, comme quatrième étoile
+    Étant donné une Légende déjà vécue, avec 150 points à placer
+    Et la Légende a entraîné le "paysan" jusqu'au dernier rang
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Améliorer"
+    Alors la Légende compte au "paysan" 3 étoiles sur 4
+    Quand la Légende me fait faire évoluer le "paysan"
+    Alors la Légende compte au "paysan" 4 étoiles sur 4
+    Et l'écran affiche "50 points de Légende"
+    Et la Légende habille le "paysan" de son nouveau costume
+
+  @navigateur
+  Scénario: La Légende reste cachée sur l'écran Améliorer tant qu'on ne la connaît pas
+    Étant donné une Légende encore inconnue, avec le "paysan" à trois étoiles
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Améliorer"
+    Alors la Légende compte au "paysan" 3 étoiles sur 3
+    Et la Légende n'offre aucune évolution au "paysan"
+
+  @navigateur
+  Scénario: La Légende garde la quatrième étoile après un reset et la rallume à trois étoiles
+    Étant donné une Légende déjà vécue, avec 0 points à placer
+    Et la Légende a déjà payé "La Jacquerie" mais le "paysan" est retombé sous trois étoiles
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Légende"
+    Alors la Légende annonce que "La Jacquerie" s'allume aux trois étoiles du "Paysan"
+    Quand je clique sur "Fermer"
+    Et j'ouvre l'écran "Améliorer"
+    Alors la Légende montre la quatrième étoile du "paysan" endormie
+    Et la Légende laisse au "paysan" son apparence ordinaire
+    Quand la Légende me fait remonter le "paysan" à trois étoiles
+    Alors la Légende compte au "paysan" 4 étoiles sur 4
+    Et la Légende habille le "paysan" de son nouveau costume
 
   @navigateur
   Scénario: La Légende refuse une troupe quand les points manquent
     Étant donné une Légende déjà vécue, avec 99 points à placer
+    Et la Légende a entraîné le "paysan" jusqu'au dernier rang
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
     Alors la Légende refuse le bouton de "La Jacquerie"
@@ -99,6 +137,7 @@ Fonctionnalité: Les troupes de Légende
   @navigateur
   Scénario: La redistribution de la Légende ne rend pas les points d'une troupe
     Étant donné une Légende déjà vécue, avec 112 points à placer
+    Et la Légende a entraîné le "paysan" jusqu'au dernier rang
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
     Et la Légende me fait débloquer "La Jacquerie"
