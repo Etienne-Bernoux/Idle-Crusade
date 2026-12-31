@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { PANTHEON, canEnterLegende, legendeGain, pantheonEffects, buyPantheon, buyPantheonMax, respecPantheon, emptyPantheon } from '../../src/lib/legende.js'
+import { PANTHEON, canEnterLegende, legendeGain, pantheonEffects, buyPantheon, buyPantheonMax, respecPantheon, emptyPantheon, buySacre, pantheonRate } from '../../src/lib/legende.js'
 import { attendre, ouvrirOnglet } from '../_commun/navigateur.js'
 
 const voie = (nom) => PANTHEON.find(v => v.name === nom)
@@ -29,6 +29,24 @@ Then('le Panthéon {string} au niveau {int} multiplie {string} par {nombre} et r
   assert.equal(desc, force)
   const attendu = { dmgMult: 1, goldMult: 1, relicMult: 1, gloireMult: 1, [effect]: facteur }
   assert.deepEqual(pantheonEffects({ [id]: niveau }), attendu)
+})
+
+Then('le Panthéon sacré {string} au niveau {int} multiplie sa force par {nombre}', function (nom, niveau, facteur) {
+  const { id, effect } = voie(nom)
+  const obtenu = pantheonEffects({ [id]: niveau }, pantheonRate(true))[effect]
+  assert.ok(Math.abs(obtenu - facteur) < 1e-9, `${obtenu}`)
+})
+
+Then('le Panthéon sacré s\'obtient avec {nombre} points et en laisse {int}', function (points, reste) {
+  assert.deepEqual(buySacre(false, points), { points: reste })
+})
+
+Then('le Panthéon sacré est refusé avec {int} points', function (points) {
+  assert.equal(buySacre(false, points), null)
+})
+
+Then('le Panthéon déjà sacré refuse un second Sacre avec {nombre} points', function (points) {
+  assert.equal(buySacre(true, points), null)
 })
 
 Then('le Panthéon fait passer une voie du niveau {int} au niveau {int} pour un point', function (niveau, suivant) {

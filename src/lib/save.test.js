@@ -13,7 +13,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'departAchete', 'departChoisi', 'dragonAchete', 'dragonNiveau', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'exploits', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendBiomes', 'legendTroops', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
-    'pantheon', 'pantheonRespecUsed', 'prestigeCount', 'repos', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
+    'pantheon', 'pantheonRespecUsed', 'prestigeCount', 'repos', 'runDepart', 'sacre', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
   ])
   assert.equal(out.version, SAVE_VERSION)
@@ -211,6 +211,18 @@ test('the bought biomes survive a reload and the export code', () => {
   const state = { gold: 1, legendBiomes: ['cieux'] }
   for (const data of [parseSave(JSON.stringify(serialize(state))), parseImport(exportSave(state)).data]) {
     assert.deepEqual(data.legendBiomes, ['cieux'])
+  }
+})
+
+test('the coronation is absent from an old save', () => {
+  assert.equal(serialize({ gold: 1 }).sacre, false)
+  assert.notEqual(parseSave(JSON.stringify({ version: SAVE_VERSION, gold: 1 })).sacre, true)
+})
+
+test('the coronation survives a reload and the export code', () => {
+  const state = { gold: 1, sacre: true }
+  for (const data of [parseSave(JSON.stringify(serialize(state))), parseImport(exportSave(state)).data]) {
+    assert.equal(data.sacre, true)
   }
 })
 

@@ -5,6 +5,7 @@ import {
   legendeGain, canEnterLegende, emptyPantheon, levelOf, buyPantheon, buyPantheonMax, respecPantheon,
   PANTHEON_BUY_MODES,
   pantheonEffects, totalSpent, pantheonById,
+  PANTHEON_MULT_SACRE, SACRE_COST, buySacre, pantheonRate,
 } from './legende.js'
 
 test('la Légende ne s ouvre qu à la profondeur prévue', () => {
@@ -121,4 +122,24 @@ test('the legend is known two zones before its gate or once lived', () => {
   assert.equal(legendeKnown(0, LEGENDE_MIN_ZONE - 3), false)
   assert.equal(legendeKnown(0, LEGENDE_MIN_ZONE - 2), true)
   assert.equal(legendeKnown(1, 1), true)
+})
+
+test('the Panthéon rate is 1.2, and 1.3 once crowned, on the four paths', () => {
+  assert.equal(PANTHEON_MULT, 1.2)
+  assert.equal(PANTHEON_MULT_SACRE, 1.3)
+  assert.equal(pantheonRate(false), PANTHEON_MULT)
+  assert.equal(pantheonRate(true), PANTHEON_MULT_SACRE)
+  const levels = Object.fromEntries(PANTHEON.map(v => [v.id, 3]))
+  for (const [sacre, rate] of [[false, 1.2], [true, 1.3]]) {
+    const fx = pantheonEffects(levels, pantheonRate(sacre))
+    for (const v of PANTHEON) assert.equal(fx[v.effect], Math.pow(rate, 3))
+  }
+})
+
+test('the coronation costs 1000 Legend points, once', () => {
+  assert.equal(SACRE_COST, 1000)
+  assert.equal(buySacre(false, 999), null)
+  assert.deepEqual(buySacre(false, 1000), { points: 0 })
+  assert.deepEqual(buySacre(false, 1234), { points: 234 })
+  assert.equal(buySacre(true, 5000), null)
 })

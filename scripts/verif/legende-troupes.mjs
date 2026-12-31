@@ -373,5 +373,117 @@ for (const depart of [1, 5]) {
   await ctx.close()
 }
 
+async function ouvrirUneFois(partieJouee, vue) {
+  const { width, height, ...reste } = vue
+  const ctx = await navigateur.newContext({ viewport: { width, height }, ...reste })
+  await ctx.addInitScript(s => {
+    if (sessionStorage.getItem('pose')) return
+    sessionStorage.setItem('pose', '1')
+    localStorage.setItem('croisade.save', s)
+  }, JSON.stringify(partieJouee))
+  const page = await ctx.newPage()
+  const erreurs = []
+  page.on('pageerror', e => erreurs.push(String(e)))
+  await page.goto(URL_JEU, { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.game')
+  await page.waitForTimeout(1200)
+  return { ctx, page, erreurs }
+}
+
+const sacrable = (o = {}) => partie({
+  troopUpgrades: {}, legendePoints: 1500, pantheon: { fureur: 4 },
+  counts: { paysan: 40, soldat: 30, chevalier: 20, champion: 10, paladin: 5 }, ...o,
+})
+const marque = (page) => page.evaluate(() => document.querySelector('.game').classList.contains('sacre'))
+const hauteurEntete = (page) => page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().height))
+const sansDebordement = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth
+  && [...document.querySelectorAll('.combat, .modal')].every(e => e.scrollWidth <= e.clientWidth))
+const touchables = (page) => page.evaluate(() => [...document.querySelectorAll('.enemy-sprite, .active-btn')].filter(b => {
+  b.scrollIntoView({ block: 'nearest' })
+  const r = b.getBoundingClientRect()
+  return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+}).map(b => b.className))
+const enHaut = (page) => page.evaluate(() => document.querySelectorAll('*').forEach(e => { if (e.scrollTop) e.scrollTop = 0 }))
+const ouvrirPantheon = async (page) => {
+  await page.locator('.header-btn', { hasText: 'Légende' }).click()
+  await page.getByRole('tab', { name: 'Panthéon' }).click()
+  await page.locator('.le-sacre').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(500)
+}
+const fermer = async (page) => {
+  await page.locator('.modal-btn.ghost', { hasText: 'Fermer' }).click()
+  await page.waitForSelector('.ecran-legende', { state: 'detached' })
+}
+
+for (const [largeur, vue] of Object.entries(VUES)) {
+  titre(`Le Sacre (${largeur} px)`)
+  const pauvre = await ouvrirUneFois(sacrable({ legendePoints: 999 }), vue)
+  await ouvrirPantheon(pauvre.page)
+  ck('carte montrée, grisée à 999 points', await pauvre.page.locator('.le-sacre .acheter').isDisabled())
+  await cliche(pauvre.page, `sacre-carte-grisee-${largeur}`)
+  await pauvre.ctx.close()
+
+  const { ctx, page, erreurs } = await ouvrirUneFois(sacrable(), vue)
+  ck('pas de sacre avant l\'achat', !(await marque(page)) && await page.locator('.sacre-cadre, .sacre-halo, .army-couronne').count() === 0)
+  const entete = await hauteurEntete(page)
+  const degats = () => page.locator('.dps-value').textContent()
+  const degatsAvant = await degats()
+  await enHaut(page)
+  await cliche(page, `sacre-jeu-avant-${largeur}`)
+  await ouvrirPantheon(page)
+  const taux = () => page.locator('.voies .biome-option-desc').allTextContents()
+  ck('les quatre voies disent ×1,2', (await taux()).every(t => t.includes('(×1,2 par niveau)')))
+  await cliche(page, `sacre-carte-avant-${largeur}`)
+  await page.locator('.le-sacre .acheter').click()
+  await page.waitForSelector('.modal.couronnement')
+  await page.waitForTimeout(400)
+  await cliche(page, `sacre-confirmation-${largeur}`)
+  await page.locator('.modal.couronnement .ghost').click()
+  await page.waitForSelector('.modal.couronnement', { state: 'detached' })
+  ck('annuler ne dépense rien', (await save(page)).legendePoints === 1500 && !(await marque(page)))
+  await page.locator('.le-sacre .acheter').click()
+  await page.locator('.modal.couronnement .primary').click()
+  ck('la scène du couronnement paraît', await jusqua(page, async () => await page.locator('.sacre-scene').count() === 1, { pas: 50 }))
+  await page.waitForTimeout(1900)
+  await cliche(page, `sacre-scene-${largeur}`)
+  ck('puis elle s\'en va', await jusqua(page, async () => await page.locator('.sacre-scene').count() === 0, { pas: 200 }))
+  const achete = await save(page)
+  ck('1 000 points dépensés, achat gardé', achete.sacre === true && achete.legendePoints === 500, `${achete.legendePoints}`)
+  ck('le jeu est consacré', await marque(page))
+  ck('les dégâts de l\'armée montent avec le taux', await degats() !== degatsAvant, `${degatsAvant} puis ${await degats()}`)
+  ck('cadre et rayons à l\'écran', await page.locator('.sacre-cadre').isVisible() && await page.locator('.sacre-halo').isVisible())
+  const rangs = await page.locator('.army-rank').count()
+  ck('chaque rang de l\'armée est couronné', rangs > 0 && await page.locator('.army-rank .army-couronne').count() === rangs && await page.locator('.army-couronne').first().isVisible(), `${rangs} rangs`)
+  ck('le compteur de Légende est violet', await page.locator('.resource.legende .value').evaluate(e => getComputedStyle(e).color) === 'rgb(199, 125, 255)')
+  ck('l\'en-tête n\'a pas grandi', await hauteurEntete(page) <= entete, `${entete} puis ${await hauteurEntete(page)}`)
+  if (largeur === '1280') ck('le titre est couronné', await page.locator('.titre-sacre .couronne').isVisible())
+  await page.waitForTimeout(3500)
+  await enHaut(page)
+  await cliche(page, `sacre-jeu-apres-${largeur}`)
+  await page.locator('header').screenshot({ path: `${CLICHES ?? '.'}/sacre-entete-${largeur}.png` }).catch(() => {})
+  const masques = await touchables(page)
+  ck('l\'ennemi et les compétences restent tapables', masques.length === 0, masques.join(' | '))
+  ck('pas de débordement', await sansDebordement(page))
+  await enHaut(page)
+  await ouvrirPantheon(page)
+  ck('les quatre voies disent ×1,3', (await taux()).every(t => t.includes('(×1,3 par niveau)')))
+  ck('la carte est acquise', await page.locator('.le-sacre.acquis').count() === 1)
+  ck('pas de débordement dans la fenêtre', await sansDebordement(page))
+  await cliche(page, `sacre-carte-apres-${largeur}`)
+  await fermer(page)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.game')
+  await page.waitForTimeout(800)
+  ck('le sacre survit au rechargement', await marque(page) && await page.locator('.sacre-cadre').isVisible())
+  ck('aucune scène rejouée', await page.locator('.sacre-scene').count() === 0)
+  await page.locator('.header-btn', { hasText: 'Légende' }).click()
+  await page.getByRole('tab', { name: 'Entrer' }).click()
+  await page.locator('.modal-btn.primary', { hasText: 'Entrer dans la Légende' }).click()
+  await page.waitForTimeout(800)
+  ck('la Légende garde le sacre', (await save(page)).sacre === true && await marque(page))
+  ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  await ctx.close()
+}
+
 await navigateur.close()
 bilan()

@@ -8,6 +8,7 @@
   import { VISITEURS } from '../lib/visiteur.js'
   import Sceau from './Sceau.svelte'
   import RankStars from './RankStars.svelte'
+  import Couronne from './Couronne.svelte'
 
   export let counts
   export let troops
@@ -22,6 +23,7 @@
   export let oiseau = null
   export let onBanniere = () => {}
   export let familles = []
+  export let sacre = false
 
   const rankEls = {}
   let army
@@ -147,9 +149,12 @@
         {/each}
       </div>
     {/if}
-    <div class="army" class:enflammee aria-hidden="true" bind:this={army}>
+    <div class="army" class:enflammee class:couronnee={sacre} aria-hidden="true" bind:this={army}>
       {#each ranks as rank (rank.id)}
         <div class="army-rank" class:lie={liens.some(l => l.troupes.includes(rank.id) && ranks.some(r => r.id === l.troupes.find(t => t !== rank.id)))} class:juge={judging && rank.id === 'paladin'} data-troop={rank.id} data-rang={rankOf(trained, rank.id)} bind:this={rankEls[rank.id]}>
+          {#if sacre}
+            <span class="army-couronne"><Couronne /></span>
+          {/if}
           {#if rank.banners}
             <div class="army-banners">
               {#each Array(rank.banners) as _}
@@ -322,6 +327,17 @@
   @media (prefers-reduced-motion: reduce) {
     .army-rank.lie { animation: none; }
   }
+  .army-couronne { position: relative; z-index: 3; margin-bottom: 1px; --couronne: 17px; filter: drop-shadow(0 0 3px var(--etoile-legende)); }
+  .army.couronnee::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: -12px;
+    bottom: -10px;
+    width: calc(100% + 24px);
+    height: 34px;
+    background: radial-gradient(ellipse 50% 50%, rgba(255, 215, 90, 0.85) 0%, rgba(199, 125, 255, 0.55) 55%, transparent 100%);
+  }
   .army-figure {
     flex: none;
     width: var(--figure);
@@ -411,6 +427,7 @@
     .lueurs { --pas-lueur: 38px; }
     .army-banner { width: 8px; height: 15px; }
     .army-banners { gap: 2px; }
+    .army-couronne { --couronne: 26px; }
   }
   @media (min-width: 1100px) and (max-width: 1279px) {
     .army-side.etendards { --figure: 36px; }

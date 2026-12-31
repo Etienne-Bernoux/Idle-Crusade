@@ -367,6 +367,7 @@ Modules : `legende.js`, `legende-troupes.js`. Sonde voisine : `legende-troupes.m
 - `logique` Les quatre voies du Panthéon et leur bonus par niveau (`legende.js`)
 - `logique` Un niveau de Panthéon coûte toujours un point (`legende.js`)
 - `logique` Sans point, le Panthéon refuse (`legende.js`)
+- `logique` Le Sacre coûte 1 000 points une fois et porte chaque niveau de ×1,2 à ×1,3 (`legende.js`)
 - `navigateur` Entrer dans la Légende vide l'Arbre et donne les points promis
 - `logique` Le Panthéon prend dix, cent ou tous les points d'un coup, et refuse quand il en manque (`legende.js`)
 - `logique` Redistribuer rend chaque point placé (`legende.js`)

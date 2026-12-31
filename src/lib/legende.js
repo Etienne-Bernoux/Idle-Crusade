@@ -30,7 +30,18 @@ export const LEGENDE_PER_ZONE = 2
 
 // Multiplicateur par niveau, commun à toutes les voies : la comparaison entre
 // voies doit porter sur ce qu'elles multiplient, jamais sur un taux caché.
-export const PANTHEON_MULT = 1.25
+export const PANTHEON_MULT = 1.2
+export const PANTHEON_MULT_SACRE = 1.3
+export const SACRE_COST = 1000
+
+export function buySacre(owned, points) {
+  if (owned || points < SACRE_COST) return null
+  return { points: points - SACRE_COST }
+}
+
+export function pantheonRate(sacre) {
+  return sacre ? PANTHEON_MULT_SACRE : PANTHEON_MULT
+}
 
 export const PANTHEON = [
   { id: 'fureur',  name: 'Fureur Éternelle',  sprite: '⚔',  effect: 'dmgMult',   desc: 'dégâts' },
