@@ -4,7 +4,7 @@
 //
 //   node scripts/verif/succes.mjs [port] [chemin playwright]
 
-import { chromium, URL_JEU, ck, titre, bilan, SAVE } from './_socle.mjs'
+import { chromium, URL_JEU, ck, titre, bilan, SAVE, ouvrir, save, jusqua } from './_socle.mjs'
 
 const navigateur = await chromium.launch()
 
@@ -103,14 +103,87 @@ titre('3. La fenêtre range les succès par famille, lisible à 375 px')
       bonus: document.querySelector('.achievement-bonus').textContent.replace(/\s+/g, ' ').trim(),
     }
   })
-  ck('une carte par famille et par exploit, pas une par succès', vue.cartes > 0 && vue.cartes < 40, `${vue.cartes}`)
+  ck('une carte par famille et par exploit, pas une par succès', vue.cartes > 0 && vue.cartes < 60, `${vue.cartes}`)
   ck('la famille montre le prochain palier et x/y', /2 \/ 8 obtenus/.test(vue.paysans) && /30 \/ 50/.test(vue.paysans), vue.paysans)
   ck('la barre suit la progression', vue.barre === '60%', vue.barre)
   ck('les succès obtenus sont repliés', vue.obtenusVisibles === 0, `${vue.obtenusVisibles}`)
-  ck('le total est en tête', /\d+ \/ 207$/.test(vue.total), vue.total)
+  ck('le total est en tête', /\d+ \/ 232$/.test(vue.total), vue.total)
   ck('le bonus dit ce qu il multiplie', vue.bonus.includes('Dégâts des troupes et de la Frappe ×'), vue.bonus)
   ck('rien ne déborde', !vue.deborde)
   ck('aucune erreur', erreurs.length === 0, erreurs[0])
+  await ctx.close()
+}
+
+const relique = (defId, rarity = 'commun') => ({ uid: defId.length, defId, rarity, level: 0 })
+const MEUTE = { arme: relique('arc_lunaire', 'mythique'), armure: relique('peau_loup'), banniere: relique('banniere_loup'), amulette: relique('amulette_os') }
+const gagne = (page, id) => jusqua(page, async () => (await save(page)).achievements.includes(id))
+
+titre('4. Ce que la partie porte déjà est crédité à l’ouverture')
+{
+  const { ctx, page, erreurs } = await ouvrir(navigateur, SAVE({
+    equipped: MEUTE, sceaux: { pelerin: 15 }, tir: { mult: 1, ticks: 0, recharge: 0, record: 2400 },
+    departAchete: true, runDepart: 30, currentZone: 30, zonesUnlocked: 30, zonesCleared: 29, deepestEver: 40,
+    legendTroops: ['jacquerie'], troopUpgrades: { paysan: 12 },
+  }))
+  for (const id of ['air-de-famille', 'familles-completes-1', 'premiere-mythique', 'premier-sceau', 'oeil-de-lynx',
+    'depart-choisi', 'depart-lointain', 'troupes-legendaires-1', 'legende-vivante']) {
+    ck(`${id} est crédité`, await gagne(page, id))
+  }
+  ck('les sortes portées sont retenues', (await save(page)).exploits.includes('sorte:arc_lunaire'))
+  ck('aucune erreur', erreurs.length === 0, erreurs[0])
+  await ctx.close()
+}
+
+titre('5. Les exploits se gagnent par le geste qui les nomme')
+{
+  const { ctx, page, erreurs } = await ouvrir(navigateur, SAVE({
+    gold: 1e9, deepestEver: 10, currentZone: 2, zonesUnlocked: 10, legendeCount: 1, pantheon: { fureur: 3 },
+    equipped: { arme: relique('hache_brisee'), armure: null, banniere: null, amulette: null },
+    sceaux: { pelerin: 13 }, oiseauGarde: 'aigle',
+  }))
+  await page.click('.standard-geste')
+  ck('lâcher l’oiseau', await gagne(page, 'oiseau-lache'))
+  await page.click('.relic-forge-max')
+  ck('forger cinq niveaux avec Max', await gagne(page, 'coup-de-maitre'))
+  await page.click('.header-btn.legende')
+  await page.click('[role="tab"]:has-text("Panthéon")')
+  await page.click('.respec')
+  await page.click('.confirmation .modal-btn.primary')
+  ck('redistribuer le Panthéon', await gagne(page, 'redistribution'))
+  ck('aucune erreur', erreurs.length === 0, erreurs[0])
+  await ctx.close()
+}
+
+for (const [zone, id] of [[11, 'armee-comptee'], [16, 'sablier']]) {
+  titre(`6. Le boss de la zone ${zone} vaut son exploit`)
+  const { ctx, page, erreurs } = await ouvrir(navigateur, SAVE({
+    currentZone: zone, zonesUnlocked: zone, zonesCleared: zone - 1, deepestEver: zone - 1, wave: 999,
+    counts: { paysan: 300, soldat: 100, chevalier: 2000, champion: 1000 }, pantheon: { fureur: 200 },
+  }))
+  ck(`${id} est gagné`, await gagne(page, id))
+  ck('aucune erreur', erreurs.length === 0, erreurs[0])
+  await ctx.close()
+}
+
+titre('7. Un pouvoir légendaire vu à l’écran vaut son exploit')
+{
+  const { ctx, page, erreurs } = await ouvrir(navigateur, SAVE({
+    currentZone: 2, zonesUnlocked: 2, deepestEver: 2, wave: 1, counts: { paysan: 1, chevalier: 10 },
+    legendTroops: ['charge'], troopUpgrades: { chevalier: 12 },
+  }))
+  ck('la Grande Charge est retenue', await gagne(page, 'pouvoir-charge'))
+  ck('aucune erreur', erreurs.length === 0, erreurs[0])
+  await ctx.close()
+}
+
+for (const [width, height] of [[375, 740], [1280, 900]]) {
+  const { ctx, page } = await ouvrir(navigateur, SAVE(), { width, height })
+  await page.click('.header-btn:has-text("Succès")')
+  await page.locator('.achievement', { hasText: 'Familles au complet' }).scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/succes-familles-${width}.png` })
+  await page.locator('.achievement', { hasText: 'Trois fois parole' }).scrollIntoViewIfNeeded()
+  if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/succes-uniques-${width}.png` })
   await ctx.close()
 }
 
