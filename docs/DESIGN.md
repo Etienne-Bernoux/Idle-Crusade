@@ -415,7 +415,7 @@ polynomiale, donc le problème d'origine.
 - Reset : Gloire, Arbre, Échos, troupes, or, améliorations · Conservé : reliques, records, Panthéon
 - Panthéon : 4 voies (dégâts, or, effets de reliques, Gloire), ×1,2 par niveau, sans plafond
 - Le Sacre : 1 000 points de Légende, une fois pour toutes (gardé à la Croisade et à la Légende,
-  non rendu par la redistribution), porte le taux à ×1,3 et change l'écran de jeu (cadre, rayons,
+  non rendu par la redistribution), porte le taux à ×1,3 et change l'écran de jeu sans rien déplacer (filet d'or, lueur,
   armée couronnée, titre). Le simulateur joue toujours ×1,2
 - Achat par 1, 10, 100 ou au maximum ; les points placés se redistribuent une fois par Légende
 - Les points paient aussi, 100 chacun, les troupes de Légende, le départ choisi et Les Cieux en guerre ;

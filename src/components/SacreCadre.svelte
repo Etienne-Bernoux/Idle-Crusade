@@ -15,28 +15,27 @@
     inset: 4px 4px 0;
     z-index: 1;
     pointer-events: none;
-    border: 2px solid var(--gold);
+    border: 1px solid rgba(212, 175, 55, 0.8);
     border-radius: 8px;
-    box-shadow: 0 0 0 3px var(--etoile-legende), inset 0 0 0 2px rgba(199, 125, 255, 0.85);
   }
   .sacre-lueur {
     position: absolute;
     inset: 0;
     border-radius: 6px;
-    box-shadow: inset 0 0 34px 6px rgba(199, 125, 255, 0.55), inset 0 0 12px rgba(255, 215, 90, 0.5);
+    box-shadow: inset 0 0 18px 1px rgba(199, 125, 255, 0.28);
     animation: respire 4s ease-in-out infinite;
   }
-  .sacre-coin { position: absolute; width: 48px; height: 48px; }
+  .sacre-coin { position: absolute; width: 26px; height: 26px; }
   .hg { top: -4px; left: -4px; }
   .hd { top: -4px; right: -4px; transform: scaleX(-1); }
   .bg { bottom: -4px; left: -4px; transform: scaleY(-1); }
   .bd { bottom: -4px; right: -4px; transform: scale(-1); }
   @keyframes respire {
-    50% { opacity: 0.45; }
+    50% { opacity: 0.6; }
   }
   @media (max-width: 600px) {
     .sacre-cadre { inset: 3px 3px 0; }
-    .sacre-coin { width: 30px; height: 30px; }
+    .sacre-coin { width: 20px; height: 20px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .sacre-lueur { animation: none; }

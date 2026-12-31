@@ -327,7 +327,7 @@
   @media (prefers-reduced-motion: reduce) {
     .army-rank.lie { animation: none; }
   }
-  .army-couronne { position: relative; z-index: 3; margin-bottom: 1px; --couronne: 17px; filter: drop-shadow(0 0 3px var(--etoile-legende)); }
+  .army-couronne { position: absolute; bottom: 100%; left: 50%; z-index: 3; translate: -50% 0; --couronne: 12px; opacity: 0.9; }
   .army.couronnee::before {
     content: '';
     position: absolute;
@@ -336,7 +336,7 @@
     bottom: -10px;
     width: calc(100% + 24px);
     height: 34px;
-    background: radial-gradient(ellipse 50% 50%, rgba(255, 215, 90, 0.85) 0%, rgba(199, 125, 255, 0.55) 55%, transparent 100%);
+    background: radial-gradient(ellipse 50% 50%, rgba(255, 215, 90, 0.3) 0%, rgba(199, 125, 255, 0.2) 55%, transparent 100%);
   }
   .army-figure {
     flex: none;
@@ -427,7 +427,7 @@
     .lueurs { --pas-lueur: 38px; }
     .army-banner { width: 8px; height: 15px; }
     .army-banners { gap: 2px; }
-    .army-couronne { --couronne: 26px; }
+    .army-couronne { --couronne: 15px; }
   }
   @media (min-width: 1100px) and (max-width: 1279px) {
     .army-side.etendards { --figure: 36px; }

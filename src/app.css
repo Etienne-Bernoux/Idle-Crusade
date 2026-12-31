@@ -187,7 +187,7 @@ header {
 
 .game.sacre header {
   border-bottom-color: var(--etoile-legende);
-  box-shadow: inset 0 -3px 0 var(--gold), 0 4px 16px rgba(199, 125, 255, 0.55);
+  box-shadow: inset 0 -1px 0 var(--gold);
 }
 .game.sacre .enemy { z-index: 0; }
 .titre-sacre { display: flex; align-items: center; gap: 8px; }
