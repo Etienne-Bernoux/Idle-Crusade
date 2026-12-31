@@ -8,6 +8,7 @@
   import { rankCandidates, filterSections, isFiltered, toggleFilter, meilleur, NO_FILTER, VERDICTS } from '../lib/relique-compare.js'
   import { marquesDe, texteChangement } from '../lib/familles.js'
   import { lignesRangement } from '../lib/rangement.js'
+  import { DRAGON, dragonCanEat, dragonSize, nextScaleTier, scaleTier } from '../lib/dragon.js'
 
   export let dorment = false
   export let rows = []
@@ -21,6 +22,8 @@
   export let onFuse = () => {}
   export let onClose = () => {}
   export let familles = []
+  export let dragon = null
+  export let onFeed = () => {}
 
   const CONFIRM_MS = 4000
 
@@ -28,6 +31,18 @@
   let armedId = 0
   let filter = NO_FILTER
   let list
+  let feeding = false
+
+  $: hatched = !!dragon && !!dragonSize(dragon.bosses)
+  $: tier = dragon ? scaleTier(dragon.scales) : 0
+  $: nextTier = dragon ? nextScaleTier(dragon.scales) : null
+  $: canFeed = hatched && !!nextTier
+  $: if (!canFeed) feeding = false
+
+  function toggleFeeding() {
+    feeding = !feeding
+    armed = null
+  }
 
   function toggle(key, value) {
     filter = value === undefined ? NO_FILTER : toggleFilter(filter, key, value)
@@ -45,14 +60,16 @@
 
   function pick(item) {
     const row = rowBySlot[item.slot]
+    const risky = feeding ? item.relic.rarity === 'legendaire' || item.level > 0 : row?.level > 0
     const myId = ++armedId
-    if (row?.level > 0 && armed !== item.key) {
+    if (risky && armed !== item.key) {
       armed = item.key
       setTimeout(() => { if (myId === armedId) armed = null }, CONFIRM_MS)
       return
     }
     armed = null
-    onEquip(item.relic)
+    if (feeding) onFeed(item.key)
+    else onEquip(item.relic)
   }
 
   const bonus = (effect) => `+${formatMult(effect.pct)}${effectLabel(effect)}`
@@ -76,6 +93,25 @@
         {/each}
         <button class="bag-filter" class:active={filter.better} aria-pressed={filter.better}
           style:--filter-color="#7fd66a" on:click={() => toggle('better', true)}>▲ Mieux</button>
+      </div>
+    {/if}
+
+    {#if dragon}
+      <div class="bag-dragon" data-ecailles={tier}>
+        {#key dragon.meals}
+          <img class:secoue={feeding && dragon.meals > 0} src={dragon.sprite} alt="" />
+        {/key}
+        <span class="bag-dragon-text">
+          {#if !hatched}
+            <span>L'œuf ne mange pas de relique</span>
+          {:else}
+            <span>Écailles{tier ? ` ${DRAGON.tiers[tier - 1].name}` : ''} · {formatNumber(dragon.scales)}{nextTier ? ` / ${formatNumber(nextTier.scales)}` : ' (au complet)'}</span>
+            <span class="bag-dragon-gauge"><span style:width="{nextTier ? 100 * dragon.scales / nextTier.scales : 100}%"></span></span>
+          {/if}
+        </span>
+        {#if canFeed}
+          <button class="bag-filter bag-feed" class:active={feeding} aria-pressed={feeding} on:click={toggleFeeding}>🐉 Nourrir</button>
+        {/if}
       </div>
     {/if}
 
@@ -114,7 +150,7 @@
       {#if !items.length}
         <div class="relic-empty">Tue des boss pour trouver des reliques 💀</div>
       {:else}
-        <div class="bag-help">Touche une relique pour l'équiper.</div>
+        <div class="bag-help" class:faim={feeding}>{feeding ? "Touche une relique : le Dragon l'avale pour de bon." : "Touche une relique pour l'équiper."}</div>
       {/if}
 
       {#if isFiltered(filter) && !shown.length}
@@ -167,7 +203,8 @@
           {#each list as item (item.key)}
             {@const best = item === meilleur(list)}
             <button class="relic-item" class:fused={fused.has(item.key)} class:armed={armed === item.key}
-              class:best
+              class:best class:feed={feeding}
+              disabled={feeding && !dragonCanEat(dragon.bosses, dragon.scales, item.relic.rarity)}
               on:click={() => pick(item)} style:--relic-color={RARITIES[item.relic.rarity].color}>
               <RelicIcon def={item.def} rarity={item.relic.rarity} size={36} marques={marquesDe(item.relic.defId, familles)} />
               <span class="relic-item-info">
@@ -183,7 +220,15 @@
                 {#if item.relic.rarity === 'mythique'}
                   <span class="bag-power">{POUVOIRS[item.slot].sprite} {POUVOIRS[item.slot].phrase}</span>
                 {/if}
-                {#if armed === item.key}
+                {#if feeding}
+                  {#if armed === item.key}
+                    <span class="relic-item-confirm">Touche encore : le Dragon l'avale pour de bon</span>
+                  {:else if DRAGON.meals[item.relic.rarity]}
+                    <span class="relic-verdict">🐉 +{formatNumber(DRAGON.meals[item.relic.rarity])} {item.relic.rarity === 'commun' ? 'écaille' : 'écailles'}</span>
+                  {:else}
+                    <span class="relic-verdict">⛓️ le Dragon n'y touche pas</span>
+                  {/if}
+                {:else if armed === item.key}
                   <span class="relic-item-confirm">Touche encore pour ranger {row.def.name} +{row.level} (sa forge est gardée)</span>
                 {:else if item.verdict}
                   <span class="relic-verdict {item.verdict}">
@@ -241,6 +286,19 @@
   .bag-filter.active { color: var(--bg-deep); background: var(--filter-color, var(--gold)); border-color: #ffe9a0; }
   .show-all { flex: none; }
   .bag-screen .modal-actions { margin-top: 10px; }
+  .bag-dragon { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; text-align: left; font-size: 0.85rem; color: var(--parchment); }
+  .bag-dragon img { width: 40px; height: 40px; image-rendering: pixelated; filter: var(--teinte,); }
+  .bag-dragon img.secoue { animation: avale 0.5s ease-out; }
+  .bag-dragon-text { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
+  .bag-dragon-gauge { display: block; height: 6px; overflow: hidden; background: rgba(0, 0, 0, 0.5); border-radius: 3px; }
+  .bag-dragon-gauge span { display: block; height: 100%; background: var(--gold); transition: width 0.3s; }
+  .bag-feed { flex: none; padding: 2px 10px; }
+  .bag-help.faim { color: #ffb08a; }
+  .relic-item:disabled { opacity: 0.45; cursor: default; }
+  @keyframes avale {
+    35% { transform: scale(1.35) rotate(-10deg); }
+    70% { transform: scale(0.95) rotate(7deg); }
+  }
   .bag-rangement { max-height: 30vh; overflow-y: auto; }
   .bag-note { margin-bottom: 8px; padding: 8px; font-size: 0.88rem; color: var(--parchment); background: rgba(47, 111, 196, 0.25); }
   .bag-list { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; text-align: left; }

@@ -9,7 +9,11 @@
   <div class="evolution-carte">
     <div class="evolution-figure">
       <span class="evolution-rayons"></span>
-      <img src={evolution.spriteUrl} alt={evolution.troop} />
+      <img class:nouveau-ne={evolution.coquille} src={evolution.spriteUrl} alt={evolution.troop} />
+      {#if evolution.coquille}
+        <img class="coquille haut" src={evolution.coquille} alt="" />
+        <img class="coquille bas" src={evolution.coquille} alt="" />
+      {/if}
     </div>
     {#if evolution.rank}<RankStars rank={evolution.rank} fourth={evolution.etoile === 'awake' ? 'awake' : null} size={24} />{/if}
     <div class="evolution-avant">{evolution.before}</div>
@@ -46,6 +50,30 @@
     filter: drop-shadow(0 0 14px rgba(255, 215, 90, 0.9));
     animation: grandit 0.9s ease-out both;
   }
+  .evolution-figure .nouveau-ne { animation: eclot 1.8s ease-out both; }
+  .evolution-figure .coquille { position: absolute; animation: none; }
+  .evolution-figure .coquille.haut { clip-path: polygon(0 0, 100% 0, 100% 46%, 80% 56%, 62% 44%, 45% 57%, 28% 45%, 12% 55%, 0 46%); animation: saute-haut 1.8s ease-in both; }
+  .evolution-figure .coquille.bas { clip-path: polygon(0 46%, 12% 55%, 28% 45%, 45% 57%, 62% 44%, 80% 56%, 100% 46%, 100% 100%, 0 100%); animation: saute-bas 1.8s ease-in both; }
+  @keyframes eclot {
+    0%, 40% { opacity: 0; transform: scale(0.3); }
+    70% { opacity: 1; transform: scale(1.2); filter: brightness(2) drop-shadow(0 0 24px #ffd75a); }
+  }
+  @keyframes saute-haut {
+    0%, 8% { rotate: 0deg; }
+    14% { rotate: -10deg; }
+    20% { rotate: 9deg; }
+    26% { rotate: -7deg; }
+    40% { translate: 0 0; rotate: 0deg; opacity: 1; }
+    100% { translate: -50px -110px; rotate: -70deg; opacity: 0; }
+  }
+  @keyframes saute-bas {
+    0%, 8% { rotate: 0deg; }
+    14% { rotate: -10deg; }
+    20% { rotate: 9deg; }
+    26% { rotate: -7deg; }
+    40% { translate: 0 0; rotate: 0deg; opacity: 1; }
+    100% { translate: 20px 90px; rotate: 25deg; opacity: 0; }
+  }
   .evolution-rayons {
     position: absolute;
     inset: -20px;
@@ -68,6 +96,7 @@
     to { transform: rotate(360deg); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .evolution-carte, .evolution-figure img, .evolution-rayons { animation: none; }
+    .evolution-carte, .evolution-figure img, .evolution-figure .nouveau-ne, .evolution-rayons { animation: none; }
+    .evolution-figure .coquille { display: none; }
   }
 </style>

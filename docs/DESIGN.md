@@ -2337,28 +2337,47 @@ mêmes graines et ne suffit pas : 0,017 ± 0,006 à la cinquième Croisade du pr
 
 ## Le Dragon
 
-Débloqué 100 points de Légende, gardé à la Croisade et à la Légende ; son niveau, payé en or, est
-remis à zéro par les deux. Il est hors des systèmes des soldats : composition, armée comptée,
-étoiles, entraînement, affinité, compagnonnages et Levée d'armée. Ses frappes entrent dans les
-dégâts de base (`heroDps`), donc il reçoit tous les multiplicateurs globaux et le critique de
-l'armée.
+Débloqué 100 points de Légende, gardé à la Croisade et à la Légende. Il est hors des systèmes des
+soldats : composition, armée comptée, étoiles, entraînement, affinité, compagnonnages et Levée
+d'armée. L'or ne le fait plus grandir : avec 100 points de Légende, un joueur en a tant qu'il passait
+d'un coup au niveau 1 000 et ne voyait aucune évolution.
 
-- coût pour passer du niveau n au suivant : `1 000 000 × 1,15^n` ;
-- frappe par battement de 0,8 s : `(n + 10) × 12 500 × paliers(n)` (les paliers de troupe, ×2 à 10, 25,
-  50, 100) ;
-- souffle toutes les 10 frappes : l'ennemi perd `2 × frappe moyenne` à chacun des 5 battements
-  suivants. Un nouveau souffle rafraîchit sans cumuler ; la brûlure finit avec l'ennemi.
-  Sur la durée elle vaut autant que les frappes directes.
+**Croissance.** Chaque boss vaincu par l'armée est avalé : un cran, compté par Croisade (la Croisade
+et la Légende rendent un œuf). Un boss sauté par un départ choisi n'est pas avalé ; ceux du rattrapage
+d'absence comptent. L'œuf se fissure au 1er et au 2e boss, éclot au 3e, devient drake au 10e, grand
+dragon au 25e, et grandit encore jusqu'au 60e.
 
-Valeurs par seconde sans multiplicateur, comparées à une ligne de Paladins au même or dépensé
-(étoiles, entraînement et compagnonnage non comptés) :
+**Écailles.** Une relique du sac (jamais une mythique, jamais une portée) peut être avalée : commune 1,
+rare 3, légendaire 10 écailles. Paliers à 10, 30, 75, 150 et 300 (Cuivre, Jade, Saphir, Améthyste,
+Or), +4 points chacun. Les écailles sont gardées pour toujours. Seul un Dragon éclos mange. Une
+légendaire ou une relique forgée demande deux taps.
 
-| Niveau | Or cumulé | Frappes | Avec brûlure | Ligne de Paladins | Rapport |
-|---|---|---|---|---|---|
-| 1 | 1 000 000 | 171 875 | 343 750 | 187 500 | 1,83 |
-| 10 | 20 303 713 | 312 500 | 625 000 | 750 000 | 0,83 |
-| 25 | 212 793 005 | 1 093 750 | 2 187 500 | 2 562 500 | 0,85 |
-| 50 | 7 217 716 249 | 1 875 000 | 3 750 000 | 4 125 000 | 0,91 |
+**Dégâts.** Le Dragon frappe d'une part de la frappe de l'armée, calculée sur l'armée sans lui (pas de
+boucle). C'est un facteur de la chaîne (`dragon`, ×(1 + part)), donc il suit la profondeur, les
+multiplicateurs, l'armure et le critique, à la zone 1 comme à un départ profond. Sans armée, il ne
+fait rien ; la Frappe seule ne l'inclut pas. Toutes les 10 frappes il souffle : l'ennemi perd
+`2 × sa frappe` à chacun des 5 battements suivants, sans cumul.
 
-Le simulateur n'achète jamais le Dragon : il est hors du banc, et la sortie d'une campagne courte est
-identique avant et après.
+| Boss avalés | Forme | Part sans écailles | Avec 30 écailles (Jade) | Avec 300 (Or) |
+|---|---|---|---|---|
+| 0 à 2 | Œuf | 0 % | 0 % | 0 % |
+| 3 | Dragonnet | 10 % | 18 % | 30 % |
+| 9 | Dragonnet | 16 % | 24 % | 36 % |
+| 10 | Drake | 20 % | 28 % | 40 % |
+| 24 | Drake | 27 % | 35 % | 47 % |
+| 25 | Grand dragon | 30 % | 38 % | 50 % |
+| 40 | Grand dragon | 33 % | 41 % | 53 % |
+| 60 | Grand dragon | 40 % | 48 % | 60 % |
+
+La part ci-dessus est celle des frappes. La brûlure ajoute `2 × la frappe du Dragon` sur 5 battements
+toutes les 10 frappes, soit à peu près autant que ses frappes : sur la durée, l'apport réel est donc
+proche du double de la part (jusqu'à environ +120 % au maximum).
+
+Une sauvegarde d'avant (niveau payé en or) reprend la taille qu'elle avait : niveau 1 à 9 donne 3 boss,
+10 à 24 donne 10, 25 et plus donne 25.
+
+Le simulateur ne débloque jamais le Dragon : il est hors du banc.
+
+**Place à l’écran.** Le Dragon a sa case à lui dans le bloc de combat : il ne recouvre ni troupe, ni
+étendard, ni ennemi, ni texte, ni bouton, et sa présence ne déplace rien. Il porte un liseré clair
+pour se détacher de tous les décors. Entre 901 et 1040 px de large, la place manque : il y est petit.

@@ -203,7 +203,7 @@ const RECENTS = {
   'pouvoir-jugement': { exploits: ['pouvoir:jugement'] },
   'depart-choisi': { departAchete: true },
   'dragon-eclos': { dragonAchete: true },
-  'grand-dragon': { dragonNiveau: 25 },
+  'grand-dragon': { dragonBoss: 25 },
   sacre: { sacre: true },
   'depart-lointain': { departZone: 30 },
   'croisade-lointaine': { exploits: ['croisade-lointaine'] },
