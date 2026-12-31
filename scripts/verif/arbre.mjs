@@ -1,5 +1,5 @@
 import { chromium, ouvrir, ck, titre, bilan, jusqua, save, SAVE, BRANCHE } from './_socle.mjs'
-import { TREE, BRANCHES, branchNodes } from '../../src/lib/tree.js'
+import { TREE, BRANCHES, branchNodes, buyEchoMax } from '../../src/lib/tree.js'
 import { treeView, nextNode, tabOf } from '../../src/lib/tree-view.js'
 import { formatNumber } from '../../src/lib/format.js'
 import { zoneAt } from '../../src/lib/content.js'
@@ -298,6 +298,52 @@ titre('3. Au bout d une branche, l Echo')
   ck('l Echo passe au niveau 1', await jusqua(page, async () => (await save(page)).echoes?.guerre === 1))
   ck('son cercle est dessine', await page.isVisible('.echo-ring'))
   await ctx.close()
+}
+
+titre('3 bis. Le Max des Echos : dès deux niveaux a portee, au pouce comme a la souris')
+for (const [vp, taille] of [[BUREAU, 1280], [{ ...TELEPHONE, hasTouch: true, isMobile: true }, 375], [{ width: 320, height: 568, hasTouch: true, isMobile: true }, 320]]) {
+  const treeNodes = ['racine', ...branchNodes('guerre').map(n => n.id)]
+  for (const [gloire, attendu] of [[2499, null], [5000, { levels: 3, cost: 4750 }], [1e12, buyEchoMax('guerre', treeNodes, {}, 1e12)]]) {
+    const { ctx, page, erreurs } = await ouvrir(nav, SAVE({ treeNodes, gloire, autoRecruitOn: false }), vp)
+    await page.locator('.header-btn', { hasText: '🌳' }).click()
+    await page.waitForTimeout(600)
+    if (taille !== 1280) await page.locator('.tab', { hasText: 'Guerre' }).click()
+    await page.locator('[data-node="echo-guerre"]').dispatchEvent('click')
+    await page.waitForTimeout(500)
+    const ici = `${taille} avec ${gloire} Gloire`
+    const max = page.locator('.echo-max')
+    if (!attendu) {
+      ck(`${ici} : un seul niveau a portee, pas de bouton Max`, await max.count() === 0)
+    } else {
+      const texte = await max.textContent()
+      ck(`${ici} : le Max dit ses niveaux et son prix`, texte.includes(`+${formatNumber(attendu.levels)}`) && texte.includes(formatNumber(attendu.cost)), texte)
+      const tenue = await max.evaluate(e => {
+        const [r, f] = [e, document.querySelector('.tree-detail')].map(x => x.getBoundingClientRect())
+        return {
+          haut: r.height, large: r.width, dedans: r.top >= f.top && r.bottom <= f.bottom && r.right <= f.right && r.left >= f.left,
+          coupe: e.scrollWidth > e.clientWidth, visible: r.bottom <= innerHeight,
+        }
+      })
+      ck(`${ici} : le Max est dans la fiche, entier${taille === 1280 ? '' : ', a 44 px'}`,
+        tenue.dedans && tenue.visible && !tenue.coupe && (taille === 1280 || (tenue.haut >= 44 && tenue.large >= 44)), JSON.stringify(tenue))
+      ck(`${ici} : pas de debordement`, !(await deborde(page)))
+      await photo(page, `echo-max-${taille}-${gloire}`)
+      await max.click()
+      if (taille !== 1280) {
+        await page.waitForTimeout(120)
+        const animes = await page.evaluate(() => document.getAnimations().map(a => a.animationName ?? '').join())
+        ck(`${ici} : le noeud eclot`, /bloom/.test(animes), animes)
+      }
+      ck(`${ici} : tous les niveaux sont pris et sauves`, await jusqua(page, async () => {
+        const s = await save(page)
+        return s.echoes?.guerre === attendu.levels && s.gloire === gloire - attendu.cost
+      }))
+      ck(`${ici} : le Max se retire`, await jusqua(page, async () => await max.count() === 0))
+      await photo(page, `echo-max-apres-${taille}-${gloire}`)
+    }
+    ck(`${ici} : aucune erreur console`, erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+    await ctx.close()
+  }
 }
 
 titre('4. Les Merveilles se voient dans la scene')

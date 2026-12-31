@@ -333,6 +333,8 @@ navigateur). Sonde : `arbre.mjs`.
 - `logique` Tout acquérir prend les moins chers d'abord et ne dépasse pas la Gloire (`tree.js`)
 - `logique` Tout acquérir ouvre les nœuds rendus accessibles en chemin (`tree.js`)
 - `logique` Un Écho demande une branche complète (`tree.js`)
+- `logique` Le Max d'un Écho prend d'un geste tous les niveaux que la Gloire paie, sur une branche complète (`tree.js`)
+- `navigateur` Le bouton « ⏫ Max » monte un Écho de plusieurs niveaux, dès que deux sont à portée (`ArbreModal`)
 - `logique` Le prix d'un Écho monte de moitié à chaque fois (`tree.js`)
 - `logique` Réductions de prix et de recharge ont un plancher à 25 % (`tree.js`)
 - `logique` Halo, Acharnement, Embrasement et Étendards plantés majorent les dégâts selon ce qu'on porte,
