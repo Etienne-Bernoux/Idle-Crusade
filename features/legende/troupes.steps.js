@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { TROOP_LEGENDS, buyTroopLegend, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises } from '../../src/lib/legende-troupes.js'
 import { zoneAt, TROOP_ORDER } from '../../src/lib/content.js'
 import { RANK_LEVELS } from '../../src/lib/upgrades.js'
-import { attendre, apresRechargement } from '../_commun/navigateur.js'
+import { attendre, apresRechargement, ouvrirOnglet } from '../_commun/navigateur.js'
 
 const legende = (nom) => TROOP_LEGENDS.find(l => l.name === nom)
 const ligne = (monde, nom) => monde.page.locator(`.troupe[data-legende="${legende(nom).id}"]`)
@@ -43,6 +43,7 @@ Given('une Légende armée de {string}, à la vague {int} de la zone {int}', fun
 })
 
 When('la Légende me fait débloquer {string}', async function (nom) {
+  await ouvrirOnglet(this, 'Troupes')
   await ligne(this, nom).locator('button').click()
   await this.page.locator('.modal.deblocage .modal-btn.primary').click()
   const fermee = async () => (await this.page.locator('.modal.deblocage').count()) === 0
@@ -50,11 +51,13 @@ When('la Légende me fait débloquer {string}', async function (nom) {
 })
 
 Then('la Légende montre {string} comme {string}', async function (nom, etat) {
+  await ouvrirOnglet(this, 'Troupes')
   const atteint = async () => (await ligne(this, nom).locator('button').textContent()).includes(etat)
   await attendre(this, atteint, `« ${nom} » n'est pas « ${etat} »`)
 })
 
 Then('la Légende refuse le bouton de {string}', async function (nom) {
+  await ouvrirOnglet(this, 'Troupes')
   assert.ok(await ligne(this, nom).locator('button').isDisabled())
 })
 

@@ -4,7 +4,7 @@ import { buyDepart, zoneMaxDepart, bornerDepart, troupesOuvertes, profondeurComp
 import { legendeGain } from '../../src/lib/legende.js'
 import { TROOPS } from '../../src/lib/content.js'
 import { TREE } from '../../src/lib/tree.js'
-import { attendre } from '../_commun/navigateur.js'
+import { attendre, ouvrirOnglet } from '../_commun/navigateur.js'
 
 const partie = (o) => ({
   currentZone: 12, zonesUnlocked: 12, zonesCleared: 11, wavesCleared: 400, deepestEver: 40, legendeDeepest: 14, legendeCount: 1,
@@ -56,6 +56,7 @@ Given('un départ acquis et un Serment à portée, avec un record en zone {int}'
 })
 
 When('le départ choisi est acheté', async function () {
+  await ouvrirOnglet(this, 'Troupes')
   await this.page.locator('.depart-choisi .acheter').click()
   await this.page.locator('.depart-choisi .confirmer').click()
 })

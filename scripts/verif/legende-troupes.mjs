@@ -72,6 +72,7 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   titre(`Écran de la Légende (${largeur} px)`)
   const { ctx, page, erreurs } = await ouvrir(navigateur, partie({ legendePoints: 550, troopUpgrades: {} }), vue)
   await page.locator('.header-btn', { hasText: 'Légende' }).click()
+  await page.getByRole('tab', { name: 'Troupes' }).click()
   await page.waitForSelector('.troupes-legende')
   await jusqua(page, () => page.evaluate(() => [...document.querySelectorAll('.troupe img')].every(i => i.complete && i.naturalWidth > 0)), { pas: 100 })
   const mesure = await page.evaluate(() => {

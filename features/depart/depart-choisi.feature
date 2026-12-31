@@ -46,7 +46,7 @@ Fonctionnalité: Le départ choisi
     Quand j'ouvre l'écran "Légende"
     Et le départ choisi est acheté
     Alors le départ choisi est marqué acquis
-    Et l'écran affiche "Panthéon — 30 points à placer"
+    Et l'écran affiche "30 points de Légende à placer"
 
   @navigateur
   Scénario: En entrant dans la Légende, le départ choisi mène à la zone retenue
@@ -61,6 +61,7 @@ Fonctionnalité: Le départ choisi
     Alors l'écran affiche "LÉGENDE #2"
     Et le départ se fait en zone 35, troupes ouvertes et or versé
     Quand j'ouvre l'écran "Légende"
+    Et je consulte l'onglet "Entrer" de la Légende
     Alors l'écran affiche "Bats encore 5 boss pour que les zones sautées comptent."
 
   @navigateur

@@ -29,10 +29,12 @@
       </button>
     </div>
   {/each}
+  <slot />
 </div>
 
 <style>
-  .troupes-legende { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .troupes-legende { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .troupes-titre, .troupes-note { grid-column: 1 / -1; }
   .troupes-titre { font-family: 'Cinzel', serif; text-align: center; color: var(--gold); }
   .troupes-note { font-size: 0.8rem; text-align: center; color: var(--parchment-dim); }
   .troupe {
@@ -40,6 +42,7 @@
     grid-template-columns: 72px minmax(0, 1fr);
     gap: 6px 10px;
     align-items: center;
+    align-content: space-between;
     padding: 8px;
     border: 1px solid rgba(212, 175, 55, 0.45);
     border-radius: 8px;
@@ -63,4 +66,10 @@
   }
   .troupe-bouton:disabled { opacity: 0.55; cursor: default; border-color: rgba(212, 175, 55, 0.35); background: transparent; }
   .troupe.acquise .troupe-bouton { opacity: 1; color: var(--gold); }
+  @media (min-width: 620px) {
+    .troupes-legende { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 900px) {
+    .troupes-legende { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
 </style>
