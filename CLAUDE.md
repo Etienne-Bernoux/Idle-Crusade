@@ -16,7 +16,7 @@ Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pushe
 - `npm run build` — build prod (`dist/`)
 - `npm run preview` — preview du build local
 - `npm test` — tests unitaires (`npm run test:unit`) puis scénarios Gherkin de logique (`npm run features`). Quelques secondes : c'est la boucle de dev. Le banc n'en fait pas partie
-- `npm run banc` — banc des invariants (`scripts/simulate.test.js`, plusieurs minutes sur tous les cœurs). À lancer à la main dès qu'une constante d'équilibrage ou le simulateur change : rien ne le joue d'office
+- `npm run banc` — banc des invariants (`scripts/simulate.test.js` et `scripts/simulate-familles.test.js`, plusieurs minutes sur tous les cœurs). À lancer à la main dès qu'une constante d'équilibrage ou le simulateur change : rien ne le joue d'office
 - `npm run test:tout` — `npm test` puis le banc, avant d'ouvrir une PR
 - `npm run features:navigateur -- <port> <chemin playwright>` — scénarios `@navigateur`, contre un preview déjà lancé
 - `npm run features:ecarts` — écarts connus entre le jeu et ce qu'il annonce, rouges par nature
@@ -97,7 +97,7 @@ sont dans [docs/ROADMAP.md](docs/ROADMAP.md). [SPEC.md](SPEC.md) porte le quoi/p
   pilotent le vrai jeu et vérifient ce qu'aucun test unitaire ne voit. Playwright n'est PAS une
   dépendance : son chemin se passe en argument. Voir `scripts/verif/README.md`.
 - **Banc des invariants** : toute borne d'équilibrage se vérifie en **durée de run**
-  (`scripts/simulate.mjs --banc`, verrouillé par `npm run banc`, soit `scripts/simulate.test.js` sur 200 graines, `scripts/sample.mjs`), pas en pourcentage
+  (`scripts/simulate.mjs --banc`, verrouillé par `npm run banc`, soit `scripts/simulate.test.js` sur 200 graines et `scripts/simulate-familles.test.js`, `scripts/sample.mjs`), pas en pourcentage
   par slot. Trois bornes « démontrées » analytiquement se sont révélées fausses en run — un test
   analytique ne voit pas qu'un bonus d'or achète de l'armée.
 - **Stratégie de test (depuis V2)** : la **logique pure** (`src/lib/*.js` — save, reliques, formules) est couverte par des **tests unitaires `node:test`** (`*.test.js` à côté du module, lancés via `npm test`). Le **comportement UI** (combat, drop, équip, transition) se vérifie **dans le navigateur** (vibe code, on regarde si ça tourne). On teste **au fur et à mesure**, checkpoint par checkpoint — pas à la fin. Pour rendre une logique testable, l'extraire en fonction pure (ex. `parseSave(raw)` séparé de `loadSave()` qui lit `localStorage`).

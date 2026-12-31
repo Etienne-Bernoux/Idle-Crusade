@@ -159,7 +159,7 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
 **Definition of Done**
 - [ ] Au moins une session de tests joueurs externe
 - [ ] Plus aucun bug bloquant
-- [x] Sons toggleables, settings persistées dans le save
+- [x] Sons toggleables, réglage du son gardé par appareil
 
 ## V5 — Décision ✅ livrée
 
@@ -239,9 +239,9 @@ d'offrir un choix.
 ## Dette et hygiène
 
 - [x] **Éclatement de l'UI terminé** (US 42) — les écrans vivent dans `src/components/`
-      (13 composants), `App.svelte` compte environ 2 100 lignes. Frontière CSS documentée dans
+      (50 composants), `App.svelte` compte environ 3 200 lignes. Frontière CSS documentée dans
       `CLAUDE.md`.
-- [x] **Sondes navigateur versionnées** dans `scripts/verif/` — 14 sondes. Elles avaient déjà été
+- [x] **Sondes navigateur versionnées** dans `scripts/verif/` — 30 sondes. Elles avaient déjà été
       perdues une fois en vivant dans un répertoire temporaire.
 - [ ] **Équilibrage de bout en bout** — le simulateur modélise reliques, actifs, voies et Patine,
       les clics en rythme (`--rythme`) et le rangement du sac (sortes, fusion, fonte).
@@ -277,3 +277,17 @@ comme dans le combat affiché : le coup périodique de la Grande Charge.
 
 - [x] Sixième biome, acheté 100 points de Légende, et sa règle du Jugement : 5 zones illustrées,
   25 ennemis et 5 boss. Nombres dans [DESIGN.md](DESIGN.md).
+
+## Les lots de la Légende et du confort
+
+- [x] **Redistribution du Panthéon** une fois par Légende, et points dépensés par 10 (PR #98)
+- [x] **Entraîner et forger au maximum** d'un geste (PR #95, PR #99)
+- [x] **24 sortes de reliques**, et les reliques portées attirent leur sorte au butin (PR #97)
+- [x] **Troupes de Légende** : débloquées 100 points de Légende, niveaux 13 à 16 payés en or, quatrième
+  étoile, costume et pouvoir (PR #101, #103, #109, #111)
+- [x] **Départ choisi** : sa zone de départ, achetée 100 points de Légende (PR #104)
+- [x] **En-tête compact** au téléphone (PR #105)
+- [x] **Légende en trois onglets** : Entrer, Troupes, Panthéon (PR #106)
+- [x] **Écho au maximum** d'un geste dans l'Arbre (PR #107)
+- [x] **25 succès** pour les nouveautés (PR #108)
+- [x] **Scènes des pouvoirs** tenues dans la zone de combat (PR #112)
