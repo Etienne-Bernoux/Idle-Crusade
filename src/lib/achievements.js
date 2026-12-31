@@ -303,8 +303,8 @@ const UNIQUES = [
     desc: 'Débloquer le Dragon',
     test: s => s.dragonAchete },
   { id: 'grand-dragon', sprite: '🐉', name: 'Il touche les nuages', rarity: 'commun', stat: 'dmgMult',
-    desc: 'Nourrir le Dragon jusqu\'au grand dragon',
-    test: s => dragonSize(s.dragonNiveau)?.id === 'grand' },
+    desc: 'Faire grandir le Dragon jusqu\'au grand dragon',
+    test: s => dragonSize(s.dragonBoss)?.id === 'grand' },
   { id: 'sacre', sprite: '⚜️', name: 'Tête couronnée', rarity: 'commun', stat: 'gloireMult',
     desc: 'Acheter le Sacre',
     test: s => s.sacre },
@@ -349,7 +349,7 @@ const EMPTY = {
   deepestNoTree: 0,
   exploits: [], familleEveillee: 0, famillesCompletes: 0, sortesReliques: 0, mythiques: 0, mythiquesPortees: 0,
   troupesLegendaires: 0, legendaireAuSommet: 0, departAchete: false, departZone: 0, tirRecord: 0, sacre: false,
-  sceauxGagnes: 0, sceauxEnOr: 0, dragonAchete: false, dragonNiveau: 0,
+  sceauxGagnes: 0, sceauxEnOr: 0, dragonAchete: false, dragonBoss: 0,
 }
 
 export function normalizeSnapshot(snapshot) {

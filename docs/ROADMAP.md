@@ -296,6 +296,7 @@ comme dans le combat affiché : le coup périodique de la Grande Charge.
 
 ## Le Dragon
 
-- [x] Sixième troupe, débloquée 100 points de Légende et gardée pour toujours : une seule bête nourrie
-  d'or à la Caserne, trois tailles, un souffle qui enflamme l'ennemi. Deux succès. Nombres dans
-  [DESIGN.md](DESIGN.md).
+- [x] Sixième troupe, débloquée 100 points de Légende et gardée pour toujours : une seule bête, trois
+  tailles, un souffle qui enflamme l'ennemi. Deux succès. Nombres dans [DESIGN.md](DESIGN.md).
+- [x] Il naît d'un œuf et grandit en avalant les boss vaincus (plus d'or) ; il avale des reliques du sac
+  pour des écailles gardées à la Croisade et à la Légende.

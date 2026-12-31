@@ -1,44 +1,96 @@
-import { plannedPurchase } from './economy.js'
-import { milestoneMult } from './upgrades.js'
-
 export const DRAGON = {
   cost: 100,
-  baseCost: 1000000,
-  dps: 12500,
-  head: 10,
+  cap: 60,
+  cracks: 2,
   breathEvery: 10,
   burnTicks: 5,
   burnMult: 2,
   sizes: [
-    { id: 'dragonnet', name: 'Dragonnet', noun: 'un dragonnet', level: 1, spriteKey: 'dragon_dragonnet' },
-    { id: 'drake', name: 'Drake', noun: 'un drake', level: 10, spriteKey: 'dragon_drake' },
-    { id: 'grand', name: 'Grand dragon', noun: 'un grand dragon', level: 25, spriteKey: 'dragon_grand' },
+    { id: 'dragonnet', name: 'Dragonnet', noun: 'un dragonnet', bosses: 3, last: 9, share: [10, 16], spriteKey: 'dragon_dragonnet' },
+    { id: 'drake', name: 'Drake', noun: 'un drake', bosses: 10, last: 24, share: [20, 27], spriteKey: 'dragon_drake' },
+    { id: 'grand', name: 'Grand dragon', noun: 'un grand dragon', bosses: 25, last: 60, share: [30, 40], spriteKey: 'dragon_grand' },
   ],
+  eggSpriteKey: 'dragon_oeuf',
+  meals: { commun: 1, rare: 3, legendaire: 10 },
+  tiers: [
+    { name: 'Cuivre', scales: 10 },
+    { name: 'Jade', scales: 30 },
+    { name: 'Saphir', scales: 75 },
+    { name: 'Améthyste', scales: 150 },
+    { name: 'Or', scales: 300 },
+  ],
+  tierShare: 4,
 }
+
+const SCALES_CAP = DRAGON.tiers.at(-1).scales
 
 export function buyDragon(owned, points) {
   if (owned || points < DRAGON.cost) return null
   return { points: points - DRAGON.cost }
 }
 
-export function sanitizeDragonLevel(owned, level) {
-  return owned && Number.isFinite(level) && level > 0 ? Math.floor(level) : 0
+const count = (value, cap) => Number.isFinite(value) && value > 0 ? Math.min(cap, Math.floor(value)) : 0
+
+export function sanitizeDragonBosses(owned, bosses, goldLevel) {
+  if (!owned) return 0
+  if (bosses !== undefined) return count(bosses, DRAGON.cap)
+  return DRAGON.sizes.findLast(size => goldLevel >= (size.id === 'dragonnet' ? 1 : size.bosses))?.bosses ?? 0
 }
 
-export function dragonSize(level) {
-  return DRAGON.sizes.findLast(size => level >= size.level) ?? null
+export function sanitizeScales(owned, scales) {
+  return owned ? count(scales, SCALES_CAP) : 0
 }
 
-export function nextDragonSize(level) {
-  return DRAGON.sizes.find(size => level < size.level) ?? null
+export function eatBoss(owned, bosses) {
+  return owned ? Math.min(DRAGON.cap, bosses + 1) : 0
 }
 
-export function dragonHit(level) {
-  return level > 0 ? (level + DRAGON.head) * DRAGON.dps * milestoneMult(level) : 0
+export function dragonSize(bosses) {
+  return DRAGON.sizes.findLast(size => bosses >= size.bosses) ?? null
 }
 
-export function feedPlan(mode, level, gold) {
-  return plannedPurchase(mode, DRAGON.baseCost, level, gold)
+export function nextDragonSize(bosses) {
+  return DRAGON.sizes.find(size => bosses < size.bosses) ?? null
+}
+
+export function crackStage(bosses) {
+  return Math.min(bosses, DRAGON.cracks)
+}
+
+export function scaleTier(scales) {
+  return DRAGON.tiers.filter(tier => scales >= tier.scales).length
+}
+
+export function nextScaleTier(scales) {
+  return DRAGON.tiers.find(tier => scales < tier.scales) ?? null
+}
+
+export function dragonShare(bosses, scales) {
+  const size = dragonSize(bosses)
+  if (!size) return 0
+  const [from, to] = size.share
+  const grown = from + Math.floor((to - from) * (Math.min(bosses, size.last) - size.bosses) / (size.last - size.bosses))
+  return (grown + scaleTier(scales) * DRAGON.tierShare) / 100
+}
+
+export function dragonPart(armyHit, share) {
+  return armyHit * share / (1 + share)
+}
+
+export function dragonCanEat(bosses, scales, rarity) {
+  return !!dragonSize(bosses) && scales < SCALES_CAP && rarity in DRAGON.meals
+}
+
+export function feedRelic(inventory, key, bosses, scales) {
+  const relic = inventory
+    .filter(r => `${r.defId}:${r.rarity}` === key)
+    .sort((a, b) => (a.level ?? 0) - (b.level ?? 0))[0]
+  if (!relic || !dragonCanEat(bosses, scales, relic.rarity)) return null
+  return {
+    inventory: inventory.filter(r => r !== relic),
+    scales: Math.min(SCALES_CAP, scales + DRAGON.meals[relic.rarity]),
+    relic,
+  }
 }
 
 export function dragonTick({ strikes, burn }, hp, burnDamage) {

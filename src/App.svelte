@@ -22,7 +22,8 @@
   import Dragon from './components/Dragon.svelte'
   import Brulure from './components/Brulure.svelte'
   import DragonCaserne from './components/DragonCaserne.svelte'
-  import { DRAGON, buyDragon, dragonHit, dragonSize, dragonTick, feedPlan, sanitizeDragonLevel } from './lib/dragon.js'
+  import { DRAGON, buyDragon, dragonPart, dragonShare, dragonSize, dragonTick, eatBoss, feedRelic, sanitizeDragonBosses, sanitizeScales, scaleTier } from './lib/dragon.js'
+  import Avalage from './components/Avalage.svelte'
   import MythicScene from './components/MythicScene.svelte'
   import RankStars from './components/RankStars.svelte'
   import Sceau from './components/Sceau.svelte'
@@ -170,7 +171,11 @@
   let runDepart = 1
   let departAchete = false
   let dragonAchete = false
-  let dragonNiveau = 0
+  let dragonBoss = 0
+  let dragonEcailles = 0
+  let dragonRepas = 0
+  let avalage = null
+  let avalageId = 0
   let dragonCoups = 0
   let brulure = null
   let crache = false
@@ -395,6 +400,7 @@
   // Marge sur le cleanup vs animation CSS (animation: 1s damage, 1.2s gold).
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
+  const AVALAGE_MS = 1200
   const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600, rythme: 1000, pas: 1200, onde: 1300, technique: 1300, finish: 1500, brulure: 1100 }
 
   function pushPop(kind, value, x = Math.random() * 80 - 40, duree = POP_LIFE_MS[kind]) {
@@ -940,6 +946,7 @@
 
   $: armyChain = factorList(ARMY_FACTORS, {
     ...baseSources(activeFx, meta, legFx, achFx, roleFx),
+    dragon: 1 + dragonShare(dragonBoss, dragonEcailles),
     relics: relicDmgMult,
     halo: haloMult(meta.haloPct, worn),
     banner: bannerMult(meta.bannerPct, zonesCleared),
@@ -950,8 +957,9 @@
     curse: bossFx.dmgTakenMult,
     breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1,
   })
+  $: dragonBonus = dragonShare(dragonBoss, dragonEcailles)
   $: headerArgs = {
-    heroDps: baseDps + dragonHit(dragonNiveau),
+    heroDps: baseDps,
     troopDps: troopDpsByTier,
     enemyType: enemy?.type ?? null,
     armorPct: facedArmor(enemy?.armor, bossFx.armorPts, activeFx.armorCut),
@@ -1409,7 +1417,7 @@
       exploits, equipped, inventory, familles, legendTroops, troopUpgrades, sceaux,
       tirRecord: tir.record, departAchete, runDepart, sacre,
     }),
-    dragonAchete, dragonNiveau,
+    dragonAchete, dragonBoss,
     counts, deepestEver, bossKills, wavesTotal, critCount, activesCast,
     relicsFound: nextReliqueUid, legendaryFound, forgeCount, fuseCount,
     goldTotal, prestigeCount, legendeCount, neantCrusades, deepestNoTree,
@@ -1596,7 +1604,7 @@
     troopUpgrades = {}
     oldDoctrines = {}
     compagnonnages = []
-    dragonNiveau = 0
+    dragonBoss = 0
     dragonCoups = 0
     resetActives()
     elan = null
@@ -1658,7 +1666,7 @@
     troopUpgrades = {}
     oldDoctrines = {}
     compagnonnages = []
-    dragonNiveau = 0
+    dragonBoss = 0
     dragonCoups = 0
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
@@ -1833,7 +1841,7 @@
 
   function armyArgs(extra = {}) {
     return {
-      heroDps: baseDps + dragonHit(dragonNiveau),
+      heroDps: baseDps,
       troopDps: troopDpsByTier,
       enemyType: enemy.type,
       armorPct: facedArmor(enemy.armor, bossFx.armorPts, activeFx.armorCut),
@@ -1848,6 +1856,7 @@
         halo: haloMult(meta.haloPct, currentWorn()),
         banner: bannerMult(meta.bannerPct, zonesCleared),
         curse: bossFx.dmgTakenMult,
+        dragon: 1 + dragonShare(dragonBoss, dragonEcailles),
         ...extra,
       })),
     }
@@ -1860,9 +1869,8 @@
 
   function attiserLeDragon(extra, withAnim) {
     const breach = breachTicksLeft > 0 ? BREACH_DMG_MULT : 1
-    const tick = dragonTick({ strikes: dragonCoups, burn: brulure }, enemyHp, () => Math.round(DRAGON.burnMult * averageHit({
-      ...armyArgs({ ...extra, breach }), heroDps: dragonHit(dragonNiveau), troopDps: {},
-    })))
+    const tick = dragonTick({ strikes: dragonCoups, burn: brulure }, enemyHp, () => Math.round(DRAGON.burnMult
+      * dragonPart(averageHit(armyArgs({ ...extra, breach })), dragonShare(dragonBoss, dragonEcailles))))
     dragonCoups = tick.strikes
     brulure = tick.burn
     enemyHp -= tick.damage
@@ -1888,21 +1896,43 @@
     saveNow(state())
   }
 
-  function nourrirDragon() {
-    if (!dragonAchete) return
-    const { count, cost } = feedPlan(buyMode, dragonNiveau, gold)
-    if (!count) return
-    const avant = dragonSize(dragonNiveau)
-    gold -= cost
-    dragonNiveau += count
-    const apres = dragonSize(dragonNiveau)
-    if (apres !== avant) {
-      showEvolution({ id: 'dragon', rank: 0, etoile: null, troop: 'Dragon', spriteUrl: SPRITE_URLS[apres.spriteKey],
-        before: avant?.name ?? 'Œuf', name: apres.name, effect: avant ? 'Ton Dragon grandit !' : 'Ton Dragon est né !' })
-    }
-    saveNow(state())
+  function avalerLeBoss(withAnim) {
+    const avant = dragonSize(dragonBoss)
+    dragonBoss = eatBoss(dragonAchete, dragonBoss)
+    dragonRepas += 1
+    if (!withAnim || document.hidden || showBag || fenetreOuverte) return
+    const apres = dragonSize(dragonBoss)
+    lancerAvalage(avant)
+    if (apres === avant) return
+    later(() => showEvolution({ id: 'dragon', rank: 0, etoile: null, troop: 'Dragon', spriteUrl: SPRITE_URLS[apres.spriteKey],
+      coquille: avant ? null : SPRITE_URLS[DRAGON.eggSpriteKey],
+      before: avant?.name ?? 'Œuf', name: apres.name, effect: avant ? 'Ton Dragon grandit !' : 'Ton Dragon est né !' }), AVALAGE_MS)
   }
 
+  function lancerAvalage(taille) {
+    const proie = document.querySelector('.enemy-stage .sprite-img')
+    const gueule = document.querySelector('.dragon')
+    if (!proie || !gueule) return
+    const centre = el => {
+      const r = el.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, taille: r.width }
+    }
+    const my = ++avalageId
+    avalage = { key: my, proie: proie.getAttribute('src'), de: centre(proie), vers: centre(gueule),
+      dragon: taille ? SPRITE_URLS[taille.spriteKey] : null, ecailles: scaleTier(dragonEcailles) }
+    later(() => { if (my === avalageId) avalage = null }, AVALAGE_MS)
+  }
+
+  function nourrirDeRelique(key) {
+    const repas = feedRelic(inventory, key, dragonBoss, dragonEcailles)
+    if (!repas) return
+    inventory = repas.inventory
+    dragonEcailles = repas.scales
+    dragonRepas += 1
+    lecteur.reveiller()
+    sonner('relique')
+    saveNow(state())
+  }
   function showTechniques(struck, dmg, crit) {
     for (const id of struck) army?.strike(id)
     const twice = struck.includes('soldat')
@@ -1927,7 +1957,7 @@
         hpLeft: enemyHp,
         args: armyArgs(),
         fx: muet ? null : activeFx,
-        hasArmy: armeeDps > 0 || dragonNiveau > 0,
+        hasArmy: armeeDps > 0,
         tickMs,
       }),
       croisadeCount: croisadeAchats.filter(a => a.nouveau).length,
@@ -2045,12 +2075,12 @@
     const cibles = zoneOf(currentZone, biome, voie).mobs.map(scaledEnemy).map(m => ({
       or: recompense(m.gold, ferveur, 1),
       pv: m.hpMax,
-      coup: armeeDps > 0 || dragonNiveau > 0 ? averageHit({
+      coup: armeeDps > 0 ? averageHit({
         ...sansActifs(armyArgs(), muet ? null : activeFx),
         enemyType: m.type,
         armorPct: facedArmor(m.armor, 0, activeFx.armorCut),
         critMultFactor: 1,
-        globalMult: baseDmgMult * lasting * relicDamageMult(relicEffects, m.type) / (muet ? 1 : activeFx.dmgMult),
+        globalMult: baseDmgMult * lasting * relicDamageMult(relicEffects, m.type) * (1 + dragonShare(dragonBoss, dragonEcailles)) / (muet ? 1 : activeFx.dmgMult),
       }) : 0,
     }))
     return revenuParSeconde(cibles, tickMs)
@@ -2365,7 +2395,7 @@
     // ne bloque jamais un joueur qui a des troupes ; appliqué à une armée VIDE,
     // il grignotait l'ennemi tout seul et rendait le clic facultatif.
     const emporte = lancerPouvoirs(surge, withAnim)
-    if ((armeeDps > 0 || dragonNiveau > 0) && !emporte) {
+    if (armeeDps > 0 && !emporte) {
       // le hasard du jeu, c'est le critique, et il est visible.
       const charge = chargeNow()
       const blow = techniqueBlow(techniques, { beat: ++techniqueBeat, strikes, isBoss, armorPct: enemy.armor })
@@ -2398,7 +2428,7 @@
         isHit = true
         later(() => isHit = false, 200)
       }
-      if (dragonNiveau > 0) attiserLeDragon({ surge: surge.dmgMult, volley: volee, rage: rageMult(meta.ragePct, strikes), blaze: blazeMult(meta.blazePct, runningActives(activeState)) }, withAnim)
+      if (dragonSize(dragonBoss)) attiserLeDragon({ surge: surge.dmgMult, volley: volee, rage: rageMult(meta.ragePct, strikes), blaze: blazeMult(meta.blazePct, runningActives(activeState)) }, withAnim)
     }
 
     const combatRegarde = { pv: enemyHp, anime: withAnim, cache: document.hidden, tir: tirOuvert, transition: isTransitioning, fenetre: fenetreOuverte || showBag, gele: breachTicksLeft > 0 && pouvoirsIci().has(POUVOIRS.armure.id) }
@@ -2472,6 +2502,7 @@
         }
         if (voie === 'sanglante') zonesForcees += 1
         bossKills += 1
+        if (dragonAchete) avalerLeBoss(withAnim)
         marquer(...regleIci().ids.map(id => `regle:${id}`))
         sonner('bossMort')
         const recordAvant = deepestEver
@@ -2615,10 +2646,10 @@
     critChance, critMult, roleFx, roleMults, activeFx, bossFx, bossMissed, muet,
     treeNodes, echoes, meta, pantheon, legFx, achievements, achFx, relicEffects, relicBoost, reliquesDorment,
     familles: famillesEveillees,
-    zonesCleared, activeState, elan, tir, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
+    dragonBoss, zonesCleared, activeState, elan, tir, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
     goldChain: goldChain(bossFx.goldMult), fervorChain: fervorChain(elanFx), relicGoldMult,
     killGold: recompense(enemy.gold, product(fervorChain(elanFx))),
-    revenue: (armeeDps > 0 || dragonNiveau > 0) && baseDmgMult && lasting ? revenuCourant() : 0,
+    revenue: armeeDps > 0 && baseDmgMult && lasting ? revenuCourant() : 0,
     wavesCleared, gloire, gloryChain, pendingGloire, canPrestige, runDepart, profondeurGloire, zonesBattues,
     relicCount: butinsParBoss(), dropWeights, inventoryCap, inventoryLength: inventoryRows.length,
     zonesUnlocked, activeTiming, activeLeft: remaining(activeEnds), cooldownLeft: cooldownsLeft(cooldownEnds, activeState, performance.now()),
@@ -2635,7 +2666,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
-      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops, departAchete, departChoisi, legendBiomes, dragonAchete, dragonNiveau, sacre,
+      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops, departAchete, departChoisi, legendBiomes, dragonAchete, dragonBoss, dragonEcailles, sacre,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, exploits, elan, tir, golden, vein,
@@ -2676,7 +2707,8 @@
     legendTroops = sanitizeTroopLegends(raw.legendTroops)
     departAchete = raw.departAchete === true
     dragonAchete = raw.dragonAchete === true
-    dragonNiveau = sanitizeDragonLevel(dragonAchete, raw.dragonNiveau)
+    dragonBoss = sanitizeDragonBosses(dragonAchete, raw.dragonBoss, raw.dragonNiveau)
+    dragonEcailles = sanitizeScales(dragonAchete, raw.dragonEcailles)
     sacre = raw.sacre === true
     departChoisi = Math.max(1, Math.floor(raw.departChoisi ?? 1))
     achievements = sanitizeAchievements(raw.achievements)
@@ -2955,8 +2987,8 @@
     {/each}
 
     {#if legendeConnue || dragonAchete}
-      <DragonCaserne unlocked={dragonAchete} level={dragonNiveau} plan={feedPlan(buyMode, dragonNiveau, gold)}
-        sprite={SPRITE_URLS[(dragonSize(dragonNiveau) ?? DRAGON.sizes[0]).spriteKey]} {tickMs} onFeed={nourrirDragon} />
+      <DragonCaserne unlocked={dragonAchete} bosses={dragonBoss} scales={dragonEcailles} dps={dragonPart(dps, dragonBonus)}
+        sprite={SPRITE_URLS[dragonSize(dragonBoss)?.spriteKey ?? DRAGON.eggSpriteKey]} {tickMs} />
     {/if}
 
     <Compagnonnages liste={COMPAGNONNAGES.filter(c => c.troupes.every(id => troopRows.find(t => t.id === id)?.unlocked))}
@@ -3000,7 +3032,11 @@
     {/if}
     <QuestStrip {quests} onOpen={() => showAchievements = true} />
 
-    <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length} data-ciel={dragonSize(dragonNiveau)?.id}>
+    {#if dragonAchete}
+      <Dragon size={dragonSize(dragonBoss)} sprite={SPRITE_URLS[dragonSize(dragonBoss)?.spriteKey ?? DRAGON.eggSpriteKey]} breathing={crache}
+        bosses={dragonBoss} meals={dragonRepas} tier={scaleTier(dragonEcailles)} away={!!avalage?.dragon} />
+    {/if}
+    <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length}>
       <div class="enemy-stage">
       {#if sacre}<SacreHalo />{/if}
       <Tambour repere={lastTickAt} points={rythme.points} ouverts={cransOuverts(deepestEver).length}
@@ -3050,11 +3086,7 @@
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} legends={legendTroops} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees} {sacre}>
-        {#if dragonNiveau > 0}
-          <Dragon size={dragonSize(dragonNiveau)} sprite={SPRITE_URLS[dragonSize(dragonNiveau).spriteKey]} breathing={crache} />
-        {/if}
-      </ArmyRanks>
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} legends={legendTroops} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees} {sacre} />
       <div class="telegraph-place" class:tenue={!!biomeEffects(biome).jugement}>
       {#if bossTelegraph}
         <div class="telegraph" class:foudre={effetsDeFamille(familles).sursis} transition:fade={{ duration: 150 }}>
@@ -3105,7 +3137,7 @@
         <!-- `dps` passe par averageHit, qui plancher à 1 : sans armée il
              afficherait « 1 dps ». Le signal honnête est armeeDps, celui-là
              même qui garde l'application des dégâts. -->
-        {#if armeeDps > 0 || dragonNiveau > 0}
+        {#if armeeDps > 0}
           Ton armée frappe à <span class="dps-value" class:dps-elan={elanFx.dmgMult * tirFx > 1}>{formatMult(perSecond(dps * elanFx.dmgMult, tickMs))} dégâts/s</span>
         {:else}
           <span class="dps-frappe">👆 Frappe quand l'anneau se referme</span>
@@ -3273,6 +3305,7 @@
   {/if}
 
 
+  {#if avalage}{#key avalage.key}<Avalage {avalage} />{/key}{/if}
   {#if evolution}{#key evolution.key}<EvolutionScene {evolution} />{/key}{/if}
   {#if mythicScene}{#key mythicScene.key}<MythicScene relic={mythicScene.relic} def={RELIQUES[mythicScene.relic.defId]} />{/key}{/if}
 
@@ -3282,7 +3315,8 @@
     <StatsModal stats={statsState} onClose={() => showStats = false} />
   {/if}
   {#if showBag}
-    <RelicBagModal dorment={reliquesDorment} {fusions} onFuse={fondreMythique} rows={equippedRows} items={inventoryRows} places={inventoryCap} rangement={rangementSac}
+    <RelicBagModal dragon={dragonAchete ? { bosses: dragonBoss, scales: dragonEcailles, meals: dragonRepas,
+      sprite: SPRITE_URLS[dragonSize(dragonBoss)?.spriteKey ?? DRAGON.eggSpriteKey] } : null} onFeed={nourrirDeRelique} dorment={reliquesDorment} {fusions} onFuse={fondreMythique} rows={equippedRows} items={inventoryRows} places={inventoryCap} rangement={rangementSac}
       fx={forgeFx} onSacrifice={sacrifice} onEquip={equip} onClose={() => showBag = false} {familles} />
   {/if}
 

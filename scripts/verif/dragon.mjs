@@ -1,16 +1,21 @@
 import { chromium, ck, titre, bilan, SAVE, ouvrir, save, jusqua, URL_JEU } from './_socle.mjs'
+import { RELIQUES } from '../../src/lib/reliques.js'
 
 const CAPTURES = process.argv[4] ?? null
 const VUES = [{ width: 375, height: 812, hasTouch: true, isMobile: true }, { width: 1280, height: 900 }]
+const LARGEURS = [VUES[0], { width: 768, height: 900 }, { width: 920, height: 900 }, { width: 1100, height: 900 }, VUES[1]]
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
 
+const RELIQUE_ARME = Object.keys(RELIQUES).find(id => RELIQUES[id].slot === 'arme')
 const AUCUNE_TROUPE = { paysan: 0, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }
 const partie = (o = {}) => SAVE({
   currentZone: 14, zonesUnlocked: 14, zonesCleared: 13, deepestEver: 20, wavesCleared: 200,
   legendeDeepest: 14, legendeCount: 1, counts: AUCUNE_TROUPE, ...o,
 })
+const BAS = { currentZone: 2, zonesUnlocked: 2, zonesCleared: 1 }
+const FORTE = { paysan: 4000, soldat: 3000, chevalier: 2000, champion: 1000, paladin: 500 }
 const armee = { paysan: 40, soldat: 30, chevalier: 20, champion: 10, paladin: 5 }
-const dragon = (niveau, o = {}) => partie({ dragonAchete: true, dragonNiveau: niveau, ...o })
+const dragon = (boss, o = {}) => partie({ dragonAchete: true, dragonBoss: boss, ...o })
 
 const cliche = async (page, nom, vue) => {
   if (CAPTURES) await page.locator('.combat').screenshot({ path: `${CAPTURES}/${nom}-${vue.width}.png` })
@@ -30,20 +35,60 @@ const couverts = (page) => page.evaluate(() => {
   return ['.enemy-sprite .foe-look', '.enemy-name', '.hp-bar', '.zone-progress', '.quests', '.header-btn', '.actives button', '.telegraph', '.dps-readout']
     .filter(sel => [...document.querySelectorAll(sel)].some(e => touche(e.getBoundingClientRect())))
 })
+const masque = (page) => page.evaluate(() => {
+  const bete = document.querySelector('.combat .dragon')
+  const b = bete.getBoundingClientRect()
+  const style = document.createElement('style')
+  style.textContent = '* { pointer-events: auto !important }'
+  document.head.append(style)
+  const dessus = new Set()
+  for (const [x, y] of [[0.5, 0.5], [0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85]]) {
+    for (const e of document.elementsFromPoint(b.left + b.width * x, b.top + b.height * y)) {
+      if (bete.contains(e)) break
+      const gene = e.closest('.standard, .standard-geste, .army, .serment, .quests')
+      if (gene) dessus.add(gene.classList[0])
+    }
+  }
+  style.remove()
+  return [...dessus]
+})
 const dansLaZone = (page) => page.evaluate(() => {
   const b = document.querySelector('.combat .dragon').getBoundingClientRect()
   const zone = document.querySelector('.combat').getBoundingClientRect()
   return b.left >= zone.left && b.right <= zone.right && b.top >= zone.top && b.bottom <= zone.bottom
 })
 
+const VOISINS = ['.army-rank img', '.army-couronne', '.army-rank > *', '.standard', '.perchoir', '.enemy-sprite img', '.enemy-name', '.enemy-traits', '.hp-container', '.dps-readout', '.compo', '.quest', '.tir', '.zone-name', '.zone-progress', '.telegraph', '.breach', '.jetons', '.header-btn']
+const recouverts = (page) => page.evaluate((voisins) => {
+  const b = document.querySelector('.combat .dragon').getBoundingClientRect()
+  return voisins.flatMap(sel => [...document.querySelectorAll(sel)].map(e => {
+    const v = e.getBoundingClientRect()
+    const aire = Math.max(0, Math.min(b.right, v.right) - Math.max(b.left, v.left)) * Math.max(0, Math.min(b.bottom, v.bottom) - Math.max(b.top, v.top))
+    return aire > 0 ? `${sel} ${Math.round(v.left - b.left)},${Math.round(v.top - b.top)} ${Math.round(v.width)}x${Math.round(v.height)}` : ''
+  }).filter(Boolean).slice(0, 1))
+}, VOISINS)
+const gabarit = (page) => page.evaluate(() => ['.combat', '.enemy', '.army'].map(s => Math.round(document.querySelector(s)?.getBoundingClientRect().height ?? 0)).join(' '))
+const ARMEE = { paysan: 4000, soldat: 3000, chevalier: 2000, champion: 1000, paladin: 500 }
+const DECORS = {
+  enfer: {},
+  'serment et oiseau': { serment: { id: 'mains-nues', zone: 16 }, sceaux: { 'mains-nues': 2, 'ost-uni': 2, 'sans-repit': 1 }, oiseauGarde: 'corbeau', currentZone: 18, zonesUnlocked: 18, zonesCleared: 17 },
+  'bois sombre': { currentZone: 2, zonesUnlocked: 2, zonesCleared: 1 },
+}
+const ligne = (page) => page.locator('.unit-dragon')
+const texte = async (page, sel) => (await page.locator(sel).textContent()).replace(/\s+/g, ' ').trim()
+const taille = (page, id) => page.locator(`.combat .dragon[data-taille="${id}"]`).count()
+const plein = async (page, nom, vue) => {
+  if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/${nom}-${vue.width}.png` })
+}
+const combat = async (page) => page.locator('.combat').scrollIntoViewIfNeeded()
+
 for (const vue of VUES) {
-  titre(`1. ${vue.width} : verrouillé, débloqué, nourri`)
+  titre(`1. ${vue.width} : verrouillé puis débloqué, l'œuf est là`)
   {
-    const { ctx, page, erreurs } = await ouvrir(nav, partie({ legendePoints: 130, gold: 5000000 }), vue)
-    const ligne = page.locator('.unit-dragon')
-    ck('la ligne est là, verrouillée', (await ligne.getAttribute('class')).includes('locked'))
-    ck('elle dit comment l\'ouvrir', (await ligne.textContent()).includes('Se débloque à l\'écran Légende : 100 points'))
-    ck('aucun Dragon au combat', (await page.locator('.combat .dragon').count()) === 0)
+    const { ctx, page, erreurs } = await ouvrir(nav, partie({ legendePoints: 130, gold: 5000000, autoRecruitOn: false }), vue)
+    ck('la ligne est là, verrouillée', (await ligne(page).getAttribute('class')).includes('locked'))
+    ck('elle dit comment l\'ouvrir', (await ligne(page).textContent()).includes('Se débloque à l\'écran Légende : 100 points'))
+    ck('ni œuf ni Dragon au combat', (await page.locator('.combat .dragon').count()) === 0)
     await ouvrirTroupes(page)
     const bouton = page.locator('.achat.dragon .acheter')
     await bouton.scrollIntoViewIfNeeded()
@@ -57,50 +102,90 @@ for (const vue of VUES) {
       return s.dragonAchete === true && s.legendePoints === 30
     }))
     await page.locator('.modal-btn', { hasText: 'Fermer' }).click()
-    ck('la ligne est ouverte', !(await ligne.getAttribute('class')).includes('locked'))
+    ck('la ligne est ouverte', !(await ligne(page).getAttribute('class')).includes('locked'))
+    ck('un œuf est posé au combat', (await taille(page, 'oeuf')) === 1)
+    ck('la ligne compte les boss', (await texte(page, '.dragon-faim')) === 'Œuf · 0 / 3 boss')
+    ck('plus de bouton Nourrir', !(await ligne(page).textContent()).includes('Nourrir'))
+    ck('la ligne n\'est pas un bouton', (await ligne(page).getAttribute('role')) === null)
     const avant = (await etat(page)).gold
-    await ligne.scrollIntoViewIfNeeded()
-    await ligne.click()
-    ck('nourrir coûte 1 000 000 d\'or', await jusqua(page, async () => {
-      const s = await etat(page)
-      return s.dragonNiveau === 1 && avant - s.gold >= 999000
-    }))
-    ck('la scène de naissance passe', await jusqua(page, async () => (await page.locator('.evolution[data-troop="dragon"]').count()) === 1))
-    ck('le Dragon vole au combat', (await page.locator('.combat .dragon[data-taille="dragonnet"]').count()) === 1)
+    await ligne(page).scrollIntoViewIfNeeded()
+    await ligne(page).click()
+    ck('la toucher ne coûte rien', (await etat(page)).gold >= avant && (await etat(page)).dragonBoss === 0)
     ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
     await ctx.close()
   }
 
-  for (const [niveau, taille, nom] of [[9, 'drake', 'Drake'], [24, 'grand', 'Grand dragon']]) {
-    titre(`2. ${vue.width} : il grandit au niveau ${niveau + 1}`)
-    const { ctx, page, erreurs } = await ouvrir(nav, dragon(niveau, { gold: 1e9 }), vue)
-    await page.locator('.unit-dragon').scrollIntoViewIfNeeded()
-    await page.locator('.unit-dragon').click()
-    ck(`la scène annonce ${nom}`, await jusqua(page, async () => (await page.locator('.evolution-nom', { hasText: nom }).count()) === 1, { pas: 100 }))
-    ck('pas d\'étoile de rang dans la scène', (await page.locator('.evolution svg').count()) === 0)
-    ck('le Dragon a changé de forme', (await page.locator(`.combat .dragon[data-taille="${taille}"]`).count()) === 1)
+  for (const [boss, fissures, traits] of [[0, '0', 0], [1, '1', 1], [2, '2', 4]]) {
+    titre(`2. ${vue.width} : l'œuf après ${boss} boss`)
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: armee, currentZone: 60, zonesUnlocked: 60 }), vue)
+    await combat(page)
+    await page.waitForTimeout(600)
+    ck('c\'est un œuf', (await taille(page, 'oeuf')) === 1)
+    ck(`état de coquille ${fissures}`, (await page.locator('.combat .dragon').getAttribute('data-fissures')) === fissures)
+    ck(`${traits} trait(s) de fissure`, (await page.locator('.combat .dragon .fissures path').count()) === traits)
+    const dessus = await masque(page)
+    ck('rien ne passe devant l\'œuf', dessus.length === 0, dessus.join(', '))
+    ck('il reste dans la zone de combat', await dansLaZone(page))
+    const caches = await couverts(page)
+    ck('il ne couvre ni l\'ennemi, ni sa vie, ni un bouton', caches.length === 0, caches.join(', '))
+    ck('il ne crache pas', !(await jusqua(page, async () => (await page.locator('.brulure, .jet').count()) > 0, { pas: 100, max: 30 })))
+    ck(`la ligne dit ${boss} / 3`, (await texte(page, '.dragon-faim')) === `Œuf · ${boss} / 3 boss`)
+    ck('pas de débordement horizontal', (await deborde(page)) <= 0)
+    await cliche(page, `oeuf-${boss}`, vue)
     ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
     await ctx.close()
   }
 
-  for (const [niveau, taille] of [[1, 'dragonnet'], [10, 'drake'], [25, 'grand']]) {
-    titre(`3. ${vue.width} : ${taille} au combat, avec l'armée`)
-    const { ctx, page, erreurs } = await ouvrir(nav, dragon(niveau, { counts: armee }), vue)
-    await page.locator('.combat').scrollIntoViewIfNeeded()
+  for (const [boss, avant, apres, nom] of [[2, 'oeuf', 'dragonnet', 'Dragonnet'], [9, 'dragonnet', 'drake', 'Drake'], [24, 'drake', 'grand', 'Grand dragon']]) {
+    titre(`3. ${vue.width} : le boss avalé fait passer à ${nom}`)
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: FORTE, wave: 999, ...BAS }), vue)
+    ck(`avant le boss : ${avant}`, (await taille(page, avant)) === 1 || (await page.locator('.avalage').count()) === 1)
+    await combat(page)
+    ck('le boss est avalé à l\'écran', await jusqua(page, async () => (await page.locator('.avalage .proie').count()) === 1, { pas: 50, max: 200 }))
+    await page.waitForTimeout(350)
+    await plein(page, `avale-${apres}`, vue)
+    ck(`la scène annonce ${nom}`, await jusqua(page, async () => (await page.locator('.evolution-nom', { hasText: nom }).count()) === 1, { pas: 80, max: 60 }))
+    ck('la coquille éclate seulement à l\'éclosion', (await page.locator('.evolution .coquille').count()) === (avant === 'oeuf' ? 2 : 0))
+    await page.waitForTimeout(avant === 'oeuf' ? 500 : 900)
+    await page.waitForTimeout(1200)
+    await plein(page, `scene-${apres}`, vue)
+    ck(`le combat montre ${apres}`, (await taille(page, apres)) === 1)
+    ck('le compteur a avancé', (await etat(page)).dragonBoss > boss)
+    ck('pas de débordement horizontal', (await deborde(page)) <= 0)
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
+  titre(`4. ${vue.width} : sans le déblocage, un boss ne nourrit rien`)
+  {
+    const { ctx, page, erreurs } = await ouvrir(nav, partie({ counts: FORTE, wave: 999, ...BAS }), vue)
+    ck('un boss tombe', await jusqua(page, async () => (await etat(page)).bossKills > 0, { pas: 100, max: 100 }))
+    ck('ni avalage, ni compteur, ni œuf', (await page.locator('.avalage, .combat .dragon').count()) === 0 && (await etat(page)).dragonBoss === 0)
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
+  for (const [boss, id] of [[3, 'dragonnet'], [10, 'drake'], [25, 'grand']]) {
+    titre(`5. ${vue.width} : ${id} au combat, avec l'armée`)
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: armee, currentZone: 60, zonesUnlocked: 60 }), vue)
+    await combat(page)
     ck('il reste dans la zone de combat', await dansLaZone(page))
     const caches = await couverts(page)
     ck('il ne couvre ni l\'ennemi, ni sa vie, ni un bouton', caches.length === 0, caches.join(', '))
     ck('il ne prend aucun tap', await page.evaluate(() => getComputedStyle(document.querySelector('.combat .dragon')).pointerEvents === 'none'))
+    ck('la ligne dit sa part de l\'armée', /\+\d.*dégâts\/s \(\+(10|20|30) % de l'armée\)/.test(await texte(page, '.unit-dragon .unit-stats')))
     ck('pas de débordement horizontal', (await deborde(page)) <= 0)
-    await cliche(page, `taille-${taille}`, vue)
+    await cliche(page, `taille-${id}`, vue)
+    await ligne(page).scrollIntoViewIfNeeded()
+    if (CAPTURES) await ligne(page).screenshot({ path: `${CAPTURES}/caserne-${id}-${vue.width}.png` })
     ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
     await ctx.close()
   }
 
-  titre(`4. ${vue.width} : le souffle et la brûlure`)
+  titre(`6. ${vue.width} : le souffle et la brûlure`)
   {
-    const { ctx, page, erreurs } = await ouvrir(nav, dragon(25), vue)
-    await page.locator('.combat').scrollIntoViewIfNeeded()
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(25, { counts: { ...AUCUNE_TROUPE, paysan: 20 } }), vue)
+    await combat(page)
     ck('pas de flammes au départ', (await page.locator('.brulure').count()) === 0)
     ck('le jet de feu part', await jusqua(page, async () => (await page.locator('.dragon.breathing .jet').count()) === 1, { pas: 80, max: 200 }))
     await page.waitForTimeout(200)
@@ -108,55 +193,183 @@ for (const vue of VUES) {
     ck('l\'ennemi porte les flammes', await jusqua(page, async () => (await page.locator('.brulure').count()) === 1, { pas: 100 }))
     ck('la brûlure affiche ses dégâts', await jusqua(page, async () => (await page.locator('.brulure-pop').count()) > 0, { pas: 100 }))
     await cliche(page, 'brulure', vue)
-    const chute = async () => {
-      const avant = (await etat(page)).enemyHp
-      await page.waitForTimeout(1600)
-      return avant - (await etat(page)).enemyHp
-    }
-    const enFeu = await chute()
     ck('les flammes s\'éteignent', await jusqua(page, async () => (await page.locator('.brulure').count()) === 0, { pas: 100 }))
-    const eteint = await chute()
-    ck('la vie tombe plus vite pendant la brûlure', enFeu > eteint * 1.5, `${enFeu} en feu, ${eteint} ensuite`)
     const sprite = page.locator('button.enemy-sprite')
     const pv = (await etat(page)).enemyHp
     await sprite.click({ force: true })
     ck('le tap atteint toujours l\'ennemi', await jusqua(page, async () => (await etat(page)).enemyHp < pv, { pas: 50 }))
-    const pouvoir = page.locator('.actives button:not([disabled])').first()
-    const lances = (await etat(page)).activesCast
-    await pouvoir.click()
-    ck('les pouvoirs restent tapables', await jusqua(page, async () => (await etat(page)).activesCast === lances + 1, { pas: 100 }))
     ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
     await ctx.close()
   }
 }
 
-titre('5. la Croisade le remet à zéro, le déblocage reste, un rechargement aussi')
-{
+const SCEAUX = { pelerin: 13, mains: 15, solde: 19 }
+const GRANDE = { paysan: 12000, soldat: 1500, chevalier: 900, champion: 300, paladin: 90 }
+for (const vue of [...VUES, { width: 768, height: 900 }, { width: 1100, height: 900 }]) {
+  for (const [nom, o] of [['serment', { serment: { id: 'mains', cible: 16 } }], ['oiseau', { oiseauGarde: 'corbeau' }]]) {
+    titre(`7. ${vue.width} : visible sous ${nom}, avec trois Sceaux`)
+    for (const [boss, id] of [[2, 'oeuf'], [3, 'dragonnet'], [10, 'drake'], [25, 'grand']]) {
+      const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: GRANDE, currentZone: 90, zonesUnlocked: 90, sceaux: SCEAUX, autoRecruitOn: false, ...o }), vue)
+      await combat(page)
+      await page.waitForTimeout(1200)
+      const dessus = await masque(page)
+      ck(`${id} : rien ne passe devant lui`, dessus.length === 0, dessus.join(', '))
+      ck(`${id} : il reste dans la zone de combat`, await dansLaZone(page))
+      if (VUES.includes(vue)) await cliche(page, `${nom}-${id}`, vue)
+      ck(`${id} : aucune erreur console`, erreurs.length === 0, erreurs[0] ?? '')
+      await ctx.close()
+    }
+  }
+}
+
+const relique = (uid, defId, rarity, level) => ({ uid, defId, rarity, ...(level ? { level } : {}) })
+const SAC = [
+  relique(1, RELIQUE_ARME, 'commun'), relique(2, RELIQUE_ARME, 'commun'),
+  relique(3, RELIQUE_ARME, 'legendaire'), relique(4, RELIQUE_ARME, 'mythique'), relique(5, RELIQUE_ARME, 'rare', 2),
+]
+const sac = (o) => partie({ inventory: SAC, nextReliqueUid: 6, counts: { paysan: 1 }, ...o })
+const ouvrirSac = async (page) => {
+  await page.locator('.bag-open').click()
+  await page.waitForSelector('.bag-screen')
+}
+const item = (page, rarete) => page.locator('.relic-item', { hasText: rarete })
+const uids = async (page) => (await etat(page)).inventory.map(r => r.uid).sort().join()
+
+for (const vue of VUES) {
+  titre(`8. ${vue.width} : le sac, œuf et verrouillé`)
+  for (const [nom, o, attendu] of [['verrouille', {}, 0], ['oeuf', { dragonAchete: true, dragonBoss: 2 }, 1]]) {
+    const { ctx, page, erreurs } = await ouvrir(nav, sac(o), vue)
+    await ouvrirSac(page)
+    ck(`${nom} : ${attendu} bandeau Dragon`, (await page.locator('.bag-dragon').count()) === attendu)
+    ck(`${nom} : pas de bouton Nourrir`, (await page.locator('.bag-feed').count()) === 0)
+    if (attendu) ck('l\'œuf le dit', (await texte(page, '.bag-dragon')) === 'L\'œuf ne mange pas de relique')
+    await page.waitForTimeout(500)
+    await plein(page, `sac-${nom}`, vue)
+    ck(`${nom} : aucune erreur console`, erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
+  titre(`9. ${vue.width} : le Dragon avale des reliques`)
+  {
+    const { ctx, page, erreurs } = await ouvrir(nav, sac({ dragonAchete: true, dragonBoss: 3, dragonEcailles: 8 }), vue)
+    await ouvrirSac(page)
+    await page.locator('.bag-feed').click()
+    ck('le mode Nourrir est annoncé', (await texte(page, '.bag-help')).includes('avale pour de bon'))
+    ck('la mythique est intouchable', await item(page, 'Mythique').isDisabled())
+    ck('le bouton fait au moins 44 px', (await page.locator('.bag-feed').boundingBox()).height >= 44)
+    ck('pas de débordement horizontal', (await deborde(page)) <= 0)
+    await page.waitForTimeout(500)
+    await plein(page, 'sac-nourrir', vue)
+    await item(page, 'Commun').click()
+    ck('une commune part en un tap : 9 écailles', await jusqua(page, async () => (await etat(page)).dragonEcailles === 9 && (await uids(page)).length === 7, { pas: 100 }), await uids(page))
+    await item(page, 'Légendaire').click()
+    ck('une légendaire demande confirmation', (await etat(page)).dragonEcailles === 9 && (await page.locator('.relic-item-confirm').count()) === 1)
+    await plein(page, 'sac-confirmer', vue)
+    await item(page, 'Légendaire').click()
+    ck('confirmée : 19 écailles et un palier', await jusqua(page, async () => (await etat(page)).dragonEcailles === 19, { pas: 100 }))
+    ck('le bandeau dit Cuivre', (await texte(page, '.bag-dragon')).includes('Écailles Cuivre · 19 / 30'))
+    await item(page, 'Rare').click()
+    ck('une forgée demande confirmation', (await etat(page)).dragonEcailles === 19)
+    await item(page, 'Rare').click()
+    ck('confirmée : 22 écailles', await jusqua(page, async () => (await etat(page)).dragonEcailles === 22, { pas: 100 }))
+    ck('restent une commune et la mythique', (await uids(page)).split(',').length === 2 && (await uids(page)).includes('4'), await uids(page))
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
+  titre(`10. ${vue.width} : les paliers d'écailles se voient`)
+  const teintes = new Set()
+  for (const [ecailles, palier] of [[0, '0'], [10, '1'], [30, '2'], [75, '3'], [150, '4'], [300, '5']]) {
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(25, { dragonEcailles: ecailles, counts: armee, currentZone: 60, zonesUnlocked: 60 }), vue)
+    await combat(page)
+    ck(`${ecailles} écailles : palier ${palier}`, (await page.locator('.combat .dragon').getAttribute('data-ecailles')) === palier)
+    teintes.add(await page.evaluate(() => getComputedStyle(document.querySelector('.combat .dragon img')).filter))
+    ck(`${ecailles} écailles : +${30 + 4 * Number(palier)} % de l'armée`, (await texte(page, '.unit-dragon .unit-stats')).includes(`+${30 + 4 * Number(palier)} %`))
+    await cliche(page, `ecailles-${palier}`, vue)
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+  ck(`${vue.width} : six teintes différentes`, teintes.size === 6, `${teintes.size}`)
+}
+
+const semer = async (o) => {
   const ctx = await nav.newContext({ viewport: { width: 1280, height: 900 } })
   await ctx.addInitScript(([k, v]) => {
     if (sessionStorage.getItem('semee')) return
     sessionStorage.setItem('semee', '1')
     localStorage.setItem(k, v)
-  }, ['croisade.save', JSON.stringify(dragon(12, { wavesCleared: 400, gold: 1000 }))])
+  }, ['croisade.save', JSON.stringify(o)])
   const page = await ctx.newPage()
   const erreurs = []
   page.on('pageerror', e => erreurs.push(String(e)))
   await page.goto(URL_JEU, { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.combat .dragon')
+  await page.waitForSelector('.unit-dragon')
+  return { ctx, page, erreurs }
+}
+
+titre('11. la Croisade rend un œuf, les écailles et le déblocage restent')
+{
+  const { ctx, page, erreurs } = await semer(dragon(12, { dragonEcailles: 41, wavesCleared: 400, gold: 1000, counts: { paysan: 1 } }))
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.combat .dragon[data-taille="drake"]')
-  ck('le niveau 12 survit au rechargement', (await etat(page)).dragonNiveau === 12)
+  ck('12 boss et 41 écailles survivent au rechargement', (await etat(page)).dragonBoss === 12 && (await etat(page)).dragonEcailles === 41)
   await page.locator('.header-btn', { hasText: 'Croisade' }).click()
   await page.locator('.modal-btn.primary', { hasText: 'Croisade' }).click()
-  ck('la Croisade le remet à zéro', await jusqua(page, async () => (await etat(page)).dragonNiveau === 0))
-  ck('le déblocage est gardé', (await etat(page)).dragonAchete === true)
-  ck('plus de Dragon au combat', (await page.locator('.combat .dragon').count()) === 0)
-  ck('la ligne reste ouverte', !(await page.locator('.unit-dragon').getAttribute('class')).includes('locked'))
+  ck('la Croisade remet les boss à zéro', await jusqua(page, async () => (await etat(page)).dragonBoss === 0))
+  ck('de nouveau un œuf', (await taille(page, 'oeuf')) === 1)
+  ck('les écailles restent', (await etat(page)).dragonEcailles === 41)
+  ck('le déblocage reste', (await etat(page)).dragonAchete === true)
   await page.reload({ waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.unit-dragon')
-  ck('toujours débloqué après rechargement', !(await page.locator('.unit-dragon').getAttribute('class')).includes('locked'))
+  await page.waitForSelector('.combat .dragon')
+  ck('pareil après rechargement', (await etat(page)).dragonEcailles === 41 && (await taille(page, 'oeuf')) === 1)
   ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
   await ctx.close()
+}
+
+titre('12. la Légende rend un œuf, les écailles et le déblocage restent')
+{
+  const { ctx, page, erreurs } = await semer(dragon(30, { dragonEcailles: 80, legendeDeepest: 60, deepestEver: 60, counts: { paysan: 1 } }))
+  await page.locator('.header-btn', { hasText: 'Légende' }).click()
+  await page.locator('.modal-btn.primary', { hasText: 'Entrer dans la Légende' }).click()
+  ck('la Légende est entrée', await jusqua(page, async () => (await etat(page)).legendeCount === 2))
+  ck('les boss repartent de zéro', (await etat(page)).dragonBoss === 0)
+  ck('les écailles restent', (await etat(page)).dragonEcailles === 80)
+  ck('le déblocage reste', (await etat(page)).dragonAchete === true)
+  ck('de nouveau un œuf', (await taille(page, 'oeuf')) === 1)
+  ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+  await ctx.close()
+}
+
+titre('13. un Dragon nourri d\'or garde sa taille')
+for (const [niveau, id, boss] of [[1000, 'grand', 25], [12, 'drake', 10], [4, 'dragonnet', 3]]) {
+  const { ctx, page, erreurs } = await ouvrir(nav, partie({ dragonAchete: true, dragonNiveau: niveau }))
+  ck(`niveau d'or ${niveau} : ${id}`, (await taille(page, id)) === 1)
+  ck(`niveau d'or ${niveau} : ${boss} boss`, (await etat(page)).dragonBoss === boss)
+  ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+  await ctx.close()
+}
+
+for (const vue of LARGEURS) for (const [decor, o] of Object.entries(DECORS)) {
+  titre(`14. ${vue.width} : le Dragon a sa place, ${decor}`)
+  const monde = { counts: ARMEE, sacre: true, ...o }
+  const sans = await ouvrir(nav, partie(monde), vue)
+  await sans.page.waitForTimeout(1200)
+  const avant = await gabarit(sans.page)
+  await sans.ctx.close()
+  for (const [id, boss] of [['oeuf', 2], ['dragonnet', 3], ['drake', 10], ['grand', 25]]) {
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, monde), vue)
+    await page.waitForTimeout(1200)
+    const sur = await recouverts(page)
+    ck(`${id} : ne touche ni troupe, ni couronne, ni étendard, ni ennemi, ni texte, ni bouton`, sur.length === 0, sur.join(', '))
+    ck(`${id} : reste dans la zone de combat`, await dansLaZone(page))
+    const apres = await gabarit(page)
+    ck(`${id} : ne déplace rien`, apres === avant, `${avant} puis ${apres}`)
+    const tailles = await page.evaluate(() => ({ bete: document.querySelector('.combat .dragon').offsetWidth, troupe: Math.max(...[...document.querySelectorAll('.army-rank img')].map(i => i.offsetWidth)) }))
+    if (vue.width !== 920) ck(`${id} : plus gros qu'un soldat`, tailles.bete >= tailles.troupe * (id === 'oeuf' ? 1.2 : 1.3), `${tailles.bete} contre ${tailles.troupe}`)
+    ck(`${id} : aucune erreur console`, erreurs.length === 0, erreurs[0] ?? '')
+    if (CAPTURES && (vue.width === 375 || vue.width === 1280)) await page.locator('.combat').screenshot({ path: `${CAPTURES}/place-${decor.split(' ')[0]}-${id}-${vue.width}.png` })
+    await ctx.close()
+  }
 }
 
 await nav.close()

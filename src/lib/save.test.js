@@ -10,7 +10,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
   })
   assert.deepEqual(Object.keys(out).sort(), [
     'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossCrushed', 'bossFired', 'bossJudged', 'bossKills', 'bossMissed',
-    'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'departAchete', 'departChoisi', 'dragonAchete', 'dragonNiveau', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'exploits', 'forgeCount',
+    'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'departAchete', 'departChoisi', 'dragonAchete', 'dragonBoss', 'dragonEcailles', 'dragonNiveau', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'exploits', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendBiomes', 'legendTroops', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
     'pantheon', 'pantheonRespecUsed', 'prestigeCount', 'repos', 'runDepart', 'sacre', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
@@ -195,11 +195,17 @@ test('the chosen start survives a reload and the export code', () => {
 })
 
 test('the Dragon is absent from an old save and survives a reload and the export code', () => {
-  assert.deepEqual([serialize({ gold: 1 }).dragonAchete, serialize({ gold: 1 }).dragonNiveau], [false, 0])
-  const state = { gold: 1, dragonAchete: true, dragonNiveau: 27 }
+  const none = serialize({ gold: 1 })
+  assert.deepEqual([none.dragonAchete, none.dragonBoss, none.dragonEcailles], [false, undefined, 0])
+  const state = { gold: 1, dragonAchete: true, dragonBoss: 27, dragonEcailles: 41 }
   for (const data of [parseSave(JSON.stringify(serialize(state))), parseImport(exportSave(state)).data]) {
-    assert.deepEqual([data.dragonAchete, data.dragonNiveau], [true, 27])
+    assert.deepEqual([data.dragonAchete, data.dragonBoss, data.dragonEcailles], [true, 27, 41])
   }
+})
+
+test('the gold level of an older Dragon reaches the loader untouched', () => {
+  const data = parseSave(JSON.stringify({ version: SAVE_VERSION, gold: 1, dragonAchete: true, dragonNiveau: 30 }))
+  assert.deepEqual([data.dragonNiveau, data.dragonBoss], [30, undefined])
 })
 
 test('the bought biomes are absent from an old save', () => {

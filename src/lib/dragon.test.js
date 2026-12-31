@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DRAGON, buyDragon, dragonHit, dragonSize, dragonTick, feedPlan, nextDragonSize, sanitizeDragonLevel } from './dragon.js'
-import { TROOPS } from './content.js'
-import { bulkCost, maxAffordable } from './economy.js'
-import { milestoneMult } from './upgrades.js'
+import {
+  DRAGON, buyDragon, crackStage, dragonCanEat, dragonPart, dragonShare, dragonSize, dragonTick, eatBoss, feedRelic,
+  nextDragonSize, nextScaleTier, sanitizeDragonBosses, sanitizeScales, scaleTier,
+} from './dragon.js'
 
 test('the Dragon costs 100 legend points and is bought once', () => {
   assert.deepEqual(buyDragon(false, 130), { points: 30 })
@@ -11,44 +11,83 @@ test('the Dragon costs 100 legend points and is bought once', () => {
   assert.equal(buyDragon(true, 500), null)
 })
 
-test('a level without the unlock is dropped', () => {
-  assert.equal(sanitizeDragonLevel(true, 12.7), 12)
-  assert.equal(sanitizeDragonLevel(false, 12), 0)
-  assert.equal(sanitizeDragonLevel(true, -3), 0)
-  assert.equal(sanitizeDragonLevel(true, 'x'), 0)
+test('each beaten boss is one growth step, up to the cap, once unlocked', () => {
+  assert.equal(eatBoss(true, 0), 1)
+  assert.equal(eatBoss(true, 24), 25)
+  assert.equal(eatBoss(true, DRAGON.cap), DRAGON.cap)
+  assert.equal(eatBoss(false, 5), 0)
 })
 
-test('the size grows at levels 1, 10 and 25', () => {
-  assert.deepEqual([0, 1, 9, 10, 24, 25, 80].map(l => dragonSize(l)?.id ?? null),
-    [null, 'dragonnet', 'dragonnet', 'drake', 'drake', 'grand', 'grand'])
-  assert.equal(nextDragonSize(0).id, 'dragonnet')
+test('an egg cracks twice, hatches at 3, then grows at 10 and 25', () => {
+  assert.deepEqual([0, 2, 3, 9, 10, 24, 25, 60].map(n => dragonSize(n)?.id ?? null),
+    [null, null, 'dragonnet', 'dragonnet', 'drake', 'drake', 'grand', 'grand'])
+  assert.deepEqual([0, 1, 2, 3].map(crackStage), [0, 1, 2, 2])
+  assert.equal(nextDragonSize(0).bosses, 3)
   assert.equal(nextDragonSize(10).id, 'grand')
   assert.equal(nextDragonSize(25), null)
 })
 
-test('the hit grows with the level and doubles at troop milestones', () => {
-  assert.equal(dragonHit(0), 0)
-  assert.equal(dragonHit(1), 137500)
-  assert.equal(dragonHit(24), 425000)
-  assert.equal(dragonHit(25), 875000)
+test('the share of the army hit rises with every stage and stays under 60 %', () => {
+  assert.deepEqual([0, 2, 3, 6, 9, 10, 17, 24, 25, 40, 60].map(n => Math.round(100 * dragonShare(n, 0))),
+    [0, 0, 10, 13, 16, 20, 23, 27, 30, 34, 40])
+  assert.equal(dragonShare(60, 300), 0.6)
+  assert.equal(dragonShare(60, 100000), 0.6)
+  assert.equal(dragonShare(2, 300), 0)
+  for (let n = 1; n <= DRAGON.cap; n++) assert.ok(dragonShare(n, 0) >= dragonShare(n - 1, 0), `boss ${n}`)
 })
 
-test('hit plus burn is worth about a Paladin line bought with the same gold', () => {
-  for (const level of [1, 10, 25, 50, 100]) {
-    const gold = bulkCost(DRAGON.baseCost, 0, level)
-    const paladins = maxAffordable(TROOPS.paladin.baseCost, 0, gold).count
-    const line = paladins * TROOPS.paladin.dps * milestoneMult(paladins)
-    const ratio = 2 * dragonHit(level) / line
-    assert.ok(ratio > 0.7 && ratio < 1.9, `level ${level}: ${ratio}`)
-  }
+test('the Dragon part of a hit is its share of the army alone', () => {
+  assert.equal(dragonPart(1300, 0.3), 300)
+  assert.equal(dragonPart(1000, 0), 0)
 })
 
-test('feeding is priced like a troop, well above the Paladin', () => {
-  assert.ok(DRAGON.baseCost >= 10 * TROOPS.paladin.baseCost)
-  assert.deepEqual(feedPlan('x1', 0, 1000000), { count: 1, cost: 1000000, displayCost: 1000000, displayQty: 1 })
-  assert.equal(feedPlan('x1', 0, 999999).count, 0)
-  assert.equal(feedPlan('x10', 0, 30000000).count, 10)
-  assert.equal(feedPlan('max', 0, 2150000).count, 2)
+test('scales make five tiers, each adding four points', () => {
+  assert.deepEqual([0, 9, 10, 30, 75, 150, 300].map(scaleTier), [0, 0, 1, 2, 3, 4, 5])
+  assert.equal(nextScaleTier(12).name, 'Jade')
+  assert.equal(nextScaleTier(300), null)
+  assert.equal(Math.round(100 * (dragonShare(3, 10) - dragonShare(3, 0))), 4)
+})
+
+test('only a hatched Dragon eats, never a mythic, and not past the last tier', () => {
+  assert.equal(dragonCanEat(2, 0, 'commun'), false)
+  assert.equal(dragonCanEat(3, 0, 'commun'), true)
+  assert.equal(dragonCanEat(3, 0, 'mythique'), false)
+  assert.equal(dragonCanEat(3, 300, 'commun'), false)
+})
+
+test('a meal takes the least forged copy of the sort and fills the gauge by rarity', () => {
+  const bag = [
+    { uid: 1, defId: 'a', rarity: 'legendaire', level: 2 },
+    { uid: 2, defId: 'a', rarity: 'legendaire' },
+    { uid: 3, defId: 'a', rarity: 'commun' },
+    { uid: 4, defId: 'b', rarity: 'mythique' },
+  ]
+  const meal = feedRelic(bag, 'a:legendaire', 3, 5)
+  assert.equal(meal.relic.uid, 2)
+  assert.equal(meal.scales, 15)
+  assert.deepEqual(meal.inventory.map(r => r.uid), [1, 3, 4])
+  assert.equal(feedRelic(bag, 'a:commun', 3, 0).scales, 1)
+  assert.equal(feedRelic(bag, 'b:mythique', 3, 0), null)
+  assert.equal(feedRelic(bag, 'a:commun', 2, 0), null)
+  assert.equal(feedRelic(bag, 'z:commun', 3, 0), null)
+  assert.equal(feedRelic(bag, 'a:legendaire', 3, 295).scales, 300)
+})
+
+test('a saved count is cleaned, and dropped without the unlock', () => {
+  assert.equal(sanitizeDragonBosses(true, 12.7), 12)
+  assert.equal(sanitizeDragonBosses(true, 999), DRAGON.cap)
+  assert.equal(sanitizeDragonBosses(true, -3), 0)
+  assert.equal(sanitizeDragonBosses(true, 'x'), 0)
+  assert.equal(sanitizeDragonBosses(false, 12), 0)
+  assert.equal(sanitizeScales(true, 41.9), 41)
+  assert.equal(sanitizeScales(true, undefined), 0)
+  assert.equal(sanitizeScales(false, 41), 0)
+})
+
+test('a Dragon fed with gold keeps the size it had', () => {
+  assert.deepEqual([0, 1, 9, 10, 24, 25, 1000].map(l => sanitizeDragonBosses(true, undefined, l)),
+    [0, 3, 3, 10, 10, 25, 25])
+  assert.equal(sanitizeDragonBosses(true, 1, 1000), 1)
 })
 
 test('the tenth strike breathes, then the burn lasts five ticks', () => {

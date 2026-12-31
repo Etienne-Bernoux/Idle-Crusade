@@ -175,6 +175,8 @@ export function serialize(state) {
     dragonAchete: state.dragonAchete ?? false,
     dragonNiveau: state.dragonNiveau ?? 0,
     sacre: state.sacre ?? false,
+    dragonBoss: state.dragonBoss,
+    dragonEcailles: state.dragonEcailles ?? 0,
     // Succès : seuls les ids obtenus et les deux compteurs à vie que les
     // prédicats ne peuvent pas reconstituer depuis l'état courant.
     achievements: state.achievements ?? [],
@@ -252,7 +254,7 @@ const NUMBERS = [
   'zonesCleared', 'wavesCleared', 'runDepart', 'gloire', 'zonesBattues', 'zonesForcees', 'deepestEver',
   'prestigeCount', 'legendePoints', 'legendeCount', 'legendeDeepest', 'bossKills', 'legendaryFound',
   'wavesTotal', 'critCount', 'activesCast', 'forgeCount', 'fuseCount', 'goldTotal', 'neantCrusades',
-  'deepestNoTree', 'savedAt', 'frappeNiveau', 'departChoisi', 'dragonNiveau',
+  'deepestNoTree', 'savedAt', 'frappeNiveau', 'departChoisi', 'dragonNiveau', 'dragonBoss', 'dragonEcailles',
 ]
 const LISTS = ['repos', 'inventory', 'treeNodes', 'achievements', 'biomesSeen', 'conseil', 'compagnonnages', 'bossFired', 'bossMissed', 'legendTroops', 'exploits', 'legendBiomes']
 const MAPS = ['counts', 'cooldowns', 'equipped', 'sceaux', 'troopUpgrades', 'oldDoctrines', 'pantheon']

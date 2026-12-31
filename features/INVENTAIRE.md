@@ -399,9 +399,12 @@ Modules : `depart.js`, `avant-garde.js`, `depart-choisi.js`. Sondes voisines : `
 - `logique` Le départ choisi ouvre les troupes des zones sautées, qui ne comptent qu'après cinq boss (`depart-choisi.js`)
 - `navigateur` Acheter le départ choisi, puis choisir sa zone en entrant dans la Légende ou à la Croisade
 - `navigateur` Sous un Serment le départ choisi attend ; parti trop loin, la Croisade de retour ne compte pas
-- `logique` Le Dragon coûte 100 points une fois ; il change de forme aux niveaux 10 et 25 (`dragon.js`)
+- `logique` Le Dragon coûte 100 points une fois ; il éclot au 3e boss avalé, change de forme au 10e et au 25e, s'arrête au 60e (`dragon.js`)
+- `logique` Il frappe d'une part des dégâts de l'armée qui monte avec les boss avalés et les paliers d'écailles (`dragon.js`)
+- `logique` Il avale des reliques du sac (jamais une mythique) pour des écailles ; un œuf n'avale rien (`dragon.js`)
 - `logique` Toutes les dix frappes de l'armée il crache, et l'ennemi brûle cinq temps sans cumul (`dragon.js`)
-- `navigateur` Débloquer le Dragon, le nourrir à la Caserne, le voir voler au combat
+- `navigateur` Débloquer le Dragon, voir l'œuf, puis le dragonnet après trois boss
+- `navigateur` Le Dragon ne recouvre rien et ne déplace rien, de 375 à 1280 px (`scripts/verif/dragon.mjs`)
 
 Non couvert : règle dans App.svelte
 - L'Avant-garde n'existe qu'aux Terres de Croisade (`avantGardeZone`, 1302).
