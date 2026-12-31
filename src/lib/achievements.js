@@ -18,6 +18,9 @@
 import { formatNumber } from './format.js'
 import { TROOP_ORDER } from './content.js'
 import { TREE } from './tree.js'
+import { RELIQUES } from './reliques.js'
+import { TROOP_LEGENDS } from './legende-troupes.js'
+import { FORGE_DUN_COUP } from './exploits.js'
 
 // Raretés : on prolonge l'échelle des reliques (commun / rare / légendaire)
 // d'un cran, parce que 200 succès demandent plus de granularité au sommet que
@@ -45,13 +48,13 @@ function rarityAt(index, total) {
 
 // Une famille = un compteur, une échelle, une stat. `read` extrait la valeur de
 // l'instantané ; `label` compose l'intitulé du palier.
-function family({ prefix, sprite, stat, read, label, desc, thresholds, keys = thresholds, passive = false }) {
+function family({ prefix, sprite, stat, read, label, desc, thresholds, keys = thresholds, passive = false, rarity }) {
   return thresholds.map((n, i) => ({
     id: `${prefix}-${keys[i]}`,
     sprite,
     name: label(n),
     desc: desc(n),
-    rarity: rarityAt(i, thresholds.length),
+    rarity: rarity ?? rarityAt(i, thresholds.length),
     stat,
     test: s => read(s) >= n,
     family: prefix,
@@ -206,6 +209,20 @@ const FAMILIES = [
     keys: [1, 5, 15, 35, 70, 130, 220, 350],
     thresholds: [1, 5, 10, 18, 26, 36, 48, 60],
   }),
+  ...family({
+    prefix: 'familles-completes', sprite: '🪺', stat: 'relicMult', rarity: 'commun',
+    read: s => s.famillesCompletes,
+    label: n => accord(n, 'familles au complet'),
+    desc: n => `Porter au complet ${accord(n, 'familles')} de reliques`,
+    thresholds: [1, 4],
+  }),
+  ...family({
+    prefix: 'troupes-legendaires', sprite: '🎇', stat: 'goldMult', rarity: 'commun',
+    read: s => s.troupesLegendaires,
+    label: n => accord(n, 'troupes légendaires'),
+    desc: n => `Posséder ${accord(n, 'troupes légendaires')}`,
+    thresholds: [1, 5],
+  }),
 ]
 
 // --- Succès uniques ----------------------------------------------------------
@@ -239,6 +256,69 @@ const UNIQUES = [
   { id: 'sans-arbre', sprite: '🌱', name: 'À la loyale', rarity: 'legendaire', stat: 'dmgMult',
     desc: 'Vaincre le boss de la zone 10 sans aucun nœud d\'Arbre',
     test: s => s.deepestNoTree >= 10 },
+  { id: 'air-de-famille', sprite: '👪', name: 'Un air de famille', rarity: 'commun', stat: 'relicMult',
+    desc: 'Porter deux reliques d\'une même famille',
+    test: s => s.familleEveillee >= 1 },
+  { id: 'toutes-sortes', sprite: '🗃️', name: 'Cabinet de curiosités', rarity: 'commun', stat: 'relicMult',
+    desc: `Trouver les ${Object.keys(RELIQUES).length} sortes de reliques`,
+    test: s => s.sortesReliques >= Object.keys(RELIQUES).length },
+  { id: 'premiere-mythique', sprite: '🟣', name: 'Première mythique', rarity: 'commun', stat: 'relicMult',
+    desc: 'Posséder une relique mythique',
+    test: s => s.mythiques >= 1 },
+  { id: 'quatre-mythiques', sprite: '🔮', name: 'Les quatre pouvoirs', rarity: 'commun', stat: 'relicMult',
+    desc: 'Porter quatre reliques mythiques en même temps',
+    test: s => s.mythiquesPortees >= 4 },
+  { id: 'coup-de-maitre', sprite: '⏫', name: 'Coup de maître', rarity: 'commun', stat: 'relicMult',
+    desc: `Gagner ${FORGE_DUN_COUP} niveaux de forge d'un coup avec « Max »`,
+    test: s => s.exploits.includes('forge-max') },
+  { id: 'legende-vivante', sprite: '🌠', name: 'Légende vivante', rarity: 'commun', stat: 'goldMult',
+    desc: 'Mener une troupe légendaire à son dernier rang',
+    test: s => s.legendaireAuSommet >= 1 },
+  { id: 'pouvoir-jacquerie', sprite: '🔥', name: TROOP_LEGENDS.find(l => l.id === 'jacquerie').name, rarity: 'commun', stat: 'goldMult',
+    desc: 'Voir les fourches piétiner une vague',
+    test: s => s.exploits.includes('pouvoir:jacquerie') },
+  { id: 'pouvoir-lances', sprite: '☄️', name: TROOP_LEGENDS.find(l => l.id === 'lances').name, rarity: 'commun', stat: 'dmgMult',
+    desc: 'Voir les lances tomber sur un boss',
+    test: s => s.exploits.includes('pouvoir:lances') },
+  { id: 'pouvoir-charge', sprite: '🏇', name: TROOP_LEGENDS.find(l => l.id === 'charge').name, rarity: 'commun', stat: 'dmgMult',
+    desc: 'Voir les chevaliers charger à l\'entrée d\'une zone',
+    test: s => s.exploits.includes('pouvoir:charge') },
+  { id: 'pouvoir-geant', sprite: '🗼', name: TROOP_LEGENDS.find(l => l.id === 'geant').name, rarity: 'commun', stat: 'dmgMult',
+    desc: 'Voir le champion grandir face à un boss',
+    test: s => s.exploits.includes('pouvoir:geant') },
+  { id: 'pouvoir-jugement', sprite: '🌤️', name: TROOP_LEGENDS.find(l => l.id === 'jugement').name, rarity: 'commun', stat: 'dmgMult',
+    desc: 'Voir le ciel s\'ouvrir quand le sablier se vide',
+    test: s => s.exploits.includes('pouvoir:jugement') },
+  { id: 'depart-choisi', sprite: '🧭', name: 'Par le raccourci', rarity: 'commun', stat: 'gloireMult',
+    desc: 'Acheter le départ choisi',
+    test: s => s.departAchete },
+  { id: 'depart-lointain', sprite: '⛺', name: 'Parti de loin', rarity: 'commun', stat: 'gloireMult',
+    desc: 'Commencer à la zone 30 ou plus avec le départ choisi',
+    test: s => s.departZone >= 30 },
+  { id: 'croisade-lointaine', sprite: '🏔️', name: 'Croisé des profondeurs', rarity: 'commun', stat: 'gloireMult',
+    desc: 'Partir en Croisade après un départ à la zone 30 ou plus',
+    test: s => s.exploits.includes('croisade-lointaine') },
+  { id: 'redistribution', sprite: '🔄', name: 'Changer d\'avis', rarity: 'commun', stat: 'gloireMult',
+    desc: 'Redistribuer les points du Panthéon',
+    test: s => s.exploits.includes('redistribution') },
+  { id: 'armee-comptee', sprite: '🧮', name: 'Chaque place compte', rarity: 'commun', stat: 'goldMult',
+    desc: 'Vaincre le boss d\'une zone de l\'armée comptée',
+    test: s => s.exploits.includes('regle:armee') },
+  { id: 'sablier', sprite: '⌛', name: 'Avant le dernier grain', rarity: 'commun', stat: 'goldMult',
+    desc: 'Vaincre le boss d\'une zone du sablier',
+    test: s => s.exploits.includes('regle:sablier') },
+  { id: 'oiseau-lache', sprite: '🕊️', name: 'Prends ton envol', rarity: 'commun', stat: 'gloireMult',
+    desc: 'Lâcher un oiseau gardé sur la bannière',
+    test: s => s.exploits.includes('oiseau-lache') },
+  { id: 'oeil-de-lynx', sprite: '🏹', name: 'Œil de lynx', rarity: 'commun', stat: 'goldMult',
+    desc: `Marquer ${fr(2000)} points au Pas de tir`,
+    test: s => s.tirRecord >= 2000 },
+  { id: 'premier-sceau', sprite: '🕯️', name: 'Parole tenue', rarity: 'commun', stat: 'gloireMult',
+    desc: 'Gagner un Sceau de Serment',
+    test: s => s.sceauxGagnes >= 1 },
+  { id: 'sceaux-en-or', sprite: '🏆', name: 'Trois fois parole', rarity: 'commun', stat: 'gloireMult',
+    desc: 'Gagner les trois Sceaux en or',
+    test: s => s.sceauxEnOr >= 3 },
 ]
 
 export const ACHIEVEMENTS = [...FAMILIES, ...UNIQUES]
@@ -257,6 +337,9 @@ const EMPTY = {
   pantheonSpent: 0, pantheonMin: 0, pantheonMax: 0, biomesSeen: 0, neantCrusades: 0,
   upgradeLevels: 0,
   deepestNoTree: 0,
+  exploits: [], familleEveillee: 0, famillesCompletes: 0, sortesReliques: 0, mythiques: 0, mythiquesPortees: 0,
+  troupesLegendaires: 0, legendaireAuSommet: 0, departAchete: false, departZone: 0, tirRecord: 0,
+  sceauxGagnes: 0, sceauxEnOr: 0,
 }
 
 export function normalizeSnapshot(snapshot) {

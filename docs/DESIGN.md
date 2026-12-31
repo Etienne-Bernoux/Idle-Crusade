@@ -665,9 +665,11 @@ Compagnonnages allongent la Croisade 5 de plus de 5 %.
 
 ## Succès (US 28, étendus en US 29)
 
-**207 jalons**, prédicats **purs** sur un instantané d'état — aucun compteur parallèle à maintenir,
+**232 jalons**, prédicats **purs** sur un instantané d'état — aucun compteur parallèle à maintenir,
 donc rien qui puisse dériver. Seuls les ids obtenus sont persistés, plus les compteurs à vie que
-l'état ne sait pas reconstituer (boss, vagues, critiques, actifs, forges, fusions, or cumulé).
+l'état ne sait pas reconstituer (boss, vagues, critiques, actifs, forges, fusions, or cumulé) et la
+liste `exploits` : les faits d'un instant (pouvoir vu, sorte de relique tenue, famille complétée,
+oiseau lâché) que rien ne permet de relire après coup. Une sauvegarde ancienne la lit vide.
 
 **Générés par familles**, pas écrits un par un : une famille déclare un compteur, une échelle de
 paliers et une stat. Deux cents entrées à la main dériveraient au premier changement d'équilibrage ;
@@ -680,7 +682,7 @@ L'échelle des reliques prolongée d'un cran — 200 succès demandent plus de g
 
 | Rareté | Multiplicateur | Nombre |
 |---|---|---|
-| Commun | ×1,002 | 70 |
+| Commun | ×1,002 | 95 |
 | Rare | ×1,005 | 59 |
 | Légendaire | ×1,01 | 57 |
 | Mythique | ×1,02 | 21 |
@@ -688,6 +690,13 @@ L'échelle des reliques prolongée d'un cran — 200 succès demandent plus de g
 Les succès majorent les **mêmes quatre stats que le Panthéon** (dégâts, or, reliques, Gloire) — pas
 un cinquième vocabulaire. Un test impose qu'aucune stat ne porte moins de 10 % du catalogue, faute
 de quoi trois d'entre elles seraient décoratives.
+
+### Les 25 succès des nouveautés
+
+Familles de reliques, mythiques, forge « Max », troupes légendaires et leurs cinq pouvoirs, départ
+choisi, redistribution, armée comptée, sablier, oiseau gardé, Pas de tir et Sceaux. Tous **communs**,
+pour peser le moins possible : sur le catalogue complet ils ajoutent ×1,008 en dégâts et ×1,014 en
+or, en reliques et en Gloire. Les mesures ci-dessous datent des 207 premiers.
 
 ### Ce que ça pèse réellement — mesuré
 

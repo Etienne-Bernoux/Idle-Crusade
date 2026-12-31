@@ -185,6 +185,7 @@ export function serialize(state) {
     biomesSeen: state.biomesSeen ?? [],
     neantCrusades: state.neantCrusades ?? 0,
     deepestNoTree: state.deepestNoTree ?? 0,
+    exploits: state.exploits ?? [],
     // Horodatage : sans lui on ne peut pas savoir combien de temps le joueur
     // a été absent, et le Conseil du retour n'a rien sur quoi se fonder.
     savedAt: state.savedAt ?? Date.now(),
@@ -249,7 +250,7 @@ const NUMBERS = [
   'wavesTotal', 'critCount', 'activesCast', 'forgeCount', 'fuseCount', 'goldTotal', 'neantCrusades',
   'deepestNoTree', 'savedAt', 'frappeNiveau', 'departChoisi',
 ]
-const LISTS = ['repos', 'inventory', 'treeNodes', 'achievements', 'biomesSeen', 'conseil', 'compagnonnages', 'bossFired', 'bossMissed', 'legendTroops']
+const LISTS = ['repos', 'inventory', 'treeNodes', 'achievements', 'biomesSeen', 'conseil', 'compagnonnages', 'bossFired', 'bossMissed', 'legendTroops', 'exploits']
 const MAPS = ['counts', 'cooldowns', 'equipped', 'sceaux', 'troopUpgrades', 'oldDoctrines', 'pantheon']
 
 const isMap = v => typeof v === 'object' && v !== null && !Array.isArray(v)

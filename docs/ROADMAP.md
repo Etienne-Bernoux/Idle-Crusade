@@ -121,7 +121,7 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
       télégraphe pulsant, faille, flash de critique, composition qui monte*
 - [x] **Sons et SFX** — synthétisés au Web Audio (US 39), puis remplacés par des effets générés
       en `.m4a`, synthèse gardée en repli (`npm run sounds`, macOS requis)
-- [x] Achievements — **207 livrés** (US 29), très au-delà des 15-20 cadrés, avec raretés et
+- [x] Achievements — **232 livrés** (207 à l'US 29, puis 25 pour les nouveautés), très au-delà des 15-20 cadrés, avec raretés et
       multiplicateurs légers
 - [ ] Équilibrage stable après tests — simulateur recalibré (US 27), mais Légende, succès et
       boss télégraphiés n'ont pas eu de passe complète

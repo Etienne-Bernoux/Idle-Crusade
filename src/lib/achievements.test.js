@@ -8,6 +8,8 @@ import { unitCost } from './economy.js'
 import { TROOPS, zoneAt } from './content.js'
 import { TREE } from './tree.js'
 import { TRAINING } from './upgrades.js'
+import { FAMILLE_IDS } from './familles.js'
+import { TROOP_LEGENDS } from './legende-troupes.js'
 
 test('le catalogue dépasse 200 succès, tous présentables et sans doublon', () => {
   assert.ok(ACHIEVEMENTS.length >= 200, `${ACHIEVEMENTS.length} succès`)
@@ -144,6 +146,7 @@ const PLAFONDS = {
   profondeur: 50, boss: 2000, vagues: 30000, crit: 300000, actifs: 3000, reliques: 3000,
   legendaires: 350, forge: 100, fusion: 100, or: 1e21, croisade: 40, legende: 12,
   arbre: TREE.length, pantheon: 250,
+  'familles-completes': FAMILLE_IDS.length, 'troupes-legendaires': TROOP_LEGENDS.length,
   ameliorations: Object.keys(TROOPS).length * TRAINING.maxLevel,
 }
 
@@ -152,7 +155,7 @@ const paliers = prefix => ACHIEVEMENTS.filter(a => a.family === prefix)
 
 test('les ids présents dans les sauvegardes existantes survivent au réétalonnage', () => {
   const attendus = Object.entries(IDS_DEJA_SAUVES).flatMap(([p, ns]) => ns.map(n => `${p}-${n}`))
-  assert.equal(attendus.length + 9, ACHIEVEMENTS.length)
+  assert.equal(attendus.length + 9 + 25, ACHIEVEMENTS.length)
   assert.deepEqual(sanitizeAchievements(attendus), attendus)
 })
 
@@ -180,4 +183,48 @@ test('le Grand Œuvre réclame aussi le Grand Coffre', () => {
   const oeuvre = ACHIEVEMENTS.find(a => a.id === 'arbre-complet')
   assert.equal(oeuvre.test({ treeNodes: TREE.length - 1 }), false)
   assert.equal(oeuvre.test({ treeNodes: TREE.length }), true)
+})
+
+const RECENTS = {
+  'air-de-famille': { familleEveillee: 1 },
+  'familles-completes-1': { famillesCompletes: 1 },
+  'familles-completes-4': { famillesCompletes: 4 },
+  'troupes-legendaires-1': { troupesLegendaires: 1 },
+  'troupes-legendaires-5': { troupesLegendaires: 5 },
+  'toutes-sortes': { sortesReliques: 24 },
+  'premiere-mythique': { mythiques: 1 },
+  'quatre-mythiques': { mythiquesPortees: 4 },
+  'coup-de-maitre': { exploits: ['forge-max'] },
+  'legende-vivante': { legendaireAuSommet: 1 },
+  'pouvoir-jacquerie': { exploits: ['pouvoir:jacquerie'] },
+  'pouvoir-lances': { exploits: ['pouvoir:lances'] },
+  'pouvoir-charge': { exploits: ['pouvoir:charge'] },
+  'pouvoir-geant': { exploits: ['pouvoir:geant'] },
+  'pouvoir-jugement': { exploits: ['pouvoir:jugement'] },
+  'depart-choisi': { departAchete: true },
+  'depart-lointain': { departZone: 30 },
+  'croisade-lointaine': { exploits: ['croisade-lointaine'] },
+  redistribution: { exploits: ['redistribution'] },
+  'armee-comptee': { exploits: ['regle:armee'] },
+  sablier: { exploits: ['regle:sablier'] },
+  'oiseau-lache': { exploits: ['oiseau-lache'] },
+  'oeil-de-lynx': { tirRecord: 2000 },
+  'premier-sceau': { sceauxGagnes: 1 },
+  'sceaux-en-or': { sceauxEnOr: 3 },
+}
+
+test('each recent achievement unlocks on its own condition, all common', () => {
+  assert.equal(Object.keys(RECENTS).length, 25)
+  for (const [id, snapshot] of Object.entries(RECENTS)) {
+    assert.equal(achievementById(id).rarity, 'commun', id)
+    assert.ok(newlyUnlocked(snapshot, []).includes(id), id)
+  }
+})
+
+test('recent thresholds do not unlock one short', () => {
+  const short = { famillesCompletes: 3, troupesLegendaires: 4, sortesReliques: 23, mythiquesPortees: 3, departZone: 29, tirRecord: 1999, sceauxEnOr: 2 }
+  const gained = newlyUnlocked(short, [])
+  for (const id of ['familles-completes-4', 'troupes-legendaires-5', 'toutes-sortes', 'quatre-mythiques', 'depart-lointain', 'oeil-de-lynx', 'sceaux-en-or']) {
+    assert.ok(!gained.includes(id), id)
+  }
 })

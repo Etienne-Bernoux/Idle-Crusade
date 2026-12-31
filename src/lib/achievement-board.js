@@ -20,6 +20,8 @@ const FAMILY_TITLES = {
   arbre: 'Arbre de Gloire',
   pantheon: 'Panthéon',
   ameliorations: 'Améliorations',
+  'familles-completes': 'Familles au complet',
+  'troupes-legendaires': 'Troupes légendaires',
 }
 
 export const BONUS_LABELS = {

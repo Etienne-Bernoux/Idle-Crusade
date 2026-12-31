@@ -407,6 +407,7 @@ Module : `achievements.js`.
 - `logique` Un succès s'obtient au palier exact, pas avant (`achievements.js`)
 - `logique` Chaque famille et ses paliers (`achievements.js`)
 - `logique` Les succès uniques et leur condition (`achievements.js`)
+- `logique` Les succès des nouveautés et ce qu'ils comptent (`achievements.js`, `exploits.js`)
 - `logique` Les bonus de succès se multiplient (`achievements.js`)
 - `logique` Un succès déjà obtenu n'est pas redonné (`achievements.js`)
 - `logique` L'avancement vers un palier (`achievements.js`)
@@ -416,6 +417,7 @@ Module : `achievements.js`.
 
 Non couvert : règle dans App.svelte
 - Pas de rafale d'annonces à l'ouverture d'une partie avancée (`announceAchievements`).
+- Le geste qui inscrit chaque exploit (`marquer`), vérifié en partie par la sonde `succes.mjs`.
 
 ### reglages
 Module : `audio.js`. Sonde voisine : `son.mjs`.

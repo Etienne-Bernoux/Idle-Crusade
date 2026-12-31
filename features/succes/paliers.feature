@@ -27,6 +27,8 @@ Fonctionnalité: Les succès à paliers
       | Nœuds d'Arbre      | 1 ; 5 ; 12 ; 22 ; 32 ; 42 ; 52 ; 58                                                                                  |
       | Points de Panthéon | 1 ; 4 ; 10 ; 20 ; 35 ; 55 ; 80 ; 120 ; 180 ; 250                                                                     |
       | Améliorations      | 1 ; 5 ; 10 ; 18 ; 26 ; 36 ; 48 ; 60                                                                                  |
+      | Familles complètes | 1 ; 4                                                                                                                |
+      | Troupes légendaires | 1 ; 5                                                                                                               |
 
   Plan du Scénario: Un succès s'obtient au palier exact, pas avant
     Étant donné le succès "<succès>" pas encore obtenu
@@ -54,6 +56,8 @@ Fonctionnalité: Les succès à paliers
       | 12 nœuds            | Nœuds d'Arbre      | 11    | 12     |
       | 4 points de Légende | Points de Panthéon | 3     | 4      |
       | 18 améliorations    | Améliorations      | 17    | 18     |
+      | 4 familles au complet   | Familles complètes  | 3 | 4 |
+      | 5 troupes légendaires   | Troupes légendaires | 4 | 5 |
 
   Scénario: Plusieurs paliers franchis d'un coup donnent tous leurs succès
     Quand le compteur de succès "Boss" est à 6
