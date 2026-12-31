@@ -1,7 +1,7 @@
 import { chromium, ouvrir, save, ck, titre, bilan, jusqua, SAVE } from './_socle.mjs'
 import { zoneAt } from '../../src/lib/content.js'
 import { ROLES, roleName, techniqueLine } from '../../src/lib/roles.js'
-import { RANK_LEVELS, TRAINING, trainingPrice } from '../../src/lib/upgrades.js'
+import { LEGEND_LEVEL, RANK_LEVELS, TRAINING, trainingPrice } from '../../src/lib/upgrades.js'
 import { formatNumber } from '../../src/lib/format.js'
 import { TROOPS } from '../../src/lib/content.js'
 
@@ -148,6 +148,27 @@ for (const vp of [{ width: 320, height: 640 }, ...vues]) {
   const frappe = page.locator('.barracks-frappe')
   await frappe.locator('.barracks-max').click()
   ck('la Frappe est affutee a fond d un geste', await jusqua(page, async () => await frappe.locator('.barracks-frappe-max').count() === 1))
+  ck('sans erreur', erreurs.length === 0, erreurs.join(' | '))
+  await ctx.close()
+}
+
+for (const vp of [{ width: 320, height: 640 }, ...vues]) {
+  titre(`Les trois entraînements d une troupe débloquée — ${vp.width}px`)
+  const { ctx, page, erreurs } = await ouvrir(nav, partie({ gold: 1e12, legendTroops: ['jacquerie'], legendeCount: 1, counts: troupes({ paysan: 20 }), troopUpgrades: { paysan: TRAINING.maxLevel } }), vp)
+  await ouvrirFenetre(page)
+  const paysan = fiche(page, 'paysan')
+  const max = paysan.locator('.barracks-max')
+  const libelle = (await max.innerText()).replace(/\s+/g, ' ')
+  const lot = [12, 13, 14, 15].reduce((somme, l) => somme + trainingPrice(l, TROOPS.paysan.baseCost, LEGEND_LEVEL), 0)
+  ck('le Max inclut les niveaux ouverts', libelle.includes('+4 niveaux') && libelle.includes(formatNumber(lot)), libelle)
+  ck('quinze pastilles et l étoile violette', await paysan.locator('.pip').count() === LEGEND_LEVEL && await paysan.locator('.pip.fourth.asleep').count() === 1)
+  const tailles = await mesures(page)
+  ck('tout bouton fait 44 px', tailles.boutons.every(h => h >= 44), tailles.boutons.join(' '))
+  ck('aucun debordement horizontal', tailles.debord <= 0, String(tailles.debord))
+  await max.click()
+  await page.locator('.evolution[data-etoile="awake"]').waitFor()
+  ck('le niveau 16 est sauve', await jusqua(page, async () => (await save(page)).troopUpgrades?.paysan === LEGEND_LEVEL))
+  ck('plus de bouton Max au sommet', await max.count() === 0)
   ck('sans erreur', erreurs.length === 0, erreurs.join(' | '))
   await ctx.close()
 }

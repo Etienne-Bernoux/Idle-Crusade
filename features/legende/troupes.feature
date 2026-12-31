@@ -1,9 +1,9 @@
 # language: fr
 Fonctionnalité: Les troupes de Légende
-  La quatrième étoile d'une troupe coûte cent points de Légende et demande ses
-  trois étoiles. Elle donne un exploit qui part tout seul et un costume, acquis
-  pour toujours, qui s'éteignent tant que la troupe n'a pas retrouvé ses trois
-  étoiles.
+  Cent points de Légende débloquent, une fois pour toutes, la suite de
+  l'entraînement d'une troupe : trois niveaux de plus puis la quatrième étoile,
+  payés en or comme les autres et repris par la Croisade. L'exploit et le
+  costume ne sont là qu'à la quatrième étoile.
 
   Scénario: La Légende débloque une troupe pour 100 points
     Alors la Légende avec 130 points débloque "La Jacquerie" et en garde 30
@@ -16,8 +16,8 @@ Fonctionnalité: Les troupes de Légende
       | La Jacquerie       | 99     |
       | La Grande Charge   | 0      |
 
-  Scénario: La Légende refuse la quatrième étoile sous la troisième
-    Alors la Légende avec 500 points refuse "La Jacquerie" sous la troisième étoile
+  Scénario: La Légende n'ouvre le treizième entraînement qu'à la troupe débloquée
+    Alors la Légende laisse le "paysan" s'arrêter à 12 tant que "La Jacquerie" n'est pas débloquée, puis monter à 16
 
   Plan du Scénario: La Légende lance la Jacquerie toutes les cinq vagues, jamais sur le boss
     Alors la Légende lance la Jacquerie à la vague <vague> sur 12 : "<réponse>"
@@ -63,35 +63,39 @@ Fonctionnalité: Les troupes de Légende
     Alors la Légende lance le Jugement contre un boss neuf mais pas contre un boss déjà jugé
 
   @navigateur
-  Scénario: La Légende débloque la Jacquerie et le paysan au dernier rang change de costume
+  Scénario: La Légende vend le déblocage sans étoile, et le costume attend la quatrième
     Étant donné une Légende déjà vécue, avec 150 points à placer
-    Et la Légende a entraîné le "paysan" jusqu'au dernier rang
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
-    Quand la Légende me fait débloquer "La Jacquerie"
+    Et la Légende me fait débloquer "La Jacquerie"
     Alors la Légende montre "La Jacquerie" comme "Débloquée"
+    Et la Légende annonce que "La Jacquerie" s'éveille à la quatrième étoile du "Paysan"
     Et l'écran affiche "50 points de Légende à placer"
-    Et la Légende habille le "paysan" de son nouveau costume
-
-  @navigateur
-  Scénario: La Légende réclame trois étoiles avant de vendre la quatrième
-    Étant donné une Légende déjà vécue, avec 150 points à placer
-    Et le jeu est ouvert
-    Quand j'ouvre l'écran "Légende"
-    Alors la Légende réclame d'abord trois étoiles au "Paysan" pour "La Jacquerie"
     Et la Légende laisse au "paysan" son apparence ordinaire
 
   @navigateur
-  Scénario: La Légende se gagne aussi depuis l'écran Améliorer, comme quatrième étoile
+  Scénario: La Légende débloquée réclame trois entraînements avant la quatrième étoile
+    Étant donné une Légende déjà vécue, avec 0 points à placer
+    Et la Légende a débloqué "La Jacquerie" et le "paysan" est au niveau 12
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Améliorer"
+    Alors la Légende montre la quatrième étoile du "paysan" endormie
+    Quand la Légende me fait entraîner 3 fois le "paysan"
+    Alors la Légende compte au "paysan" 3 étoiles sur 4
+    Et la Légende laisse au "paysan" son apparence ordinaire
+    Quand la Légende me fait entraîner 1 fois le "paysan"
+    Alors la Légende compte au "paysan" 4 étoiles sur 4
+    Et la Légende habille le "paysan" de son nouveau costume
+
+  @navigateur
+  Scénario: La Légende montre la quatrième étoile grisée tant que la troupe n'est pas débloquée
     Étant donné une Légende déjà vécue, avec 150 points à placer
     Et la Légende a entraîné le "paysan" jusqu'au dernier rang
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Améliorer"
     Alors la Légende compte au "paysan" 3 étoiles sur 4
-    Quand la Légende me fait faire évoluer le "paysan"
-    Alors la Légende compte au "paysan" 4 étoiles sur 4
-    Et l'écran affiche "50 points de Légende"
-    Et la Légende habille le "paysan" de son nouveau costume
+    Et la Légende renvoie le "paysan" à l'écran Légende
+    Et la Légende n'offre aucune évolution au "paysan"
 
   @navigateur
   Scénario: La Légende reste cachée sur l'écran Améliorer tant qu'on ne la connaît pas
@@ -102,24 +106,19 @@ Fonctionnalité: Les troupes de Légende
     Et la Légende n'offre aucune évolution au "paysan"
 
   @navigateur
-  Scénario: La Légende garde la quatrième étoile après un reset et la rallume à trois étoiles
+  Scénario: La Légende garde le déblocage après une Croisade et l'étoile se regagne en or
     Étant donné une Légende déjà vécue, avec 0 points à placer
-    Et la Légende a déjà payé "La Jacquerie" mais le "paysan" est retombé sous trois étoiles
+    Et la Légende a débloqué "La Jacquerie" et le "paysan" est au niveau 0
     Et le jeu est ouvert
-    Quand j'ouvre l'écran "Légende"
-    Alors la Légende annonce que "La Jacquerie" s'allume aux trois étoiles du "Paysan"
-    Quand je clique sur "Fermer"
-    Et j'ouvre l'écran "Améliorer"
+    Quand j'ouvre l'écran "Améliorer"
     Alors la Légende montre la quatrième étoile du "paysan" endormie
-    Et la Légende laisse au "paysan" son apparence ordinaire
-    Quand la Légende me fait remonter le "paysan" à trois étoiles
+    Quand la Légende me fait monter le "paysan" au maximum
     Alors la Légende compte au "paysan" 4 étoiles sur 4
     Et la Légende habille le "paysan" de son nouveau costume
 
   @navigateur
   Scénario: La Légende refuse une troupe quand les points manquent
     Étant donné une Légende déjà vécue, avec 99 points à placer
-    Et la Légende a entraîné le "paysan" jusqu'au dernier rang
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
     Alors la Légende refuse le bouton de "La Jacquerie"
@@ -137,7 +136,6 @@ Fonctionnalité: Les troupes de Légende
   @navigateur
   Scénario: La redistribution de la Légende ne rend pas les points d'une troupe
     Étant donné une Légende déjà vécue, avec 112 points à placer
-    Et la Légende a entraîné le "paysan" jusqu'au dernier rang
     Et le jeu est ouvert
     Quand j'ouvre l'écran "Légende"
     Et la Légende me fait débloquer "La Jacquerie"
@@ -180,37 +178,37 @@ Fonctionnalité: Les troupes de Légende
     Alors la Légende joue la scène "jugement" et laisse au boss 70 % de sa vie
 
   @navigateur
-  Scénario: La Légende garde la Jacquerie endormie sous le dernier rang
+  Scénario: La Légende garde la Jacquerie endormie sous la quatrième étoile
     Étant donné une Légende armée de "La Jacquerie", à la vague 5 de la zone 14
-    Et la Légende n'a porté ses troupes qu'à un niveau sous le dernier rang
+    Et la Légende n'a porté ses troupes qu'à un niveau sous la quatrième étoile
     Et le jeu est ouvert
     Alors la Légende endormie ne joue aucune scène et ne mène pas à la vague 6
 
   @navigateur
-  Scénario: La Légende garde la Grande Charge endormie sous le dernier rang
+  Scénario: La Légende garde la Grande Charge endormie sous la quatrième étoile
     Étant donné une Légende armée de "La Grande Charge", à la vague 1 de la zone 14
-    Et la Légende n'a porté ses troupes qu'à un niveau sous le dernier rang
+    Et la Légende n'a porté ses troupes qu'à un niveau sous la quatrième étoile
     Et le jeu est ouvert
     Alors la Légende endormie ne joue aucune scène et ne mène pas à la vague 6
 
   @navigateur
-  Scénario: La Légende garde la Pluie de lances endormie sous le dernier rang
+  Scénario: La Légende garde la Pluie de lances endormie sous la quatrième étoile
     Étant donné une Légende armée de "La Pluie de lances", face au boss de la zone 14 à 75 % de sa vie
-    Et la Légende n'a porté ses troupes qu'à un niveau sous le dernier rang
+    Et la Légende n'a porté ses troupes qu'à un niveau sous la quatrième étoile
     Et le jeu est ouvert
     Alors la Légende endormie ne joue aucune scène et laisse au boss 75 % de sa vie
 
   @navigateur
-  Scénario: La Légende garde le Géant endormi sous le dernier rang
+  Scénario: La Légende garde le Géant endormi sous la quatrième étoile
     Étant donné une Légende armée de "Le Géant", face au boss de la zone 14 à 58 % de sa vie
-    Et la Légende n'a porté ses troupes qu'à un niveau sous le dernier rang
+    Et la Légende n'a porté ses troupes qu'à un niveau sous la quatrième étoile
     Et le jeu est ouvert
     Alors la Légende endormie ne joue aucune scène et laisse au boss 58 % de sa vie
 
   @navigateur
-  Scénario: La Légende garde le Jugement endormi sous le dernier rang
+  Scénario: La Légende garde le Jugement endormi sous la quatrième étoile
     Étant donné une Légende armée de "Le Jugement", face au boss de la zone 16 à 70 % de sa vie
-    Et la Légende n'a porté ses troupes qu'à un niveau sous le dernier rang
+    Et la Légende n'a porté ses troupes qu'à un niveau sous la quatrième étoile
     Et le jeu est ouvert
     Quand la Légende laisse le sablier se vider
     Alors la Légende endormie ne joue aucune scène et laisse au boss 100 % de sa vie

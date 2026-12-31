@@ -272,7 +272,7 @@ const UNIQUES = [
     desc: `Gagner ${FORGE_DUN_COUP} niveaux de forge d'un coup avec « Max »`,
     test: s => s.exploits.includes('forge-max') },
   { id: 'legende-vivante', sprite: '🌠', name: 'Légende vivante', rarity: 'commun', stat: 'goldMult',
-    desc: 'Mener une troupe légendaire à son dernier rang',
+    desc: 'Mener une troupe légendaire à sa 4ᵉ étoile',
     test: s => s.legendaireAuSommet >= 1 },
   { id: 'pouvoir-jacquerie', sprite: '🔥', name: TROOP_LEGENDS.find(l => l.id === 'jacquerie').name, rarity: 'commun', stat: 'goldMult',
     desc: 'Voir les fourches piétiner une vague',

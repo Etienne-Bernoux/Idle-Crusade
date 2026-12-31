@@ -4,7 +4,7 @@ import {
   MILESTONES, MILESTONE_MULT, milestoneMult, nextMilestone,
   TRAINING, RANK_LEVELS, RANK_ROLE_MULT, trainingPrice, levelOf, totalLevels, rankAt, rankOf, nextRankLevel,
   trainTroop, trainTroopMax, trainingMult, trainingMultAt, troopDmgMult, roleUpgradeMult, sanitizeTroopUpgrades,
-  trainingFromOldLines, migrateTroopUpgrades, doctrinesFromOldLines, sanitizeDoctrines,
+  trainingFromOldLines, migrateTroopUpgrades, doctrinesFromOldLines, sanitizeDoctrines, LEGEND_LEVEL, starsAt,
 } from './upgrades.js'
 
 const TROOPS = ['paysan', 'soldat', 'chevalier', 'champion']
@@ -94,7 +94,7 @@ test('le gain maximal par troupe reste borné et connu', () => {
 
 test('sanitize écarte troupes inconnues et valeurs absurdes, et borne au sommet', () => {
   const raw = { paysan: 3.7, inconnu: 2, soldat: 99, chevalier: 'douze', champion: { doctrine: 2 } }
-  assert.deepEqual(sanitizeTroopUpgrades(raw, TROOPS), { paysan: 3, soldat: TRAINING.maxLevel })
+  assert.deepEqual(sanitizeTroopUpgrades(raw, TROOPS), { paysan: 3, soldat: LEGEND_LEVEL })
   assert.deepEqual(sanitizeTroopUpgrades({ paysan: -1 }, TROOPS), {})
   assert.deepEqual(sanitizeTroopUpgrades(undefined, TROOPS), {})
 })
@@ -188,4 +188,32 @@ test('entraîner au max coûte la somme des niveaux et revient à entraîner un 
       assert.equal(res.cost, prices.reduce((sum, p) => sum + p, 0))
     }
   }
+})
+
+test('the legendary levels stay closed unless the cap opens them', () => {
+  assert.equal(trainingPrice(12, 10), null)
+  assert.equal(trainTroop({ paysan: 12 }, 'paysan', 1e15, 10), null)
+  assert.equal(trainTroopMax({ paysan: 12 }, 'paysan', 1e15, 10), null)
+  assert.equal(trainTroopMax({}, 'paysan', 1e15, 10).troopUpgrades.paysan, 12)
+})
+
+test('levels 13 to 16 follow the same price and damage curves, the sixteenth as a star step', () => {
+  assert.equal(LEGEND_LEVEL, 16)
+  for (let level = 12; level < LEGEND_LEVEL; level++) {
+    assert.equal(trainingPrice(level, 10, LEGEND_LEVEL), Math.floor(1500 * TRAINING.costGrowth ** level))
+    const step = trainingMultAt(level + 1) / trainingMultAt(level)
+    assert.ok(Math.abs(step - (level + 1 === LEGEND_LEVEL ? TRAINING.rankMult : TRAINING.mult)) < 1e-9, `level ${level + 1}`)
+  }
+  assert.equal(trainingPrice(LEGEND_LEVEL, 10, LEGEND_LEVEL), null)
+  assert.deepEqual([12, 15, 16].map(starsAt), [3, 3, 4])
+  assert.equal(rankOf({ paysan: 16 }, 'paysan'), 3)
+})
+
+test('the sixteenth level is the only new evolution, and Max goes up to it', () => {
+  const evolved = [13, 14, 15, 16].map(to => trainTroop({ paysan: to - 1 }, 'paysan', 1e15, 10, LEGEND_LEVEL).evolved)
+  assert.deepEqual(evolved, [null, null, null, 4])
+  const res = trainTroopMax({ paysan: 12 }, 'paysan', 1e15, 10, LEGEND_LEVEL)
+  assert.equal(res.levels, 4)
+  assert.equal(res.evolved, 4)
+  assert.equal(res.cost, [12, 13, 14, 15].reduce((sum, l) => sum + trainingPrice(l, 10, LEGEND_LEVEL), 0))
 })

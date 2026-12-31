@@ -55,7 +55,7 @@
 
   $: troupe = troupes.find(t => t.id === choisie)
   $: achetable = {
-    troupes: troupes.some(t => !t.owned && t.ready && legendePoints >= t.cost) || (!departAchete && legendePoints >= DEPART_COST)
+    troupes: troupes.some(t => !t.owned && legendePoints >= t.cost) || (!departAchete && legendePoints >= DEPART_COST)
       || LEGEND_BIOMES.some(b => !legendBiomes.includes(b.id) && legendePoints >= b.legendCost),
     pantheon: legendePoints > 0,
   }
@@ -138,7 +138,7 @@
                 {#if aDesSceaux}<li>🚩 Tes Sceaux de Serment</li>{/if}
                 <li>✨ Ton Panthéon et tes points</li>
                 <li>🗺️ Ton record de profondeur</li>
-                {#if troupes.some(t => t.owned)}<li>🌟 Tes quatrièmes étoiles</li>{/if}
+                {#if troupes.some(t => t.owned)}<li>🌟 Tes 4ᵉˢ étoiles débloquées</li>{/if}
               </ul>
             </div>
           </div>

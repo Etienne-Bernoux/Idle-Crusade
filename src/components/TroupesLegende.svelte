@@ -8,7 +8,7 @@
 
 <div class="troupes-legende">
   <div class="troupes-titre">Troupes de Légende</div>
-  <div class="troupes-note">La 4ᵉ étoile d'une troupe : un exploit qui part tout seul et un nouveau costume. Elle demande trois étoiles, reste après Croisade et Légende, et se rallume à trois étoiles.</div>
+  <div class="troupes-note">Un déblocage acquis pour toujours. La 4ᵉ étoile se gagne ensuite en or, après chaque Croisade.</div>
   {#each rows as r (r.id)}
     <div class="troupe" class:acquise={r.owned} data-legende={r.id}>
       <img src={r.spriteUrl} alt={r.skin} />
@@ -16,17 +16,16 @@
         <div class="troupe-nom">{r.name}</div>
         <div class="troupe-skin">{r.skin}</div>
         <div class="troupe-desc">{r.desc}</div>
+        <div class="troupe-ouvre">Ouvre dans Améliorer trois entraînements de plus et la 4ᵉ étoile du {r.troopName} : costume et exploit à cette étoile.</div>
         {#if r.owned && !r.ready}
-          <div class="troupe-sommeil">💤 S'allume aux trois étoiles du {r.troopName}</div>
-        {:else if !r.owned && !r.ready}
-          <div class="troupe-manque">Il faut d'abord trois étoiles au {r.troopName}</div>
+          <div class="troupe-sommeil">💤 S'éveille à la 4ᵉ étoile du {r.troopName}</div>
         {/if}
       </div>
-      <button class="troupe-bouton" disabled={r.owned || !r.ready || points < r.cost} on:click={() => onChoisir(r.id)}>
+      <button class="troupe-bouton" disabled={r.owned || points < r.cost} on:click={() => onChoisir(r.id)}>
         {#if r.owned}
           ✓ Débloquée
         {:else}
-          ★ Faire évoluer · {formatNumber(r.cost)} ✨
+          Débloquer · {formatNumber(r.cost)} ✨
         {/if}
       </button>
     </div>
@@ -56,7 +55,7 @@
   .troupe-skin { font-size: 0.75rem; color: var(--parchment-dim); }
   .troupe-desc { font-size: 0.85rem; color: var(--parchment); }
   .troupe-sommeil { margin-top: 4px; font-size: 0.85rem; color: var(--gold); }
-  .troupe-manque { margin-top: 4px; font-size: 0.85rem; color: var(--etoile-legende); }
+  .troupe-ouvre { margin-top: 4px; font-size: 0.8rem; color: var(--etoile-legende); }
   .troupe-bouton {
     grid-column: 1 / -1;
     min-height: 44px;

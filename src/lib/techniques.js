@@ -1,5 +1,5 @@
 import { ROLES, roleName, techniqueLine } from './roles.js'
-import { RANK_LEVELS, RANK_ROLE_MULT, TRAINING, nextRankLevel, rankAt, rankOf, trainingMultAt } from './upgrades.js'
+import { RANK_LEVELS, RANK_ROLE_MULT, TRAINING, nextRankLevel, rankAt, rankOf, starsAt, trainingMultAt } from './upgrades.js'
 
 export function techniquesOf(counts = {}, troopUpgrades = {}) {
   const out = {}
@@ -50,7 +50,7 @@ export function finished(techniques, hp, hpMax) {
 
 const gainPct = mult => Math.round((mult - 1) * 100)
 
-export function trainingView(troopId, level) {
+export function trainingView(troopId, level, cap = TRAINING.maxLevel) {
   const rank = rankAt(level)
   const at = nextRankLevel(level)
   return {
@@ -58,8 +58,9 @@ export function trainingView(troopId, level) {
     rank,
     name: roleName(troopId, rank),
     effect: techniqueLine(troopId, rank),
-    pips: Array.from({ length: TRAINING.maxLevel }, (_, i) => ({ done: i < level, star: RANK_LEVELS.includes(i + 1) })),
-    gain: at && gainPct(trainingMultAt(level + 1) / trainingMultAt(level)),
+    pips: Array.from({ length: cap > TRAINING.maxLevel ? cap - 1 : cap }, (_, i) => ({ done: i < level, star: RANK_LEVELS.includes(i + 1) })),
+    gain: level < cap ? gainPct(trainingMultAt(level + 1) / trainingMultAt(level)) : null,
+    evolves: level < cap && starsAt(level + 1) > starsAt(level),
     next: at && {
       missing: at - level,
       name: roleName(troopId, rank + 1),
