@@ -51,6 +51,13 @@ const titreLibre = (page) => page.evaluate(() => {
   if (!a) return { ok: false, detail: 'pas de bandeau à comparer' }
   return { ok: t.top >= a.bottom || t.bottom <= a.top, detail: `titre ${Math.round(t.top)}, bandeau ${Math.round(a.top)}-${Math.round(a.bottom)}` }
 })
+const dansLeCombat = (page) => page.evaluate(() => {
+  const s = document.querySelector('.scene')?.getBoundingClientRect()
+  const c = document.querySelector('.combat')?.getBoundingClientRect()
+  if (!s || !c) return { ok: false, detail: 'pas de scène ou pas de zone de combat' }
+  const dedans = s.top >= c.top - 1 && s.bottom <= c.bottom + 1 && s.left >= c.left - 1 && s.right <= c.right + 1
+  return { ok: dedans && s.height < innerHeight, detail: `scène ${Math.round(s.top)}-${Math.round(s.bottom)}, combat ${Math.round(c.top)}-${Math.round(c.bottom)}, écran ${innerHeight}` }
+})
 const scenes = (page) => page.locator('.scene').count()
 const parait = (page, scene) => jusqua(page, async () => (await page.locator(`.scene.${scene}`).count()) > 0, { pas: 50, max: 80 })
 
@@ -219,10 +226,12 @@ for (const [largeur, vue] of Object.entries(VUES)) {
     titre(`Scène de ${nom} (${largeur} px)`)
     const jeu = await ouvrir(navigateur, partie({ legendTroops: [id], wave: depart }), vue)
     const parue = await jusqua(jeu.page, async () => (await jeu.page.locator(`.scene.${scene}`).count()) > 0, { pas: 50, max: 80 })
+    const bornee = await dansLeCombat(jeu.page)
     await jeu.page.waitForTimeout(650)
     await cliche(jeu.page, `scene-${scene}-${largeur}`)
     const degage = await titreLibre(jeu.page)
     ck('la scène paraît', parue)
+    ck('la scène reste dans la zone de combat', bornee.ok, bornee.detail)
     ck('le titre ne chevauche pas le bandeau', degage.ok, degage.detail)
     ck('la scène laisse passer le doigt', await libre(jeu.page))
     ck('la vague avance', await vague(jeu.page) === 6, `${await vague(jeu.page)}`)
@@ -237,10 +246,12 @@ for (const [largeur, vue] of Object.entries(VUES)) {
     titre(`Boss : ${nom} (${largeur} px)`)
     const jeu = await ouvrir(navigateur, faceAuBoss(14, pct, [id]), vue)
     const parue = await parait(jeu.page, id)
+    const bornee = await dansLeCombat(jeu.page)
     await jeu.page.waitForTimeout(instant)
     await cliche(jeu.page, `scene-${id}-${largeur}`)
     const degage = await titreLibre(jeu.page)
     ck('la scène paraît', parue)
+    ck('la scène reste dans la zone de combat', bornee.ok, bornee.detail)
     ck('le titre ne chevauche pas le bandeau', degage.ok, degage.detail)
     ck('la scène laisse passer le doigt', await libre(jeu.page))
     ck(`le boss tombe à ${reste} %`, await vie(jeu.page) === reste, `${await vie(jeu.page)}`)
@@ -256,10 +267,12 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   const juge = await ouvrirAvecHorloge(faceAuBoss(16, 70, ['jugement']), vue)
   await juge.page.clock.runFor(60500)
   const parue = await parait(juge.page, 'jugement')
+  const bornee = await dansLeCombat(juge.page)
   await juge.page.waitForTimeout(650)
   await cliche(juge.page, `scene-jugement-${largeur}`)
   const degage = await titreLibre(juge.page)
   ck('la scène paraît au sable écoulé', parue)
+  ck('la scène reste dans la zone de combat', bornee.ok, bornee.detail)
   ck('le titre ne chevauche pas le bandeau', degage.ok, degage.detail)
   ck('la scène laisse passer le doigt', await libre(juge.page))
   ck('le boss garde ses blessures', await vie(juge.page) === 70, `${await vie(juge.page)}`)

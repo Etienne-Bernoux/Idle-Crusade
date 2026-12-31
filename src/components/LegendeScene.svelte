@@ -54,8 +54,9 @@
 
 <style>
   .scene {
-    position: fixed;
+    position: absolute;
     inset: 0;
+    container-type: size;
     z-index: 45;
     overflow: hidden;
     pointer-events: none;
@@ -65,10 +66,10 @@
   .lances { background: linear-gradient(to bottom, rgba(10, 16, 40, 0.85), rgba(90, 120, 170, 0.3) 55%, rgba(8, 10, 20, 0.55)); }
   .lance {
     position: absolute;
-    left: calc(var(--x) * 100vw);
-    top: calc(14vh + var(--y) * 40vh);
+    left: calc(var(--x) * 100cqw);
+    top: calc(14cqh + var(--y) * 40cqh);
     width: 6px;
-    height: clamp(90px, 18vh, 170px);
+    height: clamp(90px, 18cqh, 170px);
     background: linear-gradient(to bottom, #5a3b1c, #b98a4a 75%, #dfe6f0 75%);
     clip-path: polygon(25% 0, 75% 0, 75% 76%, 100% 80%, 50% 100%, 0 80%, 25% 76%);
     filter: drop-shadow(0 0 6px rgba(180, 210, 255, 0.9));
@@ -78,7 +79,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 3vh;
+    bottom: 3cqh;
     display: flex;
     justify-content: center;
   }
@@ -93,10 +94,10 @@
   .geant { background: linear-gradient(to top, rgba(90, 10, 20, 0.85), rgba(190, 40, 40, 0.25) 55%, rgba(15, 5, 20, 0.6)); }
   .titan {
     position: absolute;
-    left: calc(50% - min(70vw, 45vh));
-    bottom: -4vh;
-    width: min(140vw, 90vh);
-    height: min(140vw, 90vh);
+    left: calc(50% - min(70cqw, 45cqh));
+    bottom: -4cqh;
+    width: min(140cqw, 90cqh);
+    height: min(140cqw, 90cqh);
     object-fit: contain;
     object-position: bottom;
     image-rendering: pixelated;
@@ -107,10 +108,10 @@
   .onde {
     position: absolute;
     left: 50%;
-    bottom: 4vh;
-    width: 40vw;
-    height: 12vw;
-    margin-left: -20vw;
+    bottom: 4cqh;
+    width: 40cqw;
+    height: 12cqw;
+    margin-left: -20cqw;
     border: 8px solid #ffe28a;
     border-radius: 50%;
     opacity: 0;
@@ -119,10 +120,10 @@
   .jugement { background: rgba(8, 6, 30, 0.75); }
   .ciel {
     position: absolute;
-    left: -25vw;
-    right: -25vw;
-    top: -30vh;
-    height: 70vh;
+    left: -25cqw;
+    right: -25cqw;
+    top: -30cqh;
+    height: 70cqh;
     background: radial-gradient(ellipse 50% 50%, #fffbe6, rgba(255, 214, 90, 0.7) 45%, transparent);
     animation: ouvre 0.6s ease-out both;
   }
@@ -138,10 +139,10 @@
   }
   .archange {
     position: absolute;
-    left: calc(50% - min(40vw, 30vh));
-    bottom: 8vh;
-    width: min(80vw, 60vh);
-    height: min(80vw, 60vh);
+    left: calc(50% - min(40cqw, 30cqh));
+    bottom: 8cqh;
+    width: min(80cqw, 60cqh);
+    height: min(80cqw, 60cqh);
     object-fit: contain;
     image-rendering: pixelated;
     filter: drop-shadow(0 0 30px #ffd75a) drop-shadow(0 0 6px #000);
@@ -157,11 +158,12 @@
   .titre {
     position: absolute;
     z-index: 30;
-    top: max(30%, 236px);
+    top: max(30%, 150px);
     left: 8px;
     right: 8px;
     font-family: 'Cinzel', serif;
-    font-size: clamp(2rem, 9vw, 5rem);
+    text-wrap: balance;
+    font-size: clamp(2rem, 9cqw, 5rem);
     line-height: 1.1;
     text-align: center;
     color: #ffe28a;
@@ -169,16 +171,16 @@
     animation: claque 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
   }
   .coureur {
-    --taille: clamp(96px, 22vmin, 190px);
+    --taille: clamp(96px, 22cqmin, 190px);
     position: absolute;
     left: 0;
-    bottom: calc(var(--bas) * 52vh - 3vh);
+    bottom: calc(var(--bas) * 52cqh - 3cqh);
     width: var(--taille);
     height: var(--taille);
     animation: court 1.15s linear calc(var(--delai) * 0.7s) both;
   }
   .charge .coureur {
-    --taille: clamp(150px, 34vmin, 300px);
+    --taille: clamp(150px, 34cqmin, 300px);
     animation-duration: 0.95s;
     animation-delay: calc(var(--delai) * 0.8s);
   }
@@ -209,21 +211,21 @@
   }
   @keyframes court {
     from { transform: translateX(-110%); }
-    to { transform: translateX(105vw); }
+    to { transform: translateX(105cqw); }
   }
   @keyframes trepigne {
     to { transform: translateY(-9%) rotate(3deg); }
   }
   @keyframes pique {
-    from { opacity: 0; transform: translate(-30vw, -70vh) rotate(-22deg); }
+    from { opacity: 0; transform: translate(-30cqw, -70cqh) rotate(-22deg); }
     20% { opacity: 1; }
     to { transform: rotate(-22deg); }
   }
   @keyframes grandit {
     0% { transform: scale(0.15); }
     45% { transform: scale(1.05); }
-    55% { transform: scale(1) translateY(-6vh); }
-    66% { transform: scale(1.25, 0.82) translateY(5vh); }
+    55% { transform: scale(1) translateY(-6cqh); }
+    66% { transform: scale(1.25, 0.82) translateY(5cqh); }
     100% { transform: scale(1); }
   }
   @keyframes choc {
@@ -240,9 +242,9 @@
     100% { transform: scale(0.8, 1); }
   }
   @keyframes eleve {
-    from { opacity: 0; transform: translateY(14vh); }
+    from { opacity: 0; transform: translateY(14cqh); }
     45% { opacity: 1; }
-    to { transform: translateY(-6vh); }
+    to { transform: translateY(-6cqh); }
   }
   @keyframes eblouit {
     from { opacity: 0.85; }
@@ -254,6 +256,6 @@
   @media (prefers-reduced-motion: reduce) {
     .titre, .coureur img, .coureur i, .lance, .rang img, .titan, .onde, .ciel, .colonne, .archange, .eclair { animation: none; }
     .lance { rotate: -22deg; }
-    .coureur { animation: none; left: calc(var(--delai) * (100vw - var(--taille))); }
+    .coureur { animation: none; left: calc(var(--delai) * (100cqw - var(--taille))); }
   }
 </style>

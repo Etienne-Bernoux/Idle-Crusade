@@ -3102,6 +3102,11 @@
         {/if}
       </div>
     {/if}
+    {#if legendScene}
+      {#key legendScene.key}
+        <LegendeScene kind={legendScene.kind} spriteUrl={SPRITE_URLS[troopLegendById(legendScene.kind).skinKey]} />
+      {/key}
+    {/if}
   </section>
 
   <RelicPanel dorment={reliquesDorment} rows={equippedRows} totals={relicTotals}
@@ -3153,11 +3158,6 @@
       onTrain={trainUnit} onTrainMax={id => trainUnit(id, trainTroopMax)} onClose={() => showBarracks = false} />
   {/if}
 
-  {#if legendScene}
-    {#key legendScene.key}
-      <LegendeScene kind={legendScene.kind} spriteUrl={SPRITE_URLS[troopLegendById(legendScene.kind).skinKey]} />
-    {/key}
-  {/if}
 
   {#if evolution}{#key evolution.key}<EvolutionScene {evolution} />{/key}{/if}
   {#if mythicScene}{#key mythicScene.key}<MythicScene relic={mythicScene.relic} def={RELIQUES[mythicScene.relic.defId]} />{/key}{/if}
