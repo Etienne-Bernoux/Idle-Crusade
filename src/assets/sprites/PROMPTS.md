@@ -425,6 +425,58 @@ Même recette et mêmes gabarits que la section 7 ; seul `<sujet>` ou `<lieu>` c
 
 ---
 
+## Bestiaire et décors des Cieux en guerre
+
+35 images Z Image (Higgsfield CLI), gabarits de la section 7, 39 générations en tout (5,85 crédits) :
+`fond_champs`, `enclume`, `lance` et `harpe` ont été refaits.
+
+Détourage : Z Image a souvent posé le sujet sur un fond gris en dégradé que `cutout-sprite.mjs` ne
+retire pas. Pour `aigle`, `balance`, `cherubin`, `executeur`, `forgeronne`, `harpie`, `heraut`,
+`lance` et `nuee`, le fond a d'abord été blanchi par remplissage de proche en proche depuis les bords
+(écart de luminance d'au plus 6 entre voisins, 3 pour `nuee`), puis détouré par le script (`--solo`
+pour `cherubin` et `executeur`). `--holes` pour `harpe` et `aureole`. Miroir horizontal sur
+`cherubin`, `harpie`, `roc`, `forgeronne` et `voilee`.
+
+La colonne donne le `<lieu>` (`cieux_fond_*`) ou le `<sujet>`.
+
+| Fichier | `<lieu>` ou `<sujet>` |
+|---|---|
+| `cieux_fond_parvis` | a sky city forecourt floating on golden clouds, tall broken white marble gates and columns, dramatic storm clouds with bright golden light beams, distant lightning |
+| `cieux_fond_champs` | a battlefield high in the sky made only of solid golden and grey clouds, violent storm, huge yellow lightning bolts striking the cloud floor, deep navy sky, no grass, no trees, no earth, no bricks |
+| `cieux_fond_forge` | a colossal titan forge in the sky, giant golden anvils and chains hanging between storm clouds, molten gold channels, orange glow, dark blue thunderheads |
+| `cieux_fond_choeur` | a ruined celestial cathedral choir open to a stormy violet and gold sky, broken organ pipes and stained glass floating among clouds |
+| `cieux_fond_trone` | an immense empty golden throne of judgment above the clouds, two giant golden scales hanging, radiant halo of light, black and gold storm sky |
+| `cieux_ange_dechu` | fallen angel soldier standing upright, one white wing and one broken dark wing, cracked golden armor, bright pale skin, glowing cyan eyes, holding a broken sword |
+| `cieux_cherubin` | furious chubby cherub flying in mid-air, small golden wings, bright pink cheeks, frowning glowing eyes, holding a golden bow |
+| `cieux_nuee` | living storm cloud creature flying in mid-air, puffy bright white and blue cloud body with angry yellow eyes and small lightning bolts underneath |
+| `cieux_harpie` | storm harpy flying in mid-air with wings spread, bright turquoise and gold feathers, sharp talons, wild white hair, yellow eyes |
+| `cieux_heraut` | broken angel herald standing upright, white marble skin with golden cracks, long golden trumpet, torn bright red sash, ragged wings |
+| `cieux_gardien_portes` | giant gatekeeper angel boss standing upright, massive golden armor, four big white wings, huge golden key halberd, closed helmet with glowing eyes |
+| `cieux_aigle` | thunder eagle flying in mid-air with wings spread, bright golden and white feathers, electric blue lightning on wing tips, fierce eye |
+| `cieux_belier` | cloud ram monster standing on four legs, fluffy bright white cloud wool, big curled golden horns, angry blue glowing eyes |
+| `cieux_anguille` | lightning eel flying in mid-air in an S shaped curve, bright electric blue body with yellow zigzag fins, sharp teeth |
+| `cieux_griffon` | golden griffin standing on four legs, bright golden lion body, white eagle head and wings, orange beak |
+| `cieux_lion` | celestial lion standing on four legs, bright ivory white fur, flaming golden mane, a golden halo above its head |
+| `cieux_roc` | gigantic storm roc bird boss flying in mid-air with huge wings spread, deep blue and bright gold feathers, crown of lightning, glowing white eyes |
+| `cieux_golem_marbre` | white marble golem standing upright, cracked bright stone body with glowing golden veins, one carved angel wing on its shoulder |
+| `cieux_enclume` | blacksmith anvil monster made of a single huge golden iron anvil with the classic pointed anvil horn shape, two angry eyes on its side, two tiny legs, blue sparks |
+| `cieux_forgeronne` | female titan blacksmith standing upright, bright copper skin, long flaming orange braid, golden apron, holding a huge blue glowing hammer |
+| `cieux_roue` | living winged wheel creature flying in mid-air, a golden wheel with many small cyan eyes on its rim and two white wings |
+| `cieux_colosse` | bronze colossus standing upright, huge bright bronze body with teal verdigris patches, glowing orange eyes, massive fists |
+| `cieux_titan` | enormous storm titan boss standing upright, bright slate blue skin, long white beard of clouds, golden bracers and belt, holding a giant yellow lightning bolt |
+| `cieux_sans_visage` | faceless angel flying in mid-air, smooth blank white face, long bright lavender robe, two large white wings, golden halo |
+| `cieux_cloche` | winged celestial bell monster flying in mid-air, shiny golden bell with an angry face and two white feathered wings |
+| `cieux_harpe` | haunted golden harp with nobody playing it, the harp frame itself is the monster with an angry carved face on the wooden column, silver strings, two tiny legs |
+| `cieux_aureole` | razor halo creature flying in mid-air, a large spinning bright golden ring with sharp blades around it and one big cyan eye in the center |
+| `cieux_spectre` | winged ghost flying in mid-air, translucent bright cyan spirit with ragged feathered wings and hollow glowing eyes |
+| `cieux_archange` | fallen archangel boss standing upright, bright crimson and black armor with gold trim, six huge dark purple wings, broken golden halo, holding a flaming orange sword |
+| `cieux_balance` | living golden balance scales monster flying in mid-air, two hanging golden pans as hands, one big glowing eye on the central pillar |
+| `cieux_lance` | enchanted flying weapon with no body and no character holding it, just one giant golden spear pointing diagonally, a pair of white wings on its shaft and one fierce blue eye on the spearhead |
+| `cieux_voilee` | veiled guardian woman standing upright, flowing bright white and gold veil covering her eyes, teal armor, holding a tall golden shield |
+| `cieux_tourbillon` | golden whirlwind spirit flying in mid-air, swirling bright gold and white tornado with glowing blue eyes and curled arms |
+| `cieux_executeur` | celestial executioner angel standing upright, bright white hood hiding the face, red sash, golden wings, holding a huge golden axe |
+| `cieux_seraphin` | majestic seraph final boss flying in mid-air, six huge bright wings of white gold and orange fire, golden mask with many glowing blue eyes, long flowing red and white robe |
+
 ## Icônes de reliques
 
 24 icônes Z Image (`--aspect_ratio 1:1`), nommées `relique_<id>` d'après `src/lib/reliques.js`.
