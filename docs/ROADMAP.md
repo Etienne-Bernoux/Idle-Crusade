@@ -121,7 +121,7 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
       télégraphe pulsant, faille, flash de critique, composition qui monte*
 - [x] **Sons et SFX** — synthétisés au Web Audio (US 39), puis remplacés par des effets générés
       en `.m4a`, synthèse gardée en repli (`npm run sounds`, macOS requis)
-- [x] Achievements — **232 livrés** (207 à l'US 29, puis 25 pour les nouveautés), très au-delà des 15-20 cadrés, avec raretés et
+- [x] Achievements — **234 livrés** (207 à l'US 29, 25 pour les nouveautés, 2 pour le Dragon), très au-delà des 15-20 cadrés, avec raretés et
       multiplicateurs légers
 - [ ] Équilibrage stable après tests — simulateur recalibré (US 27), mais Légende, succès et
       boss télégraphiés n'ont pas eu de passe complète
@@ -291,3 +291,9 @@ comme dans le combat affiché : le coup périodique de la Grande Charge.
 - [x] **Écho au maximum** d'un geste dans l'Arbre (PR #107)
 - [x] **25 succès** pour les nouveautés (PR #108)
 - [x] **Scènes des pouvoirs** tenues dans la zone de combat (PR #112)
+
+## Le Dragon
+
+- [x] Sixième troupe, débloquée 100 points de Légende et gardée pour toujours : une seule bête nourrie
+  d'or à la Caserne, trois tailles, un souffle qui enflamme l'ennemi. Deux succès. Nombres dans
+  [DESIGN.md](DESIGN.md).

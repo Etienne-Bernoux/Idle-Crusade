@@ -11,7 +11,7 @@
       <span class="evolution-rayons"></span>
       <img src={evolution.spriteUrl} alt={evolution.troop} />
     </div>
-    <RankStars rank={evolution.rank} fourth={evolution.etoile === 'awake' ? 'awake' : null} size={24} />
+    {#if evolution.rank}<RankStars rank={evolution.rank} fourth={evolution.etoile === 'awake' ? 'awake' : null} size={24} />{/if}
     <div class="evolution-avant">{evolution.before}</div>
     <div class="evolution-nom display">{evolution.name}</div>
     <div class="evolution-effet">{evolution.effect}</div>

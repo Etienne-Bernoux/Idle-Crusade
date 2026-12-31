@@ -19,6 +19,10 @@
   import Herald from './components/Herald.svelte'
   import ArmyRanks from './components/ArmyRanks.svelte'
   import EvolutionScene from './components/EvolutionScene.svelte'
+  import Dragon from './components/Dragon.svelte'
+  import Brulure from './components/Brulure.svelte'
+  import DragonCaserne from './components/DragonCaserne.svelte'
+  import { DRAGON, buyDragon, dragonHit, dragonSize, dragonTick, feedPlan, sanitizeDragonLevel } from './lib/dragon.js'
   import MythicScene from './components/MythicScene.svelte'
   import RankStars from './components/RankStars.svelte'
   import Sceau from './components/Sceau.svelte'
@@ -161,6 +165,12 @@
   let pendingAvantGarde = false
   let runDepart = 1
   let departAchete = false
+  let dragonAchete = false
+  let dragonNiveau = 0
+  let dragonCoups = 0
+  let brulure = null
+  let crache = false
+  let crachatId = 0
   let departChoisi = 1
   let legendBiomes = []
   let choixLegende = false
@@ -378,7 +388,7 @@
   // Marge sur le cleanup vs animation CSS (animation: 1s damage, 1.2s gold).
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
-  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600, rythme: 1000, pas: 1200, onde: 1300, technique: 1300, finish: 1500 }
+  const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600, rythme: 1000, pas: 1200, onde: 1300, technique: 1300, finish: 1500, brulure: 1100 }
 
   function pushPop(kind, value, x = Math.random() * 80 - 40, duree = POP_LIFE_MS[kind]) {
     const id = nextPopId++
@@ -933,7 +943,7 @@
     breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1,
   })
   $: headerArgs = {
-    heroDps: baseDps,
+    heroDps: baseDps + dragonHit(dragonNiveau),
     troopDps: troopDpsByTier,
     enemyType: enemy?.type ?? null,
     armorPct: facedArmor(enemy?.armor, bossFx.armorPts, activeFx.armorCut),
@@ -1059,6 +1069,7 @@
     bossCrushed = false
     bossJudged = false
     herald = null
+    brulure = null
     armerLeSablier()
   }
 
@@ -1090,6 +1101,7 @@
       return
     }
     const actifs = pouvoirsIci()
+    brulure = null
     enemyHp = reprendre(enemyHp, pvDepart, actifs)
     pvPerdu = pvDepart - enemyHp
     surplus = 0
@@ -1374,6 +1386,7 @@
       exploits, equipped, inventory, familles, legendTroops, troopUpgrades, sceaux,
       tirRecord: tir.record, departAchete, runDepart,
     }),
+    dragonAchete, dragonNiveau,
     counts, deepestEver, bossKills, wavesTotal, critCount, activesCast,
     relicsFound: nextReliqueUid, legendaryFound, forgeCount, fuseCount,
     goldTotal, prestigeCount, legendeCount, neantCrusades, deepestNoTree,
@@ -1560,6 +1573,8 @@
     troopUpgrades = {}
     oldDoctrines = {}
     compagnonnages = []
+    dragonNiveau = 0
+    dragonCoups = 0
     resetActives()
     elan = null
     tir = tirSansBonus(tir)
@@ -1620,6 +1635,8 @@
     troopUpgrades = {}
     oldDoctrines = {}
     compagnonnages = []
+    dragonNiveau = 0
+    dragonCoups = 0
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
     elan = null
@@ -1700,7 +1717,7 @@
 
   function showEvolution(scene) {
     const my = ++evolutionId
-    evolution = { ...scene, key: my, troop: TROOPS[scene.id].name }
+    evolution = { ...scene, key: my, troop: scene.troop ?? TROOPS[scene.id].name }
     lecteur.reveiller()
     sonner('legendaire')
     later(() => { if (my === evolutionId) evolution = null }, 2800)
@@ -1793,7 +1810,7 @@
 
   function armyArgs(extra = {}) {
     return {
-      heroDps: baseDps,
+      heroDps: baseDps + dragonHit(dragonNiveau),
       troopDps: troopDpsByTier,
       enemyType: enemy.type,
       armorPct: facedArmor(enemy.armor, bossFx.armorPts, activeFx.armorCut),
@@ -1816,6 +1833,51 @@
   function armyHit(extra, blow = NO_BLOW) {
     const breach = breachTicksLeft > 0 ? BREACH_DMG_MULT : 1
     return computeHit(withBlow(armyArgs({ ...extra, breach, technique: blow.mult }), blow))
+  }
+
+  function attiserLeDragon(extra, withAnim) {
+    const breach = breachTicksLeft > 0 ? BREACH_DMG_MULT : 1
+    const tick = dragonTick({ strikes: dragonCoups, burn: brulure }, enemyHp, () => Math.round(DRAGON.burnMult * averageHit({
+      ...armyArgs({ ...extra, breach }), heroDps: dragonHit(dragonNiveau), troopDps: {},
+    })))
+    dragonCoups = tick.strikes
+    brulure = tick.burn
+    enemyHp -= tick.damage
+    if (!withAnim) return
+    if (tick.damage) pushPop('brulure', tick.damage)
+    if (tick.breathes) cracherLeFeu()
+  }
+
+  function cracherLeFeu() {
+    const my = ++crachatId
+    crache = true
+    sonner('faille')
+    later(() => { if (my === crachatId) crache = false }, 650)
+  }
+
+  function acheterDragon() {
+    const res = buyDragon(dragonAchete, legendePoints)
+    if (!res) return
+    dragonAchete = true
+    legendePoints = res.points
+    lecteur.reveiller()
+    sonner('legendaire')
+    saveNow(state())
+  }
+
+  function nourrirDragon() {
+    if (!dragonAchete) return
+    const { count, cost } = feedPlan(buyMode, dragonNiveau, gold)
+    if (!count) return
+    const avant = dragonSize(dragonNiveau)
+    gold -= cost
+    dragonNiveau += count
+    const apres = dragonSize(dragonNiveau)
+    if (apres !== avant) {
+      showEvolution({ id: 'dragon', rank: 0, etoile: null, troop: 'Dragon', spriteUrl: SPRITE_URLS[apres.spriteKey],
+        before: avant?.name ?? 'Œuf', name: apres.name, effect: avant ? 'Ton Dragon grandit !' : 'Ton Dragon est né !' })
+    }
+    saveNow(state())
   }
 
   function showTechniques(struck, dmg, crit) {
@@ -1842,7 +1904,7 @@
         hpLeft: enemyHp,
         args: armyArgs(),
         fx: muet ? null : activeFx,
-        hasArmy: armeeDps > 0,
+        hasArmy: armeeDps > 0 || dragonNiveau > 0,
         tickMs,
       }),
       croisadeCount: croisadeAchats.filter(a => a.nouveau).length,
@@ -1960,7 +2022,7 @@
     const cibles = zoneOf(currentZone, biome, voie).mobs.map(scaledEnemy).map(m => ({
       or: recompense(m.gold, ferveur, 1),
       pv: m.hpMax,
-      coup: armeeDps > 0 ? averageHit({
+      coup: armeeDps > 0 || dragonNiveau > 0 ? averageHit({
         ...sansActifs(armyArgs(), muet ? null : activeFx),
         enemyType: m.type,
         armorPct: facedArmor(m.armor, 0, activeFx.armorCut),
@@ -2280,7 +2342,7 @@
     // ne bloque jamais un joueur qui a des troupes ; appliqué à une armée VIDE,
     // il grignotait l'ennemi tout seul et rendait le clic facultatif.
     const emporte = lancerPouvoirs(surge, withAnim)
-    if (armeeDps > 0 && !emporte) {
+    if ((armeeDps > 0 || dragonNiveau > 0) && !emporte) {
       // le hasard du jeu, c'est le critique, et il est visible.
       const charge = chargeNow()
       const blow = techniqueBlow(techniques, { beat: ++techniqueBeat, strikes, isBoss, armorPct: enemy.armor })
@@ -2313,6 +2375,7 @@
         isHit = true
         later(() => isHit = false, 200)
       }
+      if (dragonNiveau > 0) attiserLeDragon({ surge: surge.dmgMult, volley: volee, rage: rageMult(meta.ragePct, strikes), blaze: blazeMult(meta.blazePct, runningActives(activeState)) }, withAnim)
     }
 
     const combatRegarde = { pv: enemyHp, anime: withAnim, cache: document.hidden, tir: tirOuvert, transition: isTransitioning, fenetre: fenetreOuverte || showBag, gele: breachTicksLeft > 0 && pouvoirsIci().has(POUVOIRS.armure.id) }
@@ -2532,7 +2595,7 @@
     zonesCleared, activeState, elan, tir, breachTicksLeft, chargeWait, voeu, vowFx, serment, biome, voie, routeFx,
     goldChain: goldChain(bossFx.goldMult), fervorChain: fervorChain(elanFx), relicGoldMult,
     killGold: recompense(enemy.gold, product(fervorChain(elanFx))),
-    revenue: armeeDps > 0 && baseDmgMult && lasting ? revenuCourant() : 0,
+    revenue: (armeeDps > 0 || dragonNiveau > 0) && baseDmgMult && lasting ? revenuCourant() : 0,
     wavesCleared, gloire, gloryChain, pendingGloire, canPrestige, runDepart, profondeurGloire, zonesBattues,
     relicCount: butinsParBoss(), dropWeights, inventoryCap, inventoryLength: inventoryRows.length,
     zonesUnlocked, activeTiming, activeLeft: remaining(activeEnds), cooldownLeft: cooldownsLeft(cooldownEnds, activeState, performance.now()),
@@ -2549,7 +2612,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
-      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops, departAchete, departChoisi, legendBiomes,
+      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops, departAchete, departChoisi, legendBiomes, dragonAchete, dragonNiveau,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, exploits, elan, tir, golden, vein,
@@ -2589,6 +2652,8 @@
     pantheonRespecUsed = raw.pantheonRespecUsed === true
     legendTroops = sanitizeTroopLegends(raw.legendTroops)
     departAchete = raw.departAchete === true
+    dragonAchete = raw.dragonAchete === true
+    dragonNiveau = sanitizeDragonLevel(dragonAchete, raw.dragonNiveau)
     departChoisi = Math.max(1, Math.floor(raw.departChoisi ?? 1))
     achievements = sanitizeAchievements(raw.achievements)
     exploits = sanitizeExploits(raw.exploits)
@@ -2859,6 +2924,11 @@
       </div>
     {/each}
 
+    {#if legendeConnue || dragonAchete}
+      <DragonCaserne unlocked={dragonAchete} level={dragonNiveau} plan={feedPlan(buyMode, dragonNiveau, gold)}
+        sprite={SPRITE_URLS[(dragonSize(dragonNiveau) ?? DRAGON.sizes[0]).spriteKey]} {tickMs} onFeed={nourrirDragon} />
+    {/if}
+
     <Compagnonnages liste={COMPAGNONNAGES.filter(c => c.troupes.every(id => troopRows.find(t => t.id === id)?.unlocked))}
       acquis={compagnonnages} {counts} {gold} troops={uniforms} onBuy={lierTroupes} />
   </aside>
@@ -2899,7 +2969,7 @@
     {/if}
     <QuestStrip {quests} onOpen={() => showAchievements = true} />
 
-    <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length}>
+    <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length} data-ciel={dragonSize(dragonNiveau)?.id}>
       <div class="enemy-stage">
       <Tambour repere={lastTickAt} points={rythme.points} ouverts={cransOuverts(deepestEver).length}
         coup={coupDeTambour} onde={ondes} boss={isBoss} away={isRespawning} discret={armeeDps > 0} palier={familles.find(f => f.id === 'tambours')?.palier ?? 0} />
@@ -2922,6 +2992,7 @@
         </span>
       </button>
       <PluieDeFleches {salves} />
+      {#if brulure && !isRespawning}<Brulure boss={isBoss} />{/if}
       <WonderFoe {rage} {golden} {mined} goldenMult={meta.goldenMult} {orbit} fx={sceneFx} away={isRespawning} />
       {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
         <div
@@ -2937,6 +3008,7 @@
           {:else if pop.kind === 'smite'}⚡ CHÂTIMENT ! −{formatNumber(pop.value)}
           {:else if pop.kind === 'gold'}+{formatNumber(pop.value)} or
           {:else if pop.kind === 'relic'}<RelicIcon def={RELIQUES[pop.value.defId]} rarity={pop.value.rarity} size={64} />
+          {:else if pop.kind === 'brulure'}🔥 −{formatNumber(pop.value)}
           {:else if pop.kind === 'reap'}🌾 −{formatNumber(pop.value)}
           {:else if pop.kind === 'awaken'}🧿 −{formatExact(pop.value)}&#8239;%
           {:else if pop.kind === 'charge'}🐎 CHARGE ! −{formatNumber(pop.value)}
@@ -2946,7 +3018,11 @@
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} legends={legendTroops} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees} />
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} legends={legendTroops} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees}>
+        {#if dragonNiveau > 0}
+          <Dragon size={dragonSize(dragonNiveau)} sprite={SPRITE_URLS[dragonSize(dragonNiveau).spriteKey]} breathing={crache} />
+        {/if}
+      </ArmyRanks>
       <div class="telegraph-place" class:tenue={!!biomeEffects(biome).jugement}>
       {#if bossTelegraph}
         <div class="telegraph" class:foudre={effetsDeFamille(familles).sursis} transition:fade={{ duration: 150 }}>
@@ -2997,7 +3073,7 @@
         <!-- `dps` passe par averageHit, qui plancher à 1 : sans armée il
              afficherait « 1 dps ». Le signal honnête est armeeDps, celui-là
              même qui garde l'application des dégâts. -->
-        {#if armeeDps > 0}
+        {#if armeeDps > 0 || dragonNiveau > 0}
           Ton armée frappe à <span class="dps-value" class:dps-elan={elanFx.dmgMult * tirFx > 1}>{formatMult(perSecond(dps * elanFx.dmgMult, tickMs))} dégâts/s</span>
         {:else}
           <span class="dps-frappe">👆 Frappe quand l'anneau se referme</span>
@@ -3217,7 +3293,7 @@
       troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), ready: legendAwake(l.id, troopUpgrades), troopName: TROOPS[l.troop].name, spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
       respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={demanderLegende} onClose={() => { if (!choixLegende) showLegendeScreen = false }}
       {departAchete} {restants} onDepart={acheterDepart}
-      {legendBiomes} onBiome={acheterBiome} />
+      {legendBiomes} onBiome={acheterBiome} {dragonAchete} onDragon={acheterDragon} />
   {/if}
 
   {#if showLegendeScreen && choixLegende}
