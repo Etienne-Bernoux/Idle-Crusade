@@ -18,6 +18,7 @@
 import { formatNumber } from './format.js'
 import { TROOP_ORDER } from './content.js'
 import { TREE } from './tree.js'
+import { dragonSize } from './dragon.js'
 import { RELIQUES } from './reliques.js'
 import { TROOP_LEGENDS } from './legende-troupes.js'
 import { FORGE_DUN_COUP } from './exploits.js'
@@ -298,6 +299,12 @@ const UNIQUES = [
   { id: 'croisade-lointaine', sprite: '🏔️', name: 'Croisé des profondeurs', rarity: 'commun', stat: 'gloireMult',
     desc: 'Partir en Croisade après un départ à la zone 30 ou plus',
     test: s => s.exploits.includes('croisade-lointaine') },
+  { id: 'dragon-eclos', sprite: '🥚', name: 'L\'œuf de feu', rarity: 'commun', stat: 'dmgMult',
+    desc: 'Débloquer le Dragon',
+    test: s => s.dragonAchete },
+  { id: 'grand-dragon', sprite: '🐉', name: 'Il touche les nuages', rarity: 'commun', stat: 'dmgMult',
+    desc: 'Nourrir le Dragon jusqu\'au grand dragon',
+    test: s => dragonSize(s.dragonNiveau)?.id === 'grand' },
   { id: 'redistribution', sprite: '🔄', name: 'Changer d\'avis', rarity: 'commun', stat: 'gloireMult',
     desc: 'Redistribuer les points du Panthéon',
     test: s => s.exploits.includes('redistribution') },
@@ -339,7 +346,7 @@ const EMPTY = {
   deepestNoTree: 0,
   exploits: [], familleEveillee: 0, famillesCompletes: 0, sortesReliques: 0, mythiques: 0, mythiquesPortees: 0,
   troupesLegendaires: 0, legendaireAuSommet: 0, departAchete: false, departZone: 0, tirRecord: 0,
-  sceauxGagnes: 0, sceauxEnOr: 0,
+  sceauxGagnes: 0, sceauxEnOr: 0, dragonAchete: false, dragonNiveau: 0,
 }
 
 export function normalizeSnapshot(snapshot) {

@@ -155,7 +155,7 @@ const paliers = prefix => ACHIEVEMENTS.filter(a => a.family === prefix)
 
 test('les ids présents dans les sauvegardes existantes survivent au réétalonnage', () => {
   const attendus = Object.entries(IDS_DEJA_SAUVES).flatMap(([p, ns]) => ns.map(n => `${p}-${n}`))
-  assert.equal(attendus.length + 9 + 25, ACHIEVEMENTS.length)
+  assert.equal(attendus.length + 9 + 27, ACHIEVEMENTS.length)
   assert.deepEqual(sanitizeAchievements(attendus), attendus)
 })
 
@@ -202,6 +202,8 @@ const RECENTS = {
   'pouvoir-geant': { exploits: ['pouvoir:geant'] },
   'pouvoir-jugement': { exploits: ['pouvoir:jugement'] },
   'depart-choisi': { departAchete: true },
+  'dragon-eclos': { dragonAchete: true },
+  'grand-dragon': { dragonNiveau: 25 },
   'depart-lointain': { departZone: 30 },
   'croisade-lointaine': { exploits: ['croisade-lointaine'] },
   redistribution: { exploits: ['redistribution'] },
@@ -214,7 +216,7 @@ const RECENTS = {
 }
 
 test('each recent achievement unlocks on its own condition, all common', () => {
-  assert.equal(Object.keys(RECENTS).length, 25)
+  assert.equal(Object.keys(RECENTS).length, 27)
   for (const [id, snapshot] of Object.entries(RECENTS)) {
     assert.equal(achievementById(id).rarity, 'commun', id)
     assert.ok(newlyUnlocked(snapshot, []).includes(id), id)

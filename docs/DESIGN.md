@@ -680,7 +680,7 @@ Compagnonnages allongent la Croisade 5 de plus de 5 %.
 
 ## Succès (US 28, étendus en US 29)
 
-**232 jalons**, prédicats **purs** sur un instantané d'état — aucun compteur parallèle à maintenir,
+**234 jalons**, prédicats **purs** sur un instantané d'état — aucun compteur parallèle à maintenir,
 donc rien qui puisse dériver. Seuls les ids obtenus sont persistés, plus les compteurs à vie que
 l'état ne sait pas reconstituer (boss, vagues, critiques, actifs, forges, fusions, or cumulé) et la
 liste `exploits` : les faits d'un instant (pouvoir vu, sorte de relique tenue, famille complétée,
@@ -2331,3 +2331,30 @@ mêmes graines et ne suffit pas : 0,017 ± 0,006 à la cinquième Croisade du pr
 à la septième et 0,013 ± 0,006 à la dixième du second. Le plan demande alors de s'arrêter. Les valeurs
 écrites sont gardées en attendant un arbitrage.
 
+## Le Dragon
+
+Débloqué 100 points de Légende, gardé à la Croisade et à la Légende ; son niveau, payé en or, est
+remis à zéro par les deux. Il est hors des systèmes des soldats : composition, armée comptée,
+étoiles, entraînement, affinité, compagnonnages et Levée d'armée. Ses frappes entrent dans les
+dégâts de base (`heroDps`), donc il reçoit tous les multiplicateurs globaux et le critique de
+l'armée.
+
+- coût pour passer du niveau n au suivant : `1 000 000 × 1,15^n` ;
+- frappe par battement de 0,8 s : `(n + 10) × 12 500 × paliers(n)` (les paliers de troupe, ×2 à 10, 25,
+  50, 100) ;
+- souffle toutes les 10 frappes : l'ennemi perd `2 × frappe moyenne` à chacun des 5 battements
+  suivants. Un nouveau souffle rafraîchit sans cumuler ; la brûlure finit avec l'ennemi.
+  Sur la durée elle vaut autant que les frappes directes.
+
+Valeurs par seconde sans multiplicateur, comparées à une ligne de Paladins au même or dépensé
+(étoiles, entraînement et compagnonnage non comptés) :
+
+| Niveau | Or cumulé | Frappes | Avec brûlure | Ligne de Paladins | Rapport |
+|---|---|---|---|---|---|
+| 1 | 1 000 000 | 171 875 | 343 750 | 187 500 | 1,83 |
+| 10 | 20 303 713 | 312 500 | 625 000 | 750 000 | 0,83 |
+| 25 | 212 793 005 | 1 093 750 | 2 187 500 | 2 562 500 | 0,85 |
+| 50 | 7 217 716 249 | 1 875 000 | 3 750 000 | 4 125 000 | 0,91 |
+
+Le simulateur n'achète jamais le Dragon : il est hors du banc, et la sortie d'une campagne courte est
+identique avant et après.

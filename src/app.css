@@ -345,6 +345,15 @@ header {
   text-shadow: 1px 1px 0 #000, 0 0 8px rgba(0, 0, 0, 0.8);
 }
 .pop.reap-pop { color: #f2d77a; font-size: 1.6rem; }
+.enemy[data-ciel="dragonnet"] { margin-top: 38px; }
+.enemy[data-ciel="drake"] { margin-top: 54px; }
+.enemy[data-ciel="grand"] { margin-top: 74px; }
+@media (max-width: 600px) {
+  .enemy[data-ciel="dragonnet"] { margin-top: 10px; }
+  .enemy[data-ciel="drake"] { margin-top: 22px; }
+  .enemy[data-ciel="grand"] { margin-top: 38px; }
+}
+.pop.brulure-pop { top: 68%; color: #ff9a2b; font-size: 1.5rem; }
 .pop.awaken-pop { color: #9fd0ff; font-size: 1.9rem; top: 45%; animation-duration: 1.5s; }
 .pop.charge-pop { color: #ffb347; font-size: 2.4rem; font-weight: 800; white-space: nowrap; animation-duration: 1.5s; z-index: 6; }
 .pop.rythme-pop { top: 18px; z-index: 3; color: #fff6dc; font-size: 1.5rem; animation-duration: 0.9s; }

@@ -272,6 +272,13 @@
                 <span class="row-value">{formatMult(t.total)}</span>
               </li>
             {/each}
+            {#if s.headerArgs.heroDps}
+              <li class="row" data-troop="dragon">
+                <span class="row-icon">🐉</span>
+                <span class="row-main"><span class="row-name">Dragon</span></span>
+                <span class="row-value">{formatMult(perSecond(s.headerArgs.heroDps, s.tickMs))}</span>
+              </li>
+            {/if}
           </ul>
           <div class="subtotal"><span>Force des troupes</span><strong>{formatMult(perSecond(chain.raw, s.tickMs))}</strong></div>
 

@@ -14,6 +14,7 @@
   import AchatLegendeCarte from './AchatLegendeCarte.svelte'
   import { DEPART_COST } from '../lib/depart-choisi.js'
   import { LEGEND_BIOMES } from '../lib/biomes.js'
+  import { DRAGON } from '../lib/dragon.js'
 
   export let canLegende = false
   export let departAchete = false
@@ -21,6 +22,8 @@
   export let onDepart = () => {}
   export let legendBiomes = []
   export let onBiome = () => {}
+  export let dragonAchete = false
+  export let onDragon = () => {}
   export let troupes = []
   export let onTroupe = () => {}
   export let pending = 0
@@ -56,6 +59,7 @@
   $: troupe = troupes.find(t => t.id === choisie)
   $: achetable = {
     troupes: troupes.some(t => !t.owned && legendePoints >= t.cost) || (!departAchete && legendePoints >= DEPART_COST)
+      || (!dragonAchete && legendePoints >= DRAGON.cost)
       || LEGEND_BIOMES.some(b => !legendBiomes.includes(b.id) && legendePoints >= b.legendCost),
     pantheon: legendePoints > 0,
   }
@@ -139,6 +143,7 @@
                 <li>✨ Ton Panthéon et tes points</li>
                 <li>🗺️ Ton record de profondeur</li>
                 {#if troupes.some(t => t.owned)}<li>🌟 Tes 4ᵉˢ étoiles débloquées</li>{/if}
+                {#if dragonAchete}<li>🐉 Ton Dragon débloqué, à nourrir de nouveau</li>{/if}
               </ul>
             </div>
           </div>
@@ -154,6 +159,9 @@
         {/if}
       {:else if onglet === 'troupes'}
         <TroupesLegende rows={troupes} points={legendePoints} onChoisir={id => choisie = id}>
+          <AchatLegendeCarte classe="dragon" titre="🐉 Le Dragon" cost={DRAGON.cost}
+            description="Une sixième troupe : nourris-le d'or à la Caserne et il grandit. Son souffle enflamme l'ennemi. À toi pour toujours."
+            owned={dragonAchete} points={legendePoints} onAcheter={onDragon} />
           <AchatLegendeCarte classe="depart-choisi" titre="🧭 Le départ choisi" cost={DEPART_COST}
             description="À chaque nouveau départ, tu choisis ta zone, jusqu'à ton record moins 5. À toi pour toujours."
             owned={departAchete} points={legendePoints} onAcheter={onDepart} />

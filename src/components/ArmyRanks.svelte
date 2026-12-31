@@ -122,6 +122,7 @@
 </script>
 
 <div class="army-ground">
+  <slot />
   <div class="army-side" class:etendards={sceaux.length}>
     {#if sceaux.length}
       <div class="standards" bind:this={standards}>
