@@ -460,7 +460,7 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   await page.waitForTimeout(3500)
   await enHaut(page)
   await cliche(page, `sacre-jeu-apres-${largeur}`)
-  await page.locator('header').screenshot({ path: `${CLICHES ?? '.'}/sacre-entete-${largeur}.png` }).catch(() => {})
+  if (CLICHES) await page.locator('header').screenshot({ path: `${CLICHES}/sacre-entete-${largeur}.png` }).catch(() => {})
   const masques = await touchables(page)
   ck('l\'ennemi et les compétences restent tapables', masques.length === 0, masques.join(' | '))
   ck('pas de débordement', await sansDebordement(page))
