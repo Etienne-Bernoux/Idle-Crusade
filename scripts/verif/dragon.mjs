@@ -129,7 +129,7 @@ for (const vue of VUES) {
     const caches = await couverts(page)
     ck('il ne couvre ni l\'ennemi, ni sa vie, ni un bouton', caches.length === 0, caches.join(', '))
     ck('il ne crache pas', !(await jusqua(page, async () => (await page.locator('.brulure, .jet').count()) > 0, { pas: 100, max: 30 })))
-    ck(`la ligne dit ${boss} / 3`, (await texte(page, '.dragon-faim')) === `Œuf · ${boss} / 3 boss`)
+    ck(`la ligne dit ${boss} / 3`, (await texte(page, '.dragon-faim')) === `Œuf · ${boss} / 3 boss${['', ' · ×1,2 dégâts', ' · ×1,4 dégâts'][boss]}`)
     ck('pas de débordement horizontal', (await deborde(page)) <= 0)
     await cliche(page, `oeuf-${boss}`, vue)
     ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
@@ -368,6 +368,82 @@ for (const vue of LARGEURS) for (const [decor, o] of Object.entries(DECORS)) {
     if (vue.width !== 920) ck(`${id} : plus gros qu'un soldat`, tailles.bete >= tailles.troupe * (id === 'oeuf' ? 1.2 : 1.3), `${tailles.bete} contre ${tailles.troupe}`)
     ck(`${id} : aucune erreur console`, erreurs.length === 0, erreurs[0] ?? '')
     if (CAPTURES && (vue.width === 375 || vue.width === 1280)) await page.locator('.combat').screenshot({ path: `${CAPTURES}/place-${decor.split(' ')[0]}-${id}-${vue.width}.png` })
+    await ctx.close()
+  }
+}
+
+const chiffre = (s) => {
+  const brut = s.replace(/[^0-9,MdkB]/g, '')
+  const unite = { '': 1, k: 1e3, M: 1e6, Md: 1e9, B: 1e12 }[brut.replace(/[0-9,]/g, '')]
+  return Number(brut.replace(/[^0-9,]/g, '').replace(',', '.')) * unite
+}
+const statistiques = async (page, nom, vue) => {
+  await page.locator('.header-btn.stats').click()
+  await page.waitForTimeout(400)
+  const dps = chiffre(await texte(page, '[data-stats="dps"]'))
+  const ligneAppetit = page.locator('.row[data-factor="appetit"]')
+  const appetit = await ligneAppetit.count() ? (await ligneAppetit.textContent()).replace(/\s+/g, ' ').trim() : ''
+  if (CAPTURES && nom && appetit) {
+    await ligneAppetit.scrollIntoViewIfNeeded()
+    await plein(page, nom, vue)
+  }
+  await page.locator('.stats-close').click()
+  await page.waitForTimeout(400)
+  return { dps, appetit }
+}
+const TENACE = { counts: armee, currentZone: 60, zonesUnlocked: 60, autoRecruitOn: false }
+
+for (const vue of VUES) {
+  titre(`15. ${vue.width} : chaque boss avalé multiplie l'armée`)
+  const lus = {}
+  for (const [cle, boss, o] of [['zero', 0, {}], ['deux', 2, {}], ['sacre', 2, { sacre: true }], ['douze', 12, {}]]) {
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { ...TENACE, ...o }), vue)
+    lus[cle] = await statistiques(page, cle === 'douze' ? 'mult-stats' : null, vue)
+    lus[cle].ligne = await texte(page, '.dragon-faim')
+    if (cle === 'douze') {
+      await ligne(page).scrollIntoViewIfNeeded()
+      if (CAPTURES) await ligne(page).screenshot({ path: `${CAPTURES}/mult-caserne-${vue.width}.png` })
+      ck('pas de débordement horizontal', (await deborde(page)) <= 0)
+    }
+    ck(`${cle} : aucune erreur console`, erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+  const rapport = (cle) => lus[cle].dps / lus.zero.dps
+  ck('œuf sans boss : pas de ligne aux Statistiques', lus.zero.appetit === '', lus.zero.appetit)
+  ck('œuf à 2 boss : l\'armée frappe 1,44 fois plus', Math.abs(rapport('deux') - 1.44) < 0.03, String(rapport('deux')))
+  ck('avec le Sacre : 1,69 fois plus', Math.abs(rapport('sacre') - 1.69) < 0.03, String(rapport('sacre')))
+  ck('les Statistiques nomment l\'appétit', lus.douze.appetit.includes('Appétit du Dragon') && lus.douze.appetit.includes('12 boss avalés') && lus.douze.appetit.includes('×8,92'), lus.douze.appetit)
+  ck('la Caserne dit le multiplicateur', lus.douze.ligne === 'Drake · 12 / 25 boss · ×8,9 dégâts', lus.douze.ligne)
+  ck('l\'œuf sans boss ne l\'annonce pas', lus.zero.ligne === 'Œuf · 0 / 3 boss', lus.zero.ligne)
+
+  const pertes = {}
+  for (const boss of [0, 2]) {
+    const { ctx, page } = await ouvrir(nav, dragon(boss, { ...TENACE, counts: { ...AUCUNE_TROUPE, paysan: 400 }, currentZone: 14, zonesUnlocked: 14, sacre: true }), vue)
+    await page.evaluate(() => { Math.random = () => 0.99 })
+    await page.waitForTimeout(1500)
+    const avant = (await etat(page)).enemyHp
+    await page.evaluate(() => { const fin = performance.now() + 20000; while (performance.now() < fin); })
+    await page.waitForTimeout(100)
+    pertes[boss] = avant - (await etat(page)).enemyHp
+    await ctx.close()
+  }
+  ck('au rattrapage aussi', Math.abs(pertes[2] / pertes[0] - 1.69) < 0.15, `${pertes[2]} contre ${pertes[0]}`)
+
+  for (const [boss, attendu, apres] of [[11, '×8,9 dégâts', 'drake'], [2, '×1,7 dégâts', 'dragonnet']]) {
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: FORTE, wave: 999, ...BAS }), vue)
+    await combat(page)
+    ck(`après le boss : ${attendu} près du Dragon`, await jusqua(page, async () => (await page.locator('.combat .dragon .gain', { hasText: attendu }).count()) === 1, { pas: 80, max: 300 }))
+    await page.waitForTimeout(600)
+    const devant = await page.evaluate(() => ['.zone-transition', '.evolution', '.avalage'].filter(sel => [...document.querySelectorAll(sel)].some(e => Number(getComputedStyle(e).opacity) > 0.6)))
+    ck('rien ne la recouvre quand elle paraît', devant.length === 0, devant.join(', '))
+    const dedans = await page.evaluate(() => {
+      const r = document.querySelector('.combat .dragon .gain')?.getBoundingClientRect()
+      return !!r && r.left >= 0 && r.right <= innerWidth
+    })
+    ck('l\'annonce tient dans l\'écran', dedans)
+    await cliche(page, `mult-pop-${apres}`, vue)
+    ck('elle s\'efface', await jusqua(page, async () => (await page.locator('.combat .dragon .gain').count()) === 0, { pas: 100, max: 60 }))
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
     await ctx.close()
   }
 }

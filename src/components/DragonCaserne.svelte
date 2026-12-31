@@ -7,6 +7,7 @@
   export let bosses = 0
   export let scales = 0
   export let dps = 0
+  export let appetite = 1
   export let sprite
   export let tickMs
 
@@ -31,7 +32,7 @@
         {/if}
       </div>
       <div class="unit-milestone dragon-faim">
-        {size?.name ?? 'Œuf'} · {formatNumber(bosses)} / {formatNumber(next?.bosses ?? DRAGON.cap)} boss
+        {size?.name ?? 'Œuf'} · {formatNumber(bosses)} / {formatNumber(next?.bosses ?? DRAGON.cap)} boss{appetite > 1 ? ` · ×${formatMult(appetite)} dégâts` : ''}
       </div>
       {#if tier || scales}
         <div class="unit-milestone dragon-ecailles">

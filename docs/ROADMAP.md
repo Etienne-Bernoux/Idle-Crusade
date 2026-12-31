@@ -305,3 +305,5 @@ comme dans le combat affiché : le coup périodique de la Grande Charge.
   tailles, un souffle qui enflamme l'ennemi. Deux succès. Nombres dans [DESIGN.md](DESIGN.md).
 - [x] Il naît d'un œuf et grandit en avalant les boss vaincus (plus d'or) ; il avale des reliques du sac
   pour des écailles gardées à la Croisade et à la Légende.
+- [x] Chaque boss avalé multiplie les dégâts de toute l'armée au taux du Panthéon (×1,2, ×1,3 avec Le
+  Sacre), jusqu'à 60 boss : 100 points dans le Dragon pèsent enfin face à 100 points de Panthéon.

@@ -1,5 +1,6 @@
 <script>
   import { crackStage } from '../lib/dragon.js'
+  import { formatMult } from '../lib/format.js'
 
   export let size = null
   export let sprite
@@ -8,6 +9,7 @@
   export let meals = 0
   export let tier = 0
   export let away = false
+  export let gain = null
 
   $: cracks = crackStage(bosses)
 </script>
@@ -30,6 +32,9 @@
     </span>
   {/key}
   {#if breathing}<span class="jet">🔥🔥🔥</span>{/if}
+  {#if gain}
+    {#key gain.key}<span class="gain">×{formatMult(gain.mult)} dégâts</span>{/key}
+  {/if}
 </div>
 
 <style>
@@ -89,6 +94,25 @@
     filter: drop-shadow(1px 1px 0 #ffe9a0);
   }
   .oeuf[data-fissures="2"] .corps { transform-origin: 50% 100%; animation: tremble 1.6s ease-in-out infinite; }
+  .gain {
+    position: absolute;
+    z-index: 2;
+    top: 100%;
+    left: 50%;
+    translate: -50% 0;
+    white-space: nowrap;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #ffd75a;
+    text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px #000;
+    animation: annonce 1.8s ease-out both;
+  }
+  @keyframes annonce {
+    0% { opacity: 0; scale: 0.4; }
+    20% { opacity: 1; scale: 1.3; }
+    35%, 80% { opacity: 1; scale: 1; }
+    100% { opacity: 0; }
+  }
   .jet {
     position: absolute;
     top: 40%;
@@ -131,9 +155,10 @@
     .grand { --part: 1; }
     .oeuf { --part: 0.6; }
     img { transform: scaleX(-1); }
+    .gain { left: auto; right: 2px; translate: none; transform-origin: right center; }
     .jet { left: auto; right: 85%; transform-origin: right center; rotate: 30deg; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .dragon, .jet, .corps { animation: none !important; }
+    .dragon, .jet, .corps, .gain { animation: none !important; }
   }
 </style>
