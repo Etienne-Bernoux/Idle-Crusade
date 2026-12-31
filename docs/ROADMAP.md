@@ -272,3 +272,8 @@ Bouton « Stats » dans l'en-tête. Les facteurs des dégâts, de l'or et de la 
 dans `src/lib/factors.js`, lues à la fois par le combat et par l'écran : ajouter un bonus, c'est
 l'ajouter à la liste et lui donner un nom dans `StatsModal.svelte`. Non compté dans les dégâts/s,
 comme dans le combat affiché : le coup périodique de la Grande Charge.
+
+## Les Cieux en guerre
+
+- [x] Sixième biome, acheté 100 points de Légende, et sa règle du Jugement : 5 zones illustrées,
+  25 ennemis et 5 boss. Nombres dans [DESIGN.md](DESIGN.md).

@@ -110,9 +110,30 @@ export function issueAnnonce({ ticksLeft, paree, sursis = 0 }) {
   return ticksLeft > -sursis ? 'attend' : 'manquee'
 }
 
+export function mobTelegraph({ zoneIndex = 1, wave = 1, zonesUnlocked = 99, activeState = {} }) {
+  const parables = TELEGRAPH_IDS.filter(id => {
+    const { counter } = TELEGRAPHS[id]
+    return isActiveUnlocked(counter, zonesUnlocked)
+      && (activeState[counter]?.active || activeState[counter]?.ready !== false)
+  })
+  if (!parables.length) return null
+  return parables[(Math.floor(zoneIndex) + Math.floor(wave)) % parables.length]
+}
+
+export function annonceGelee({ jugement, isBoss, regarde, occupe }) {
+  if (jugement && !regarde) return true
+  return !isBoss && occupe
+}
+
+export function tellOf(id, mob = false) {
+  const { tell } = TELEGRAPHS[id]
+  return mob ? tell.replace('Le boss', 'L\'ennemi') : tell
+}
+
 // Effets cumulés des annonces ratées. Contrat identique aux autres agrégateurs
 // du projet : les points s'additionnent, les multiplicateurs se multiplient.
-export function bossDebuffs(missed = []) {
+export function bossDebuffs(missed = [], poids = 1) {
+  const adouci = mult => 1 - (1 - mult) * poids
   let armorPts = 0
   let dmgTakenMult = 1
   let goldMult = 1
@@ -120,10 +141,10 @@ export function bossDebuffs(missed = []) {
   for (const id of missed) {
     const m = TELEGRAPHS[id]?.malus
     if (!m) continue
-    if (m.armorPts) armorPts += m.armorPts
-    if (m.dmgTakenMult != null) dmgTakenMult *= m.dmgTakenMult
-    if (m.goldMult != null) goldMult *= m.goldMult
-    if (m.critMult != null) critMult *= m.critMult
+    if (m.armorPts) armorPts += Math.round(m.armorPts * poids)
+    if (m.dmgTakenMult != null) dmgTakenMult *= adouci(m.dmgTakenMult)
+    if (m.goldMult != null) goldMult *= adouci(m.goldMult)
+    if (m.critMult != null) critMult *= adouci(m.critMult)
   }
   return { armorPts, dmgTakenMult, goldMult, critMult }
 }

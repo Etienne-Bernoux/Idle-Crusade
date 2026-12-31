@@ -1,7 +1,10 @@
 <script>
   import { formatNumber } from '../lib/format.js'
-  import { DEPART_COST } from '../lib/depart-choisi.js'
 
+  export let classe = ''
+  export let titre = ''
+  export let description = ''
+  export let cost = 0
   export let owned = false
   export let points = 0
   export let onAcheter = () => {}
@@ -14,30 +17,28 @@
   }
 </script>
 
-<div class="depart-choisi" class:acquis={owned}>
-  <div class="depart-titre">🧭 Le départ choisi</div>
-  <div class="depart-desc">
-    À chaque nouveau départ, tu choisis ta zone, jusqu'à ton record moins 5. À toi pour toujours.
-  </div>
+<div class="achat {classe}" class:acquis={owned}>
+  <div class="depart-titre">{titre}</div>
+  <div class="depart-desc">{description}</div>
   {#if owned}
     <button type="button" class="depart-bouton" disabled>✓ Débloqué</button>
   {:else if confirmation}
     <div class="depart-desc">
-      <strong>{formatNumber(DEPART_COST)} points de Légende</strong>, dépensés pour de bon : la redistribution ne les rend pas.
+      <strong>{formatNumber(cost)} points de Légende</strong>, dépensés pour de bon : la redistribution ne les rend pas.
     </div>
     <div class="depart-actions">
       <button type="button" class="depart-bouton annuler" on:click={() => confirmation = false}>Annuler</button>
       <button type="button" class="depart-bouton confirmer" on:click={acheter}>Débloquer</button>
     </div>
   {:else}
-    <button type="button" class="depart-bouton acheter" disabled={points < DEPART_COST} on:click={() => confirmation = true}>
-      Débloquer · {formatNumber(DEPART_COST)} ✨
+    <button type="button" class="depart-bouton acheter" disabled={points < cost} on:click={() => confirmation = true}>
+      Débloquer · {formatNumber(cost)} ✨
     </button>
   {/if}
 </div>
 
 <style>
-  .depart-choisi {
+  .achat {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -46,7 +47,7 @@
     border-radius: 8px;
     text-align: center;
   }
-  .depart-choisi.acquis { border-color: var(--gold); box-shadow: 0 0 10px rgba(212, 175, 55, 0.5); }
+  .achat.acquis { border-color: var(--gold); box-shadow: 0 0 10px rgba(212, 175, 55, 0.5); }
   .depart-titre { font-family: 'Cinzel', serif; color: var(--gold); }
   .depart-desc { font-size: 0.85rem; color: var(--parchment); }
   .depart-desc + .depart-actions, .depart-desc + .depart-bouton { margin-top: auto; }

@@ -82,6 +82,18 @@ export const BIOMES = [
     ruleDesc: 'Aucune relique ne subsiste, mais la Gloire est majorée de moitié.',
     rules: { relicDrops: 0, gloireMult: 1.5 },
   },
+  {
+    id: 'cieux',
+    name: 'Les Cieux en guerre',
+    sprite: '🌩️',
+    desc: 'Ennemis ×3\u202f125 · butin et Gloire ×50',
+    hpMult: 3125,
+    rewardMult: 50,
+    legendCost: 100,
+    ruleName: 'Jugement',
+    ruleDesc: 'Chaque ennemi blessé annonce une attaque à parer, et les troupes de Légende le traitent comme un boss.',
+    rules: { jugement: { ticks: 10, malusWeight: 0.5 } },
+  },
 ]
 
 export const DEFAULT_BIOME = BIOMES[0].id
@@ -95,23 +107,38 @@ export function biomeById(id) {
 // Un biome est ouvert quand on a atteint sa zone de déblocage AU MOINS UNE FOIS,
 // dans n'importe quel biome. `deepestEver` est un record permanent, distinct de
 // `zonesCleared` qui est propre au run.
-export function isBiomeUnlocked(id, deepestEver = 0) {
+export function isBiomeUnlocked(id, deepestEver = 0, bought = []) {
   const biome = byId[id]
-  return !!biome && deepestEver >= biome.unlockAtZone
+  if (!biome) return false
+  if (biome.legendCost) return Array.isArray(bought) && bought.includes(id)
+  return deepestEver >= biome.unlockAtZone
 }
 
-export function unlockedBiomes(deepestEver = 0) {
-  return BIOMES.filter(b => isBiomeUnlocked(b.id, deepestEver))
+export function unlockedBiomes(deepestEver = 0, bought = []) {
+  return BIOMES.filter(b => isBiomeUnlocked(b.id, deepestEver, bought))
 }
 
 // Le biome à retenir au chargement : celui de la save s'il est connu ET ouvert,
 // sinon le premier. Évite qu'une save bricolée démarre dans le Néant.
-export function resolveBiome(id, deepestEver = 0) {
-  return isBiomeUnlocked(id, deepestEver) ? id : DEFAULT_BIOME
+export function resolveBiome(id, deepestEver = 0, bought = []) {
+  return isBiomeUnlocked(id, deepestEver, bought) ? id : DEFAULT_BIOME
 }
 
 export function nextBiome(deepestEver = 0) {
-  return BIOMES.find(b => !isBiomeUnlocked(b.id, deepestEver)) ?? null
+  return BIOMES.find(b => !b.legendCost && !isBiomeUnlocked(b.id, deepestEver)) ?? null
+}
+
+export const LEGEND_BIOMES = BIOMES.filter(b => b.legendCost)
+
+export function buyBiome(owned, id, points) {
+  const biome = byId[id]
+  if (!biome?.legendCost || owned.includes(id) || points < biome.legendCost) return null
+  return { owned: [...owned, id], points: points - biome.legendCost }
+}
+
+export function sanitizeLegendBiomes(raw) {
+  if (!Array.isArray(raw)) return []
+  return LEGEND_BIOMES.filter(b => raw.includes(b.id)).map(b => b.id)
 }
 
 // Tout ce que le jeu consomme d'un biome, défauts neutres appliqués. Porte de
@@ -131,5 +158,6 @@ export function biomeEffects(id) {
     warCryDurMult: r.warCryDurMult ?? 1,
     warCryCdMult: r.warCryCdMult ?? 1,
     gloireMult: r.gloireMult ?? 1,
+    jugement: r.jugement ?? null,
   }
 }

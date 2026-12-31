@@ -1741,6 +1741,10 @@ PV de tous les ennemis du run, et bonifie d'autant l'or et la Gloire.
 | 🌑 Royaume des Ombres | ×25 | ×4,8 | zone 7 | **Disette** : or ÷2, reliques +2 crans de rareté |
 | 🩸 Abîme Écarlate | ×125 | ×10,5 | zone 9 | **Bain de Sang** : Cri ×2 durée / ÷2 cooldown, recrutement ×2 |
 | 🕳️ Néant | ×625 | ×23 | zone 11 | **Vacuité** : aucune relique, Gloire ×1,5 |
+| 🌩️ Les Cieux en guerre | ×3 125 | ×50 | 100 points de Légende | **Jugement** : chaque ennemi blessé annonce une attaque |
+
+La récompense des Cieux prolonge la courbe : de ×1 à ×23 en quatre pas, soit un rapport moyen de
+23^(1/4) ≈ 2,19 par biome, et 23 × 2,19 ≈ 50.
 
 Chaque biome a aussi **son propre bestiaire** : 5 zones nommées, leurs mobs, leurs boss, leurs décors.
 Aucun nom n'est réutilisé d'un biome à l'autre (test).
@@ -1748,11 +1752,31 @@ Aucun nom n'est réutilisé d'un biome à l'autre (test).
 > **Ce qui garantit l'équilibre malgré la variété : un barème COMMUN.** `ZONE_TEMPLATE` (content.js)
 > porte toutes les valeurs — vagues, PV, or. Les bestiaires ne portent que des noms et des visuels. Un
 > biome ne *peut pas* devenir accidentellement plus dur ou plus rentable que sa fiche ne l'annonce ; un
-> test compare les cinq biomes valeur par valeur.
+> test compare tous les biomes valeur par valeur.
 
 Chaque règle a un **contrepoids** (test), et n'utilise que des leviers déjà présents dans la boucle :
 vagues, nombre de drops, qualité, coût des troupes, Cri de Guerre, Gloire. Aucune mécanique de combat
 neuve, donc rien qui puisse dériver en silence.
+
+### Les Cieux en guerre : la règle du Jugement
+
+Le biome s'achète une fois (100 points de Légende), survit aux Croisades, aux Légendes et à la
+redistribution du Panthéon. Il ne s'annonce pas comme « prochain biome » : aucun record ne l'ouvre.
+
+| | Boss | Ennemi ordinaire |
+|---|---|---|
+| Quand | aux seuils 75, 50 et 25 % des PV | une fois, dès qu'il est blessé et survit |
+| Attaques | celles dont la parade est débloquée | seulement celles dont la parade est prête ou active ; aucune prête, aucune annonce |
+| Fenêtre | 6 battements (4,8 s) | 10 battements (8 s) |
+| Parade | la faille s'ouvre au terme | la faille s'ouvre tout de suite |
+| Ratée | carapace +35, fureur ×0,65, voile ×0,35, rapine ×0,5 | moitié moins : +18, ×0,825, ×0,675, ×0,75 |
+| Fenêtre ouverte à l'écran, sac, Pas de tir | comme ailleurs | l'annonce attend |
+
+Une annonce ne se crée, n'avance et ne se juge que sur un battement regardé : ni en rattrapage, ni
+onglet caché. Un ennemi qui meurt emporte son annonce sans pénalité. Les troupes de Légende qui
+visent les boss (Géant, Jugement du Paladin, Pluie de lances) servent aussi contre les ennemis
+ordinaires. Le Vœu de Silence coupe les annonces ; un Serment ramène aux Terres de Croisade.
+Le simulateur et le banc ignorent les Cieux : ils n'ouvrent que les biomes à record.
 
 ### Paliers de rareté
 

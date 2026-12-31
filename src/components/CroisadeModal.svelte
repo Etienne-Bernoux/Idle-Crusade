@@ -175,7 +175,13 @@
                         <span class="biome-option-rule">{b.ruleName} — {b.ruleDesc}</span>
                         <span class="biome-option-desc">{b.desc}</span>
                       {:else}
-                        <span class="biome-option-desc">🔒 Bats le boss de la zone {b.unlockAtZone} pour l'ouvrir</span>
+                        <span class="biome-option-desc">
+                          {#if b.legendCost}
+                            🔒 S'achète {formatNumber(b.legendCost)} points de Légende, à l'écran Légende
+                          {:else}
+                            🔒 Bats le boss de la zone {b.unlockAtZone} pour l'ouvrir
+                          {/if}
+                        </span>
                       {/if}
                     </span>
                     {#if b.unlocked && b.rewardMult > 1}

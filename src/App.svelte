@@ -79,7 +79,7 @@
   import { ROLES, roleEffects, roleName, techniqueLine, roleProgress, roleLabel } from './lib/roles.js'
   import { compositionValue, bestNextStep } from './lib/composition.js'
   import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, passiveEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
-  import { BIOMES, DEFAULT_BIOME, biomeById, biomeEffects, isBiomeUnlocked, resolveBiome, nextBiome } from './lib/biomes.js'
+  import { BIOMES, DEFAULT_BIOME, biomeById, biomeEffects, isBiomeUnlocked, resolveBiome, nextBiome, buyBiome, sanitizeLegendBiomes } from './lib/biomes.js'
   import { PANTHEON, PANTHEON_BUY_MODES, LEGENDE_MIN_ZONE, legendeKnown, legendeGain, canEnterLegende, emptyPantheon,
     levelOf as pantheonLevel, buyPantheon, buyPantheonMax, respecPantheon, pantheonEffects, totalSpent as legendeSpent } from './lib/legende.js'
   import { VOEUX, VOEU_IDS, voeuEffects, unlockedVoeux, resolveVoeu } from './lib/voeux.js'
@@ -87,7 +87,7 @@
   import { SERMENTS, MATIERES, sermentEffects, metaSousSerment, sermentsOuverts, sanitizeSceaux, jurer, resolveSerment,
     sermentTenu, noterZone, sceauxGagnes, sceauAmeliore } from './lib/serments.js'
   import { TELEGRAPHS, TELEGRAPH_THRESHOLDS, TELEGRAPH_TICKS, BREACH_DMG_MULT, BREACH_TICKS,
-    telegraphsFor, isCountered, issueAnnonce, bossDebuffs } from './lib/boss.js'
+    telegraphsFor, isCountered, issueAnnonce, bossDebuffs, mobTelegraph, annonceGelee, tellOf } from './lib/boss.js'
   import { newlyUnlocked, achievementEffects,
     progress as achievementProgress, sanitizeAchievements, achievementById } from './lib/achievements.js'
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades, trainTroopMax } from './lib/upgrades.js'
@@ -162,6 +162,7 @@
   let runDepart = 1
   let departAchete = false
   let departChoisi = 1
+  let legendBiomes = []
   let choixLegende = false
   let serment = null
   let pendingSerment = null
@@ -849,7 +850,7 @@
     conseilBilan = null
     showConseil = false
   }
-  $: bossFx = bossDebuffs(bossMissed)
+  $: bossFx = bossDebuffs(bossMissed, isBoss ? 1 : biomeEffects(biome).jugement?.malusWeight ?? 1)
   // Le Vœu de Silence coupe les actifs — donc aussi les annonces de boss : il
   // n'y aurait rien à contrer, et laisser tomber trois malus imparables serait
   // une punition, pas un renoncement.
@@ -1081,7 +1082,7 @@
 
   function retournerLeVerre() {
     verre = retourner(verre)
-    if (isBoss && jugementRises({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, judged: bossJudged })) {
+    if ((isBoss || biomeEffects(biome).jugement) && jugementRises({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, judged: bossJudged })) {
       bossJudged = true
       bossMissed = []
       pushPop('visiteur', 'Le Jugement ! Le boss garde ses blessures.', 0)
@@ -1115,10 +1116,11 @@
     golden = !isBoss && saved.golden === true
     mined = false
     vein = saved.vein > 0 ? currentMeta().goldenVein : 0
-    if (!isBoss) return
     bossCrushed = saved.bossCrushed === true
     bossJudged = saved.bossJudged === true
-    const fight = restoreBoss(saved, hp / enemy.hpMax)
+    const { jugement } = biomeEffects(biome)
+    if (!isBoss && !jugement) return
+    const fight = restoreBoss(saved, hp / enemy.hpMax, isBoss ? undefined : jugement.ticks)
     bossFired = fight.fired
     bossMissed = fight.missed
     bossTelegraph = fight.telegraph
@@ -1332,6 +1334,16 @@
     const res = buyDepart(departAchete, legendePoints)
     if (!res) return
     departAchete = true
+    legendePoints = res.points
+    lecteur.reveiller()
+    sonner('legendaire')
+    saveNow(state())
+  }
+
+  function acheterBiome(id) {
+    const res = buyBiome(legendBiomes, id, legendePoints)
+    if (!res) return
+    legendBiomes = res.owned
     legendePoints = res.points
     lecteur.reveiller()
     sonner('legendaire')
@@ -1593,7 +1605,7 @@
     serment = sermentsOuverts(treeNodes) ? jurer(pendingSerment, sceaux) : null
     pendingSerment = null
     oiseauGarde = null
-    biome = serment ? DEFAULT_BIOME : resolveBiome(pendingBiome, deepestEver)
+    biome = serment ? DEFAULT_BIOME : resolveBiome(pendingBiome, deepestEver, legendBiomes)
     voeu = serment ? null : resolveVoeu(pendingVoeu, treeNodes)
     // Le départ du nouveau run est celui que l'Arbre a payé : or, troupes et
     // zones déjà conquises. Sans arbre, c'est un reset sec (0 / 0 / zone 1).
@@ -1763,7 +1775,7 @@
   // Choix de biome offert dans l'écran de Croisade, avec ce qui reste à débloquer.
   $: biomeChoices = BIOMES.map(b => ({
     ...b,
-    unlocked: isBiomeUnlocked(b.id, deepestEver),
+    unlocked: isBiomeUnlocked(b.id, deepestEver, legendBiomes),
     current: b.id === biome,
     picked: b.id === pendingBiome,
   }))
@@ -2095,7 +2107,7 @@
   }
 
   function ouvrirTir() {
-    if (tirOuvert || bossTelegraph || !tirPret(tir)) return
+    if (tirOuvert || (bossTelegraph && isBoss) || !tirPret(tir)) return
     lecteur.reveiller()
     manche = manche ? mancheReprise(manche) : mancheNeuve(Math.floor(Math.random() * 2 ** 32), effetsDeFamille(famillesIci()))
     tirOuvert = true
@@ -2212,16 +2224,19 @@
     // Scène de boss : on annonce, on laisse la fenêtre, on résout. Les deux
     // chemins (direct et rattrapage) la traversent — sinon un retour de longue
     // absence sauterait les annonces et le boss serait gratuit.
-    if (isBoss) {
+    const { jugement } = biomeEffects(biome)
+    if (isBoss || jugement) {
       const ecrase = geantCrushes({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, hp: enemyHp, hpMax: enemy.hpMax, crushed: bossCrushed })
       if (ecrase !== null) bossCrushed = true
       arracher('geant', ecrase, withAnim)
     }
-    if (isBoss && !muet) {
+    const gelee = annonceGelee({ jugement, isBoss, regarde: withAnim && !document.hidden, occupe: fenetreOuverte || showBag || tirOuvert })
+    if ((isBoss || jugement) && !muet && !gelee) {
       if (bossTelegraph) {
         bossTicksLeft -= 1
         const { sursis, failleTicks } = effetsDeFamille(famillesIci())
-        const issue = issueAnnonce({ ticksLeft: bossTicksLeft, paree: isCountered(bossTelegraph, activeState), sursis })
+        const paree = isCountered(bossTelegraph, activeState)
+        const issue = issueAnnonce({ ticksLeft: paree && !isBoss ? 0 : bossTicksLeft, paree, sursis })
         if (issue === 'faille') {
           breachTicksLeft = BREACH_TICKS + meta.breachTicks + failleTicks
           failleFoudre = failleTicks > 0
@@ -2232,7 +2247,7 @@
           if (withAnim) triggerShake()
         }
         if (issue !== 'attend') bossTelegraph = null
-      } else {
+      } else if (isBoss) {
         const pct = enemyHp / enemy.hpMax
         const idx = TELEGRAPH_THRESHOLDS.findIndex((t, i) =>
           pct <= t && !bossFired.includes(i) && bossPlan[i])
@@ -2242,6 +2257,15 @@
           rendreLaMain()
           if (withAnim) sonner('telegraphe')
           bossTicksLeft = TELEGRAPH_TICKS
+          arracher('lances', lancesRain({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, hp: enemyHp, hpMax: enemy.hpMax }), withAnim)
+        }
+      } else if (!bossFired.length && enemyHp < enemy.hpMax) {
+        const id = mobTelegraph({ zoneIndex: currentZone, wave, zonesUnlocked, activeState })
+        if (id) {
+          bossFired = [0]
+          bossTelegraph = id
+          if (withAnim) sonner('telegraphe')
+          bossTicksLeft = jugement.ticks
           arracher('lances', lancesRain({ owned: legendTroops, fighting: alignes, trained: troopUpgrades, hp: enemyHp, hpMax: enemy.hpMax }), withAnim)
         }
       }
@@ -2520,12 +2544,12 @@
   // jamais les dérivés ni les transients comme enemy/pops/lastTickAt).
   function state() {
     return {
-      mobIdx, enemyName: enemy.name, enemyHp, bossCrushed: isBoss && bossCrushed, bossJudged: isBoss && bossJudged,
-      ...bossSnapshot({ isBoss, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
+      mobIdx, enemyName: enemy.name, enemyHp, bossCrushed, bossJudged,
+      ...bossSnapshot({ isBoss: isBoss || !!biomeEffects(biome).jugement, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
-      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops, departAchete, departChoisi,
+      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops, departAchete, departChoisi, legendBiomes,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, exploits, elan, tir, golden, vein,
@@ -2577,7 +2601,8 @@
     forgeCount = nb(raw.forgeCount); fuseCount = nb(raw.fuseCount); goldTotal = nb(raw.goldTotal)
     neantCrusades = nb(raw.neantCrusades); deepestNoTree = nb(raw.deepestNoTree)
     biomesSeen = Array.isArray(raw.biomesSeen) ? raw.biomesSeen.filter(b => typeof b === 'string') : []
-    biome = resolveBiome(raw.biome, deepestEver)
+    legendBiomes = sanitizeLegendBiomes(raw.legendBiomes)
+    biome = resolveBiome(raw.biome, deepestEver, legendBiomes)
     sceaux = sanitizeSceaux(raw.sceaux)
     serment = resolveSerment(raw.serment, sceaux)
     oiseauGarde = oiseauRepris(raw.oiseauGarde, { sceaux, serment })
@@ -2922,10 +2947,11 @@
       {/each}
       </div>
       <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} legends={legendTroops} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees} />
+      <div class="telegraph-place" class:tenue={!!biomeEffects(biome).jugement}>
       {#if bossTelegraph}
         <div class="telegraph" class:foudre={effetsDeFamille(familles).sursis} transition:fade={{ duration: 150 }}>
           <span class="telegraph-icon">{TELEGRAPHS[bossTelegraph].sprite}</span>
-          <span class="telegraph-tell">{TELEGRAPHS[bossTelegraph].tell}</span>
+          <span class="telegraph-tell">{tellOf(bossTelegraph, !isBoss)}</span>
           {#if effetsDeFamille(familles).sursis}
             {@const reste = bossTicksLeft + effetsDeFamille(familles).sursis}
             <span class="telegraph-reste" role="img" aria-label="Temps pour parer : {formatNumber(reste)}">{#each Array(Math.max(0, reste)) as _}<i></i>{/each}</span>
@@ -2937,6 +2963,7 @@
           <span class="breach-beats" aria-hidden="true">{#each Array(breachTicksLeft) as _}<i></i>{/each}</span>
         </div>
       {/if}
+      </div>
       <div class="enemy-name display">{enemy.name}</div>
       <div class="enemy-traits">
         {#if enemy.type}
@@ -2994,7 +3021,7 @@
       {/if}
     </div>
 
-    {#if tirDebloque(deepestEver)}<BoutonTir {tir} {manche} bloque={!!bossTelegraph} {tickMs} onOuvrir={ouvrirTir} />{/if}
+    {#if tirDebloque(deepestEver)}<BoutonTir {tir} {manche} bloque={!!bossTelegraph && isBoss} {tickMs} onOuvrir={ouvrirTir} />{/if}
     <WonderScene {blazing} flags={meta.bannerPct ? zonesCleared : 0} fx={sceneFx} />
 
     {#if visiteur}
@@ -3189,7 +3216,8 @@
       seuil={LEGENDE_MIN_ZONE} rows={pantheonRows} {serment} aDesSceaux={sceauxGagnes(sceaux).length > 0}
       troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), ready: legendAwake(l.id, troopUpgrades), troopName: TROOPS[l.troop].name, spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
       respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={demanderLegende} onClose={() => { if (!choixLegende) showLegendeScreen = false }}
-      {departAchete} {restants} onDepart={acheterDepart} />
+      {departAchete} {restants} onDepart={acheterDepart}
+      {legendBiomes} onBiome={acheterBiome} />
   {/if}
 
   {#if showLegendeScreen && choixLegende}

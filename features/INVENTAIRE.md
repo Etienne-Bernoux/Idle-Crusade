@@ -229,6 +229,7 @@ Non couvert : règle dans App.svelte
 ### biomes
 Module : `biomes.js`.
 - `logique` Les cinq biomes et la zone qui les ouvre (`biomes.js`)
+- `logique` `@navigateur` Les Cieux en guerre : achat, ouverture, règle du Jugement (`biomes.js`, `boss.js`)
 - `logique` Ce que chaque biome change aux ennemis et au butin (`biomes.js`)
 - `logique` Profusion, Disette, Bain de Sang et Vacuité : la règle de chaque biome (`biomes.js`)
 - `logique` Le prochain biome à ouvrir et sa zone (`biomes.js`)

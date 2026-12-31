@@ -118,6 +118,23 @@ const BIOME_BESTIARY = {
       [['Rien', '⬛', 'neant_rien'], ['Moins Que Rien', '🕳️', 'neant_moins_que_rien'], ['Oubli', '💭', 'neant_oubli'], ['Fin', '🔚', 'neant_fin'], ['Zéro', '0️⃣', 'neant_zero']],
       ['Le Néant', '🕳️', 'neant_boss']],
   ],
+  cieux: [
+    ['Parvis des Nuées', { bgSprite: 'cieux_fond_parvis', bg: 'radial-gradient(circle at 50% 25%, #8a6a2a 0%, #2a2448 55%, #0c0a1a 100%)', type: 'demon' },
+      [['Ange Déchu', '👼', 'cieux_ange_dechu'], ['Chérubin Furieux', '🏹', 'cieux_cherubin'], ['Nuée Grondante', '⛈️', 'cieux_nuee'], ['Harpie des Tempêtes', '🦅', 'cieux_harpie'], ['Héraut Brisé', '🎺', 'cieux_heraut']],
+      ['Gardien des Portes', '🗝️', 'cieux_gardien_portes']],
+    ['Champs de Foudre', { bgSprite: 'cieux_fond_champs', bg: 'radial-gradient(circle at 50% 20%, #6a5a2a 0%, #1c2448 60%, #080a18 100%)', type: 'bete' },
+      [['Aigle Tonnant', '🦅', 'cieux_aigle'], ['Bélier des Nuées', '🐏', 'cieux_belier'], ['Anguille Éclair', '⚡', 'cieux_anguille'], ['Griffon Doré', '🦁', 'cieux_griffon'], ['Lion Céleste', '🦁', 'cieux_lion']],
+      ['Roc des Tempêtes', '🌪️', 'cieux_roc']],
+    ['Forge des Titans', { bgSprite: 'cieux_fond_forge', bg: 'radial-gradient(circle at 50% 25%, #9a5a1a 0%, #2a1c3a 55%, #0e0814 100%)', type: 'construct' },
+      [['Golem de Marbre', '🗿', 'cieux_golem_marbre'], ['Enclume Vivante', '🔨', 'cieux_enclume'], ['Forgeronne Titane', '⚒️', 'cieux_forgeronne'], ['Roue aux Cent Yeux', '☸️', 'cieux_roue'], ['Colosse de Bronze', '🗽', 'cieux_colosse']],
+      ['Titan de l\'Orage', '⚡', 'cieux_titan']],
+    ['Chœur Déchu', { bgSprite: 'cieux_fond_choeur', bg: 'radial-gradient(circle at 50% 25%, #7a4a7a 0%, #241a40 55%, #0a0616 100%)', type: 'ombre' },
+      [['Ange Sans Visage', '🎭', 'cieux_sans_visage'], ['Cloche Ailée', '🔔', 'cieux_cloche'], ['Harpiste Furieux', '🎵', 'cieux_harpe'], ['Gardien d\'Auréole', '💫', 'cieux_aureole'], ['Spectre Ailé', '👻', 'cieux_spectre']],
+      ['Archange Déchu', '😈', 'cieux_archange']],
+    ['Trône du Jugement', { bgSprite: 'cieux_fond_trone', bg: 'radial-gradient(circle at 50% 30%, #b8962a 0%, #3a2a50 50%, #0c0818 100%)', type: 'demon' },
+      [['Balance Vivante', '⚖️', 'cieux_balance'], ['Porte-Lance Sacré', '🔱', 'cieux_lance'], ['Gardienne Voilée', '🛡️', 'cieux_voilee'], ['Tourbillon Doré', '🌪️', 'cieux_tourbillon'], ['Exécuteur Céleste', '🪓', 'cieux_executeur']],
+      ['Le Grand Séraphin', '🔥', 'cieux_seraphin']],
+  ],
 }
 
 // Assemble une zone à partir du barème commun et du bestiaire d'un biome. Les
