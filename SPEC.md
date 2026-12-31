@@ -172,6 +172,14 @@ plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESI
 - Le bouton du sac n'invite que si une relique y est meilleure que la portée (même effet, plus fort)
   ou attend un emplacement vide. Ouvrir le sac ne l'acquitte pas.
 
+### Biomes
+
+- Choisi au départ d'une Croisade, le biome multiplie les PV, l'or et la Gloire, et porte une règle.
+- Cinq s'ouvrent avec le record de profondeur : Terres de Croisade, Terres Maudites (zone 5), Royaume des
+  Ombres (7), Abîme Écarlate (9), Néant (11).
+- Le sixième, Les Cieux en guerre, s'achète 100 points de Légende et se garde pour toujours. Chaque
+  ennemi blessé y annonce une attaque à parer. Voir `docs/DESIGN.md` § Biomes.
+
 ### Prestige (Croisade)
 
 - Disponible après 5 zones jouées dans le run (le boss de la zone 5 pour un départ en zone 1).
