@@ -218,6 +218,11 @@ for (const vp of [tel(), tel(320, 640)]) {
   ck(`${w} · chaque compétence écrit son effet`, effets === 5, `${effets}/5`)
   ck(`${w} · la parade attendue est mise en avant`, (await page.locator('.active-btn.awaited').count()) === 1)
   await page.locator('.active-btn', { hasText: 'Cri de Guerre' }).click()
+  ck(`${w} · la compétence lancée compte son temps d'effet`, await jusqua(page, async () =>
+    (await page.locator('.active-btn.active .recharge.actif').count()) === 1
+    && Number((await page.textContent('.active-btn.active .recharge.actif')).replace(/\D/g, '')) <= 10
+    && await page.locator('.active-btn.active .actif-barre').isVisible(), { pas: 100, max: 10 }))
+  if (process.argv[4]) await page.screenshot({ path: `${process.argv[4]}/actif-${w}.png` })
   ck(`${w} · la recharge se compte en secondes`, await jusqua(page, async () =>
     (await page.locator('.active-btn .recharge').count()) === 1
     && /^\d+ s$/.test((await page.textContent('.active-btn .recharge')).trim()), { pas: 100, max: 10 }))

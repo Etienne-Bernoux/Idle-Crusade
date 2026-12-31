@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
 
   export let ms = 0
+  export let actif = false
 
   let reste = Math.ceil(ms / 1000)
 
@@ -12,7 +13,7 @@
   })
 </script>
 
-<span class="recharge">{reste} s</span>
+<span class="recharge" class:actif>{reste} s</span>
 
 <style>
   .recharge {
@@ -24,5 +25,10 @@
     color: #fff;
     text-shadow: 0 1px 3px #000;
     pointer-events: none;
+  }
+  .actif {
+    font-size: 1rem;
+    color: var(--gold);
+    text-shadow: 0 0 6px #000, 0 1px 3px #000;
   }
 </style>

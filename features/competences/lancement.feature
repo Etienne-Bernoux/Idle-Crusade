@@ -21,10 +21,11 @@ Fonctionnalité: Lancer une compétence
     Alors la compétence "Cri de Guerre" est de nouveau prête
 
   @navigateur
-  Scénario: Au téléphone, la compétence écrit son effet puis compte sa recharge
+  Scénario: Au téléphone, la compétence écrit son effet, compte son temps d'effet puis sa recharge
     Étant donné la compétence sera lancée par une armée de 30 paysans
     Et le jeu est ouvert
     Et la compétence se joue sur un téléphone
     Alors la compétence "Cri de Guerre" écrit "×2" et "10 s" sous son icône
     Quand la compétence "Cri de Guerre" est lancée
-    Alors la compétence "Cri de Guerre" compte sa recharge en secondes
+    Alors la compétence "Cri de Guerre" compte son temps d'effet en secondes
+    Et la compétence "Cri de Guerre" compte sa recharge en secondes
