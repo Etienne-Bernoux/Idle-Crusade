@@ -8,6 +8,7 @@
   export let owned = false
   export let points = 0
   export let onAcheter = () => {}
+  export let fenetre = false
 
   let confirmation = false
 
@@ -31,7 +32,7 @@
       <button type="button" class="depart-bouton confirmer" on:click={acheter}>Débloquer</button>
     </div>
   {:else}
-    <button type="button" class="depart-bouton acheter" disabled={points < cost} on:click={() => confirmation = true}>
+    <button type="button" class="depart-bouton acheter" disabled={points < cost} on:click={() => fenetre ? onAcheter() : confirmation = true}>
       Débloquer · {formatNumber(cost)} ✨
     </button>
   {/if}

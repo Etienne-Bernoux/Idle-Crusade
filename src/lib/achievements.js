@@ -305,6 +305,9 @@ const UNIQUES = [
   { id: 'grand-dragon', sprite: '🐉', name: 'Il touche les nuages', rarity: 'commun', stat: 'dmgMult',
     desc: 'Nourrir le Dragon jusqu\'au grand dragon',
     test: s => dragonSize(s.dragonNiveau)?.id === 'grand' },
+  { id: 'sacre', sprite: '⚜️', name: 'Tête couronnée', rarity: 'commun', stat: 'gloireMult',
+    desc: 'Acheter le Sacre',
+    test: s => s.sacre },
   { id: 'redistribution', sprite: '🔄', name: 'Changer d\'avis', rarity: 'commun', stat: 'gloireMult',
     desc: 'Redistribuer les points du Panthéon',
     test: s => s.exploits.includes('redistribution') },
@@ -345,7 +348,7 @@ const EMPTY = {
   upgradeLevels: 0,
   deepestNoTree: 0,
   exploits: [], familleEveillee: 0, famillesCompletes: 0, sortesReliques: 0, mythiques: 0, mythiquesPortees: 0,
-  troupesLegendaires: 0, legendaireAuSommet: 0, departAchete: false, departZone: 0, tirRecord: 0,
+  troupesLegendaires: 0, legendaireAuSommet: 0, departAchete: false, departZone: 0, tirRecord: 0, sacre: false,
   sceauxGagnes: 0, sceauxEnOr: 0, dragonAchete: false, dragonNiveau: 0,
 }
 

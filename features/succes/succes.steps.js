@@ -74,6 +74,8 @@ const SITUATIONS = {
   'le jugement vu': { exploits: ['pouvoir:jugement'] },
   'le départ choisi pas acheté': { departAchete: false },
   'le départ choisi acheté': { departAchete: true },
+  'le Sacre pas acheté': { sacre: false },
+  'le Sacre acheté': { sacre: true },
   'un départ en zone 29': { departZone: 29 },
   'un départ en zone 30': { departZone: 30 },
   'aucune Croisade partie de loin': { exploits: [] },

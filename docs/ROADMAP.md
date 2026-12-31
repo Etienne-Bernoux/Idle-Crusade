@@ -121,7 +121,7 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
       télégraphe pulsant, faille, flash de critique, composition qui monte*
 - [x] **Sons et SFX** — synthétisés au Web Audio (US 39), puis remplacés par des effets générés
       en `.m4a`, synthèse gardée en repli (`npm run sounds`, macOS requis)
-- [x] Achievements — **234 livrés** (207 à l'US 29, 25 pour les nouveautés, 2 pour le Dragon), très au-delà des 15-20 cadrés, avec raretés et
+- [x] Achievements — **235 livrés** (207 à l'US 29, 25 pour les nouveautés, 2 pour le Dragon, 1 pour le Sacre), très au-delà des 15-20 cadrés, avec raretés et
       multiplicateurs légers
 - [ ] Équilibrage stable après tests — simulateur recalibré (US 27), mais Légende, succès et
       boss télégraphiés n'ont pas eu de passe complète
@@ -131,6 +131,8 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
 - [x] **Trois déblocages dans l'Arbre** (US 48) — recrutement automatique (45 Gloire), compétence
   Châtiment (120), tier Paladin avec son sprite (480), étalés de la racine au sommet
 - [x] **Début de partie raccourci** (US 47) — premier run 8 min 55 → 6 min 16 au simulateur
+- [x] **Le Sacre** : achat unique à 1 000 points de Légende, Panthéon à ×1,3 au lieu de ×1,2 et écran
+  de jeu consacré
 - [x] **Héraut du départ** (US 49) : à l'arrêt de la progression, désigne la Croisade ou la Légende
 - [x] **Quêtes** (US 50) : au plus trois succès les plus proches, en bande
 - [x] **Mémoire de la vague** (US 51) : un ennemi entamé garde ses PV au rechargement

@@ -413,7 +413,10 @@ polynomiale, donc le problème d'origine.
 
 - Déblocage : zone 10 · Gain : `(zoneMax − 9) × 2`, calibré au simulateur
 - Reset : Gloire, Arbre, Échos, troupes, or, améliorations · Conservé : reliques, records, Panthéon
-- Panthéon : 4 voies (dégâts, or, effets de reliques, Gloire), ×1,25 par niveau, sans plafond
+- Panthéon : 4 voies (dégâts, or, effets de reliques, Gloire), ×1,2 par niveau, sans plafond
+- Le Sacre : 1 000 points de Légende, une fois pour toutes (gardé à la Croisade et à la Légende,
+  non rendu par la redistribution), porte le taux à ×1,3 et change l'écran de jeu (cadre, rayons,
+  armée couronnée, titre). Le simulateur joue toujours ×1,2
 - Achat par 1, 10, 100 ou au maximum ; les points placés se redistribuent une fois par Légende
 - Les points paient aussi, 100 chacun, les troupes de Légende, le départ choisi et Les Cieux en guerre ;
   la redistribution ne les rembourse pas
@@ -424,7 +427,8 @@ Le gain est calculé sur `legendeDeepest` (profondeur depuis la dernière Légen
 
 ### Calibrage — `node scripts/simulate.mjs 7 5 --legende`
 
-Profondeur atteinte par cycle, budget de 30 min par run :
+Profondeur atteinte par cycle, budget de 30 min par run (mesuré avec ×1,25 par niveau, avant le
+passage à ×1,2) :
 
 | Facteur entre zones | K | Cycles |
 |---|---|---|
@@ -680,7 +684,7 @@ Compagnonnages allongent la Croisade 5 de plus de 5 %.
 
 ## Succès (US 28, étendus en US 29)
 
-**234 jalons**, prédicats **purs** sur un instantané d'état — aucun compteur parallèle à maintenir,
+**235 jalons**, prédicats **purs** sur un instantané d'état — aucun compteur parallèle à maintenir,
 donc rien qui puisse dériver. Seuls les ids obtenus sont persistés, plus les compteurs à vie que
 l'état ne sait pas reconstituer (boss, vagues, critiques, actifs, forges, fusions, or cumulé) et la
 liste `exploits` : les faits d'un instant (pouvoir vu, sorte de relique tenue, famille complétée,
@@ -697,7 +701,7 @@ L'échelle des reliques prolongée d'un cran — 200 succès demandent plus de g
 
 | Rareté | Multiplicateur | Nombre |
 |---|---|---|
-| Commun | ×1,002 | 95 |
+| Commun | ×1,002 | 96 |
 | Rare | ×1,005 | 59 |
 | Légendaire | ×1,01 | 57 |
 | Mythique | ×1,02 | 21 |

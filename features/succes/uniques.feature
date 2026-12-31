@@ -1,6 +1,6 @@
 # language: fr
 Fonctionnalité: Les succès uniques
-  Trente succès ne suivent pas une échelle : ils récompensent une situation
+  Trente et un succès ne suivent pas une échelle : ils récompensent une situation
   particulière, obtenue une fois pour toutes.
 
   Plan du Scénario: Chaque succès unique demande sa situation complète
@@ -35,6 +35,7 @@ Fonctionnalité: Les succès uniques
       | Par le raccourci    | Acheter le départ choisi                                            | le départ choisi pas acheté     | le départ choisi acheté      |
       | Parti de loin       | Commencer à la zone 30 ou plus avec le départ choisi                | un départ en zone 29            | un départ en zone 30         |
       | Croisé des profondeurs | Partir en Croisade après un départ à la zone 30 ou plus             | aucune Croisade partie de loin  | une Croisade partie de loin  |
+      | Tête couronnée      | Acheter le Sacre                                                    | le Sacre pas acheté             | le Sacre acheté              |
       | Changer d'avis      | Redistribuer les points du Panthéon                                 | aucune redistribution           | une redistribution           |
       | Chaque place compte | Vaincre le boss d'une zone de l'armée comptée                       | aucun boss sous l armée comptée | un boss sous l armée comptée |
       | Avant le dernier grain | Vaincre le boss d'une zone du sablier                               | aucun boss sous le sablier      | un boss sous le sablier      |

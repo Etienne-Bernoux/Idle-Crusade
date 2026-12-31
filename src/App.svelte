@@ -67,6 +67,10 @@
   import { formatNumber, formatMult, formatExact } from './lib/format.js'
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake, fourthStar, legendOfTroop, troopLegendById, TROOP_LEGENDS, trainingCap } from './lib/legende-troupes.js'
+  import Couronne from './components/Couronne.svelte'
+  import SacreCadre from './components/SacreCadre.svelte'
+  import SacreHalo from './components/SacreHalo.svelte'
+  import SacreScene from './components/SacreScene.svelte'
   import LegendeScene from './components/LegendeScene.svelte'
   import { noterExploits, sanitizeExploits, exploitsDesReliques, releveExploits, FORGE_DUN_COUP } from './lib/exploits.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
@@ -85,7 +89,7 @@
   import { ACTIVES, ACTIVE_IDS, activeTimings, activeEffects, passiveEffects, freshActiveState, isActiveUnlocked } from './lib/actives.js'
   import { BIOMES, DEFAULT_BIOME, biomeById, biomeEffects, isBiomeUnlocked, resolveBiome, nextBiome, buyBiome, sanitizeLegendBiomes } from './lib/biomes.js'
   import { PANTHEON, PANTHEON_BUY_MODES, LEGENDE_MIN_ZONE, legendeKnown, legendeGain, canEnterLegende, emptyPantheon,
-    levelOf as pantheonLevel, buyPantheon, buyPantheonMax, respecPantheon, pantheonEffects, totalSpent as legendeSpent } from './lib/legende.js'
+    levelOf as pantheonLevel, buyPantheon, buyPantheonMax, respecPantheon, pantheonEffects, totalSpent as legendeSpent, buySacre, pantheonRate } from './lib/legende.js'
   import { VOEUX, VOEU_IDS, voeuEffects, unlockedVoeux, resolveVoeu } from './lib/voeux.js'
   import { etendardActif, peutPercher, peutRelacher, oiseauRepris, dureeDeGarde, apresBoss, gerbesDEnvol, NOMS_OISEAUX } from './lib/banniere.js'
   import { SERMENTS, MATIERES, sermentEffects, metaSousSerment, sermentsOuverts, sanitizeSceaux, jurer, resolveSerment,
@@ -172,6 +176,9 @@
   let crache = false
   let crachatId = 0
   let departChoisi = 1
+  let sacre = false
+  let sacreScene = false
+  let sacreSceneId = 0
   let legendBiomes = []
   let choixLegende = false
   let serment = null
@@ -743,7 +750,8 @@
   $: troopDpsByTier = tierDps(TROOP_ORDER, TROOPS, counts, troopUpgrades, compagnonnages, alignes)
 
   // Multiplicateur global : tout ce qui ne dépend pas du tier ni de la cible.
-  $: legFx = pantheonEffects(pantheon)
+  $: tauxPantheon = pantheonRate(sacre)
+  $: legFx = pantheonEffects(pantheon, tauxPantheon)
   $: vowFx = voeuEffects(voeu)
   $: routeFx = voieEffects(voie)
   $: carrefourRows = (carrefour ?? []).map(id => ({ ...VOIES[id], picked: voie === id }))
@@ -1362,6 +1370,20 @@
     saveNow(state())
   }
 
+  function acheterSacre() {
+    const res = buySacre(sacre, legendePoints)
+    if (!res) return
+    sacre = true
+    legendePoints = res.points
+    showLegendeScreen = false
+    const my = ++sacreSceneId
+    sacreScene = true
+    later(() => { if (my === sacreSceneId) sacreScene = false }, 3200)
+    lecteur.reveiller()
+    sonner('legendaire')
+    saveNow(state())
+  }
+
   function demanderLegende() {
     if (departAchete) choixLegende = true
     else doLegende()
@@ -1384,7 +1406,7 @@
   $: achievementSnapshot = {
     ...releveExploits({
       exploits, equipped, inventory, familles, legendTroops, troopUpgrades, sceaux,
-      tirRecord: tir.record, departAchete, runDepart,
+      tirRecord: tir.record, departAchete, runDepart, sacre,
     }),
     dragonAchete, dragonNiveau,
     counts, deepestEver, bossKills, wavesTotal, critCount, activesCast,
@@ -1444,7 +1466,7 @@
   $: pantheonRows = PANTHEON.map(v => ({
     ...v,
     level: pantheonLevel(pantheon, v.id),
-    mult: pantheonEffects({ [v.id]: pantheonLevel(pantheon, v.id) })[v.effect],
+    mult: pantheonEffects({ [v.id]: pantheonLevel(pantheon, v.id) }, tauxPantheon)[v.effect],
   }))
 
   function openSettings() {
@@ -2612,7 +2634,7 @@
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
       zonesCleared, wavesCleared, runDepart, gloire, treeNodes, echoes, prestigeCount, buyMode, autoRecruitOn, troopUpgrades, oldDoctrines, compagnonnages,
-      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops, departAchete, departChoisi, legendBiomes, dragonAchete, dragonNiveau,
+      biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops, departAchete, departChoisi, legendBiomes, dragonAchete, dragonNiveau, sacre,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
       forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, exploits, elan, tir, golden, vein,
@@ -2654,6 +2676,7 @@
     departAchete = raw.departAchete === true
     dragonAchete = raw.dragonAchete === true
     dragonNiveau = sanitizeDragonLevel(dragonAchete, raw.dragonNiveau)
+    sacre = raw.sacre === true
     departChoisi = Math.max(1, Math.floor(raw.departChoisi ?? 1))
     achievements = sanitizeAchievements(raw.achievements)
     exploits = sanitizeExploits(raw.exploits)
@@ -2742,9 +2765,15 @@
   })
 </script>
 
-<div class="game" style:--actives-h="{activesHeight}px">
+<div class="game" class:sacre style:--actives-h="{activesHeight}px">
   <header>
-    <div class="title">⚔ IDLE CRUSADE</div>
+    <div class="title">
+      {#if sacre}
+        <span class="titre-sacre"><Couronne /><span class="titre-or">IDLE CRUSADE</span></span>
+      {:else}
+        ⚔ IDLE CRUSADE
+      {/if}
+    </div>
     <div class="resources">
       <div class="resource gold">
         <span class="icon">🪙</span>
@@ -2770,9 +2799,9 @@
           <span class="value">×{String(biomeInfo.rewardMult).replace('.', ',')}</span>
         </div>
       {/if}
-      {#if legendePoints > 0 || legendeCount > 0}
+      {#if legendePoints > 0 || legendeCount > 0 || sacre}
         <div class="resource legende" title="Points de Légende à dépenser dans le Panthéon">
-          <span class="icon">✨</span>
+          <span class="icon">{sacre ? '👑' : '✨'}</span>
           <span class="display">Légende</span>
           <span class="value">{formatNumber(legendePoints)}</span>
         </div>
@@ -2935,13 +2964,14 @@
 
   <!-- CENTER — COMBAT -->
   <section class="combat" class:shake={isShaking} class:surging={elan} style:--zone-bg={zone.bg}>
+    {#if sacre}<SacreCadre />{/if}
     {#if elan}<Elan {elan} {tickMs} surgePct={meta.surgePct} />{/if}
     <div class="zone-header" class:annoncee={annonce || showVictoryToast || ((achievementFile.length || rangementFile.length) && !fenetreOuverte && !showBag && !isTransitioning)}>
-      {#if achievementFile.length && !fenetreOuverte && !showBag && !isTransitioning && !annonce && !showVictoryToast}
+      {#if achievementFile.length && !sacreScene && !fenetreOuverte && !showBag && !isTransitioning && !annonce && !showVictoryToast}
         {#key achievementFile[0].id}
           <AchievementToast achievement={achievementFile[0]} onDone={() => achievementFile = achievementFile.slice(1)} />
         {/key}
-      {:else if rangementFile.length && !fenetreOuverte && !showBag && !isTransitioning && !annonce && !showVictoryToast}
+      {:else if rangementFile.length && !sacreScene && !fenetreOuverte && !showBag && !isTransitioning && !annonce && !showVictoryToast}
         {#key rangementFile[0].id}
           <RelicFusionToast rangement={rangementFile[0]} onDone={() => rangementFile = rangementFile.slice(1)} />
         {/key}
@@ -2971,6 +3001,7 @@
 
     <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length} data-ciel={dragonSize(dragonNiveau)?.id}>
       <div class="enemy-stage">
+      {#if sacre}<SacreHalo />{/if}
       <Tambour repere={lastTickAt} points={rythme.points} ouverts={cransOuverts(deepestEver).length}
         coup={coupDeTambour} onde={ondes} boss={isBoss} away={isRespawning} discret={armeeDps > 0} palier={familles.find(f => f.id === 'tambours')?.palier ?? 0} />
         {#if breachTicksLeft > 0 && failleFoudre}<FailleEclair />{/if}
@@ -3018,7 +3049,7 @@
         </div>
       {/each}
       </div>
-      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} legends={legendTroops} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees}>
+      <ArmyRanks bind:this={army} enflammee={tirFx > 1} counts={alignes} trained={troopUpgrades} legends={legendTroops} judging={isBoss && !!techniques.judgment} troops={uniforms} order={TROOP_ORDER} sceaux={sceauxGagnes(sceaux)} actif={etendardActif(sceaux, oiseauGarde)?.id} oiseau={oiseauGarde} onBanniere={toucherBanniere} liens={compagnonnages.map(compagnonnageById)} familles={famillesEveillees} {sacre}>
         {#if dragonNiveau > 0}
           <Dragon size={dragonSize(dragonNiveau)} sprite={SPRITE_URLS[dragonSize(dragonNiveau).spriteKey]} breathing={crache} />
         {/if}
@@ -3238,6 +3269,8 @@
   {#if evolution}{#key evolution.key}<EvolutionScene {evolution} />{/key}{/if}
   {#if mythicScene}{#key mythicScene.key}<MythicScene relic={mythicScene.relic} def={RELIQUES[mythicScene.relic.defId]} />{/key}{/if}
 
+  {#if sacreScene}<SacreScene />{/if}
+
   {#if showStats}
     <StatsModal stats={statsState} onClose={() => showStats = false} />
   {/if}
@@ -3293,6 +3326,7 @@
       troupes={TROOP_LEGENDS.map(l => ({ ...l, owned: legendTroops.includes(l.id), ready: legendAwake(l.id, troopUpgrades), troopName: TROOPS[l.troop].name, spriteUrl: SPRITE_URLS[l.skinKey] }))} onTroupe={unlockTroopLegend}
       respecUsed={pantheonRespecUsed} onVoie={buyPantheonPath} onRedistribuer={redistributePantheon} onLegende={demanderLegende} onClose={() => { if (!choixLegende) showLegendeScreen = false }}
       {departAchete} {restants} onDepart={acheterDepart}
+      {sacre} onSacre={acheterSacre}
       {legendBiomes} onBiome={acheterBiome} {dragonAchete} onDragon={acheterDragon} />
   {/if}
 

@@ -174,6 +174,7 @@ export function serialize(state) {
     legendBiomes: state.legendBiomes ?? [],
     dragonAchete: state.dragonAchete ?? false,
     dragonNiveau: state.dragonNiveau ?? 0,
+    sacre: state.sacre ?? false,
     // Succès : seuls les ids obtenus et les deux compteurs à vie que les
     // prédicats ne peuvent pas reconstituer depuis l'état courant.
     achievements: state.achievements ?? [],

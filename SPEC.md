@@ -236,7 +236,8 @@ au-delà de la neuvième.
 - Conservé : reliques, Sceaux, Panthéon et points de Légende, record, déblocages achetés en points.
 - L'écran a trois onglets : **Entrer**, **Troupes**, **Panthéon**.
 - Le **Panthéon** a quatre voies (dégâts, or, effets des reliques, Gloire), chaque niveau coûte un point et
-  multiplie par 1,25. Achat par 1, 10, 100 ou au maximum. Les points placés peuvent être redistribués une
+  multiplie par 1,2, ou par 1,3 une fois le Sacre acheté (1 000 points, une fois pour toutes, et l'écran de
+  jeu change de visage). Achat par 1, 10, 100 ou au maximum. Les points placés peuvent être redistribués une
   fois par Légende.
 - Ce que les points débloquent, 100 chacun : les cinq **troupes de Légende**, le **départ choisi** et le
   biome **Les Cieux en guerre**.

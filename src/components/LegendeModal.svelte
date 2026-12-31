@@ -4,7 +4,7 @@
   qui n'a pas de plafond.
 -->
 <script>
-  import { PANTHEON_MULT, PANTHEON_BUY_MODES } from '../lib/legende.js'
+  import { PANTHEON_BUY_MODES, SACRE_COST, PANTHEON_MULT, PANTHEON_MULT_SACRE, pantheonRate } from '../lib/legende.js'
   import { DEFAULT_BUY_MODE } from '../lib/economy.js'
   import { fade } from 'svelte/transition'
   import { fermable } from '../lib/modal.js'
@@ -17,6 +17,8 @@
   import { DRAGON } from '../lib/dragon.js'
 
   export let canLegende = false
+  export let sacre = false
+  export let onSacre = () => {}
   export let departAchete = false
   export let restants = 0
   export let onDepart = () => {}
@@ -48,6 +50,7 @@
 
   let quantite = DEFAULT_BUY_MODE
   let confirmation = false
+  let couronnement = false
   let choisie = null
   let onglet = !canLegende && legendePoints > 0 ? 'pantheon' : 'entrer'
   let corps
@@ -74,13 +77,18 @@
     choisie = null
   }
 
+  function couronner() {
+    couronnement = false
+    onSacre()
+  }
+
   function redistribuer() {
     onRedistribuer()
     confirmation = false
   }
 </script>
 
-<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={confirmation || choisie ? () => {} : onClose}>
+<div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={confirmation || couronnement || choisie ? () => {} : onClose}>
   <div class="modal ecran-legende">
     <div class="entete">
       <div class="modal-title display">✨ Entrer dans la Légende ✨</div>
@@ -196,7 +204,7 @@
                     {v.name}
                     {#if v.level > 0}<span class="biome-option-tag">niveau {formatNumber(v.level)}</span>{/if}
                   </span>
-                  <span class="biome-option-desc">×{formatFine(v.mult)} {v.desc} (×{formatExact(PANTHEON_MULT)} par niveau)</span>
+                  <span class="biome-option-desc">×{formatFine(v.mult)} {v.desc} (×{formatExact(pantheonRate(sacre))} par niveau)</span>
                 </span>
                 <span class="biome-option-gain">+{formatNumber(lot)} ✨</span>
               </button>
@@ -204,6 +212,11 @@
           </div>
           <div class="biome-picker-next">
             Tout miser sur une voie fait aller plus loin que partager ses points entre toutes.
+          </div>
+          <div class="sacre-offre">
+            <AchatLegendeCarte classe="le-sacre" titre="👑 Le Sacre" cost={SACRE_COST}
+              description="Chaque niveau du Panthéon compte ×{formatExact(PANTHEON_MULT_SACRE)} au lieu de ×{formatExact(PANTHEON_MULT)}. Et ton jeu change de visage : cadre d'or et de violet, rayons sacrés, armée couronnée. À toi pour toujours."
+              owned={sacre} points={legendePoints} fenetre onAcheter={() => couronnement = true} />
           </div>
           <button class="modal-btn ghost respec" disabled={respecUsed || spent < 1} on:click={() => confirmation = true}>
             ↺ Redistribuer mes points
@@ -236,6 +249,26 @@
       <div class="modal-actions">
         <button class="modal-btn ghost" on:click={() => confirmation = false}>Annuler</button>
         <button class="modal-btn primary" on:click={redistribuer}>Redistribuer</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+{#if couronnement}
+  <div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={() => couronnement = false}>
+    <div class="modal confirmation couronnement">
+      <div class="modal-title display">👑 Le Sacre</div>
+      <p>
+        Chaque niveau du Panthéon comptera <strong>×{formatExact(PANTHEON_MULT_SACRE)}</strong>,
+        et ton écran de jeu portera le sacre.
+      </p>
+      <p>
+        <strong>{formatNumber(SACRE_COST)} points de Légende</strong>, dépensés pour de bon :
+        la redistribution ne les rend pas.
+      </p>
+      <div class="modal-actions">
+        <button class="modal-btn ghost" on:click={() => couronnement = false}>Annuler</button>
+        <button class="modal-btn primary" on:click={couronner}>Débloquer</button>
       </div>
     </div>
   </div>
@@ -317,6 +350,7 @@
   .boss-restants { margin-bottom: 10px; text-align: center; color: var(--gold); }
   .buy-modes { padding: 0; border-bottom: none; }
   .buy-mode { min-height: 44px; }
+  .sacre-offre { margin-top: 10px; }
   .respec { margin-top: 10px; }
   .respec-note { font-size: 0.75rem; text-align: center; color: var(--parchment-dim); }
   .niveaux { margin-bottom: 12px; }
