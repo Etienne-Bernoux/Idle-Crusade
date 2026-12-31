@@ -2,7 +2,7 @@ import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import {
   TREE, BRANCHES, branchNodes, buyNode, buyAllAffordable, costToReach, treeEffects,
-  treeTotalCost, buyEcho, echoCost,
+  treeTotalCost, buyEcho, buyEchoMax, echoCost,
 } from '../../src/lib/tree.js'
 import { BASE_INVENTORY_CAP } from '../../src/lib/reliques.js'
 import { TROOPS } from '../../src/lib/content.js'
@@ -119,6 +119,16 @@ Then('l\'Écho est {string} et l\'Arbre laisse {nombre} Gloire', function (repon
   assert.deepEqual([this.achat, this.arbre.gloire], [reponse, gloire])
 })
 
+When('le maximum de l\'Écho {string} est demandé', function (nom) {
+  const achat = buyEchoMax(branche(nom), this.arbre.owned, this.arbre.echoes, this.arbre.gloire)
+  this.lot = { levels: achat?.levels ?? 0, cost: achat?.cost ?? 0 }
+  Object.assign(this.arbre, achat)
+})
+
+Then('l\'Écho gagne {int} niveaux pour {nombre} Gloire et l\'Arbre laisse {nombre} Gloire', function (niveaux, prix, gloire) {
+  assert.deepEqual([this.lot.levels, this.lot.cost, this.arbre.gloire], [niveaux, prix, gloire])
+})
+
 Then('l\'Écho suivant le niveau {int} coûte {int} Gloire', function (niveau, prix) {
   assert.equal(echoCost(niveau), prix)
 })
@@ -133,6 +143,10 @@ Given('un Arbre encore vierge avec {int} Gloire', function (gloire) {
 
 Given('un Arbre où {string} sont déjà acquis, avec {int} Gloire', function (noms, gloire) {
   this.partie = { gloire, treeNodes: liste(noms) }
+})
+
+Given('un Arbre dont la branche {string} est déjà complète, avec {int} Gloire', function (nom, gloire) {
+  this.partie = { gloire, treeNodes: ['racine', ...branchNodes(branche(nom)).map(n => n.id)] }
 })
 
 Given('l\'Arbre se consulte sur un téléphone', async function () {

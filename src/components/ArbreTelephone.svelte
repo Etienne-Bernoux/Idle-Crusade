@@ -13,6 +13,7 @@
   export let onSelect = () => {}
   export let onBuy = () => {}
   export let onEcho = () => {}
+  export let onEchoMax = () => {}
   export let buyable = 0
   export let onBuyAll = () => {}
   export let onClose = () => {}
@@ -153,7 +154,7 @@
       {/if}
     </div>
 
-    <div class="tree-detail" style:--node-color={selected?.state === 'mystery' ? null : selected?.color}>
+    <div class="tree-detail" class:duo={selected?.lot} style:--node-color={selected?.state === 'mystery' ? null : selected?.color}>
       {#if !selected}
         <div class="tree-detail-desc">Touche un nœud pour voir ce qu'il apporte.</div>
       {:else if selected.state === 'mystery'}
@@ -172,15 +173,24 @@
         {#if selected.state === 'owned'}
           <div class="tree-detail-state acquired">✓ Acquis</div>
         {:else}
-          <button class="modal-btn primary buy" disabled={!selected.affordable}
-            aria-label={selected.affordable ? `Acquérir · 🏆 ${formatNumber(selected.cost)}` : `Il te manque ${formatNumber(selected.cost - gloire)} Gloire`}
-            on:click={() => acquire(() => selected.echo ? onEcho(selected.branch) : onBuy(selected.id))}>
-            {#if selected.affordable}
-              <span>Acquérir</span> <strong>🏆 {formatNumber(selected.cost)}</strong>
-            {:else}
-              <span>Il te manque</span> <strong>{formatNumber(selected.cost - gloire)} Gloire</strong>
+          <div class="buys">
+            <button class="modal-btn primary buy" disabled={!selected.affordable}
+              aria-label={selected.affordable ? `Acquérir · 🏆 ${formatNumber(selected.cost)}` : `Il te manque ${formatNumber(selected.cost - gloire)} Gloire`}
+              on:click={() => acquire(() => selected.echo ? onEcho(selected.branch) : onBuy(selected.id))}>
+              {#if selected.affordable}
+                <span>Acquérir</span> <strong>🏆 {formatNumber(selected.cost)}</strong>
+              {:else}
+                <span>Il te manque</span> <strong>{formatNumber(selected.cost - gloire)} Gloire</strong>
+              {/if}
+            </button>
+            {#if selected.lot}
+              <button class="modal-btn ghost echo-max"
+                aria-label="Max · +{formatNumber(selected.lot.levels)} niveaux · 🏆 {formatNumber(selected.lot.cost)}"
+                on:click={() => acquire(() => onEchoMax(selected.branch))}>
+                <span>⏫ Max +{formatNumber(selected.lot.levels)}</span> <strong>🏆 {formatNumber(selected.lot.cost)}</strong>
+              </button>
             {/if}
-          </button>
+          </div>
         {/if}
       {/if}
     </div>
@@ -396,7 +406,7 @@
   .next-node-gauge { height: 6px; overflow: hidden; background: #0a0805; border-radius: 3px; }
   .next-node-gauge span { display: block; height: 100%; background: var(--gold); transition: width 0.3s; }
 
-  .tree-buy-all, .buy { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+  .tree-buy-all, .buy, .echo-max { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
   .tree-buy-all { width: 84px; padding: 4px; font-size: 0.75rem; }
   .tree-buy-all strong { font-size: 0.95rem; }
 
@@ -418,6 +428,10 @@
   .tree-detail-state.acquired { width: 96px; font-family: 'Cinzel', serif; color: var(--gold); }
   .buy { width: 112px; min-height: 64px; padding: 6px; font-size: 0.86rem; }
   .buy strong { font-size: 1.05rem; }
+  .buys { display: flex; flex: none; flex-direction: column; gap: 4px; }
+  .duo .buy, .echo-max { width: 112px; height: 44px; min-height: 44px; padding: 2px 4px; }
+  .echo-max { font-size: 0.8rem; white-space: nowrap; }
+  .echo-max strong { font-size: 0.95rem; }
 
   @media (max-height: 640px) {
     .tree-phone { gap: 5px; }
@@ -425,6 +439,7 @@
     .tab-depth { display: none; }
     .tree-detail { height: 92px; padding: 4px 10px; }
   }
+  .tree-detail.duo { height: 104px; padding-block: 4px; }
   @media (max-height: 480px) and (min-width: 560px) {
     .tree-phone {
       display: grid;

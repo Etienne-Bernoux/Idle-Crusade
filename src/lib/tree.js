@@ -426,6 +426,19 @@ export function buyEcho(branchId, owned, echoes, gloire) {
   return { gloire: gloire - cost, echoes: { ...echoes, [branchId]: level + 1 } }
 }
 
+export function buyEchoMax(branchId, owned, echoes, gloire) {
+  let step = buyEcho(branchId, owned, echoes, gloire)
+  if (!step) return null
+  let last
+  let levels = 0
+  while (step) {
+    last = step
+    levels += 1
+    step = buyEcho(branchId, owned, last.echoes, last.gloire)
+  }
+  return { ...last, levels, cost: gloire - last.gloire }
+}
+
 export function sanitizeEchoes(raw) {
   const out = {}
   for (const branchId of Object.keys(ECHO_EFFECT)) {

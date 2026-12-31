@@ -5,7 +5,7 @@ import {
   nodeById, branchNodes, requirementsOf, isUnlockable, buyNode, buyAllAffordable,
   totalSpent, treeTotalCost, costToReach, treeEffects,
   migrateFromMetaLevels, migrateFromLinearTree, migrateFromTwoLimbTree,
-  isBranchComplete, echoCost, buyEcho, sanitizeEchoes, ECHO_BASE_COST, ECHO_COST_GROWTH,
+  isBranchComplete, echoCost, buyEcho, buyEchoMax, sanitizeEchoes, ECHO_BASE_COST, ECHO_COST_GROWTH,
 } from './tree.js'
 
 const allOf = (branch) => branchNodes(branch).map(n => n.id)
@@ -360,6 +360,29 @@ test('l Écho est un puits SANS FIN : le coût suit toujours la Gloire disponibl
   let spent = 0
   for (let i = 0; i < 40; i++) { spent += echoCost(level); level++ }
   assert.ok(spent > treeTotalCost() * 100, `40 Échos absorbent ${spent} Gloire`)
+})
+
+test('buyEchoMax ne rend rien sans la Gloire d un niveau, ni sur une branche incomplète ou inconnue', () => {
+  assert.equal(buyEchoMax('guerre', allOf('guerre'), {}, ECHO_BASE_COST - 1), null)
+  assert.equal(buyEchoMax('guerre', allOf('guerre').slice(0, -1), {}, 1e9), null)
+  assert.equal(buyEchoMax('nawak', [], {}, 1e9), null)
+})
+
+test('buyEchoMax prend un seul niveau quand la Gloire n en paie qu un', () => {
+  const res = buyEchoMax('guerre', allOf('guerre'), {}, ECHO_BASE_COST + 10)
+  assert.deepEqual(res, { gloire: 10, echoes: { guerre: 1 }, levels: 1, cost: ECHO_BASE_COST })
+})
+
+test('buyEchoMax vaut buyEcho répété, sans toucher aux autres Échos ni muter', () => {
+  const owned = allOf('guerre')
+  const echoes = { guerre: 2, fortune: 4 }
+  let step = { gloire: 1e9, echoes }
+  let levels = 0
+  for (let next; (next = buyEcho('guerre', owned, step.echoes, step.gloire)); levels++) step = next
+  const res = buyEchoMax('guerre', owned, echoes, 1e9)
+  assert.ok(levels > 20)
+  assert.deepEqual(res, { ...step, levels, cost: 1e9 - step.gloire })
+  assert.deepEqual(echoes, { guerre: 2, fortune: 4 })
 })
 
 test('sanitizeEchoes écarte branches inconnues et valeurs absurdes', () => {

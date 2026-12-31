@@ -15,6 +15,7 @@
   export let onSelect = () => {}
   export let onBuy = () => {}
   export let onEcho = () => {}
+  export let onEchoMax = () => {}
   export let buyable = 0
   export let onBuyAll = () => {}
   export let onClose = () => {}
@@ -88,7 +89,7 @@
 
 <div class="modal-backdrop" class:phone transition:fade={{ duration: 200 }} use:fermable={onClose}>
   {#if phone}
-    <ArbreTelephone {gloire} {columns} {view} {next} {selected} {onSelect} {onBuy} {onEcho} {buyable} {onBuyAll} {onClose} {dort} />
+    <ArbreTelephone {gloire} {columns} {view} {next} {selected} {onSelect} {onBuy} {onEcho} {onEchoMax} {buyable} {onBuyAll} {onClose} {dort} />
   {:else}
     <div class="modal tree-modal">
       <div class="modal-title display">🌳 Arbre de Gloire</div>
@@ -194,6 +195,11 @@
                   Il te manque {formatNumber(selected.cost - gloire)} Gloire
                 {/if}
               </button>
+              {#if selected.lot}
+                <button class="modal-btn ghost echo-max" on:click={() => onEchoMax(selected.branch)}>
+                  ⏫ Max · +{formatNumber(selected.lot.levels)} niveaux · <span>🏆 {formatNumber(selected.lot.cost)}</span>
+                </button>
+              {/if}
             {/if}
           {/if}
         </div>
@@ -340,6 +346,8 @@
   .tree-detail-name { font-family: 'Cinzel', serif; font-size: 1rem; color: var(--node-color, var(--parchment)); }
   .tree-detail-limb { font-size: 0.75rem; color: var(--parchment-dim); font-style: italic; }
   .tree-detail-desc { margin: 4px 0 10px; font-size: 0.9rem; color: var(--parchment); }
+  .echo-max { display: block; margin: 8px auto 0; }
+  .echo-max span { white-space: nowrap; }
   .tree-detail-state { font-size: 0.85rem; color: var(--parchment-dim); }
   .tree-detail-state.acquired { color: var(--gold); font-family: 'Cinzel', serif; }
   .tree-detail-hint { font-size: 0.85rem; color: var(--parchment-dim); font-style: italic; padding: 22px 0; }

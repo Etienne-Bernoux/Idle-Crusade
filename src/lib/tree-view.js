@@ -1,4 +1,4 @@
-import { TREE, BRANCHES, isUnlockable, isBranchComplete, echoCost, costToReach, ECHO_PCT } from './tree.js'
+import { TREE, BRANCHES, isUnlockable, isBranchComplete, echoCost, costToReach, ECHO_PCT, buyEchoMax } from './tree.js'
 
 export const RING_MIN = 104
 export const RING = 58
@@ -37,11 +37,12 @@ function echoNode(branch, owned, echoes, gloire) {
   const level = echoes[branch.id] ?? 0
   const cost = echoCost(level)
   const open = isBranchComplete(branch.id, owned)
+  const max = buyEchoMax(branch.id, owned, echoes, gloire)
   const state = open ? 'open' : limbEnds(branch.id).some(n => owned.includes(n.id)) ? 'mystery' : 'hidden'
   return {
     id: echoId(branch.id), branch: branch.id, echo: true, level, cost, reach: cost, state,
     name: `Écho ${branch.name}`, desc: `${ECHO_DESC[branch.id]}, sans fin`, sprite: branch.sprite, color: branch.color,
-    affordable: open && gloire >= cost, y: ECHO_RING, ...place(axisOf(branch.id), ECHO_RING),
+    affordable: open && gloire >= cost, lot: max?.levels >= 2 ? max : null, y: ECHO_RING, ...place(axisOf(branch.id), ECHO_RING),
   }
 }
 

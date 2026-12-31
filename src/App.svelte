@@ -70,7 +70,7 @@
     applyRelicMult, relicDamageMult, warCryDurationMult, sumEffects, maxForgeLevel, nextForgeCap, forgeCost, forgeRelique, forgeReliqueMax, sacrificeCandidates, sacrificeRelique, SACRIFICE_COUNT,
     stackInventory } from './lib/reliques.js'
   import { PRESTIGE_MIN_ZONES, gloireGain, rarityWeights } from './lib/prestige.js'
-  import { BRANCHES, treeEffects, buyNode, buyAllAffordable, nodeById, buyEcho, sanitizeEchoes, branchNodes } from './lib/tree.js'
+  import { BRANCHES, treeEffects, buyNode, buyAllAffordable, nodeById, buyEcho, buyEchoMax, sanitizeEchoes, branchNodes } from './lib/tree.js'
   import { treeView, nextNode } from './lib/tree-view.js'
   import { wornReliques, haloMult, bannerMult, rageMult, blazeMult, chargeTicks, awakenedHp, reapedHp, drawGolden,
     featMult, stretchSurge, fanfareSurge } from './lib/wonders.js'
@@ -1688,8 +1688,8 @@
 
   $: treeAchetables = buyAllAffordable(treeNodes, gloire).bought.length
 
-  function buyBranchEcho(branchId) {
-    const res = buyEcho(branchId, treeNodes, echoes, gloire)
+  function buyBranchEcho(branchId, buy = buyEcho) {
+    const res = buy(branchId, treeNodes, echoes, gloire)
     if (!res) return
     gloire = res.gloire
     echoes = res.echoes
@@ -3112,7 +3112,7 @@
 
   {#if showArbre}
     <ArbreModal {gloire} columns={treeColumns} view={treeRender} next={treeNext} selected={treeSelected}
-      onSelect={id => selectedNodeId = id} onBuy={buyTreeNode} onEcho={buyBranchEcho}
+      onSelect={id => selectedNodeId = id} onBuy={buyTreeNode} onEcho={buyBranchEcho} onEchoMax={id => buyBranchEcho(id, buyEchoMax)}
       buyable={treeAchetables} onBuyAll={buyAllTreeNodes}
       dort={sermentEffects(serment?.id).sansArbre}
       onClose={() => showArbre = false} />

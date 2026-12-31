@@ -86,3 +86,13 @@ Fonctionnalité: Dépenser sa Gloire sur l'écran de l'Arbre
     Quand j'ouvre l'écran "Arbre"
     Et je clique sur "Cierge de Croisade"
     Alors l'écran affiche "Il te manque 3 Gloire"
+
+  @navigateur
+  Scénario: Le Max monte un Écho de plusieurs niveaux d'un seul geste
+    Étant donné un Arbre dont la branche "Guerre" est déjà complète, avec 5000 Gloire
+    Et le jeu est ouvert
+    Quand j'ouvre l'écran "Arbre"
+    Et je clique sur "Écho Guerre"
+    Et je clique sur "⏫ Max · +3 niveaux · 🏆 4 750"
+    Alors l'écran affiche "niveau 3"
+    Et l'Arbre affiche 250 Gloire à dépenser

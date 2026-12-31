@@ -150,6 +150,23 @@ Fonctionnalité: L'Arbre de Gloire
       | 3      | 3375 |
       | 4      | 5062 |
 
+  Plan du Scénario: Le Max d'un Écho prend d'un geste tous les niveaux que la Gloire paie
+    Étant donné un Arbre où la branche "Guerre" est complète, avec <gloire> Gloire
+    Quand le maximum de l'Écho "Guerre" est demandé
+    Alors l'Écho gagne <niveaux> niveaux pour <prix> Gloire et l'Arbre laisse <reste> Gloire
+
+    Exemples:
+      | gloire | niveaux | prix  | reste |
+      | 999    | 0       | 0     | 999   |
+      | 1 000  | 1       | 1000  | 0     |
+      | 5 000  | 3       | 4750  | 250   |
+      | 30 000 | 6       | 20780 | 9220  |
+
+  Scénario: Le Max d'un Écho demande une branche complète
+    Étant donné un Arbre où la branche "Guerre" est complète sauf "Coup de Grâce", avec 5 000 Gloire
+    Quand le maximum de l'Écho "Guerre" est demandé
+    Alors l'Écho gagne 0 niveaux pour 0 Gloire et l'Arbre laisse 5 000 Gloire
+
   Plan du Scénario: Chaque niveau d'Écho ajoute 25 % à sa branche
     Alors l'Écho "<branche>" au niveau 2 multiplie "<effet>" par 1,5
 

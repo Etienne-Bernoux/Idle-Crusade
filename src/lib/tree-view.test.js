@@ -99,3 +99,11 @@ test('un onglet s ouvre sur son nœud ouvert le moins cher, sinon sur son mystè
   assert.equal(focus(TREE.map(n => n.id), 'croisade'), echoId('croisade'))
   assert.equal(focus(TREE.map(n => n.id), TRUNK), 'racine')
 })
+
+test('l Echo ne propose un lot qu a partir de deux niveaux a portee', () => {
+  const owned = TREE.map(n => n.id)
+  const lot = gloire => treeView(owned, {}, gloire).nodes.find(n => n.id === echoId('guerre')).lot
+  assert.equal(lot(999), null)
+  assert.equal(lot(2499), null)
+  assert.deepEqual([lot(2500).levels, lot(2500).cost], [2, 2500])
+})
