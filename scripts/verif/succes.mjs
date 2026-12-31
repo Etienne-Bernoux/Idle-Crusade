@@ -123,7 +123,7 @@ titre('4. Ce que la partie porte déjà est crédité à l’ouverture')
   const { ctx, page, erreurs } = await ouvrir(navigateur, SAVE({
     equipped: MEUTE, sceaux: { pelerin: 15 }, tir: { mult: 1, ticks: 0, recharge: 0, record: 2400 },
     departAchete: true, runDepart: 30, currentZone: 30, zonesUnlocked: 30, zonesCleared: 29, deepestEver: 40,
-    legendTroops: ['jacquerie'], troopUpgrades: { paysan: 12 },
+    legendTroops: ['jacquerie'], troopUpgrades: { paysan: 16 },
   }))
   for (const id of ['air-de-famille', 'familles-completes-1', 'premiere-mythique', 'premier-sceau', 'oeil-de-lynx',
     'depart-choisi', 'depart-lointain', 'troupes-legendaires-1', 'legende-vivante']) {
@@ -169,7 +169,7 @@ titre('7. Un pouvoir légendaire vu à l’écran vaut son exploit')
 {
   const { ctx, page, erreurs } = await ouvrir(navigateur, SAVE({
     currentZone: 2, zonesUnlocked: 2, deepestEver: 2, wave: 1, counts: { paysan: 1, chevalier: 10 },
-    legendTroops: ['charge'], troopUpgrades: { chevalier: 12 },
+    legendTroops: ['charge'], troopUpgrades: { chevalier: 16 },
   }))
   ck('la Grande Charge est retenue', await gagne(page, 'pouvoir-charge'))
   ck('aucune erreur', erreurs.length === 0, erreurs[0])

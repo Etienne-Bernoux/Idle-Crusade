@@ -1,6 +1,6 @@
 import { chromium, URL_JEU, ck, titre, bilan, SAVE, ouvrir, save, jusqua } from './_socle.mjs'
 import { zoneAt } from '../../src/lib/content.js'
-import { RANK_LEVELS } from '../../src/lib/upgrades.js'
+import { LEGEND_LEVEL, RANK_LEVELS } from '../../src/lib/upgrades.js'
 import { TROOP_ORDER } from '../../src/lib/content.js'
 
 const CLICHES = process.argv[4] ?? null
@@ -8,9 +8,10 @@ const TEL = { width: 375, height: 812, hasTouch: true, isMobile: true }
 const BUREAU = { width: 1280, height: 900 }
 const VUES = { '375': TEL, '1280': BUREAU }
 
-const DERNIER_RANG = Object.fromEntries(TROOP_ORDER.map(id => [id, RANK_LEVELS.at(-1)]))
+const QUATRIEME = Object.fromEntries(TROOP_ORDER.map(id => [id, LEGEND_LEVEL]))
+const TROISIEME = Object.fromEntries(TROOP_ORDER.map(id => [id, RANK_LEVELS.at(-1)]))
 const partie = (o = {}) => SAVE({
-  troopUpgrades: DERNIER_RANG,
+  troopUpgrades: QUATRIEME,
   currentZone: 14, zonesUnlocked: 14, zonesCleared: 13, deepestEver: 14, legendeDeepest: 14, legendeCount: 1,
   counts: { paysan: 1, soldat: 1, chevalier: 1, champion: 1, paladin: 1 }, ...o,
 })
@@ -70,22 +71,13 @@ const navigateur = await chromium.launch({ channel: 'chrome', headless: true })
 
 for (const [largeur, vue] of Object.entries(VUES)) {
   titre(`Écran de la Légende (${largeur} px)`)
-  const sans = await ouvrir(navigateur, partie({ legendePoints: 550, troopUpgrades: {} }), vue)
-  await sans.page.locator('.header-btn', { hasText: 'Légende' }).click()
-  await sans.page.getByRole('tab', { name: 'Troupes' }).click()
-  await sans.page.waitForSelector('.troupes-legende')
-  const manques = await sans.page.locator('.troupe-manque').allTextContents()
-  ck('sans trois étoiles, aucune n\'est achetable', await sans.page.locator('.troupe-bouton:not(:disabled)').count() === 0)
-  ck('chaque carte dit ce qui manque', manques.length === 5 && manques[0] === 'Il faut d\'abord trois étoiles au Paysan', manques[0])
-  await sans.page.waitForTimeout(500)
-  await cliche(sans.page, `legende-sans-etoiles-${largeur}`)
-  await sans.ctx.close()
-
-  const { ctx, page, erreurs } = await ouvrir(navigateur, partie({ legendePoints: 550 }), vue)
+  const { ctx, page, erreurs } = await ouvrir(navigateur, partie({ legendePoints: 550, troopUpgrades: {} }), vue)
   await page.locator('.header-btn', { hasText: 'Légende' }).click()
   await page.getByRole('tab', { name: 'Troupes' }).click()
   await page.waitForSelector('.troupes-legende')
   await jusqua(page, () => page.evaluate(() => [...document.querySelectorAll('.troupe img')].every(i => i.complete && i.naturalWidth > 0)), { pas: 100 })
+  const ouvre = await page.locator('.troupe-ouvre').allTextContents()
+  ck('chaque carte dit ce qu\'elle ouvre, sans rien exiger', ouvre.length === 5 && ouvre[0].includes('trois entraînements de plus et la 4ᵉ étoile du Paysan'), ouvre[0])
   const mesure = await page.evaluate(() => {
     const boutons = [...document.querySelectorAll('.troupe-bouton')].map(b => b.getBoundingClientRect().height)
     const modale = document.querySelector('.troupes-legende').closest('.modal')
@@ -118,27 +110,23 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   }
   const apres = await save(page)
   ck('cinq achats enregistrés aussitôt', apres.legendePoints === 50 && apres.legendTroops.join() === 'jacquerie,lances,charge,geant,jugement', `${apres.legendePoints} ${apres.legendTroops}`)
-  ck('aucune carte endormie à trois étoiles', await page.locator('.troupe-sommeil').count() === 0)
-  await jusqua(page, async () => await page.locator('.evolution').count() === 0)
+  const sommeils = await page.locator('.troupe-sommeil').allTextContents()
+  ck('les cinq cartes attendent la 4ᵉ étoile', sommeils.length === 5 && sommeils[0].includes('S\'éveille à la 4ᵉ étoile du Paysan'), sommeils[0])
+  ck('débloquer ne joue aucune évolution', await page.locator('.evolution').count() === 0)
   ck('aucun débordement après achat', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.locator('.troupe[data-legende="jacquerie"]').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
   await cliche(page, `legende-achetee-${largeur}`)
   ck('aucune erreur', erreurs.length === 0, erreurs[0])
   await ctx.close()
 
-  titre(`Quatrième étoile depuis Améliorer (${largeur} px)`)
-  const forge = await ouvrir(navigateur, partie({ legendePoints: 150 }), vue)
-  const fiche = forge.page.locator('.barracks-troop[data-troop="paysan"]')
   const rang = (lieu) => lieu.locator('.stars').getAttribute('aria-label')
   const ouvrirForge = async (p) => {
     await p.locator('.header-btn', { hasText: 'Améliorer' }).click()
     await p.waitForSelector('.barracks-list')
     await p.waitForTimeout(400)
   }
-  await ouvrirForge(forge.page)
-  ck('quatre étoiles dont trois allumées', await rang(fiche.locator('.barracks-role')) === 'Rang 3 sur 4')
-  ck('le bouton propose de faire évoluer contre 100 points', (await fiche.locator('.barracks-train').innerText()).includes('100 points de Légende'))
-  await cliche(forge.page, `ameliorer-offre-${largeur}`)
-  const mesureForge = () => forge.page.evaluate(() => {
+  const mesureForge = (p) => p.evaluate(() => {
     const modale = document.querySelector('.barracks-list').closest('.modal')
     return {
       deborde: document.documentElement.scrollWidth > innerWidth || modale.scrollWidth > modale.clientWidth,
@@ -146,24 +134,42 @@ for (const [largeur, vue] of Object.entries(VUES)) {
       min: Math.min(...[...modale.querySelectorAll('button')].map(b => b.getBoundingClientRect().height)),
     }
   })
-  const avantAchat = await mesureForge()
-  ck('offre : sans débordement, 12 px et 44 px au moins', !avantAchat.deborde && avantAchat.petits === 0 && avantAchat.min >= 44, JSON.stringify(avantAchat))
+  const propre = (m) => !m.deborde && m.petits === 0 && m.min >= 44
+
+  titre(`Améliorer, troupe non débloquée (${largeur} px)`)
+  const ferme = await ouvrir(navigateur, partie({ legendePoints: 150, troopUpgrades: TROISIEME, gold: 1e12 }), vue)
+  await ouvrirForge(ferme.page)
+  const close = ferme.page.locator('.barracks-troop[data-troop="paysan"]')
+  ck('la quatrième étoile est grisée', await close.locator('.barracks-role .fourth.missing').count() === 1 && await close.locator('.pip').count() === 13)
+  ck('une ligne renvoie à l\'écran Légende', (await close.locator('.barracks-sommeil').innerText()).includes('se débloque à l\'écran Légende, 100 points'))
+  ck('l\'entraînement s\'arrête à 12, sans achat', await close.locator('.barracks-train').isDisabled() && await close.locator('.barracks-max').count() === 0 && (await close.locator('.barracks-train').innerText()).includes('Entraînement au maximum'))
+  const mesureFermee = await mesureForge(ferme.page)
+  ck('sans débordement, 12 px et 44 px au moins', propre(mesureFermee), JSON.stringify(mesureFermee))
+  await cliche(ferme.page, `ameliorer-verrouillee-${largeur}`)
+  await ferme.ctx.close()
+
+  titre(`Améliorer, troupe débloquée (${largeur} px)`)
+  const forge = await ouvrir(navigateur, partie({ legendTroops: ['jacquerie'], troopUpgrades: { ...TROISIEME, paysan: 13 }, gold: 1e12 }), vue)
+  const fiche = forge.page.locator('.barracks-troop[data-troop="paysan"]')
+  await ouvrirForge(forge.page)
+  ck('quinze pastilles et l\'étoile violette', await fiche.locator('.pip').count() === 16 && await fiche.locator('.pip.done').count() === 13 && await fiche.locator('.pip.fourth.asleep').count() === 1)
+  const pastilles = await fiche.locator('.pip').evaluateAll(els => els.map(e => e.getBoundingClientRect().width))
+  ck('chaque pastille reste visible', pastilles.every(l => l >= 6), pastilles.map(Math.round).join(' '))
+  const mesureOuverte = await mesureForge(forge.page)
+  ck('sans débordement, 12 px et 44 px au moins', propre(mesureOuverte), JSON.stringify(mesureOuverte))
+  await cliche(forge.page, `ameliorer-en-cours-${largeur}`)
   await fiche.locator('.barracks-train').click()
-  await forge.page.waitForSelector('.modal.deblocage')
-  await forge.page.waitForTimeout(400)
-  await cliche(forge.page, `ameliorer-confirmation-${largeur}`)
-  await forge.page.keyboard.press('Escape')
-  await forge.page.waitForSelector('.modal.deblocage', { state: 'detached' })
-  ck('Échap annule sans fermer Améliorer ni dépenser', await forge.page.locator('.barracks-list').count() === 1 && (await save(forge.page)).legendePoints === 150)
   await fiche.locator('.barracks-train').click()
-  await forge.page.locator('.modal.deblocage .primary').click()
+  ck('au niveau 15 l\'étoile dort encore', await rang(fiche.locator('.barracks-role')) === 'Rang 3 sur 4, quatrième étoile endormie', await rang(fiche.locator('.barracks-role')))
+  ck('le bouton propose de faire évoluer en or', (await fiche.locator('.barracks-train').innerText()).includes('Faire évoluer'))
+  await fiche.locator('.barracks-train').click()
   await forge.page.locator('.evolution[data-etoile="awake"]').waitFor()
   ck('la scène dévoile le costume', /_legende/.test(await forge.page.locator('.evolution-figure img').getAttribute('src')))
   await forge.page.waitForTimeout(1000)
   await cliche(forge.page, `ameliorer-evolution-${largeur}`)
   await jusqua(forge.page, async () => await forge.page.locator('.evolution').count() === 0)
   ck('quatre étoiles sur quatre', await rang(fiche.locator('.barracks-role')) === 'Rang 4 sur 4')
-  ck('100 points dépensés', (await save(forge.page)).legendePoints === 50)
+  ck('le niveau 16 est sauvé', await jusqua(forge.page, async () => (await save(forge.page)).troopUpgrades.paysan === LEGEND_LEVEL))
   await cliche(forge.page, `ameliorer-apres-${largeur}`)
   await forge.page.locator('.modal-btn', { hasText: 'Fermer' }).click()
   await forge.page.waitForSelector('.modal', { state: 'detached' })
@@ -174,7 +180,7 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   ck('aucune erreur', forge.erreurs.length === 0, forge.erreurs[0])
   await forge.ctx.close()
 
-  titre(`Ancienne partie sous trois étoiles (${largeur} px)`)
+  titre(`Ancienne partie déjà payée, sous la 4ᵉ étoile (${largeur} px)`)
   const dort = await ouvrir(navigateur, partie({ legendTroops: ['jacquerie'], troopUpgrades: { paysan: RANK_LEVELS[1] } }), vue)
   await ouvrirForge(dort.page)
   const endormie = dort.page.locator('.barracks-troop[data-troop="paysan"]')
@@ -185,23 +191,24 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   await dort.page.locator('.header-btn', { hasText: 'Légende' }).click()
   await dort.page.getByRole('tab', { name: 'Troupes' }).click()
   const sommeil = await dort.page.locator('.troupe-sommeil').allTextContents()
-  ck('la carte dit qu\'elle attend les trois étoiles', sommeil.length === 1 && sommeil[0].includes('S\'allume aux trois étoiles du Paysan'), sommeil[0])
+  ck('la carte dit qu\'elle attend la 4ᵉ étoile', sommeil.length === 1 && sommeil[0].includes('S\'éveille à la 4ᵉ étoile du Paysan'), sommeil[0])
+  await dort.page.locator('.troupe[data-legende="jacquerie"]').scrollIntoViewIfNeeded()
   await dort.page.waitForTimeout(500)
   await cliche(dort.page, `legende-endormie-${largeur}`)
   await dort.ctx.close()
 
   titre(`Costumes dans l'armée (${largeur} px)`)
   const TOUTES = ['jacquerie', 'lances', 'charge', 'geant', 'jugement']
-  const simple = await ouvrir(navigateur, partie({ legendTroops: TOUTES, troopUpgrades: {} }), vue)
+  const simple = await ouvrir(navigateur, partie({ legendTroops: TOUTES, troopUpgrades: Object.fromEntries(TROOP_ORDER.map(id => [id, LEGEND_LEVEL - 1])) }), vue)
   await simple.page.waitForTimeout(2500)
   const aucun = await costumes(simple.page)
-  ck('sous le dernier rang, chaque troupe garde son apparence', aucun.length === 0, aucun.join(' '))
+  ck('sous la 4ᵉ étoile, chaque troupe garde son apparence', aucun.length === 0, aucun.join(' '))
   await cliche(simple.page, `armee-sous-le-rang-${largeur}`, { fullPage: true })
   await simple.ctx.close()
   const armee = await ouvrir(navigateur, partie({ legendTroops: TOUTES }), vue)
   await jusqua(armee.page, async () => (await costumes(armee.page)).length === 5)
   const vus = await costumes(armee.page)
-  ck('au dernier rang les cinq costumes paraissent', vus.length === 5, vus.join(' '))
+  ck('à la 4ᵉ étoile les cinq costumes paraissent', vus.length === 5, vus.join(' '))
   await armee.page.waitForTimeout(2500)
   const largeurs = await armee.page.evaluate(() => [...document.querySelectorAll('.army-stars .stars')].map(e => Math.round(e.getBoundingClientRect().width)))
   ck('quatre étoiles ne prennent pas plus de place que trois (28 px)', largeurs.length === 5 && largeurs.every(l => l <= 28), largeurs.join(' '))
@@ -315,9 +322,9 @@ for (const [id, pct, reste] of [['lances', 75, 67], ['geant', 58, 33]]) {
   await ctx.close()
 }
 
-titre('Sous le dernier rang : achetée mais endormie')
+titre('Sous la 4ᵉ étoile : débloquée mais endormie')
 {
-  const SOUS_LE_RANG = Object.fromEntries(TROOP_ORDER.map(id => [id, RANK_LEVELS.at(-1) - 1]))
+  const SOUS_LE_RANG = Object.fromEntries(TROOP_ORDER.map(id => [id, LEGEND_LEVEL - 1]))
   const toutes = ['jacquerie', 'lances', 'charge', 'geant', 'jugement']
   for (const depart of [1, 5]) {
     const { ctx, page } = await ouvrir(navigateur, partie({ legendTroops: toutes, troopUpgrades: SOUS_LE_RANG, wave: depart }))
