@@ -124,6 +124,7 @@ export function serialize(state) {
     currentZone: state.currentZone ?? 1,
     wave: state.wave ?? 1,
     mobIdx: state.mobIdx ?? 0,
+    horde: state.horde ?? null,
     enemyName: state.enemyName ?? null,
     enemyHp: state.enemyHp ?? null,
     bossFired: state.bossFired ?? null,

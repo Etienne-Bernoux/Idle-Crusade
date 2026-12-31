@@ -11,7 +11,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
   assert.deepEqual(Object.keys(out).sort(), [
     'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossCrushed', 'bossFired', 'bossJudged', 'bossKills', 'bossMissed',
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'departAchete', 'departChoisi', 'dragonAchete', 'dragonBoss', 'dragonEcailles', 'dragonNiveau', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'exploits', 'forgeCount',
-    'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendBiomes', 'legendTroops', 'legendaryFound', 'legendeCount',
+    'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'horde', 'inventory', 'legendBiomes', 'legendTroops', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
     'pantheon', 'pantheonRespecUsed', 'prestigeCount', 'repos', 'runDepart', 'sacre', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',

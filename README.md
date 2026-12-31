@@ -9,7 +9,7 @@ Jouer : <https://etienne-bernoux.github.io/Idle-Crusade/>
 ## Dans le jeu
 
 - **Armée** : 5 troupes (Paysan, Soldat, Chevalier, Champion, Paladin), paliers de recrues, un entraînement payé en or dont les rôles évoluent, compagnonnages entre deux troupes
-- **Combat** : 5 zones qui recommencent plus fortes à chaque tour, carrefour à l'entrée d'une zone, boss dont on pare les annonces, 5 compétences, Frappe jouée en rythme, règles de tour à partir de la zone 11
+- **Combat** : 5 zones qui recommencent plus fortes à chaque tour, carrefour à l'entrée d'une zone, boss dont on pare les annonces, 5 compétences, Frappe jouée en rythme, règles de tour à partir de la zone 11, et après la première Légende la Horde qui réunit les vagues qu'on écrase d'un coup
 - **Moments** : visiteurs à attraper et leurs élans, Pas de tir
 - **Reliques** : 24 sortes à porter, forger et fusionner, avec patine, familles et rang mythique
 - **Croisade** : Arbre de Gloire et ses Échos, Vœux, Serments et leurs Sceaux

@@ -102,6 +102,8 @@
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades, trainTroopMax, RANK_LEVELS } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
   import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
+  import { hordeSize, hordeHolds, hordeFoes, drawHordeGolden, hordeEnemy, sanitizeHorde } from './lib/horde.js'
+  import HordePack from './components/HordePack.svelte'
   import { ecouler, retourner, sableCoule, verreArme, reserveDuSable, reprendre } from './lib/sablier.js'
   import { POUVOIRS, pouvoirsActifs, placesEnPlus, sommeilDuPouvoir } from './lib/pouvoirs.js'
   import Sablier from './components/Sablier.svelte'
@@ -204,6 +206,8 @@
   let enemy = zoneOf(1).mobs[0]
   let enemyHp = enemy.hpMax
   let isBoss = false
+  let horde = null
+  let hordeArrive = false
   let isHit = false
   let isRespawning = false
   let verre = null
@@ -1042,14 +1046,29 @@
     return scaled
   }
 
+  function hordeAt(after, vagues, dorees, goldenMult) {
+    const { mobs } = zoneOf(currentZone, biome, voie)
+    return hordeEnemy(hordeFoes(mobs, after, vagues).map(scaledEnemy), dorees, goldenMult)
+  }
+
   let respawnId = 0
   function spawnNextEnemy(withAnim = false) {
     respawnId++
     const fx = currentMeta()
     const z = zoneOf(currentZone, biome, voie)
+    if (!hordeHolds(horde, { legendeCount, wave, waves: z.waves })) horde = null
     if (wave === z.waves) {
       enemy = scaledEnemy(z.boss)
       isBoss = true
+    } else if (horde) {
+      if (!horde.dorees) {
+        const draw = drawHordeGolden(fx, vein, horde.vagues)
+        horde = { ...horde, dorees: draw.dorees }
+        vein = draw.vein
+      }
+      enemy = hordeAt(mobIdx, horde.vagues, horde.dorees, fx.goldenMult)
+      mobIdx = (mobIdx + horde.vagues) % z.mobs.length
+      isBoss = false
     } else {
       mobIdx = (mobIdx + 1) % z.mobs.length
       enemy = scaledEnemy(z.mobs[mobIdx])
@@ -1063,10 +1082,12 @@
       enemyHp = awakenedHp(enemy.hpMax, fx.awakenPct, relics)
       if (withAnim && enemyHp < enemy.hpMax) pushPop('awaken', fx.awakenPct * relics, 0)
     } else {
-      mined = fx.goldenMult > 1 && vein > 0
-      const draw = drawGolden(fx, vein)
-      golden = draw.golden
-      vein = draw.vein
+      if (!enemy.horde) {
+        mined = fx.goldenMult > 1 && vein > 0
+        const draw = drawGolden(fx, vein)
+        golden = draw.golden
+        vein = draw.vein
+      }
       enemyHp = reapedHp(enemy.hpMax, fx.reapPct, surplus)
       if (withAnim && enemyHp < enemy.hpMax) {
         pushPop('reap', enemy.hpMax - enemyHp, 0)
@@ -1086,6 +1107,7 @@
     bossJudged = false
     herald = null
     brulure = null
+    hordeArrive = !!enemy.horde && withAnim
     armerLeSablier()
   }
 
@@ -1093,7 +1115,7 @@
     pvDepart = enemyHp
     pvPerdu = 0
     const { sable } = regleIci()
-    const arme = sable ? verreArme(isBoss ? sable.ticksBoss : sable.ticks, reserve, pouvoirsIci()) : null
+    const arme = sable ? verreArme(isBoss ? sable.ticksBoss : sable.ticks * (enemy.horde ?? 1), reserve, pouvoirsIci()) : null
     reserve = 0
     sableDeReserve = arme ? arme.recu : 0
     verre = arme ? arme.verre : null
@@ -1136,8 +1158,13 @@
     const z = zoneOf(currentZone, biome, voie)
     const boss = wave === z.waves
     mobIdx = savedMobIdx(saved, z.mobs.length) ?? 0
-    const hp = savedEnemyHp(saved, scaledEnemy(boss ? z.boss : z.mobs[mobIdx]))
-    if (hp !== null && !boss) mobIdx = (mobIdx + z.mobs.length - 1) % z.mobs.length
+    const tenue = hordeHolds(horde, { legendeCount, wave, waves: z.waves }) ? horde : null
+    const recul = tenue?.vagues ?? 1
+    const attendu = boss ? scaledEnemy(z.boss)
+      : tenue ? hordeAt(mobIdx - recul, recul, tenue.dorees ?? [], currentMeta().goldenMult)
+      : scaledEnemy(z.mobs[mobIdx])
+    const hp = savedEnemyHp(saved, attendu)
+    if (hp !== null && !boss) mobIdx = ((mobIdx - recul) % z.mobs.length + z.mobs.length) % z.mobs.length
     spawnNextEnemy()
     if (hp === null) return
     enemyHp = hp
@@ -1612,6 +1639,7 @@
     manche = null
     currentZone = depart
     wave = 1
+    horde = null
     zonesUnlocked = depart
     zonesCleared = depart - 1
     wavesCleared = 0
@@ -1675,6 +1703,7 @@
     manche = null
     currentZone = runDepart
     wave = 1
+    horde = null
     zonesUnlocked = runDepart
     zonesCleared = runDepart - 1
     wavesCleared = 0
@@ -2096,14 +2125,14 @@
     } else if (VISITEURS[id].elan || id === 'corbeau') {
       liberer(id)
     } else if (VISITEURS[id].chaine) {
-      const butin = butinColombe(revenuCourant(), recompense(enemy.gold, 1, 1), rang)
+      const butin = butinColombe(revenuCourant(), recompense(enemy.goldUnite ?? enemy.gold, 1, 1), rang)
       gold += butin
       goldTotal += butin
       pushPop('visiteur', `🕊️ +${formatNumber(butin)} or !`, 0)
       sonner('succes')
       if (rang < COLOMBE_MAX) montrerVisiteur(id, rang + 1)
     } else if (id === 'oie') {
-      const butin = butinOie(revenuCourant(), recompense(enemy.gold, 1, 1))
+      const butin = butinOie(revenuCourant(), recompense(enemy.goldUnite ?? enemy.gold, 1, 1))
       gold += butin
       goldTotal += butin
       pushPop('visiteur', `🪿 +${formatNumber(butin)} or !`, 0)
@@ -2394,8 +2423,11 @@
     // Le plancher de 1 dégât de computeHit() existe pour qu'une armure épaisse
     // ne bloque jamais un joueur qui a des troupes ; appliqué à une armée VIDE,
     // il grignotait l'ennemi tout seul et rendait le clic facultatif.
-    const emporte = lancerPouvoirs(surge, withAnim)
-    if (armeeDps > 0 && !emporte) {
+    const arrive = hordeArrive && withAnim
+    hordeArrive = false
+    const emporte = !arrive && lancerPouvoirs(surge, withAnim)
+    let coupDArmee = 0
+    if (armeeDps > 0 && !emporte && !arrive) {
       // le hasard du jeu, c'est le critique, et il est visible.
       const charge = chargeNow()
       const blow = techniqueBlow(techniques, { beat: ++techniqueBeat, strikes, isBoss, armorPct: enemy.armor })
@@ -2407,6 +2439,7 @@
         charge: charge ? 1 + meta.chargeBonus : 1,
       }, blow)
       const dmg = hit.damage
+      coupDArmee = dmg
       if (hit.crit) critCount += 1
       surplus = Math.max(0, dmg - Math.max(0, enemyHp))
       enemyHp -= dmg
@@ -2443,14 +2476,15 @@
       const earned = recompense(enemy.gold, product(fervorChain(surge)))
       gold += earned
       goldTotal += earned
-      wavesCleared += 1
-      wavesTotal += 1
+      const fauchees = enemy.horde ?? 1
+      wavesCleared += fauchees
+      wavesTotal += fauchees
       if (withAnim && !isBoss) sonner('mobMort')
       // Décale le pop gold de 150 ms — laisse le pop damage du coup fatal
       // s'afficher seul une fraction de seconde, puis "tap → reward" se lit.
       // enemy ne mute qu'au respawn, donc enemy.gold reste valide à T+150.
       if (withAnim) later(() => pushPop('gold', earned), 150)
-      if (withAnim && golden) playScene('coins', 1300)
+      if (withAnim && (golden || enemy.dorees)) playScene('coins', 1300)
 
       if (isBoss) {
         // Drop garanti, AVANT toute logique de zone / return : sinon le boss
@@ -2546,7 +2580,9 @@
         voie = 'directe'     // Un pari se prend en jouant, jamais hors ligne.
         if (regleIci().limite !== limiteAvant) rangerArmee()
       } else {
-        wave += 1
+        wave += fauchees
+        const vagues = enemy.horde ? 0 : hordeSize({ legendeCount, damage: coupDArmee, hpMax: enemy.hpMax, wave, waves: zoneOf(currentZone, biome, voie).waves })
+        horde = vagues ? { vagues, dorees: null } : null
       }
 
       if (withAnim) {
@@ -2661,7 +2697,7 @@
   // jamais les dérivés ni les transients comme enemy/pops/lastTickAt).
   function state() {
     return {
-      mobIdx, enemyName: enemy.name, enemyHp, bossCrushed, bossJudged,
+      mobIdx, horde, enemyName: enemy.name, enemyHp, bossCrushed, bossJudged,
       ...bossSnapshot({ isBoss: isBoss || !!biomeEffects(biome).jugement, fired: bossFired, missed: bossMissed, telegraph: bossTelegraph, ticksLeft: bossTicksLeft, activeState }),
       cooldowns: cooldownsLeft(cooldownEnds, activeState, performance.now()),
       gold, counts, repos, currentZone, wave, zonesUnlocked, inventory, equipped, nextReliqueUid,
@@ -2686,6 +2722,7 @@
     zonesBattues = Math.max(0, Math.floor(raw.zonesBattues ?? 0))
     zonesForcees = Math.max(0, Math.floor(raw.zonesForcees ?? 0))
     wave = savedWave(raw, currentZone)
+    horde = sanitizeHorde(raw.horde)
     zonesUnlocked = raw.zonesUnlocked ?? 1
     nextReliqueUid = raw.nextReliqueUid ?? 0
     // Prestige : défauts pour les saves V2 qui n'ont aucun de ces champs.
@@ -3018,6 +3055,8 @@
       <div class="zone-progress">
         {#if isBoss}
           👑 <span class="display" style="color: var(--blood-bright)">BOSS · {enemy.name}</span>
+        {:else if enemy.horde}
+          Vagues {wave} à {zone.waves - 1} / {zone.waves} · puis <span class="display" style="color: var(--blood-bright)">le boss</span>
         {:else}
           Vague {wave} / {zone.waves} · Boss à
           <span class="display" style="color: var(--blood-bright)">
@@ -3037,11 +3076,14 @@
         bosses={dragonBoss} meals={dragonRepas} tier={scaleTier(dragonEcailles)} away={!!avalage?.dragon} />
     {/if}
     <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length}>
-      <div class="enemy-stage">
+      <div class="enemy-stage" class:meute={enemy.horde}>
       {#if sacre}<SacreHalo />{/if}
       <Tambour repere={lastTickAt} points={rythme.points} ouverts={cransOuverts(deepestEver).length}
         coup={coupDeTambour} onde={ondes} boss={isBoss} away={isRespawning} discret={armeeDps > 0} palier={familles.find(f => f.id === 'tambours')?.palier ?? 0} />
         {#if breachTicksLeft > 0 && failleFoudre}<FailleEclair />{/if}
+      {#if enemy.horde}
+        {#key respawnId}<HordePack foes={enemy.pack.slice(1)} dorees={enemy.dorees} away={isRespawning} />{/key}
+      {/if}
       <button
         class="enemy-sprite"
         class:hit={isHit}
@@ -3104,7 +3146,7 @@
         </div>
       {/if}
       </div>
-      <div class="enemy-name display">{enemy.name}</div>
+      <div class="enemy-name display">{#if enemy.horde}<span class="horde-badge">HORDE ×{formatNumber(enemy.horde)}</span>{/if}{enemy.name}</div>
       <div class="enemy-traits">
         {#if enemy.type}
           <span class="enemy-type">{ENEMY_TYPES[enemy.type].sprite} {ENEMY_TYPES[enemy.type].name}</span>

@@ -124,6 +124,9 @@ Cri ne portent que sur lui.
 
 Progression linéaire. Chaque zone = N vagues, la dernière étant le boss.
 
+Après la première Légende, quand l'armée abat un ennemi d'un seul coup, les vagues normales restantes
+arrivent ensemble : **la Horde**, un seul combat, vie et or additionnés. Voir `docs/DESIGN.md` § La Horde.
+
 | #  | Zone               | Vagues | PV / vague | PV boss | Or / vague |
 |----|--------------------|--------|------------|---------|------------|
 | 1  | Forêt Sombre       | 10     | 50         | 500     | 5          |

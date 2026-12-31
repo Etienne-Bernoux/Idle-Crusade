@@ -2381,3 +2381,21 @@ Le simulateur ne débloque jamais le Dragon : il est hors du banc.
 **Place à l’écran.** Le Dragon a sa case à lui dans le bloc de combat : il ne recouvre ni troupe, ni
 étendard, ni ennemi, ni texte, ni bouton, et sa présence ne déplace rien. Il porte un liseré clair
 pour se détacher de tous les décors. Entre 901 et 1040 px de large, la place manque : il y est petit.
+
+## La Horde
+
+Ouverte après la première Légende. Quand le coup de l'armée sur un ennemi d'une vague normale atteint sa
+vie maximale, les vagues normales restantes (au moins 2) arrivent en un seul ennemi. Rien à acheter. La
+frappe à la main, le Châtiment, la Charge et la Jacquerie ne la déclenchent pas.
+
+- **Vie et or** : la somme des vagues réunies. La Horde prend le type, l'armure et le nom du premier ennemi.
+- **Compteurs** : chaque vague réunie compte (vagues de la Croisade et de la partie, quêtes, succès).
+- **Ennemi d'or** : un tirage par vague réunie, le filon se poursuit, chaque vague dorée paie son multiple.
+- **Reliques** : les vagues normales n'en donnent pas, rien ne change.
+- **Sablier** : le verre vaut 12 s par vague réunie.
+- **Arrivée** : l'armée laisse passer un battement, le temps de voir la Horde. Pas en rattrapage.
+- **Tout le reste** (critique, rythme, annonce des Cieux, brûlure du Dragon, Moisson, achèvement) la
+  traite comme un seul ennemi. La Jacquerie la piétine si elle arrive sur une vague multiple de 5.
+- **Visiteurs** : l'oie et la colombe paient d'après l'or d'un seul ennemi, pas de la Horde.
+
+Le simulateur ne passe jamais de Légende : la Horde est hors du banc.
