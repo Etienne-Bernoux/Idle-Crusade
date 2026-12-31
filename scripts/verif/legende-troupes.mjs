@@ -396,6 +396,7 @@ const sacrable = (o = {}) => partie({
 })
 const marque = (page) => page.evaluate(() => document.querySelector('.game').classList.contains('sacre'))
 const hauteurEntete = (page) => page.evaluate(() => Math.round(document.querySelector('header').getBoundingClientRect().height))
+const gabarit = (page) => page.evaluate(() => ['.combat', '.enemy', '.army'].map(q => Math.round(document.querySelector(q).getBoundingClientRect().height)).join(' / '))
 const sansDebordement = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth
   && [...document.querySelectorAll('.combat, .modal')].every(e => e.scrollWidth <= e.clientWidth))
 const touchables = (page) => page.evaluate(() => [...document.querySelectorAll('.enemy-sprite, .active-btn')].filter(b => {
@@ -426,6 +427,7 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   const { ctx, page, erreurs } = await ouvrirUneFois(sacrable(), vue)
   ck('pas de sacre avant l\'achat', !(await marque(page)) && await page.locator('.sacre-cadre, .sacre-halo, .army-couronne').count() === 0)
   const entete = await hauteurEntete(page)
+  const gabaritAvant = await gabarit(page)
   const degats = () => page.locator('.dps-value').textContent()
   const degatsAvant = await degats()
   await enHaut(page)
@@ -451,7 +453,7 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   ck('1 000 points dépensés, achat gardé', achete.sacre === true && achete.legendePoints === 500, `${achete.legendePoints}`)
   ck('le jeu est consacré', await marque(page))
   ck('les dégâts de l\'armée montent avec le taux', await degats() !== degatsAvant, `${degatsAvant} puis ${await degats()}`)
-  ck('cadre et rayons à l\'écran', await page.locator('.sacre-cadre').isVisible() && await page.locator('.sacre-halo').isVisible())
+  ck('cadre et lueur à l\'écran', await page.locator('.sacre-cadre').isVisible() && await page.locator('.sacre-halo').isVisible())
   const rangs = await page.locator('.army-rank').count()
   ck('chaque rang de l\'armée est couronné', rangs > 0 && await page.locator('.army-rank .army-couronne').count() === rangs && await page.locator('.army-couronne').first().isVisible(), `${rangs} rangs`)
   ck('le compteur de Légende est violet', await page.locator('.resource.legende .value').evaluate(e => getComputedStyle(e).color) === 'rgb(199, 125, 255)')
@@ -459,6 +461,8 @@ for (const [largeur, vue] of Object.entries(VUES)) {
   if (largeur === '1280') ck('le titre est couronné', await page.locator('.titre-sacre .couronne').isVisible())
   await page.waitForTimeout(3500)
   await enHaut(page)
+  ck('le sacre ne déplace rien', await gabarit(page) === gabaritAvant, `${gabaritAvant} puis ${await gabarit(page)}`)
+  ck('pas de rayons qui tournent', await page.locator('.sacre-rayons').count() === 0)
   await cliche(page, `sacre-jeu-apres-${largeur}`)
   if (CLICHES) await page.locator('header').screenshot({ path: `${CLICHES}/sacre-entete-${largeur}.png` }).catch(() => {})
   const masques = await touchables(page)

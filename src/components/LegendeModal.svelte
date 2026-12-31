@@ -215,7 +215,7 @@
           </div>
           <div class="sacre-offre">
             <AchatLegendeCarte classe="le-sacre" titre="👑 Le Sacre" cost={SACRE_COST}
-              description="Chaque niveau du Panthéon compte ×{formatExact(PANTHEON_MULT_SACRE)} au lieu de ×{formatExact(PANTHEON_MULT)}. Et ton jeu change de visage : cadre d'or et de violet, rayons sacrés, armée couronnée. À toi pour toujours."
+              description="Chaque niveau du Panthéon compte ×{formatExact(PANTHEON_MULT_SACRE)} au lieu de ×{formatExact(PANTHEON_MULT)}. Et ton jeu change de visage : filet d'or, lueur violette, armée couronnée. À toi pour toujours."
               owned={sacre} points={legendePoints} fenetre onAcheter={() => couronnement = true} />
           </div>
           <button class="modal-btn ghost respec" disabled={respecUsed || spent < 1} on:click={() => confirmation = true}>
