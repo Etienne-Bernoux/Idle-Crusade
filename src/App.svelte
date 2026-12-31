@@ -1312,6 +1312,7 @@
       ready: activeState[a.id]?.ready ?? true,
       elapsedMs: activeState[a.id]?.elapsedMs ?? 0,
       cdMs: activeTiming[a.id]?.cooldownMs ?? a.cooldownMs,
+      durMs: activeTiming[a.id]?.durationMs ?? a.durationMs,
       durSec: a.effect.burstHits ? 0 : Math.round((activeTiming[a.id]?.durationMs ?? a.durationMs) / 1000),
     }))
 
@@ -3235,6 +3236,7 @@
         disabled={!a.ready || muet}
         style:--cd-duration="{a.cdMs}ms"
         style:--cd-delay="-{a.elapsedMs}ms"
+        style:--actif-duration="{a.durMs}ms"
         title={muet ? 'Ton Vœu de Silence la rend muette' : a.desc}
         on:click={() => castActive(a.id)}
       >
@@ -3251,7 +3253,12 @@
         </span>
         {#if !a.ready && !muet}
           <div class="cooldown-overlay"></div>
-          <Recharge ms={a.cdMs - a.elapsedMs} />
+          {#if a.active}
+            <span class="actif-barre"></span>
+            <Recharge ms={(activeEnds[a.id] ?? 0) - performance.now()} actif />
+          {:else}
+            <Recharge ms={(cooldownEnds[a.id] ?? 0) - performance.now()} />
+          {/if}
         {/if}
       </button>
     {/each}

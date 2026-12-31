@@ -219,7 +219,7 @@ Module : `actives.js`.
 - `logique` Deux compétences lancées ensemble cumulent leurs effets (`actives.js`)
 - `logique` La recharge ne descend jamais sous une seconde (`actives.js`)
 - `logique` Cor de Guerre n'allonge que le Cri de Guerre (`actives.js`)
-- `navigateur` Au téléphone, chaque compétence écrit son effet puis compte sa recharge en secondes
+- `navigateur` Au téléphone, chaque compétence écrit son effet, compte son temps d'effet puis sa recharge en secondes
 - `navigateur` Lancer le Cri de Guerre l'active, puis il se recharge
 
 Non couvert : règle dans App.svelte

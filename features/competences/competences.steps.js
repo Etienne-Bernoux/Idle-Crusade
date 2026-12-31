@@ -108,8 +108,14 @@ Then('la compétence {string} écrit {string} et {string} sous son icône', asyn
   assert.deepEqual(ecrits.map(t => t.replace(/\s/g, ' ')), [effet, duree])
 })
 
+Then('la compétence {string} compte son temps d\'effet en secondes', async function (nom) {
+  const compte = bouton(this, nom).locator('.recharge.actif')
+  await attendre(this, async () => (await compte.count()) === 1 && /^\d+ s$/.test(await compte.innerText())
+    && bouton(this, nom).locator('.actif-barre').isVisible(), 'le temps d\'effet ne se compte pas')
+})
+
 Then('la compétence {string} compte sa recharge en secondes', async function (nom) {
-  const compte = bouton(this, nom).locator('.recharge')
+  const compte = bouton(this, nom).locator('.recharge:not(.actif)')
   await attendre(this, async () => (await compte.count()) === 1 && /^\d+ s$/.test(await compte.innerText()),
     'la recharge ne se compte pas')
 })
