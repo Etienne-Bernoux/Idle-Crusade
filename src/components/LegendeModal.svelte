@@ -168,7 +168,7 @@
       {:else if onglet === 'troupes'}
         <TroupesLegende rows={troupes} points={legendePoints} onChoisir={id => choisie = id}>
           <AchatLegendeCarte classe="dragon" titre="🐉 Le Dragon" cost={DRAGON.cost}
-            description="Une sixième troupe : nourris-le d'or à la Caserne et il grandit. Son souffle enflamme l'ennemi. À toi pour toujours."
+            description="Un œuf qui éclot en avalant tes boss. Chaque boss avalé multiplie les dégâts de toute ton armée, et son souffle enflamme l'ennemi. À toi pour toujours."
             owned={dragonAchete} points={legendePoints} onAcheter={onDragon} />
           <AchatLegendeCarte classe="depart-choisi" titre="🧭 Le départ choisi" cost={DEPART_COST}
             description="À chaque nouveau départ, tu choisis ta zone, jusqu'à ton record moins 5. À toi pour toujours."

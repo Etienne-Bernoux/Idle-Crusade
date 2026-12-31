@@ -57,7 +57,7 @@ const suivre = (page) => page.evaluate(() => {
 
 for (const vue of VUES) {
   titre(`1. ${vue.width} : la Horde à l'écran, sans rien déplacer ni couvrir`)
-  for (const [libelle, armee, lieu] of [['petite armée', FAIBLE, {}], ['grande armée', GRANDE, { currentZone: 16, zonesUnlocked: 16, zonesCleared: 15 }]]) {
+  for (const [libelle, armee, lieu] of [['petite armée', FAIBLE, { currentZone: 11, zonesUnlocked: 11, zonesCleared: 10 }], ['grande armée', GRANDE, { currentZone: 26, zonesUnlocked: 26, zonesCleared: 25, deepestEver: 26 }]]) {
   const gabarits = []
   for (const [nom, sauvegarde] of [['avant', partie({ wave: 2, counts: armee, ...lieu, ...DRAGON_PLEIN })], ['pendant', enHorde({ counts: armee, ...lieu, ...DRAGON_PLEIN })]]) {
     const { ctx, page, erreurs } = await ouvrir(nav, sauvegarde, vue)

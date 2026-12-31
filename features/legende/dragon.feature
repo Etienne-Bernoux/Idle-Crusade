@@ -1,7 +1,8 @@
 # language: fr
 Fonctionnalité: Le Dragon de Légende
   Cent points de Légende débloquent, une fois pour toutes, une sixième troupe :
-  une seule bête, qui naît d'un œuf, avale chaque boss vaincu pour grandir et avale
+  une seule bête, qui naît d'un œuf, avale chaque boss vaincu pour grandir (chaque boss
+  avalé multiplie les dégâts de toute l'armée au taux du Panthéon) et avale
   les reliques du sac pour gagner des écailles. La Croisade et la Légende rendent
   un œuf, les écailles et le déblocage restent.
 
@@ -39,6 +40,17 @@ Fonctionnalité: Le Dragon de Légende
 
   Scénario: La Légende ne nourrit aucun Dragon avant le déblocage
     Alors la Légende sans Dragon débloqué ne compte aucun boss avalé
+
+  Plan du Scénario: La Légende multiplie les dégâts de l'armée à chaque boss avalé
+    Alors la Légende multiplie l'armée par <mult> après <boss> boss avalés "<sacre>" le Sacre
+
+    Exemples:
+      | boss | sacre | mult    |
+      | 0    | sans  | 1,00    |
+      | 1    | sans  | 1,20    |
+      | 2    | sans  | 1,44    |
+      | 12   | sans  | 8,92    |
+      | 2    | avec  | 1,69    |
 
   Plan du Scénario: La Légende donne au Dragon une part des dégâts de l'armée
     Alors la Légende donne au Dragon <part> % des dégâts de l'armée après <boss> boss avalés avec <ecailles> écailles

@@ -2347,6 +2347,14 @@ et la Légende rendent un œuf). Un boss sauté par un départ choisi n'est pas 
 d'absence comptent. L'œuf se fissure au 1er et au 2e boss, éclot au 3e, devient drake au 10e, grand
 dragon au 25e, et grandit encore jusqu'au 60e.
 
+**Appétit.** Chaque boss avalé multiplie les dégâts de toute l'armée par le taux du Panthéon (×1,2,
+×1,3 avec Le Sacre) : ×(taux ^ boss avalés), plafonné à 60 boss. L'œuf compte : ×1,44 avant même
+d'éclore, ×8,9 à 12 boss, ×95 à 25, ×56 000 à 60 (×6,9 millions avec Le Sacre). Il repart à ×1 avec
+la croissance à chaque Croisade, et un boss sauté ne compte pas. C'est un facteur de la chaîne
+(`appetit`) : il vaut pour les troupes, les coups en rythme et les compétences, pas pour la Frappe
+hors rythme. La part, le souffle et les écailles du Dragon ne changent pas ; calculés sur l'armée,
+ils montent avec elle.
+
 **Écailles.** Une relique du sac (jamais une mythique, jamais une portée) peut être avalée : commune 1,
 rare 3, légendaire 10 écailles. Paliers à 10, 30, 75, 150 et 300 (Cuivre, Jade, Saphir, Améthyste,
 Or), +4 points chacun. Les écailles sont gardées pour toujours. Seul un Dragon éclos mange. Une

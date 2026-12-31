@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  DRAGON, buyDragon, crackStage, dragonCanEat, dragonPart, dragonShare, dragonSize, dragonTick, eatBoss, feedRelic,
+  DRAGON, appetiteMult, buyDragon, crackStage, dragonCanEat, dragonPart, dragonShare, dragonSize, dragonTick, eatBoss, feedRelic,
   nextDragonSize, nextScaleTier, sanitizeDragonBosses, sanitizeScales, scaleTier,
 } from './dragon.js'
 
@@ -46,6 +46,14 @@ test('scales make five tiers, each adding four points', () => {
   assert.equal(nextScaleTier(12).name, 'Jade')
   assert.equal(nextScaleTier(300), null)
   assert.equal(Math.round(100 * (dragonShare(3, 10) - dragonShare(3, 0))), 4)
+})
+
+test('each swallowed boss multiplies the army by the Pantheon rate, egg included, up to the cap', () => {
+  assert.equal(appetiteMult(0, 1.2), 1)
+  assert.equal(appetiteMult(1, 1.2), 1.2)
+  assert.equal(appetiteMult(2, 1.3), 1.3 ** 2)
+  assert.equal(appetiteMult(12, 1.2), 1.2 ** 12)
+  assert.equal(appetiteMult(DRAGON.cap + 5, 1.2), 1.2 ** DRAGON.cap)
 })
 
 test('only a hatched Dragon eats, never a mythic, and not past the last tier', () => {

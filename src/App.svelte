@@ -22,7 +22,7 @@
   import Dragon from './components/Dragon.svelte'
   import Brulure from './components/Brulure.svelte'
   import DragonCaserne from './components/DragonCaserne.svelte'
-  import { DRAGON, buyDragon, dragonPart, dragonShare, dragonSize, dragonTick, eatBoss, feedRelic, sanitizeDragonBosses, sanitizeScales, scaleTier } from './lib/dragon.js'
+  import { DRAGON, appetiteMult, buyDragon, dragonPart, dragonShare, dragonSize, dragonTick, eatBoss, feedRelic, sanitizeDragonBosses, sanitizeScales, scaleTier } from './lib/dragon.js'
   import Avalage from './components/Avalage.svelte'
   import MythicScene from './components/MythicScene.svelte'
   import RankStars from './components/RankStars.svelte'
@@ -176,6 +176,8 @@
   let dragonBoss = 0
   let dragonEcailles = 0
   let dragonRepas = 0
+  let dragonGain = null
+  let appetitEnAttente = false
   let avalage = null
   let avalageId = 0
   let dragonCoups = 0
@@ -405,6 +407,7 @@
   // 100 ms de plus pour éviter un micro-flash si le main thread est chargé
   // au moment de la dernière frame de l'animation.
   const AVALAGE_MS = 1200
+  const GAIN_MS = 1800
   const POP_LIFE_MS = { damage: 1100, crit: 1400, smite: 1600, gold: 1300, relic: 1700, visiteur: 2300, reap: 1300, awaken: 1600, charge: 1600, rythme: 1000, pas: 1200, onde: 1300, technique: 1300, finish: 1500, brulure: 1100 }
 
   function pushPop(kind, value, x = Math.random() * 80 - 40, duree = POP_LIFE_MS[kind]) {
@@ -950,6 +953,7 @@
 
   $: armyChain = factorList(ARMY_FACTORS, {
     ...baseSources(activeFx, meta, legFx, achFx, roleFx),
+    appetit: appetiteMult(dragonBoss, tauxPantheon),
     dragon: 1 + dragonShare(dragonBoss, dragonEcailles),
     relics: relicDmgMult,
     halo: haloMult(meta.haloPct, worn),
@@ -962,6 +966,7 @@
     breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1,
   })
   $: dragonBonus = dragonShare(dragonBoss, dragonEcailles)
+  $: if (appetitEnAttente && !isTransitioning && !evolution && !avalage) annoncerAppetit()
   $: headerArgs = {
     heroDps: baseDps,
     troopDps: troopDpsByTier,
@@ -1632,6 +1637,7 @@
     oldDoctrines = {}
     compagnonnages = []
     dragonBoss = 0
+    appetitEnAttente = false
     dragonCoups = 0
     resetActives()
     elan = null
@@ -1695,6 +1701,7 @@
     oldDoctrines = {}
     compagnonnages = []
     dragonBoss = 0
+    appetitEnAttente = false
     dragonCoups = 0
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
@@ -1885,6 +1892,7 @@
         halo: haloMult(meta.haloPct, currentWorn()),
         banner: bannerMult(meta.bannerPct, zonesCleared),
         curse: bossFx.dmgTakenMult,
+        appetit: appetiteMult(dragonBoss, pantheonRate(sacre)),
         dragon: 1 + dragonShare(dragonBoss, dragonEcailles),
         ...extra,
       })),
@@ -1927,15 +1935,30 @@
 
   function avalerLeBoss(withAnim) {
     const avant = dragonSize(dragonBoss)
+    const boss = dragonBoss
     dragonBoss = eatBoss(dragonAchete, dragonBoss)
     dragonRepas += 1
     if (!withAnim || document.hidden || showBag || fenetreOuverte) return
     const apres = dragonSize(dragonBoss)
     lancerAvalage(avant)
-    if (apres === avant) return
-    later(() => showEvolution({ id: 'dragon', rank: 0, etoile: null, troop: 'Dragon', spriteUrl: SPRITE_URLS[apres.spriteKey],
+    const grandi = dragonBoss > boss
+    if (apres === avant) {
+      appetitEnAttente = grandi
+      return
+    }
+    later(() => {
+      appetitEnAttente = grandi
+      showEvolution({ id: 'dragon', rank: 0, etoile: null, troop: 'Dragon', spriteUrl: SPRITE_URLS[apres.spriteKey],
       coquille: avant ? null : SPRITE_URLS[DRAGON.eggSpriteKey],
-      before: avant?.name ?? 'Œuf', name: apres.name, effect: avant ? 'Ton Dragon grandit !' : 'Ton Dragon est né !' }), AVALAGE_MS)
+      before: avant?.name ?? 'Œuf', name: apres.name, effect: avant ? 'Ton Dragon grandit !' : 'Ton Dragon est né !' })
+    }, AVALAGE_MS)
+  }
+
+  function annoncerAppetit() {
+    appetitEnAttente = false
+    const key = dragonRepas
+    dragonGain = { key, mult: appetiteMult(dragonBoss, pantheonRate(sacre)) }
+    later(() => { if (dragonGain?.key === key) dragonGain = null }, GAIN_MS)
   }
 
   function lancerAvalage(taille) {
@@ -2109,7 +2132,7 @@
         enemyType: m.type,
         armorPct: facedArmor(m.armor, 0, activeFx.armorCut),
         critMultFactor: 1,
-        globalMult: baseDmgMult * lasting * relicDamageMult(relicEffects, m.type) * (1 + dragonShare(dragonBoss, dragonEcailles)) / (muet ? 1 : activeFx.dmgMult),
+        globalMult: baseDmgMult * lasting * relicDamageMult(relicEffects, m.type) * appetiteMult(dragonBoss, pantheonRate(sacre)) * (1 + dragonShare(dragonBoss, dragonEcailles)) / (muet ? 1 : activeFx.dmgMult),
       }) : 0,
     }))
     return revenuParSeconde(cibles, tickMs)
@@ -3025,6 +3048,7 @@
 
     {#if legendeConnue || dragonAchete}
       <DragonCaserne unlocked={dragonAchete} bosses={dragonBoss} scales={dragonEcailles} dps={dragonPart(dps, dragonBonus)}
+        appetite={appetiteMult(dragonBoss, tauxPantheon)}
         sprite={SPRITE_URLS[dragonSize(dragonBoss)?.spriteKey ?? DRAGON.eggSpriteKey]} {tickMs} />
     {/if}
 
@@ -3073,7 +3097,7 @@
 
     {#if dragonAchete}
       <Dragon size={dragonSize(dragonBoss)} sprite={SPRITE_URLS[dragonSize(dragonBoss)?.spriteKey ?? DRAGON.eggSpriteKey]} breathing={crache}
-        bosses={dragonBoss} meals={dragonRepas} tier={scaleTier(dragonEcailles)} away={!!avalage?.dragon} />
+        bosses={dragonBoss} meals={dragonRepas} tier={scaleTier(dragonEcailles)} away={!!avalage?.dragon} gain={dragonGain} />
     {/if}
     <div class="enemy" class:etendards={serment || sceauxGagnes(sceaux).length}>
       <div class="enemy-stage" class:meute={enemy.horde}>

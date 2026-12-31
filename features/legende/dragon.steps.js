@@ -1,8 +1,9 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
 import {
-  DRAGON, buyDragon, crackStage, dragonShare, dragonSize, dragonTick, eatBoss, feedRelic, sanitizeDragonBosses, scaleTier,
+  DRAGON, appetiteMult, buyDragon, crackStage, dragonShare, dragonSize, dragonTick, eatBoss, feedRelic, sanitizeDragonBosses, scaleTier,
 } from '../../src/lib/dragon.js'
+import { pantheonRate } from '../../src/lib/legende.js'
 import { attendre, ouvrirOnglet } from '../_commun/navigateur.js'
 
 const forme = boss => dragonSize(boss)?.name ?? 'Œuf'
@@ -31,6 +32,10 @@ Then('la Légende avec {int} boss avalés n\'en compte pas un de plus', function
 
 Then('la Légende sans Dragon débloqué ne compte aucun boss avalé', function () {
   assert.equal(eatBoss(false, 0), 0)
+})
+
+Then('la Légende multiplie l\'armée par {nombre} après {int} boss avalés {string} le Sacre', function (mult, boss, sacre) {
+  assert.equal(appetiteMult(boss, pantheonRate(sacre === 'avec')).toFixed(2), mult.toFixed(2))
 })
 
 Then('la Légende donne au Dragon {int} % des dégâts de l\'armée après {int} boss avalés avec {int} écailles', function (part, boss, ecailles) {

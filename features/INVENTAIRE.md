@@ -410,6 +410,8 @@ Modules : `depart.js`, `avant-garde.js`, `depart-choisi.js`. Sondes voisines : `
 - `logique` Il frappe d'une part des dégâts de l'armée qui monte avec les boss avalés et les paliers d'écailles (`dragon.js`)
 - `logique` Il avale des reliques du sac (jamais une mythique) pour des écailles ; un œuf n'avale rien (`dragon.js`)
 - `logique` Toutes les dix frappes de l'armée il crache, et l'ennemi brûle cinq temps sans cumul (`dragon.js`)
+- `logique` Chaque boss avalé, œuf compris, multiplie les dégâts de toute l'armée au taux du Panthéon, plafonné à 60 (`dragon.js`)
+- `navigateur` Le multiplicateur s'applique en jeu et au rattrapage, et se lit aux Statistiques, à la Caserne et à l'avalement (`scripts/verif/dragon.mjs`)
 - `navigateur` Débloquer le Dragon, voir l'œuf, puis le dragonnet après trois boss
 - `navigateur` Le Dragon ne recouvre rien et ne déplace rien, de 375 à 1280 px (`scripts/verif/dragon.mjs`)
 

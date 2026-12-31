@@ -24,6 +24,10 @@ export const DRAGON = {
 
 const SCALES_CAP = DRAGON.tiers.at(-1).scales
 
+export function appetiteMult(bosses, rate) {
+  return rate ** Math.min(DRAGON.cap, Math.max(0, bosses))
+}
+
 export function buyDragon(owned, points) {
   if (owned || points < DRAGON.cost) return null
   return { points: points - DRAGON.cost }
