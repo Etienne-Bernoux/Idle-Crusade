@@ -178,6 +178,7 @@ export function serialize(state) {
     sacre: state.sacre ?? false,
     dragonBoss: state.dragonBoss,
     dragonEcailles: state.dragonEcailles ?? 0,
+    dragonCavalier: state.dragonCavalier ?? null,
     // Succès : seuls les ids obtenus et les deux compteurs à vie que les
     // prédicats ne peuvent pas reconstituer depuis l'état courant.
     achievements: state.achievements ?? [],

@@ -2384,6 +2384,19 @@ proche du double de la part (jusqu'à environ +120 % au maximum).
 Une sauvegarde d'avant (niveau payé en or) reprend la taille qu'elle avait : niveau 1 à 9 donne 3 boss,
 10 à 24 donne 10, 25 et plus donne 25.
 
+**Cavalier.** Dès l'éclosion, une des cinq troupes débloquées peut monter sur son dos, depuis sa
+ligne de la Caserne. Le choix est gratuit et se change à tout moment ; toucher le cavalier assis le fait
+descendre. Il est gardé à la Croisade et à la Légende. Sur un œuf, ou tant que sa troupe est
+reverrouillée, il n'est pas en selle et n'a aucun effet. Les effets valent en direct et au rattrapage.
+
+| Cavalier | Effet |
+|---|---|
+| Paysan | chaque temps de brûlure fait lâcher 5 % de l'or de l'ennemi (1 au moins), en plus de la récompense |
+| Soldat | la brûlure dure 8 battements au lieu de 5 |
+| Chevalier | la brûlure ignore toute l'armure de l'ennemi |
+| Champion | au souffle, un tirage avec la chance de critique du jeu ; réussi, la brûlure est multipliée par le multiplicateur critique, 3 au plus |
+| Paladin | chaque souffle retire 2 s à chaque recharge en cours, jamais sous la fin de l'effet actif |
+
 Le simulateur ne débloque jamais le Dragon : il est hors du banc.
 
 **Place à l’écran.** Le Dragon a sa case à lui dans le bloc de combat : il ne recouvre ni troupe, ni

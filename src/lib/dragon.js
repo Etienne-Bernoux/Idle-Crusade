@@ -97,12 +97,12 @@ export function feedRelic(inventory, key, bosses, scales) {
   }
 }
 
-export function dragonTick({ strikes, burn }, hp, burnDamage) {
+export function dragonTick({ strikes, burn }, hp, burnDamage, ticks = DRAGON.burnTicks) {
   const damage = burn && hp > 0 ? burn.damage : 0
   const count = Math.min(strikes + 1, DRAGON.breathEvery)
   if (count === DRAGON.breathEvery && hp - damage > 0) {
-    return { strikes: 0, burn: { damage: burnDamage(), left: DRAGON.burnTicks }, damage, breathes: true }
+    return { strikes: 0, burn: { damage: burnDamage(), left: ticks }, damage, breathes: true }
   }
-  const rest = burn && burn.left > 1 ? { damage: burn.damage, left: burn.left - 1 } : null
+  const rest = burn && burn.left > 1 ? { ...burn, left: burn.left - 1 } : null
   return { strikes: count, burn: rest, damage, breathes: false }
 }

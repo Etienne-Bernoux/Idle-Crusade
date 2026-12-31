@@ -10,7 +10,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
   })
   assert.deepEqual(Object.keys(out).sort(), [
     'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossCrushed', 'bossFired', 'bossJudged', 'bossKills', 'bossMissed',
-    'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'departAchete', 'departChoisi', 'dragonAchete', 'dragonBoss', 'dragonEcailles', 'dragonNiveau', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'exploits', 'forgeCount',
+    'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'departAchete', 'departChoisi', 'dragonAchete', 'dragonBoss', 'dragonCavalier', 'dragonEcailles', 'dragonNiveau', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'exploits', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'horde', 'inventory', 'legendBiomes', 'legendTroops', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
     'pantheon', 'pantheonRespecUsed', 'prestigeCount', 'repos', 'runDepart', 'sacre', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
@@ -433,4 +433,13 @@ test('exploits survive a reload and an export, and an old save starts with none'
     assert.deepEqual(data.exploits, state.exploits)
   }
   assert.deepEqual(serialize({ gold: 1 }).exploits, [])
+})
+
+test('the rider is absent from an old save and survives a reload and the export code', () => {
+  assert.equal(parseSave(JSON.stringify({ version: SAVE_VERSION, gold: 1 })).dragonCavalier ?? null, null)
+  assert.equal(serialize({ gold: 1 }).dragonCavalier, null)
+  const state = { gold: 1, dragonAchete: true, dragonCavalier: 'paladin' }
+  for (const data of [parseSave(JSON.stringify(serialize(state))), parseImport(exportSave(state)).data]) {
+    assert.equal(data.dragonCavalier, 'paladin')
+  }
 })

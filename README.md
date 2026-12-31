@@ -13,8 +13,8 @@ Jouer : <https://etienne-bernoux.github.io/Idle-Crusade/>
 - **Moments** : visiteurs à attraper et leurs élans, Pas de tir
 - **Reliques** : 24 sortes à porter, forger et fusionner, avec patine, familles et rang mythique
 - **Croisade** : Arbre de Gloire et ses Échos, Vœux, Serments et leurs Sceaux
-- **Légende** : Panthéon et son Sacre, troupes de Légende et leur quatrième étoile, le Dragon qui éclot d'un œuf, grandit en avalant les boss (chacun multiplie les dégâts de toute l'armée), gagne des écailles en avalant des reliques et dont le souffle enflamme l'ennemi, départ choisi, et le sixième biome, Les Cieux en guerre (les cinq autres s'ouvrent avec le record de zone)
-- **Et aussi** : 235 succès, quêtes, Conseil du retour, écran de statistiques, bruitages avec repli synthétisé, export / import de la sauvegarde, trois parties séparées
+- **Légende** : Panthéon et son Sacre, troupes de Légende et leur quatrième étoile, le Dragon qui éclot d'un œuf, grandit en avalant les boss (chacun multiplie les dégâts de toute l'armée), gagne des écailles en avalant des reliques et dont le souffle enflamme l'ennemi (une des cinq troupes peut monter sur son dos et changer ce souffle), départ choisi, et le sixième biome, Les Cieux en guerre (les cinq autres s'ouvrent avec le record de zone)
+- **Et aussi** : 236 succès, quêtes, Conseil du retour, écran de statistiques, bruitages avec repli synthétisé, export / import de la sauvegarde, trois parties séparées
 
 ## Démarrer en local
 

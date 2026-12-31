@@ -121,7 +121,7 @@ n'a d'effet transverse. Détail dans [DESIGN.md](DESIGN.md) § US 25.
       télégraphe pulsant, faille, flash de critique, composition qui monte*
 - [x] **Sons et SFX** — synthétisés au Web Audio (US 39), puis remplacés par des effets générés
       en `.m4a`, synthèse gardée en repli (`npm run sounds`, macOS requis)
-- [x] Achievements — **235 livrés** (207 à l'US 29, 25 pour les nouveautés, 2 pour le Dragon, 1 pour le Sacre), très au-delà des 15-20 cadrés, avec raretés et
+- [x] Achievements — **236 livrés** (207 à l'US 29, 25 pour les nouveautés, 3 pour le Dragon, 1 pour le Sacre), très au-delà des 15-20 cadrés, avec raretés et
       multiplicateurs légers
 - [ ] Équilibrage stable après tests — simulateur recalibré (US 27), mais Légende, succès et
       boss télégraphiés n'ont pas eu de passe complète
@@ -307,3 +307,5 @@ comme dans le combat affiché : le coup périodique de la Grande Charge.
   pour des écailles gardées à la Croisade et à la Légende.
 - [x] Chaque boss avalé multiplie les dégâts de toute l'armée au taux du Panthéon (×1,2, ×1,3 avec Le
   Sacre), jusqu'à 60 boss : 100 points dans le Dragon pèsent enfin face à 100 points de Panthéon.
+- [x] Dès l'éclosion, une troupe débloquée monte sur son dos et change le souffle ; choix gratuit, gardé à
+  la Croisade et à la Légende. Un succès.

@@ -10,6 +10,7 @@
   export let tier = 0
   export let away = false
   export let gain = null
+  export let rider = null
 
   $: cracks = crackStage(bosses)
 </script>
@@ -18,7 +19,10 @@
   data-fissures={size ? null : cracks} aria-hidden="true">
   {#key meals}
     <span class="corps" class:secoue={meals > 0}>
-      <img src={sprite} alt="" />
+      <img class="bete" src={sprite} alt="" />
+      {#if size && rider}
+        <img class="cavalier" src={rider.sprite} alt="" data-cavalier={rider.id} />
+      {/if}
       {#if !size && cracks}
         <svg class="fissures" viewBox="0 0 100 100">
           <path d="M52 9 L45 22 L55 31 L46 43 L53 50" />
@@ -57,8 +61,9 @@
     border-radius: 50%;
     background: radial-gradient(closest-side, rgba(255, 246, 220, 0.5), rgba(255, 246, 220, 0));
   }
-  .drake { --part: 0.87; }
-  .grand { --part: 1; }
+  .dragonnet { --selle-x: 6%; --selle-y: 18%; --selle-taille: 42%; }
+  .drake { --part: 0.87; --selle-x: 30%; --selle-y: 24%; --selle-taille: 40%; }
+  .grand { --part: 1; --selle-x: 33%; --selle-y: 21%; --selle-taille: 34%; }
   .oeuf { --part: 0.6; animation: none; }
   .oeuf::after {
     content: '';
@@ -74,14 +79,24 @@
   .away { visibility: hidden; }
   .corps { z-index: 1; position: relative; display: block; width: 100%; height: 100%; }
   .secoue { animation: secoue 0.6s ease-out 0.7s; }
-  img {
+  .bete {
     display: block;
     width: 100%;
     height: 100%;
     image-rendering: pixelated;
     filter: var(--teinte,) var(--halo);
   }
-  .breathing img { filter: var(--teinte,) var(--halo) drop-shadow(0 0 10px #ff9a2b) brightness(1.2); }
+  .cavalier {
+    position: absolute;
+    left: var(--selle-x);
+    top: var(--selle-y);
+    width: var(--selle-taille);
+    aspect-ratio: 1;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: var(--halo);
+  }
+  .breathing .bete { filter: var(--teinte,) var(--halo) drop-shadow(0 0 10px #ff9a2b) brightness(1.2); }
   .fissures {
     position: absolute;
     inset: 0;
@@ -155,6 +170,7 @@
     .grand { --part: 1; }
     .oeuf { --part: 0.6; }
     img { transform: scaleX(-1); }
+    .cavalier { left: auto; right: var(--selle-x); }
     .gain { left: auto; right: 2px; translate: none; transform-origin: right center; }
     .jet { left: auto; right: 85%; transform-origin: right center; rotate: 30deg; }
   }

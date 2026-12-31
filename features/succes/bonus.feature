@@ -3,8 +3,8 @@ Fonctionnalité: Ce que rapportent les succès
   Chaque succès a une rareté et donne un petit bonus définitif aux dégâts, à
   l'or, aux reliques ou à la Gloire. Les bonus se multiplient entre eux.
 
-  Scénario: Une partie neuve n'a aucun des 235 succès
-    Alors le compteur des succès affiche "0 / 235"
+  Scénario: Une partie neuve n'a aucun des 236 succès
+    Alors le compteur des succès affiche "0 / 236"
     Et les succès multiplient les dégâts par 1, l'or par 1, les reliques par 1 et la Gloire par 1
 
   Plan du Scénario: Les quatre raretés de succès
@@ -12,7 +12,7 @@ Fonctionnalité: Ce que rapportent les succès
 
     Exemples:
       | rareté     | nombre | bonus  |
-      | Commun     | 98     | ×1,002 |
+      | Commun     | 99     | ×1,002 |
       | Rare       | 59     | ×1,005 |
       | Légendaire | 57     | ×1,010 |
       | Mythique   | 21     | ×1,020 |
@@ -46,8 +46,8 @@ Fonctionnalité: Ce que rapportent les succès
 
   Scénario: Le catalogue complet des succès reste un bonus modéré
     Étant donné tous les succès obtenus
-    Alors le compteur des succès affiche "235 / 235"
-    Et le résumé des succès affiche "×1,851 dégâts ; ×1,305 or ; ×1,311 reliques ; ×1,377 Gloire"
+    Alors le compteur des succès affiche "236 / 236"
+    Et le résumé des succès affiche "×1,851 dégâts ; ×1,308 or ; ×1,311 reliques ; ×1,377 Gloire"
 
   Scénario: Un seul succès commun montre déjà son gain
     Étant donné les succès obtenus "Paysan ×10"
@@ -61,16 +61,16 @@ Fonctionnalité: Ce que rapportent les succès
     Quand le compteur de succès "Paysans" est à 10
     Alors les succès obtenus sont ""
     Quand le compteur de succès "Paysans" est à 0
-    Alors le compteur des succès affiche "1 / 235"
+    Alors le compteur des succès affiche "1 / 236"
 
   @navigateur
   Scénario: Recruter le dixième paysan annonce le succès et met le compteur à jour
     Étant donné une armée de 9 paysans pour les succès
     Et le jeu est ouvert
-    Alors le bouton des succès affiche "0/235"
+    Alors le bouton des succès affiche "0/236"
     Quand je clique sur "Paysan"
     Alors le succès annoncé à l'écran est "Paysan ×10"
-    Et le bouton des succès affiche "1/235"
+    Et le bouton des succès affiche "1/236"
 
   @navigateur
   Scénario: Un succès gagné en jouant compte sans recharger le jeu
@@ -84,5 +84,5 @@ Fonctionnalité: Ce que rapportent les succès
   Scénario: Ouvrir une partie avancée crédite les succès sans rafale d'annonces
     Étant donné une armée de 100 paysans pour les succès
     Et le jeu est ouvert
-    Alors le bouton des succès affiche "4/235"
+    Alors le bouton des succès affiche "4/236"
     Et aucun succès n'est annoncé à l'écran

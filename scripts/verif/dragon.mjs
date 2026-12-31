@@ -1,4 +1,5 @@
 import { chromium, ck, titre, bilan, SAVE, ouvrir, save, jusqua, URL_JEU } from './_socle.mjs'
+import { TREE } from '../../src/lib/tree.js'
 import { RELIQUES } from '../../src/lib/reliques.js'
 
 const CAPTURES = process.argv[4] ?? null
@@ -370,6 +371,193 @@ for (const vue of LARGEURS) for (const [decor, o] of Object.entries(DECORS)) {
     if (CAPTURES && (vue.width === 375 || vue.width === 1280)) await page.locator('.combat').screenshot({ path: `${CAPTURES}/place-${decor.split(' ')[0]}-${id}-${vue.width}.png` })
     await ctx.close()
   }
+}
+
+const CAVALIERS = ['paysan', 'soldat', 'chevalier', 'champion', 'paladin']
+const TOUTES = { treeNodes: TREE.filter(n => n.effect?.unlockActive || n.effect?.unlockTroop || n.effect?.unlockChampion).map(n => n.id) }
+const monte = (boss, cavalier, o = {}) => dragon(boss, {
+  ...TOUTES, counts: { paysan: 20, soldat: 0, chevalier: 0, champion: 0, paladin: 0 }, currentZone: 14, zonesUnlocked: 14,
+  autoRecruitOn: false, dragonCavalier: cavalier, ...o,
+})
+const enSelle = (page) => page.locator('.combat .dragon .cavalier').evaluateAll(l => l.map(e => e.dataset.cavalier).join())
+const assis = (page) => page.evaluate(() => {
+  const b = document.querySelector('.combat .dragon .corps').getBoundingClientRect()
+  const c = document.querySelector('.combat .dragon .cavalier').getBoundingClientRect()
+  return { dedans: c.left >= b.left - 1 && c.right <= b.right + 1 && c.top >= b.top - 1 && c.bottom <= b.bottom + 1, part: c.width / b.width, visible: c.width >= 14 }
+})
+const brulureVue = (page) => page.evaluate(() => new Promise(resolve => {
+  const flammes = () => !!document.querySelector('.combat .brulure')
+  let depart = 0
+  const fin = performance.now() + 30000
+  const horloge = setInterval(() => {
+    if (!depart && flammes()) depart = performance.now()
+    if ((depart && !flammes()) || performance.now() > fin) {
+      clearInterval(horloge)
+      resolve(depart ? performance.now() - depart : 0)
+    }
+  }, 50)
+}))
+const vuAuCombat = (page, sel, texte) => page.locator(sel, texte ? { hasText: texte } : {}).first()
+  .waitFor({ state: 'attached', timeout: 30000 }).then(() => true, () => false)
+
+for (const vue of VUES) {
+  titre(`16. ${vue.width} : pas de cavalier sur un œuf`)
+  {
+    const { ctx, page, erreurs } = await ouvrir(nav, monte(2, 'paysan'), vue)
+    ck('aucun choix sur la ligne de l\'œuf', (await page.locator('.selle').count()) === 0)
+    ck('personne sur l\'œuf', (await enSelle(page)) === '')
+    ck('le choix sauvé n\'est pas perdu', (await etat(page)).dragonCavalier === 'paysan')
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
+  for (const [boss, id] of [[3, 'dragonnet'], [10, 'drake'], [25, 'grand']]) {
+    titre(`17. ${vue.width} : le cavalier sur le dos du ${id}`)
+    const { ctx, page, erreurs } = await ouvrir(nav, monte(boss, null), vue)
+    await page.waitForTimeout(1200)
+    const avant = await gabarit(page)
+    ck('cinq boutons de troupe', (await page.locator('.selle-troupe').count()) === 5)
+    ck('personne au départ', (await enSelle(page)) === '')
+    for (const cavalier of CAVALIERS) {
+      const bouton = page.locator(`.selle-troupe[data-troupe="${cavalier}"]`)
+      await bouton.scrollIntoViewIfNeeded()
+      const boite = await bouton.boundingBox()
+      ck(`${cavalier} : cible d'au moins 44 px`, boite.height >= 44 && boite.width >= 40, `${Math.round(boite.width)}x${Math.round(boite.height)}`)
+      await bouton.click()
+      ck(`${cavalier} : en selle`, await jusqua(page, async () => (await enSelle(page)) === cavalier, { pas: 50 }))
+      ck(`${cavalier} : un seul bouton choisi`, (await page.locator('.selle-troupe[aria-pressed="true"]').count()) === 1)
+      const place = await assis(page)
+      ck(`${cavalier} : tient dans la case du Dragon`, place.dedans && place.visible && place.part < 0.5, `${place.part.toFixed(2)}`)
+      const sur = await recouverts(page)
+      ck(`${cavalier} : rien de couvert`, sur.length === 0, sur.join(', '))
+      await combat(page)
+      await cliche(page, `cavalier-${id}-${cavalier}`, vue)
+    }
+    ck('rien n\'a bougé au combat', (await gabarit(page)) === avant, `${avant} puis ${await gabarit(page)}`)
+    ck('une phrase dit l\'effet', (await texte(page, '.selle-effet')).startsWith('Paladin en selle :'))
+    ck('pas de débordement horizontal', (await deborde(page)) <= 0)
+    if (CAPTURES) await ligne(page).screenshot({ path: `${CAPTURES}/cavalier-caserne-${id}-${vue.width}.png` })
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
+  titre(`18. ${vue.width} : troupes verrouillées, choix gratuit et descente`)
+  {
+    const { ctx, page, erreurs } = await ouvrir(nav, monte(3, null, { treeNodes: [], currentZone: 2, zonesUnlocked: 2, zonesCleared: 1, gold: 500 }), vue)
+    ck('trois troupes verrouillées', (await page.locator('.selle-troupe:disabled').count()) === 3)
+    const or = (await etat(page)).gold
+    await page.locator('.selle-troupe[data-troupe="soldat"]').click()
+    ck('le choix est gratuit', (await etat(page)).gold >= or && (await etat(page)).dragonCavalier === 'soldat')
+    await page.locator('.selle-troupe[data-troupe="soldat"]').click()
+    ck('un second tap le fait descendre', await jusqua(page, async () => (await enSelle(page)) === '', { pas: 50 }))
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+}
+
+titre('19. le cavalier survit au rechargement, à la Croisade et à la Légende')
+for (const [nom, bouton, confirmer] of [['Croisade', 'Croisade', '.modal-btn.primary:has-text("Croisade")'], ['Légende', 'Légende', '.modal-btn.primary:has-text("Entrer dans la Légende")']]) {
+  const { ctx, page, erreurs } = await semer(monte(12, null, { wavesCleared: 400, legendeDeepest: 60, deepestEver: 60 }))
+  await page.locator('.selle-troupe[data-troupe="paysan"]').click()
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.combat .dragon')
+  await page.waitForTimeout(600)
+  ck(`${nom} : paysan retrouvé au rechargement`, (await enSelle(page)) === 'paysan')
+  await page.locator('.header-btn', { hasText: bouton }).click()
+  await page.locator(confirmer).click()
+  ck(`${nom} : le Dragon redevient un œuf`, await jusqua(page, async () => (await taille(page, 'oeuf')) === 1))
+  ck(`${nom} : le choix reste`, (await etat(page)).dragonCavalier === 'paysan')
+  ck(`${nom} : aucune erreur console`, erreurs.length === 0, erreurs[0] ?? '')
+  await ctx.close()
+}
+
+for (const vue of VUES) {
+  titre(`20. ${vue.width} : paysan, l'ennemi en feu lâche de l'or`)
+  {
+    const { ctx, page, erreurs } = await ouvrir(nav, monte(25, 'paysan', { currentZone: 60, zonesUnlocked: 60 }), vue)
+    await combat(page)
+    ck('un pop d\'or pendant la brûlure', await vuAuCombat(page, '.gold-pop'))
+    ck('l\'ennemi brûle encore', (await page.locator('.brulure').count()) === 1)
+    await cliche(page, 'effet-paysan', vue)
+    ck('l\'or monte sans un mort', (await etat(page)).gold > 5000 && (await etat(page)).wavesCleared === 200)
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
+  titre(`21. ${vue.width} : soldat, la brûlure dure plus`)
+  const durees = {}
+  await Promise.all([null, 'soldat'].map(async cavalier => {
+    const { ctx, page, erreurs } = await ouvrir(nav, monte(25, cavalier, { currentZone: 60, zonesUnlocked: 60 }), vue)
+    durees[cavalier] = await brulureVue(page)
+    ck(`${cavalier ?? 'sans cavalier'} : aucune erreur console`, erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }))
+  ck('cinq battements sans lui, huit avec lui', Math.abs(durees.null - 4000) < 500 && Math.abs(durees.soldat - 6400) < 500, `${Math.round(durees.null)} puis ${Math.round(durees.soldat)} ms`)
+
+  titre(`22. ${vue.width} : chevalier, l'armure est percée`)
+  {
+    const { ctx, page, erreurs } = await ouvrir(nav, monte(25, 'chevalier', { currentZone: 60, zonesUnlocked: 60, wave: 999 }), vue)
+    await combat(page)
+    ck('le boss a une armure', (await page.locator('.enemy-armor').count()) === 1 && (await page.locator('.enemy-armor.percee').count()) === 0)
+    ck('le pop « Armure percée »', await vuAuCombat(page, '.perce-pop', 'Armure percée'))
+    ck('la marque sur l\'armure', (await page.locator('.enemy-armor.percee').count()) === 1)
+    await page.waitForTimeout(300)
+    await cliche(page, 'effet-chevalier', vue)
+    ck('pas de débordement horizontal', (await deborde(page)) <= 0)
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
+  titre(`23. ${vue.width} : champion, le souffle critique`)
+  {
+    const { ctx, page, erreurs } = await ouvrir(nav, monte(25, 'champion', { currentZone: 60, zonesUnlocked: 60 }), vue)
+    await page.evaluate(() => { Math.random = () => 0 })
+    await combat(page)
+    ck('les flammes s\'allument', await vuAuCombat(page, '.combat .brulure'))
+    await page.evaluate(() => { Math.random = () => 0.99 })
+    await page.waitForTimeout(2000)
+    ck('la brûlure critique s\'affiche en critique', await jusqua(page, async () => (await page.locator('.crit-pop').count()) > 0 && (await page.locator('.brulure-pop').count()) === 0, { pas: 100, max: 30 }))
+    await cliche(page, 'effet-champion', vue)
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
+  titre(`24. ${vue.width} : paladin, les recharges avancent`)
+  const gagne = {}
+  await Promise.all([null, 'paladin'].map(async cavalier => {
+    const { ctx, page, erreurs } = await ouvrir(nav, monte(25, cavalier, { currentZone: 60, zonesUnlocked: 60 }), vue)
+    await combat(page)
+    const bouton = page.locator('.active-btn', { hasText: 'Ferveur' })
+    await bouton.click()
+    const depart = await page.evaluate(() => performance.now())
+    if (cavalier) {
+      ck('« −2 s » sur le bouton', await vuAuCombat(page, '.raccourci', '−2'))
+      await page.waitForTimeout(300)
+      if (CAPTURES) await page.locator('.actives').screenshot({ path: `${CAPTURES}/effet-paladin-${vue.width}.png` })
+    }
+    await page.waitForTimeout(cavalier ? 9000 : 17000)
+    const reste = (await etat(page)).cooldowns.ferveur
+    gagne[cavalier] = 60000 - reste - (await page.evaluate(() => performance.now()) - depart)
+    if (!cavalier) ck('sans lui, aucun « −2 s »', (await page.locator('.raccourci').count()) === 0)
+    ck(`${cavalier ?? 'sans cavalier'} : aucune erreur console`, erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }))
+  const souffles = Math.round(gagne.paladin / 2000)
+  ck('sans lui, la recharge suit l\'horloge', Math.abs(gagne.null) < 400, `${Math.round(gagne.null)} ms`)
+  ck('avec lui, 2 s de mieux par souffle', souffles >= 1 && souffles <= 3 && Math.abs(gagne.paladin - souffles * 2000) < 400, `${Math.round(gagne.paladin)} ms`)
+
+  titre(`25. ${vue.width} : au rattrapage aussi`)
+  const rattrapage = {}
+  for (const cavalier of [null, 'paysan']) {
+    const { ctx, page } = await ouvrir(nav, monte(25, cavalier, { currentZone: 90, zonesUnlocked: 90, counts: { ...AUCUNE_TROUPE, paysan: 20 } }), vue)
+    await page.waitForTimeout(500)
+    const avant = (await etat(page)).gold
+    await page.evaluate(() => { const fin = performance.now() + 20000; while (performance.now() < fin); })
+    await page.waitForTimeout(200)
+    rattrapage[cavalier] = (await etat(page)).gold - avant
+    await ctx.close()
+  }
+  ck('l\'or tombe aussi sans écran', rattrapage.null === 0 && rattrapage.paysan > 0, `${rattrapage.null} puis ${rattrapage.paysan}`)
 }
 
 const chiffre = (s) => {
