@@ -10,7 +10,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
   })
   assert.deepEqual(Object.keys(out).sort(), [
     'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossCrushed', 'bossFired', 'bossJudged', 'bossKills', 'bossMissed',
-    'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'departAchete', 'departChoisi', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'forgeCount',
+    'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'departAchete', 'departChoisi', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'exploits', 'forgeCount',
     'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendTroops', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
     'pantheon', 'pantheonRespecUsed', 'prestigeCount', 'repos', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
@@ -387,4 +387,12 @@ test('une mythique survit à l export et à l import, et trois légendaires rest
   const relue = parseImport(exportSave(etat)).data
   assert.deepEqual(relue.equipped.arme, portee)
   assert.deepEqual(relue.inventory, legendaires)
+})
+
+test('exploits survive a reload and an export, and an old save starts with none', () => {
+  const state = { gold: 1, exploits: ['forge-max', 'sorte:hache_brisee'] }
+  for (const data of [parseSave(JSON.stringify(serialize(state))), parseImport(exportSave(state)).data]) {
+    assert.deepEqual(data.exploits, state.exploits)
+  }
+  assert.deepEqual(serialize({ gold: 1 }).exploits, [])
 })

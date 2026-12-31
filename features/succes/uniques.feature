@@ -1,6 +1,6 @@
 # language: fr
 Fonctionnalité: Les succès uniques
-  Neuf succès ne suivent pas une échelle : ils récompensent une situation
+  Trente succès ne suivent pas une échelle : ils récompensent une situation
   particulière, obtenue une fois pour toutes.
 
   Plan du Scénario: Chaque succès unique demande sa situation complète
@@ -21,6 +21,27 @@ Fonctionnalité: Les succès uniques
       | Grand Voyageur      | Avoir joué les cinq biomes                                          | quatre biomes joués             | cinq biomes joués            |
       | Les mains vides     | Partir en Croisade depuis le Néant                                  | aucune Croisade depuis le Néant | une Croisade depuis le Néant |
       | À la loyale         | Vaincre le boss de la zone 10 sans aucun nœud d'Arbre                 | la zone 9 sans nœud             | la zone 10 sans nœud         |
+      | Un air de famille   | Porter deux reliques d'une même famille                             | aucune famille éveillée         | une famille éveillée         |
+      | Cabinet de curiosités | Trouver les 24 sortes de reliques                                   | vingt-trois sortes de reliques  | vingt-quatre sortes de reliques |
+      | Première mythique   | Posséder une relique mythique                                       | aucune mythique                 | une mythique possédée        |
+      | Les quatre pouvoirs | Porter quatre reliques mythiques en même temps                      | trois mythiques portées         | quatre mythiques portées     |
+      | Coup de maître      | Gagner 5 niveaux de forge d'un coup avec « Max »                    | aucun coup de Max assez grand   | cinq niveaux forgés d un coup |
+      | Légende vivante     | Mener une troupe légendaire à son dernier rang                      | aucune troupe légendaire au sommet | une troupe légendaire au sommet |
+      | La Jacquerie        | Voir les fourches piétiner une vague                                | la foule jamais vue             | la foule vue                 |
+      | La Pluie de lances  | Voir les lances tomber sur un boss                                  | les lances jamais vues          | les lances vues              |
+      | La Grande Charge    | Voir les chevaliers charger à l'entrée d'une zone                   | la charge jamais vue            | la charge vue                |
+      | Le Géant            | Voir le champion grandir face à un boss                             | le géant jamais vu              | le géant vu                  |
+      | Le Jugement         | Voir le ciel s'ouvrir quand le sablier se vide                      | le jugement jamais vu           | le jugement vu               |
+      | Par le raccourci    | Acheter le départ choisi                                            | le départ choisi pas acheté     | le départ choisi acheté      |
+      | Parti de loin       | Commencer à la zone 30 ou plus avec le départ choisi                | un départ en zone 29            | un départ en zone 30         |
+      | Croisé des profondeurs | Partir en Croisade après un départ à la zone 30 ou plus             | aucune Croisade partie de loin  | une Croisade partie de loin  |
+      | Changer d'avis      | Redistribuer les points du Panthéon                                 | aucune redistribution           | une redistribution           |
+      | Chaque place compte | Vaincre le boss d'une zone de l'armée comptée                       | aucun boss sous l armée comptée | un boss sous l armée comptée |
+      | Avant le dernier grain | Vaincre le boss d'une zone du sablier                               | aucun boss sous le sablier      | un boss sous le sablier      |
+      | Prends ton envol    | Lâcher un oiseau gardé sur la bannière                              | aucun oiseau lâché              | un oiseau lâché              |
+      | Œil de lynx         | Marquer 2 000 points au Pas de tir                                  | un record de tir à 1999         | un record de tir à 2000      |
+      | Parole tenue        | Gagner un Sceau de Serment                                          | aucun Sceau                     | un Sceau gagné               |
+      | Trois fois parole   | Gagner les trois Sceaux en or                                       | deux Sceaux en or               | trois Sceaux en or           |
 
   Scénario: Posséder l'Arbre entier vaut le Grand Œuvre
     Étant donné le succès "Grand Œuvre" pas encore obtenu

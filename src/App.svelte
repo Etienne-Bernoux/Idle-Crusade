@@ -64,6 +64,7 @@
   import { loadSave, saveNow, switchSlot, slotSummaries, eraseSlot, loadSound, saveSound, exportSave, parseImport, describeSave, savedMobIdx, savedEnemyHp } from './lib/save.js'
   import { sanitizeTroopLegends, buyTroopLegend, legendarySkins, jacquerieTramples, chargedWaves, lancesRain, geantCrushes, jugementRises, legendAwake, troopLegendById, TROOP_LEGENDS } from './lib/legende-troupes.js'
   import LegendeScene from './components/LegendeScene.svelte'
+  import { noterExploits, sanitizeExploits, exploitsDesReliques, releveExploits, FORGE_DUN_COUP } from './lib/exploits.js'
   import { savedWave, bossSnapshot, restoreBoss, cooldownsLeft, restoreCooldowns } from './lib/resume.js'
   import { wearStage } from './lib/wear.js'
   import { RARITIES, RELIC_TIER_LEVELS, reliquesWithSprites, forgeProgress, RELIQUE_SLOTS, SLOT_LABELS, rollRelique, reliqueEffect, equipRelique, rangeInventory, meltGold, fusionsMythiques, forgerMythique, BASE_INVENTORY_CAP,
@@ -249,6 +250,7 @@
   let biomesSeen = []
   let neantCrusades = 0
   let deepestNoTree = 0
+  let exploits = []
   let showAchievements = false
   let achievementFile = []
   let activesHeight = 0   // mesurée, pas devinée : sert de réserve en bas de page
@@ -407,6 +409,7 @@
   function addToInventory(arrivals, cap = inventoryCap) {
     const range = rangeInventory(inventory, arrivals, cap, nextReliqueUid)
     inventory = range.inventory
+    marquer(...exploitsDesReliques({ inventory: arrivals }))
     nextReliqueUid = range.nextUid
     fuseCount += range.fusions.length
     legendaryFound += range.fusions.filter(f => f.relic.rarity === 'legendaire').length
@@ -520,6 +523,7 @@
     gold = lot.gold
     equipped = { ...equipped, [slot]: lot.relic }
     forgeCount += lot.levels
+    if (lot.levels >= FORGE_DUN_COUP) marquer('forge-max')
     triggerForgeHit('forge', slot, lot.relic.level, lot.levels)
     saveNow(state())
   }
@@ -1342,10 +1346,19 @@
   }
   $: croisadeAchats = croisadeMeritee ? croisadeBuys(gloire, pendingGloire, treeNodes, echoes) : []
 
+  function marquer(...ids) {
+    exploits = noterExploits(exploits, ids)
+  }
+
   // --- Succès ---
   // Instantané recalculé par Svelte : la vérification suit l'état sans qu'aucun
   // appelant n'ait à penser à la déclencher.
+  $: exploits = noterExploits(exploits, exploitsDesReliques({ equipped, inventory, familles }))
   $: achievementSnapshot = {
+    ...releveExploits({
+      exploits, equipped, inventory, familles, legendTroops, troopUpgrades, sceaux,
+      tirRecord: tir.record, departAchete, runDepart,
+    }),
     counts, deepestEver, bossKills, wavesTotal, critCount, activesCast,
     relicsFound: nextReliqueUid, legendaryFound, forgeCount, fuseCount,
     goldTotal, prestigeCount, legendeCount, neantCrusades, deepestNoTree,
@@ -1498,6 +1511,7 @@
     pantheon = res.levels
     legendePoints = res.points
     pantheonRespecUsed = true
+    marquer('redistribution')
     saveNow(state())
   }
 
@@ -1570,6 +1584,7 @@
     army?.march()
     gloire += pendingGloire
     if (croisadeMeritee) prestigeCount += 1
+    if (croisadeMeritee && departAchete && runDepart >= 30) marquer('croisade-lointaine')
     // Le biome retenu dans l'écran de Croisade prend effet maintenant.
     if (biome === 'neant') neantCrusades += 1
     const manque = serment && !sermentTenu(serment, zonesCleared) ? serment.id : null
@@ -1854,6 +1869,7 @@
     }
     const id = oiseauGarde
     oiseauGarde = null
+    marquer('oiseau-lache')
     pops = pops.filter(p => p.kind !== 'visiteur')
     liberer(id)
     lacher(id)
@@ -2116,6 +2132,7 @@
       legendQueue = [...legendQueue.filter(k => k !== kind), kind]
       return
     }
+    marquer(`pouvoir:${kind}`)
     const my = ++legendSceneId
     legendScene = { key: my, kind }
     lecteur.reveiller()
@@ -2331,6 +2348,7 @@
         }
         if (voie === 'sanglante') zonesForcees += 1
         bossKills += 1
+        marquer(...regleIci().ids.map(id => `regle:${id}`))
         sonner('bossMort')
         const recordAvant = deepestEver
         const capBefore = maxForgeLevel(deepestEver)
@@ -2496,7 +2514,7 @@
       biome, voeu, serment, sceaux, oiseauGarde, voie, zonesBattues, zonesForcees, deepestEver, legendeDeepest, legendePoints, pantheon, pantheonRespecUsed, legendeCount, legendTroops, departAchete, departChoisi,
       conseil, savedAt: Date.now(), frappeNiveau,
       achievements, bossKills, legendaryFound, wavesTotal, critCount, activesCast,
-      forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, elan, tir, golden, vein,
+      forgeCount, fuseCount, goldTotal, biomesSeen, neantCrusades, deepestNoTree, exploits, elan, tir, golden, vein,
     }
   }
 
@@ -2535,6 +2553,7 @@
     departAchete = raw.departAchete === true
     departChoisi = Math.max(1, Math.floor(raw.departChoisi ?? 1))
     achievements = sanitizeAchievements(raw.achievements)
+    exploits = sanitizeExploits(raw.exploits)
     conseil = sanitizeConseil(raw.conseil, Date.now())
     frappeNiveau = clampFrappe(raw.frappeNiveau)
     bossKills = Math.max(0, Math.floor(raw.bossKills ?? 0))

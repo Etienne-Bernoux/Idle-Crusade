@@ -111,12 +111,6 @@ Restent ouverts :
 
 ---
 
-### Familles de reliques
-
-- **FAM-01** · `[P2/S/core]` Arbitrer le palier 4 des Tambours : l'écart de forge monte de 0,017 zone à la
-  cinquième Croisade, au delà de deux erreurs types sur deux jeux de graines (`docs/DESIGN.md`, « Tout
-  allumé »). La valeur de repli du plan (+1 point par coup au lieu du doublement) ne suffit pas.
-
 ## V1 — MVP jouable ✅ livré
 
 ### Setup
@@ -252,7 +246,7 @@ Restent ouverts :
 - **V4-05** · `[P1/M/anim]` Particules sur les boss à la mort
 - **V4-06** · `[P0/L/achievements]` Système d'achievements
   - 15-20 jalons, sauvegarde dans le save, popup à l'unlock
-  - **Livré** (US 29) : 207 succès, rangés par famille avec le prochain palier et sa progression ; leur bonus compte dès qu'ils sont obtenus
+  - **Livré** (US 29, puis 25 de plus) : 232 succès, rangés par famille avec le prochain palier et sa progression ; leur bonus compte dès qu'ils sont obtenus
 - **V4-07** · `[P0/M/balance]` Pass d'équilibrage final basé sur retours
 - **V4-08** · `[P0/M/ui]` Page d'accueil / pause / settings
   - Volume, reset hard (avec confirmation), version, crédits
