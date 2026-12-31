@@ -385,6 +385,7 @@ header {
 [data-ecailles="5"] { --teinte: hue-rotate(50deg) saturate(1.9) brightness(1.35); }
 
 .pop.brulure-pop { top: 68%; color: #ff9a2b; font-size: 1.5rem; }
+.pop.perce-pop { top: 58%; z-index: 4; white-space: nowrap; color: #bfe0ff; font-size: 1.5rem; font-weight: 800; animation-duration: 1.3s; text-shadow: 0 0 8px #000, 2px 2px 0 #000; --pop-end: 1; }
 .pop.awaken-pop { color: #9fd0ff; font-size: 1.9rem; top: 45%; animation-duration: 1.5s; }
 .pop.charge-pop { color: #ffb347; font-size: 2.4rem; font-weight: 800; white-space: nowrap; animation-duration: 1.5s; z-index: 6; }
 .pop.rythme-pop { top: 18px; z-index: 3; color: #fff6dc; font-size: 1.5rem; animation-duration: 0.9s; }
@@ -720,6 +721,24 @@ header {
 .active-btn.active.cooling .icon,
 .active-btn.active.cooling .label { opacity: 1; }
 .active-btn.active.cooling .sub { visibility: hidden; }
+.raccourci {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  z-index: 2;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #8ff0ff;
+  text-shadow: 0 0 6px #000, 0 1px 3px #000;
+  pointer-events: none;
+  animation: raccourci 1.2s ease-out both;
+}
+@keyframes raccourci {
+  0% { opacity: 0; scale: 0.5; }
+  20% { opacity: 1; scale: 1.4; }
+  40%, 80% { opacity: 1; scale: 1; }
+  100% { opacity: 0; }
+}
 .actif-barre {
   position: absolute;
   top: 0;
@@ -1008,6 +1027,8 @@ header {
 .enemy-traits { display: flex; gap: 10px; justify-content: center; margin-top: 2px; font-size: 0.78rem; }
 .enemy-type { color: var(--parchment-dim); }
 .enemy-armor { color: #8ab4d8; }
+.enemy-armor.percee { position: relative; color: #ff9a2b; text-decoration: line-through; }
+.enemy-armor.percee::after { content: '💥'; position: absolute; top: -6px; right: -12px; }
 
 .unit-affinity { margin-left: 6px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
 .unit-affinity.strong { color: #6ee87a; }

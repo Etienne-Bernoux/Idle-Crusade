@@ -155,7 +155,7 @@ const paliers = prefix => ACHIEVEMENTS.filter(a => a.family === prefix)
 
 test('les ids présents dans les sauvegardes existantes survivent au réétalonnage', () => {
   const attendus = Object.entries(IDS_DEJA_SAUVES).flatMap(([p, ns]) => ns.map(n => `${p}-${n}`))
-  assert.equal(attendus.length + 9 + 28, ACHIEVEMENTS.length)
+  assert.equal(attendus.length + 9 + 29, ACHIEVEMENTS.length)
   assert.deepEqual(sanitizeAchievements(attendus), attendus)
 })
 
