@@ -9,7 +9,7 @@
 | Cri de Guerre — cooldown | 60 s | **25 s** | volontaire (US 10 : 60 s rendait l'actif oubliable), réductible par l'Arbre |
 | Potion de Soin | Heal full armée | **retirée (US 23)** | remplacée par la Potion de Rage — l'armée n'a pas de PV |
 | Pool de reliques | 12 noms | **24 défs × 3 raretés au butin** | l'effet (variété perçue) est tenu |
-| Effets de reliques | dégâts / Or / vitesse / cooldowns | **dégâts et Or seulement** | vitesse et cooldowns arriveront avec V3 |
+| Effets de reliques | dégâts / Or / vitesse / cooldowns | **dégâts, Or, critique, durée du Cri** | la vitesse et les cooldowns ne sont pas des effets de relique |
 | Drop rate 70/25/5 | — | conforme | ✅ |
 | Coût troupes ×1.15 | — | conforme | ✅ |
 | PV de zones | table § Time-to-clear | ont dérivé à la hausse | à réétalonner au passage d'équilibrage V3-06 |
@@ -35,8 +35,9 @@ où `n` = nombre déjà possédé, `base` = coût de base du tier.
 |------------|--------|-----------|------------|--------------|
 | Paysan     | 10     | 40        | 10 836     | 11 740 802   |
 | Soldat     | 100    | 405       | 108 366    | 117 408 029  |
-| Chevalier  | 1 000  | 4 046     | 1 083 657  | 1.17 G       |
-| Champion   | 10 000 | 40 456    | 10 836 574 | 11.7 G       |
+| Chevalier  | 1 000  | 4 046     | 1 083 657  | 1,17 G       |
+| Champion   | 10 000 | 40 456    | 10 836 574 | 11,7 G       |
+| Paladin    | 100 000 | 404 556  | 108 365 744 | 117 G       |
 
 ### Début de partie raccourci (US 47)
 
@@ -134,11 +135,17 @@ tenues par le branchement :
 (Château à 17,6 ticks par vague) ; `ZONE_SCALE` 6 (zone 6 à 20 ticks par vague : le mur revient) ;
 `DEPTH_BONUS_BASE` 1,5 (sans Arbre, la zone 7 ne rapporte plus davantage par minute que la zone 6).
 
+**Départ choisi (100 points de Légende, gardé pour toujours).** `src/lib/depart-choisi.js`. À chaque
+Croisade et à chaque Légende, la zone de départ se choisit de 1 à `record − 5`, le record étant ici
+`deepestEver`. Il remplace l'Avant-garde et vaut dans tous les biomes. L'or et les troupes ralliées des
+zones sautées sont donnés. Ces zones ne comptent dans la profondeur qu'après 5 boss battus ; avant, parti
+après la zone 1, on peut revenir en Croisade sans rien gagner. Un Serment part toujours de la zone 1.
+
 ### DPS d'une troupe
 
 ```
 dps_tier(n)  = baseDps_tier × n × mult_tier(n)
-mult_tier(n) = paliers(n) × 1.22^(niveau − rang) × 1.5^rang        (rang = évolutions atteintes, 0 à 3)
+mult_tier(n) = paliers(n) × 1.22^(niveau − étoiles) × 1.5^étoiles  (étoiles = 0 à 3, 4 au niveau 16)
 dps_total    = (dps_héros + Σ dps_tier) × reliques × arbre × bannières × cri
 ```
 
@@ -158,7 +165,9 @@ voir « Le ralliement de l'Héritage ». Resserrer les seuils (25/50/100/200/400
 **Entraînement, payé en or** : une seule ligne par troupe, douze niveaux, et une évolution du rôle aux
 niveaux 4, 8 et 12. Voir § Entraînement et évolution des rôles.
 
-Gain maximal par troupe ≈ **×161** (paliers ×8 × 1,22⁹ × 1,5³), borne verrouillée par un test.
+Gain maximal par troupe ≈ **×161** au niveau 12 (paliers ×8 × 1,22⁹ × 1,5³), borne verrouillée par un test.
+Une troupe de Légende au niveau 16 monte à ≈ **×440** (paliers ×8 × 1,22¹² × 1,5⁴), voir § Troupes de
+Légende.
 
 > ⚠️ **Calibrage mesuré, pas deviné.** Le premier jet (seuils 10/25/50/100/200, multiplicateurs
 > 1,6/1,8) **divisait par deux** la durée du premier run : 15:50 contre 31:10. Les améliorations
@@ -246,6 +255,8 @@ posée avant que le contenu existe.
 complète. Le jeu n'a plus de fin, et la Gloire a toujours un emploi.
 
 ### Arbre de Gloire (US 16 — remplace la Forge)
+
+> L'Arbre compte aujourd'hui 62 nœuds (§ Les Merveilles de l'Arbre). Ce qui suit est l'Arbre de l'US 16.
 
 40 paliers, 4 branches de 10. **Barème unique par profondeur**, identique pour les 4 branches :
 
@@ -403,6 +414,10 @@ polynomiale, donc le problème d'origine.
 - Déblocage : zone 10 · Gain : `(zoneMax − 9) × 2`, calibré au simulateur
 - Reset : Gloire, Arbre, Échos, troupes, or, améliorations · Conservé : reliques, records, Panthéon
 - Panthéon : 4 voies (dégâts, or, effets de reliques, Gloire), ×1,25 par niveau, sans plafond
+- Achat par 1, 10, 100 ou au maximum ; les points placés se redistribuent une fois par Légende
+- Les points paient aussi, 100 chacun, les troupes de Légende, le départ choisi et Les Cieux en guerre ;
+  la redistribution ne les rembourse pas
+- L'écran a trois onglets : Entrer, Troupes, Panthéon
 
 Le gain est calculé sur `legendeDeepest` (profondeur depuis la dernière Légende) et **jamais** sur
 `deepestEver`, qui ne redescend pas : sinon on réclamerait les mêmes points en boucle sans rejouer.
@@ -1581,6 +1596,9 @@ de 5 ans la rate. Une annonce doit être une invitation, pas un test de réflexe
 
 ### Pool initial (V2)
 
+Cadrage initial. Le catalogue livré compte 24 sortes (`src/lib/reliques.js`), aux effets de dégâts, d'or, de
+critique et de durée du Cri.
+
 | Nom                     | Rareté    | Effet                              | Slot     |
 |-------------------------|-----------|------------------------------------|----------|
 | Épée du Bûcheron        | Commun    | +5% dégâts                         | Arme     |
@@ -1720,6 +1738,8 @@ Une branche **entièrement acquise** ouvre son Écho, achetable indéfiniment :
 ```
 coût(niveau) = 1000 × 1.5^niveau     effet = +25% (additif) sur la stat de la branche
 ```
+
+Le bouton « Max » prend d'un geste tous les niveaux que la Gloire paie (`buyEchoMax`).
 
 Nécessaire, pas décoratif : un joueur profond gagne plus que l'Arbre entier (7 453 Gloire) en un run.
 
@@ -1962,6 +1982,27 @@ contre ×2,63) : l'excédent déjà payé reste acquis jusqu'à la prochaine Cro
 
 Le simulateur compte les techniques dans les dégâts réels, mais les **estime** quand il choisit un achat
 (part d'armure 5 %, part des boss 25 %).
+
+### Troupes de Légende et quatrième étoile
+
+`src/lib/legende-troupes.js`. Chaque troupe a son pendant de Légende, débloqué **100 points de Légende**
+dans l'onglet Troupes et gardé à travers les Croisades et les Légendes.
+
+Le déblocage porte le plafond d'entraînement de la troupe de 12 à **16**. Les niveaux 13 à 16 se paient en or
+dans « Améliorer les troupes », au même barème, et repartent à la Croisade comme à la Légende. Les niveaux 13
+à 15 donnent +22 % de force, le 16 donne +50 % et la **quatrième étoile**. Le rôle reste au rang 3.
+
+Au niveau 16, la troupe change de costume et son pouvoir s'éveille, tant qu'elle est au combat.
+
+| Troupe | Pouvoir | Règle |
+|---|---|---|
+| Paysan | La Jacquerie | toutes les 5 vagues, la vague entière est piétinée, jamais le boss |
+| Soldat | La Pluie de lances | à chaque annonce de boss, 8 % de sa vie tombent, sans jamais l'achever |
+| Chevalier | La Grande Charge | à l'entrée d'une zone, jusqu'à 5 vagues tombent d'un coup, jamais le boss |
+| Champion | Le Géant | un boss à 60 % de vie en perd 25 %, une fois par boss |
+| Paladin | Le Jugement | sablier vidé sur un boss : il garde ses blessures et l'armée oublie ses annonces ratées, une fois par boss |
+
+Les scènes des pouvoirs restent dans la zone de combat (`LegendeScene.svelte`).
 
 ## Deux niveaux de progression, deux rôles (US 25)
 

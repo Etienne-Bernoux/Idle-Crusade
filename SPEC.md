@@ -38,7 +38,8 @@ Points de Gloire ──> Arbre de Gloire (permanent)
 |---------------------|------------------------------------------|---------------------|
 | Or                  | Monnaie principale, drop des combats     | Oui                 |
 | Reliques            | Équipement permanent (drop boss)         | Non                 |
-| Points de Gloire    | Monnaie de prestige                      | Non                 |
+| Points de Gloire    | Monnaie de prestige                      | Non (la Légende, si) |
+| Points de Légende   | Monnaie de la Légende                    | Non                 |
 
 ### Troupes
 
@@ -78,6 +79,11 @@ renforce. Aux niveaux 4, 8 et 12, son **rôle évolue** : il change de nom, rapp
 gagne une technique visible au combat (critique assuré, double frappe, armure percée, ennemi achevé,
 jugement des boss). La fiche annonce toujours la prochaine évolution, et une scène la célèbre.
 L'entraînement part avec la Croisade ou la Légende.
+
+Une **troupe de Légende**, débloquée 100 points de Légende, ouvre pour sa troupe les niveaux 13 à 16, payés
+en or. Au niveau 16 : quatrième étoile, nouveau costume et un pouvoir qui se voit sur le champ de bataille.
+Le déblocage est gardé pour toujours, les niveaux repartent comme les autres. Voir `docs/DESIGN.md`
+§ Troupes de Légende.
 
 ### Compagnonnages
 
@@ -149,7 +155,8 @@ plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESI
 
 - Drop garanti à la mort du boss de zone (sauf dans le Néant).
 - Pool aléatoire pondéré (commun / rare / légendaire).
-- Effets : +X% dégâts globaux, +Y% Or, +Z points de critique.
+- Effets : +X% dégâts globaux, +Y% Or, +Z points de critique, Cri de Guerre plus long. 24 sortes, six par
+  emplacement.
 - Équipables : 4 slots (Arme, Armure, Bannière, Amulette).
 - Conservées au prestige.
 - Le sac compte une place par sorte de relique (même relique, même rareté). Trois communes ou trois rares
@@ -188,6 +195,8 @@ plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESI
   de l'Arbre signale un nœud à portée.
 - Reset : Or, troupes et leurs améliorations, progression de zone.
 - Conservé : reliques (équipées et en inventaire), Points de Gloire, Arbre de Gloire, Échos, niveau de la Frappe.
+- Le record ouvre l'**Avant-garde** : repartir cinq zones sous le record de la Légende en cours, dans les
+  Terres de Croisade, avec l'or des zones sautées. Le **départ choisi** de la Légende la remplace.
 - La marche forcée majore la Gloire de la Croisade au prorata des zones franchies sur cette voie (×1,5 si toutes le sont).
 - Gain de Gloire : selon les vagues vaincues et la profondeur, formule dans `docs/DESIGN.md` § Prestige.
 - La Gloire se dépense dans l'**Arbre de Gloire** (`src/lib/tree.js`, 62 nœuds) : dégâts, or, reliques,
@@ -200,7 +209,7 @@ plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESI
     large, l'Arbre montre une branche à la fois (cinq onglets, le tronc d'abord), qui pousse de bas en
     haut avec le nom de chaque nœud découvert et le prix de ceux à acheter. Il s'ouvre sur le prochain nœud.
   - Une branche complète ouvre son **Écho**, sans limite, sur le dernier anneau (à la cime de sa
-    branche sur téléphone).
+    branche sur téléphone). Un bouton « Max » prend d'un geste tous les niveaux que la Gloire paie.
 - **Serments de Croisade** (`src/lib/serments.js`), une fois l'Arbre de Gloire complet (le Grand Coffre ne compte pas) : au moment de
   partir, on peut jurer une contrainte et une zone à vaincre. Réussir donne un **Sceau**, une
   bannière plantée derrière l'armée pour toujours ; échouer ne coûte que cette Croisade.
@@ -217,6 +226,24 @@ plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESI
     Avec un Sceau en bois, l'oiseau non relâché s'envole à la chute du boss suivant ; en argent et en
     or, il reste jusqu'à la fin de la Croisade. L'or et ses étoiles n'ajoutent que du spectacle. ✅
 
+### La Légende
+
+La deuxième couche de prestige, ouverte à partir de la zone 10 : **2 points de Légende par zone** atteinte
+au-delà de la neuvième.
+
+- Reset : or, Gloire, Arbre de Gloire et Échos, Vœu, Serment, troupes et leurs améliorations,
+  compagnonnages, progression de zone, biome.
+- Conservé : reliques, Sceaux, Panthéon et points de Légende, record, déblocages achetés en points.
+- L'écran a trois onglets : **Entrer**, **Troupes**, **Panthéon**.
+- Le **Panthéon** a quatre voies (dégâts, or, effets des reliques, Gloire), chaque niveau coûte un point et
+  multiplie par 1,25. Achat par 1, 10, 100 ou au maximum. Les points placés peuvent être redistribués une
+  fois par Légende.
+- Ce que les points débloquent, 100 chacun : les cinq **troupes de Légende**, le **départ choisi** et le
+  biome **Les Cieux en guerre**.
+- **Départ choisi** : à chaque Croisade et à chaque Légende, choisir sa zone de départ, de la zone 1 jusqu'à
+  cinq zones sous le record. L'or et les troupes des zones sautées sont là ; ces zones ne comptent pour
+  repartir qu'après cinq boss. Un Serment part toujours de la zone 1.
+
 ### Save
 
 - Format : JSON sérialisé, stocké en `localStorage` sous la clé `croisade.save`. ✅
@@ -228,7 +255,7 @@ plus par tour. Le sable ne coule que pendant un combat regardé. Voir `docs/DESI
 - Un code importé dont les champs n'ont pas le bon type est refusé avant tout remplacement. ✅
 - Au retour d'une absence d'au moins une minute (onglet en arrière-plan ou machine endormie), un résumé dit l'or, les ennemis et les zones gagnés ; il se ferme à la main ou après 12 secondes. ✅
 - Serment en cours (`serment`) et records par Serment (`sceaux`) sont enregistrés dans chaque partie ; une ancienne sauvegarde se charge sans Serment ni Sceau. ✅
-- Versionning du save (`SAVE_VERSION = 4`) avec défauts pour les champs absents (forward-compat). ✅
+- Versionning du save (`SAVE_VERSION = 6`) avec défauts pour les champs absents (forward-compat). ✅
 
 ### Les Présages
 

@@ -7,7 +7,7 @@ Conventions :
 - Les tickets P0 d'une version doivent être faits avant de passer à la suivante
 - Les dépendances sont notées explicitement
 
-> **État au 25/12/2026.** Ce backlog a été écrit avant le début du dev et n'a jamais servi de plan
+> **État au 31/12/2026.** Ce backlog a été écrit avant le début du dev et n'a jamais servi de plan
 > d'exécution : le découpage réellement livré est celui des **US 0 → 53** puis des PR sans numéro d'US, tracé dans
 > [plans/](plans/) et dans l'historique git. Les sections **V1, V2 et V3 ci-dessous sont livrées**
 > et ne sont conservées que pour mémoire — y compris V3, dont les tickets V3-01 → V3-07 décrivent
@@ -24,6 +24,7 @@ Conventions :
 - **V1-13** ~~achat ×10 / max~~ → **livré** par l'US 14.
 - **V2-05** · `[P1/S/content]` Sélecteur de zone (revenir farmer une zone clear) — **à requalifier** :
   l'US 18 a rendu les zones sans fin, donc « revenir en arrière » n'a plus le même sens qu'au cadrage.
+  Partiellement couvert : le départ choisi (Légende) laisse choisir la zone de départ.
 - **V2-12** · `[P1/S/ui]` Tooltip de relique — partiellement couvert : l'US 26 affiche les bonus des
   reliques équipées dans le panneau.
 - ~~**V2-16** Export / Import save~~ → **livré** par l'US 33 (écran de Réglages, code

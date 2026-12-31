@@ -2,16 +2,19 @@
 
 Idle game médiéval. Tu construis ton armée, elle se bat toute seule, tu pousses vers de nouvelles zones, tu pars en croisade pour reset et devenir plus fort.
 
-> Site statique. Stack : **Vite + Svelte (JS pur)**. Persistance : `localStorage`. Déployé sur GitHub Pages à chaque push sur `main`.
+Jouer : <https://etienne-bernoux.github.io/Idle-Crusade/>
+
+> Site statique, installable et jouable hors ligne. Stack : **Vite + Svelte (JS pur)**. Persistance : `localStorage`. Déployé sur GitHub Pages à chaque push sur `main`.
 
 ## Dans le jeu
 
-- 5 tiers de troupes, paliers et améliorations payées en or, rôles et affinités de combat
-- 5 zones sans fin (par cycles de profondeur), 5 biomes illustrés, carrefour à chaque entrée de zone
-- Boss à annonces, 5 actifs, Frappe à la main, Visiteur à attraper
-- Reliques à équiper, forger et fusionner, avec patine
-- Croisade (Arbre de Gloire, Vœux, départ avancé), puis Légende (Panthéon)
-- Succès, quêtes, Conseil du retour, bruitages générés avec repli synthétisé, export / import de la sauvegarde, trois parties séparées
+- **Armée** : 5 troupes (Paysan, Soldat, Chevalier, Champion, Paladin), paliers de recrues, un entraînement payé en or dont les rôles évoluent, compagnonnages entre deux troupes
+- **Combat** : 5 zones qui recommencent plus fortes à chaque tour, carrefour à l'entrée d'une zone, boss dont on pare les annonces, 5 compétences, Frappe jouée en rythme, règles de tour à partir de la zone 11
+- **Moments** : visiteurs à attraper et leurs élans, Pas de tir
+- **Reliques** : 24 sortes à porter, forger et fusionner, avec patine, familles et rang mythique
+- **Croisade** : Arbre de Gloire et ses Échos, Vœux, Serments et leurs Sceaux
+- **Légende** : Panthéon, troupes de Légende et leur quatrième étoile, départ choisi, et le sixième biome, Les Cieux en guerre (les cinq autres s'ouvrent avec le record de zone)
+- **Et aussi** : 232 succès, quêtes, Conseil du retour, écran de statistiques, bruitages avec repli synthétisé, export / import de la sauvegarde, trois parties séparées
 
 ## Démarrer en local
 
@@ -31,26 +34,29 @@ npm run preview    # sert ./dist en local pour tester
 ## Vérifier et outiller
 
 ```bash
-npm test                              # logique pure (node:test) puis scénarios Gherkin, en quelques secondes
-npm run banc                          # bornes d'équilibrage verrouillées, plusieurs minutes
-npm run test:tout                     # les deux, avant une PR
+npm test                              # tests unitaires (node:test) puis scénarios Gherkin, en quelques secondes
+npm run test:unit                     # tests unitaires seuls
 npm run features                      # scénarios seuls, en toutes lettres
-npm run features:navigateur -- <port> <playwright>   # parcours dans le vrai jeu
+npm run features:navigateur -- <port> <playwright>   # parcours dans le vrai jeu, contre un preview lancé
 npm run features:ecarts               # écarts connus entre le jeu et ce qu'il annonce
+npm run banc                          # bornes d'équilibrage, plusieurs minutes, à lancer à la main
+npm run test:tout                     # npm test puis le banc, avant une PR
 node scripts/simulate.mjs             # courbe des cycles
 node scripts/simulate.mjs --banc      # banc des invariants, en lecture
 npm run sprites                       # convertit les PNG détourés en WebP
+npm run sounds                        # régénère les effets sonores (macOS)
 ```
 
-Ce que fait le jeu se lit dans les scénarios de [features/](features/README.md).
-Les sondes navigateur sont décrites dans [scripts/verif/README.md](scripts/verif/README.md).
+Playwright n'est pas une dépendance du projet : son chemin se passe en argument.
 
 ## Documents
 
-- [SPEC.md](SPEC.md) — vision, mécaniques (le quoi / pourquoi)
-- [docs/ROADMAP.md](docs/ROADMAP.md) — versions V0→V5, DoD et état d'avancement
-- [docs/BACKLOG.md](docs/BACKLOG.md) — tickets par version
-- [docs/DESIGN.md](docs/DESIGN.md) — formules d'équilibrage et courbes
-- [docs/plans/](docs/plans/) — plans détaillés par US
-- [CLAUDE.md](CLAUDE.md) — conventions et workflow Claude Code
-- `mockup-v0.html` — maquette HTML statique d'origine (V0), gardée pour comparaison visuelle
+- [SPEC.md](SPEC.md) : vision, mécaniques (le quoi / pourquoi)
+- [docs/DESIGN.md](docs/DESIGN.md) : formules d'équilibrage et courbes
+- [features/](features/README.md) : ce que fait le jeu, en scénarios exécutables, et [l'inventaire](features/INVENTAIRE.md) de ce qui n'est pas couvert
+- [scripts/verif/README.md](scripts/verif/README.md) : les sondes navigateur
+- [docs/ROADMAP.md](docs/ROADMAP.md) : versions V0→V5 et état d'avancement
+- [docs/BACKLOG.md](docs/BACKLOG.md) : tickets par version
+- [docs/plans/](docs/plans/) : plans détaillés par US
+- [CLAUDE.md](CLAUDE.md) : conventions et workflow Claude Code
+- `mockup-v0.html` : maquette HTML statique d'origine (V0), gardée pour comparaison visuelle
