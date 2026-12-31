@@ -11,7 +11,7 @@ test('serialize ne garde que les primitifs durables + version', () => {
   assert.deepEqual(Object.keys(out).sort(), [
     'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossCrushed', 'bossFired', 'bossJudged', 'bossKills', 'bossMissed',
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'departAchete', 'departChoisi', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'exploits', 'forgeCount',
-    'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendTroops', 'legendaryFound', 'legendeCount',
+    'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'inventory', 'legendBiomes', 'legendTroops', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
     'pantheon', 'pantheonRespecUsed', 'prestigeCount', 'repos', 'runDepart', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
     'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
@@ -191,6 +191,18 @@ test('the chosen start survives a reload and the export code', () => {
   const state = { gold: 1, departAchete: true, departChoisi: 30 }
   for (const data of [parseSave(JSON.stringify(serialize(state))), parseImport(exportSave(state)).data]) {
     assert.deepEqual([data.departAchete, data.departChoisi], [true, 30])
+  }
+})
+
+test('the bought biomes are absent from an old save', () => {
+  assert.deepEqual(serialize({ gold: 1 }).legendBiomes, [])
+  assert.deepEqual(parseSave(JSON.stringify({ version: SAVE_VERSION, gold: 1 })).legendBiomes ?? [], [])
+})
+
+test('the bought biomes survive a reload and the export code', () => {
+  const state = { gold: 1, legendBiomes: ['cieux'] }
+  for (const data of [parseSave(JSON.stringify(serialize(state))), parseImport(exportSave(state)).data]) {
+    assert.deepEqual(data.legendBiomes, ['cieux'])
   }
 })
 

@@ -6,7 +6,7 @@ import { ACTIVE_IDS } from './actives.js'
 
 export function savedWave(data, zoneIndex) {
   const deepest = Math.max(0, Math.floor(data.deepestEver ?? data.zonesCleared ?? 0))
-  const biome = resolveBiome(data.biome, deepest)
+  const biome = resolveBiome(data.biome, deepest, data.legendBiomes)
   const waveMult = biomeEffects(biome).waveMult * voieEffects(resolveVoie(data.voie)).waveMult
   return Math.min(Math.max(1, data.wave ?? 1), zoneAt(zoneIndex, biome, waveMult).waves)
 }
@@ -20,12 +20,12 @@ export function bossSnapshot({ isBoss, fired, missed, telegraph, ticksLeft, acti
 const listOf = (value, valid) => Array.isArray(value) && value.every(valid) ? [...value] : null
 const isTelegraph = (id) => Object.hasOwn(TELEGRAPHS, id)
 
-export function restoreBoss(data, hpRatio) {
+export function restoreBoss(data, hpRatio, maxTicks = TELEGRAPH_TICKS) {
   const isThreshold = (i) => Number.isInteger(i) && i >= 0 && i < TELEGRAPH_THRESHOLDS.length
   const passed = TELEGRAPH_THRESHOLDS.flatMap((t, i) => hpRatio <= t ? [i] : [])
   const ticks = data?.bossTicksLeft
   const pending = isTelegraph(data?.bossPending)
-    && Number.isInteger(ticks) && ticks >= 1 && ticks <= TELEGRAPH_TICKS
+    && Number.isInteger(ticks) && ticks >= 1 && ticks <= maxTicks
   return {
     fired: listOf(data?.bossFired, isThreshold) ?? passed,
     missed: listOf(data?.bossMissed, isTelegraph) ?? [],

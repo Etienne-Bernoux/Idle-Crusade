@@ -4,6 +4,7 @@ import {
   TELEGRAPHS, TELEGRAPH_IDS, TELEGRAPH_THRESHOLDS, TELEGRAPH_TICKS,
   BREACH_DMG_MULT, BREACH_TICKS, WORST_CASE_DMG_FLOOR,
   telegraphsFor, isCountered, issueAnnonce, bossDebuffs, telegraphById,
+  mobTelegraph, annonceGelee, tellOf,
 } from './boss.js'
 import { ACTIVES, ACTIVE_IDS, isActiveUnlocked } from './actives.js'
 import { averageHit } from './combat.js'
@@ -151,4 +152,40 @@ test('le sursis laisse deux battements de plus, et la faille s ouvre dès que la
   const issues = paree => [1, 0, -1, -2].map(ticksLeft => issueAnnonce({ ticksLeft, paree, sursis: 2 }))
   assert.deepEqual(issues(false), ['attend', 'attend', 'attend', 'manquee'])
   assert.deepEqual(issues(true), ['attend', 'faille', 'faille', 'faille'])
+})
+
+test('an ordinary enemy only announces an attack that can be parried', () => {
+  const none = Object.fromEntries(ACTIVE_IDS.map(id => [id, { ready: false, active: false }]))
+  assert.equal(mobTelegraph({ activeState: none }), null)
+  assert.equal(mobTelegraph({ activeState: { ...none, rage: { ready: true } } }), 'voile')
+  assert.equal(mobTelegraph({ activeState: { ...none, rage: { ready: false, active: true } } }), 'voile')
+  for (let wave = 1; wave <= 8; wave++) {
+    const id = mobTelegraph({ wave, zonesUnlocked: 1 })
+    assert.ok(id === null || isActiveUnlocked(TELEGRAPHS[id].counter, 1))
+  }
+})
+
+test('the Judgment freezes unwatched ticks, and only ordinary enemies wait for an open window', () => {
+  const jugement = { ticks: 10 }
+  assert.equal(annonceGelee({ jugement, isBoss: true, regarde: false, occupe: false }), true)
+  assert.equal(annonceGelee({ jugement, isBoss: false, regarde: false, occupe: false }), true)
+  assert.equal(annonceGelee({ jugement: null, isBoss: true, regarde: false, occupe: false }), false)
+  assert.equal(annonceGelee({ jugement, isBoss: false, regarde: true, occupe: true }), true)
+  assert.equal(annonceGelee({ jugement, isBoss: true, regarde: true, occupe: true }), false)
+  assert.equal(annonceGelee({ jugement, isBoss: false, regarde: true, occupe: false }), false)
+})
+
+test('a missed announcement from an ordinary enemy weighs half', () => {
+  const half = bossDebuffs(['carapace', 'fureur', 'voile', 'rapine'], 0.5)
+  assert.equal(half.armorPts, 18)
+  assert.equal(Math.round(half.dmgTakenMult * 1000), 825)
+  assert.equal(Math.round(half.critMult * 1000), 675)
+  assert.equal(half.goldMult, 0.75)
+})
+
+test('an ordinary enemy is named as such in what it announces', () => {
+  for (const id of TELEGRAPH_IDS) {
+    assert.equal(tellOf(id), TELEGRAPHS[id].tell)
+    assert.ok(!tellOf(id, true).includes('boss'))
+  }
 })

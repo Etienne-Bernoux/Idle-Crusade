@@ -11,13 +11,16 @@
   import { formatNumber, formatFine, formatExact } from '../lib/format.js'
   import TroupesLegende from './TroupesLegende.svelte'
   import DeblocageLegende from './DeblocageLegende.svelte'
-  import DepartChoisiCarte from './DepartChoisiCarte.svelte'
+  import AchatLegendeCarte from './AchatLegendeCarte.svelte'
   import { DEPART_COST } from '../lib/depart-choisi.js'
+  import { LEGEND_BIOMES } from '../lib/biomes.js'
 
   export let canLegende = false
   export let departAchete = false
   export let restants = 0
   export let onDepart = () => {}
+  export let legendBiomes = []
+  export let onBiome = () => {}
   export let troupes = []
   export let onTroupe = () => {}
   export let pending = 0
@@ -52,7 +55,8 @@
 
   $: troupe = troupes.find(t => t.id === choisie)
   $: achetable = {
-    troupes: troupes.some(t => !t.owned && t.ready && legendePoints >= t.cost) || (!departAchete && legendePoints >= DEPART_COST),
+    troupes: troupes.some(t => !t.owned && t.ready && legendePoints >= t.cost) || (!departAchete && legendePoints >= DEPART_COST)
+      || LEGEND_BIOMES.some(b => !legendBiomes.includes(b.id) && legendePoints >= b.legendCost),
     pantheon: legendePoints > 0,
   }
 
@@ -150,7 +154,14 @@
         {/if}
       {:else if onglet === 'troupes'}
         <TroupesLegende rows={troupes} points={legendePoints} onChoisir={id => choisie = id}>
-          <DepartChoisiCarte owned={departAchete} points={legendePoints} onAcheter={onDepart} />
+          <AchatLegendeCarte classe="depart-choisi" titre="🧭 Le départ choisi" cost={DEPART_COST}
+            description="À chaque nouveau départ, tu choisis ta zone, jusqu'à ton record moins 5. À toi pour toujours."
+            owned={departAchete} points={legendePoints} onAcheter={onDepart} />
+          {#each LEGEND_BIOMES as b (b.id)}
+            <AchatLegendeCarte classe="biome-{b.id}" titre="{b.sprite} {b.name}" cost={b.legendCost}
+              description="Un biome de plus au départ d'une Croisade, le plus dur de tous. Chaque ennemi y annonce ses attaques. À toi pour toujours."
+              owned={legendBiomes.includes(b.id)} points={legendePoints} onAcheter={() => onBiome(b.id)} />
+          {/each}
         </TroupesLegende>
       {:else}
         <div class="biome-picker">

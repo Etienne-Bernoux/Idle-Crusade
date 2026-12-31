@@ -67,3 +67,9 @@ test('a restored cooldown keeps its remaining time, capped to the full one', () 
   assert.deepEqual(restoreCooldowns(undefined, durations), {})
   assert.deepEqual(restoreCooldowns({ warcry: -1, rage: 'x' }, durations), {})
 })
+
+test('a longer announcement window survives a reload only where it is allowed', () => {
+  const saved = { bossPending: 'fureur', bossTicksLeft: 9 }
+  assert.equal(restoreBoss(saved, 1).telegraph, null)
+  assert.equal(restoreBoss(saved, 1, 10).telegraph, 'fureur')
+})

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BIOMES, DEFAULT_BIOME, biomeById, isBiomeUnlocked, unlockedBiomes,
-  resolveBiome, nextBiome, biomeEffects,
+  resolveBiome, nextBiome, biomeEffects, LEGEND_BIOMES, buyBiome, sanitizeLegendBiomes,
 } from './biomes.js'
 
 test('les biomes sont présentables et ordonnés du plus doux au plus dur', () => {
@@ -10,7 +10,7 @@ test('les biomes sont présentables et ordonnés du plus doux au plus dur', () =
   for (let i = 1; i < BIOMES.length; i++) {
     assert.ok(BIOMES[i].hpMult > BIOMES[i - 1].hpMult, `${BIOMES[i].id} pas plus dur`)
     assert.ok(BIOMES[i].rewardMult > BIOMES[i - 1].rewardMult, `${BIOMES[i].id} pas plus payant`)
-    assert.ok(BIOMES[i].unlockAtZone > BIOMES[i - 1].unlockAtZone, `${BIOMES[i].id} pas plus exigeant`)
+    if (!BIOMES[i].legendCost) assert.ok(BIOMES[i].unlockAtZone > BIOMES[i - 1].unlockAtZone, `${BIOMES[i].id} pas plus exigeant`)
   }
   for (const b of BIOMES) {
     assert.ok(b.name && b.sprite && b.desc, `${b.id} pas présentable`)
@@ -46,7 +46,8 @@ test('unlockedBiomes ne renvoie que ce qui est ouvert', () => {
   assert.deepEqual(unlockedBiomes(0).map(b => b.id), [DEFAULT_BIOME])
   const two = unlockedBiomes(BIOMES[1].unlockAtZone)
   assert.equal(two.length, 2)
-  assert.equal(unlockedBiomes(999).length, BIOMES.length)
+  assert.equal(unlockedBiomes(999).length, BIOMES.length - LEGEND_BIOMES.length)
+  assert.equal(unlockedBiomes(999, ['cieux']).length, BIOMES.length)
 })
 
 test('resolveBiome refuse un biome non débloqué ou inconnu', () => {
@@ -71,6 +72,7 @@ test('biomeEffects donne des défauts NEUTRES pour toute règle absente', () => 
   assert.deepEqual(biomeEffects(DEFAULT_BIOME), {
     hpMult: 1, rewardMult: 1, waveMult: 1, relicDrops: 1, goldMult: 1,
     qualityBonus: 0, troopCostMult: 1, warCryDurMult: 1, warCryCdMult: 1, gloireMult: 1,
+    jugement: null,
   })
 })
 
@@ -81,7 +83,7 @@ test('chaque biome au-delà du premier a une règle NOMMÉE et un effet réel', 
     const e = biomeEffects(b.id)
     // Au moins un levier de gameplay change, pas seulement hpMult/rewardMult.
     const gameplayKeys = ['waveMult', 'relicDrops', 'goldMult', 'qualityBonus',
-      'troopCostMult', 'warCryDurMult', 'warCryCdMult', 'gloireMult']
+      'troopCostMult', 'warCryDurMult', 'warCryCdMult', 'gloireMult', 'jugement']
     const changed = gameplayKeys.filter(k => e[k] !== neutral[k])
     assert.ok(changed.length > 0, `${b.id} ne change aucun levier de jeu`)
   }
@@ -109,4 +111,29 @@ test('chaque règle a un CONTREPOIDS : rien n est gratuit', () => {
 test('les règles sont toutes distinctes : aucun biome n en double un autre', () => {
   const signatures = BIOMES.map(b => JSON.stringify(biomeEffects(b.id)))
   assert.equal(new Set(signatures).size, BIOMES.length)
+})
+
+test('the heavens stay closed whatever the record until bought', () => {
+  assert.equal(isBiomeUnlocked('cieux', 999), false)
+  assert.equal(resolveBiome('cieux', 999), DEFAULT_BIOME)
+  assert.equal(isBiomeUnlocked('cieux', 0, ['cieux']), true)
+  assert.equal(resolveBiome('cieux', 0, ['cieux']), 'cieux')
+})
+
+test('buying a biome costs its Legend points once', () => {
+  assert.deepEqual(buyBiome([], 'cieux', 130), { owned: ['cieux'], points: 30 })
+  assert.equal(buyBiome([], 'cieux', 99), null)
+  assert.equal(buyBiome(['cieux'], 'cieux', 1000), null)
+  assert.equal(buyBiome([], 'neant', 1000), null)
+  assert.equal(buyBiome([], 'nawak', 1000), null)
+})
+
+test('only purchasable biome ids survive a load', () => {
+  assert.deepEqual(sanitizeLegendBiomes(['cieux', 'neant', 'x', 'cieux']), ['cieux'])
+  assert.deepEqual(sanitizeLegendBiomes(undefined), [])
+  assert.deepEqual(sanitizeLegendBiomes('cieux'), [])
+})
+
+test('only the heavens judge', () => {
+  assert.deepEqual(BIOMES.filter(b => biomeEffects(b.id).jugement).map(b => b.id), ['cieux'])
 })

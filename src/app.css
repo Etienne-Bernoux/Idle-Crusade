@@ -1065,6 +1065,11 @@ header {
   color: var(--blood-bright, #ff5555);
   text-shadow: 0 0 10px rgba(255, 85, 85, 0.6);
 }
+.telegraph-place { display: contents; }
+.telegraph-place.tenue { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 4.5rem; }
+.tenue > * { grid-area: 1 / 1; }
+.tenue > .telegraph { justify-self: center; max-width: 88%; padding: 2px 8px; border-radius: 10px; background: rgba(10, 6, 16, 0.78); }
+.tenue > .telegraph ~ .breach { visibility: hidden; }
 @keyframes telegraph-pulse {
   from { transform: scale(1); filter: brightness(1); }
   to   { transform: scale(1.12); filter: brightness(1.5); }

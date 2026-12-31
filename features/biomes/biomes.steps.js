@@ -1,11 +1,12 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import assert from 'node:assert/strict'
-import { BIOMES, biomeEffects, isBiomeUnlocked, nextBiome, resolveBiome, biomeById } from '../../src/lib/biomes.js'
+import { BIOMES, biomeEffects, isBiomeUnlocked, nextBiome, resolveBiome, biomeById, buyBiome } from '../../src/lib/biomes.js'
+import { TELEGRAPH_TICKS, bossDebuffs, annonceGelee } from '../../src/lib/boss.js'
 import { zoneAt, TROOPS } from '../../src/lib/content.js'
 import { activeTimings, ACTIVES } from '../../src/lib/actives.js'
 import { plannedPurchase } from '../../src/lib/economy.js'
 import { rarityWeights } from '../../src/lib/prestige.js'
-import { attendre, ouvrirLeSac } from '../_commun/navigateur.js'
+import { attendre, ouvrirLeSac, ouvrirOnglet } from '../_commun/navigateur.js'
 
 const biome = (nom) => {
   const trouve = BIOMES.find(b => b.name === nom)
@@ -61,7 +62,7 @@ Then('le biome {string} commence à {string}, gardé par {string}', function (no
 Then('le biome {string} ne modifie aucune règle', function (nom) {
   assert.deepEqual(effets(nom), {
     hpMult: 1, rewardMult: 1, waveMult: 1, relicDrops: 1, goldMult: 1, qualityBonus: 0,
-    troopCostMult: 1, warCryDurMult: 1, warCryCdMult: 1, gloireMult: 1,
+    troopCostMult: 1, warCryDurMult: 1, warCryCdMult: 1, gloireMult: 1, jugement: null,
   })
 })
 
@@ -135,6 +136,75 @@ Then('le biome a laissé {int} reliques à l\'inventaire', async function (nombr
   const compter = () => this.page.$$eval('.relic-item', cartes => cartes.reduce((s, carte) =>
     s + Number(carte.querySelector('.relic-item-count')?.textContent.replace('×', '') ?? 1), 0))
   await attendre(this, async () => (await compter()) === nombre, `l'inventaire ne compte pas ${nombre} reliques`)
+})
+
+Then('le biome des Cieux, payé avec {int} points, en laisse {int}', function (points, reste) {
+  assert.deepEqual(buyBiome([], 'cieux', points), { owned: ['cieux'], points: reste })
+})
+
+Then('le biome des Cieux est refusé avec {int} points', function (points) {
+  assert.equal(buyBiome([], 'cieux', points), null)
+})
+
+Then('le biome des Cieux ne se rachète pas', function () {
+  assert.equal(buyBiome(['cieux'], 'cieux', 10000), null)
+})
+
+Then('le biome des Cieux reste fermé avec un record en zone {int}', function (record) {
+  assert.ok(!isBiomeUnlocked('cieux', record))
+})
+
+Then('le biome des Cieux, une fois acheté, est ouvert avec un record en zone {int}', function (record) {
+  assert.ok(isBiomeUnlocked('cieux', record, ['cieux']))
+})
+
+Then('le biome des Cieux laisse {nombre} secondes pour parer un ennemi ordinaire, contre {nombre} face à un boss', function (ennemi, boss) {
+  const { jugement } = biomeEffects('cieux')
+  assert.deepEqual([jugement.ticks * 800 / 1000, TELEGRAPH_TICKS * 800 / 1000], [ennemi, boss])
+})
+
+Then('le biome des Cieux ne retire que la moitié d\'une pénalité de boss à l\'attaque ratée d\'un ennemi ordinaire', function () {
+  const { malusWeight } = biomeEffects('cieux').jugement
+  assert.equal(bossDebuffs(['rapine']).goldMult, 0.5)
+  assert.equal(bossDebuffs(['rapine'], malusWeight).goldMult, 0.75)
+})
+
+Then('le biome des Cieux suspend les annonces tant que l\'écran n\'est pas regardé', function () {
+  const { jugement } = biomeEffects('cieux')
+  for (const isBoss of [true, false]) {
+    assert.ok(annonceGelee({ jugement, isBoss, regarde: false, occupe: false }))
+  }
+})
+
+Given('le biome des Cieux encore à acheter, avec {int} points de Légende', function (points) {
+  this.partie = {
+    currentZone: 6, zonesUnlocked: 6, zonesCleared: 5, wavesCleared: 70, deepestEver: 20,
+    legendeDeepest: 14, legendeCount: 1, legendePoints: points,
+  }
+})
+
+Given('le biome des Cieux est en cours, face à un ennemi ordinaire', function () {
+  this.partie = {
+    biome: 'cieux', legendBiomes: ['cieux'], deepestEver: 20, currentZone: 1, zonesUnlocked: 5, wave: 1,
+    counts: { paysan: 20 },
+  }
+})
+
+When('le biome des Cieux est acheté', async function () {
+  await ouvrirOnglet(this, 'Troupes')
+  await this.page.locator('.biome-cieux .acheter').click()
+  await this.page.locator('.biome-cieux .confirmer').click()
+})
+
+Then('le biome des Cieux est marqué acquis', async function () {
+  const bouton = this.page.locator('.biome-cieux button')
+  await attendre(this, async () => (await bouton.textContent()).includes('Débloqué'), 'les Cieux ne sont pas acquis')
+})
+
+Then('le biome fait annoncer une attaque à l\'ennemi, sans parler de boss', async function () {
+  const annonce = this.page.locator('.telegraph-tell')
+  await attendre(this, async () => (await annonce.count()) > 0, 'aucune annonce')
+  assert.ok(!(await annonce.textContent()).includes('boss'))
 })
 
 async function ouvrirSection(monde) {
