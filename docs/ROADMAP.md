@@ -294,6 +294,11 @@ comme dans le combat affiché : le coup périodique de la Grande Charge.
 - [x] **25 succès** pour les nouveautés (PR #108)
 - [x] **Scènes des pouvoirs** tenues dans la zone de combat (PR #112)
 
+## La Horde
+
+- [x] Après la première Légende, dès que l'armée abat un ennemi d'un seul coup, les vagues restantes de la
+  zone arrivent ensemble, en un seul combat ; le boss reste seul. Règles dans [DESIGN.md](DESIGN.md).
+
 ## Le Dragon
 
 - [x] Sixième troupe, débloquée 100 points de Légende et gardée pour toujours : une seule bête, trois

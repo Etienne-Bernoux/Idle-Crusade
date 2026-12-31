@@ -123,6 +123,13 @@ Non couvert : règle dans App.svelte
 - Bannière « PROFONDEUR » à chaque nouveau tour (`triggerDepthMilestone`, 1135).
 - Enchaînement des zones et durée de la transition (`startZoneTransition`, 1153).
 
+### horde
+Module : `horde.js`. Sonde voisine : `horde.mjs`.
+- `logique` La Horde se forme après la première Légende, quand un coup atteint la vie maximale, à partir de deux vagues restantes (`horde.js`)
+- `logique` Sa vie et son or sont ceux des vagues réunies, chaque vague garde son tirage d'ennemi d'or (`horde.js`)
+- `logique` Elle survit à la sauvegarde (`horde.js`, `save.js`)
+- `navigateur` La meute, le badge, la barre commune, le boss seul ensuite, le rattrapage et le sablier (`scripts/verif/horde.mjs`)
+
 ## Lot B. Armée
 
 ### recrutement

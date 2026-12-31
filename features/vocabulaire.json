@@ -12,6 +12,7 @@
   "croisade": ["croisade", "gloire"],
   "depart": ["héraut", "avant-garde", "départ"],
   "legende": ["légende", "panthéon"],
+  "horde": ["horde*"],
   "nombres": ["nombre", "multiplicateur"],
   "quetes": ["quête"],
   "recrutement": ["recru*", "troupe", "bourse"],
