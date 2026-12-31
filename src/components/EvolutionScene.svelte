@@ -5,13 +5,13 @@
   export let evolution
 </script>
 
-<div class="evolution" data-troop={evolution.id} data-rang={evolution.rank} role="status" transition:fade={{ duration: 200 }}>
+<div class="evolution" data-troop={evolution.id} data-rang={evolution.rank} data-etoile={evolution.etoile} role="status" transition:fade={{ duration: 200 }}>
   <div class="evolution-carte">
     <div class="evolution-figure">
       <span class="evolution-rayons"></span>
       <img src={evolution.spriteUrl} alt={evolution.troop} />
     </div>
-    <RankStars rank={evolution.rank} size={24} />
+    <RankStars rank={evolution.rank} fourth={evolution.etoile === 'awake' ? 'awake' : null} size={24} />
     <div class="evolution-avant">{evolution.before}</div>
     <div class="evolution-nom display">{evolution.name}</div>
     <div class="evolution-effet">{evolution.effect}</div>

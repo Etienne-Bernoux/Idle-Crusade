@@ -26,14 +26,18 @@ export function troopLegendById(id) {
   return byId[id] ?? null
 }
 
+export function legendOfTroop(troopId) {
+  return TROOP_LEGENDS.find(l => l.troop === troopId)
+}
+
 export function sanitizeTroopLegends(raw) {
   if (!Array.isArray(raw)) return []
   return TROOP_LEGENDS.filter(l => raw.includes(l.id)).map(l => l.id)
 }
 
-export function buyTroopLegend(owned, id, points) {
+export function buyTroopLegend(owned, id, points, trained) {
   const legend = troopLegendById(id)
-  if (!legend || owned.includes(id) || points < legend.cost) return null
+  if (!legend || owned.includes(id) || points < legend.cost || !legendAwake(id, trained)) return null
   return { owned: [...owned, id], points: points - legend.cost }
 }
 
@@ -48,6 +52,12 @@ export function legendarySkins(troops, owned, spriteUrls) {
 
 export function legendAwake(id, trained) {
   return rankOf(trained, troopLegendById(id).troop) >= RANK_LEVELS.length
+}
+
+export function fourthStar(troopId, owned, trained, known) {
+  const { id } = legendOfTroop(troopId)
+  if (owned.includes(id)) return legendAwake(id, trained) ? 'awake' : 'asleep'
+  return known ? 'missing' : null
 }
 
 function leads(owned, id, fighting, trained) {

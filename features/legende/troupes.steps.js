@@ -18,11 +18,15 @@ const partie = (legendTroops) => ({
 
 Then('la Légende avec {int} points débloque {string} et en garde {int}', function (points, nom, reste) {
   const { id } = legende(nom)
-  assert.deepEqual(buyTroopLegend([], id, points), { owned: [id], points: reste })
+  assert.deepEqual(buyTroopLegend([], id, points, DERNIER_RANG), { owned: [id], points: reste })
 })
 
 Then('la Légende avec {int} points refuse de débloquer {string}', function (points, nom) {
-  assert.equal(buyTroopLegend([], legende(nom).id, points), null)
+  assert.equal(buyTroopLegend([], legende(nom).id, points, DERNIER_RANG), null)
+})
+
+Then('la Légende avec {int} points refuse {string} sous la troisième étoile', function (points, nom) {
+  assert.equal(buyTroopLegend([], legende(nom).id, points, SOUS_LE_RANG), null)
 })
 
 Then('la Légende lance la Jacquerie à la vague {int} sur {int} : {string}', function (wave, waves, reponse) {
@@ -155,7 +159,50 @@ Then('la Légende endormie ne joue aucune scène et laisse au boss {int} % de sa
   assert.equal(await vieDuBoss(this), pct)
 })
 
-Then('la Légende annonce que {string} s\'éveille au dernier rang du {string}', async function (nom, troupe) {
+Then('la Légende annonce que {string} s\'allume aux trois étoiles du {string}', async function (nom, troupe) {
+  await ouvrirOnglet(this, 'Troupes')
   const texte = await ligne(this, nom).locator('.troupe-sommeil').textContent()
-  assert.ok(texte.includes(`S'éveille au dernier rang du ${troupe}`), texte)
+  assert.ok(texte.includes(`S'allume aux trois étoiles du ${troupe}`), texte)
+})
+
+Then('la Légende réclame d\'abord trois étoiles au {string} pour {string}', async function (troupe, nom) {
+  await ouvrirOnglet(this, 'Troupes')
+  assert.equal(await ligne(this, nom).locator('.troupe-manque').textContent(), `Il faut d'abord trois étoiles au ${troupe}`)
+  assert.ok(await ligne(this, nom).locator('button').isDisabled())
+})
+
+const fiche = (monde, troupe) => monde.page.locator(`.barracks-troop[data-troop="${troupe}"]`)
+const etoiles = (monde, troupe) => fiche(monde, troupe).locator('.barracks-role .stars')
+
+Given('une Légende encore inconnue, avec le {string} à trois étoiles', function (troupe) {
+  this.partie = { troopUpgrades: { [troupe]: RANK_LEVELS.at(-1) }, counts: { [troupe]: 1 } }
+})
+
+Given('la Légende a déjà payé {string} mais le {string} est retombé sous trois étoiles', function (nom, troupe) {
+  this.partie = { ...this.partie, counts: { [troupe]: 1 }, legendTroops: [legende(nom).id], troopUpgrades: { [troupe]: RANK_LEVELS.at(-1) - 1 }, gold: 1e9 }
+})
+
+When('la Légende me fait faire évoluer le {string}', async function (troupe) {
+  await fiche(this, troupe).locator('.barracks-train').click()
+  await this.page.locator('.modal.deblocage .modal-btn.primary').click()
+  await this.page.locator('.evolution[data-etoile="awake"]').waitFor()
+})
+
+When('la Légende me fait remonter le {string} à trois étoiles', async function (troupe) {
+  await fiche(this, troupe).locator('.barracks-train').click()
+})
+
+Then('la Légende compte au {string} {int} étoiles sur {int}', async function (troupe, rang, total) {
+  const libelle = async () => (await etoiles(this, troupe).getAttribute('aria-label')).startsWith(`Rang ${rang} sur ${total}`)
+  await attendre(this, libelle, `le ${troupe} n'a pas ${rang} étoiles sur ${total}`)
+})
+
+Then('la Légende montre la quatrième étoile du {string} endormie', async function (troupe) {
+  assert.equal(await etoiles(this, troupe).locator('.fourth.asleep').count(), 1)
+})
+
+Then('la Légende n\'offre aucune évolution au {string}', async function (troupe) {
+  const bouton = fiche(this, troupe).locator('.barracks-train')
+  assert.ok(await bouton.isDisabled())
+  assert.ok((await bouton.textContent()).includes('Entraînement au maximum'))
 })

@@ -10,6 +10,7 @@
   import { fermable } from '../lib/modal.js'
   import { formatNumber, formatFine, formatExact } from '../lib/format.js'
   import TroupesLegende from './TroupesLegende.svelte'
+  import DeblocageLegende from './DeblocageLegende.svelte'
   import DepartChoisiCarte from './DepartChoisiCarte.svelte'
   import { DEPART_COST } from '../lib/depart-choisi.js'
 
@@ -51,7 +52,7 @@
 
   $: troupe = troupes.find(t => t.id === choisie)
   $: achetable = {
-    troupes: troupes.some(t => !t.owned && legendePoints >= t.cost) || (!departAchete && legendePoints >= DEPART_COST),
+    troupes: troupes.some(t => !t.owned && t.ready && legendePoints >= t.cost) || (!departAchete && legendePoints >= DEPART_COST),
     pantheon: legendePoints > 0,
   }
 
@@ -133,7 +134,7 @@
                 {#if aDesSceaux}<li>🚩 Tes Sceaux de Serment</li>{/if}
                 <li>✨ Ton Panthéon et tes points</li>
                 <li>🗺️ Ton record de profondeur</li>
-                {#if troupes.some(t => t.owned)}<li>🌟 Tes troupes de Légende</li>{/if}
+                {#if troupes.some(t => t.owned)}<li>🌟 Tes quatrièmes étoiles</li>{/if}
               </ul>
             </div>
           </div>
@@ -222,22 +223,7 @@
 {/if}
 
 {#if troupe}
-  <div class="modal-backdrop" transition:fade={{ duration: 200 }} use:fermable={() => choisie = null}>
-    <div class="modal deblocage">
-      <div class="modal-title display">🌟 {troupe.name}</div>
-      <img class="deblocage-skin" src={troupe.spriteUrl} alt={troupe.skin} />
-      <p>{troupe.desc}</p>
-      <p>L'exploit et le costume s'éveillent au dernier rang du {troupe.troopName}.</p>
-      <p>
-        <strong>{formatNumber(troupe.cost)} points de Légende</strong>, dépensés pour de bon :
-        la redistribution ne les rend pas.
-      </p>
-      <div class="modal-actions">
-        <button class="modal-btn ghost" on:click={() => choisie = null}>Annuler</button>
-        <button class="modal-btn primary" on:click={debloquer}>Débloquer</button>
-      </div>
-    </div>
-  </div>
+  <DeblocageLegende {troupe} onAnnuler={() => choisie = null} onDebloquer={debloquer} />
 {/if}
 
 <style>
@@ -309,9 +295,7 @@
     .corps { padding: 6px 10px; }
     .pied { padding: 6px; }
   }
-  .deblocage { text-align: center; }
   .boss-restants { margin-bottom: 10px; text-align: center; color: var(--gold); }
-  .deblocage-skin { width: 144px; height: 144px; object-fit: contain; image-rendering: pixelated; }
   .buy-modes { padding: 0; border-bottom: none; }
   .buy-mode { min-height: 44px; }
   .respec { margin-top: 10px; }

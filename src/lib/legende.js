@@ -62,6 +62,10 @@ export function canEnterLegende(deepestZone) {
   return Math.floor(deepestZone) >= LEGENDE_MIN_ZONE
 }
 
+export function legendeKnown(count, deepest) {
+  return count > 0 || deepest >= LEGENDE_MIN_ZONE - 2
+}
+
 export function emptyPantheon() {
   return PANTHEON.reduce((acc, v) => ({ ...acc, [v.id]: 0 }), {})
 }

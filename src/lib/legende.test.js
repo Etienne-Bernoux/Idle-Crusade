@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  LEGENDE_MIN_ZONE, LEGENDE_PER_ZONE, PANTHEON_MULT, PANTHEON,
+  LEGENDE_MIN_ZONE, legendeKnown, LEGENDE_PER_ZONE, PANTHEON_MULT, PANTHEON,
   legendeGain, canEnterLegende, emptyPantheon, levelOf, buyPantheon, buyPantheonMax, respecPantheon,
   PANTHEON_BUY_MODES,
   pantheonEffects, totalSpent, pantheonById,
@@ -115,4 +115,10 @@ test('the Panthéon offers one, ten, a hundred or everything', () => {
   assert.deepEqual(PANTHEON_BUY_MODES.map(m => m.qty), [1, 10, 100, null])
   assert.equal(buyPantheon({}, 'faveur', 99, 100), null)
   assert.deepEqual(buyPantheon({}, 'faveur', 640, 100), { levels: { faveur: 100 }, points: 540 })
+})
+
+test('the legend is known two zones before its gate or once lived', () => {
+  assert.equal(legendeKnown(0, LEGENDE_MIN_ZONE - 3), false)
+  assert.equal(legendeKnown(0, LEGENDE_MIN_ZONE - 2), true)
+  assert.equal(legendeKnown(1, 1), true)
 })

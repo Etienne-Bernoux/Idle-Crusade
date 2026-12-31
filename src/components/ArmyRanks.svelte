@@ -3,6 +3,7 @@
   import { fly } from 'svelte/transition'
   import { armyRanks } from '../lib/army.js'
   import { rankOf } from '../lib/upgrades.js'
+  import { fourthStar } from '../lib/legende-troupes.js'
   import { NOMS_OISEAUX } from '../lib/banniere.js'
   import { VISITEURS } from '../lib/visiteur.js'
   import Sceau from './Sceau.svelte'
@@ -15,6 +16,7 @@
   export let liens = []
   export let enflammee = false
   export let trained = {}
+  export let legends = []
   export let judging = false
   export let actif = null
   export let oiseau = null
@@ -158,7 +160,8 @@
             <img class="army-figure" src={troops[rank.id].spriteUrl} alt="" in:enter|global />
           {/each}
           {#if rankOf(trained, rank.id)}
-            <span class="army-stars"><RankStars rank={rankOf(trained, rank.id)} empty={false} size={8} /></span>
+            {@const etoile = fourthStar(rank.id, legends, trained, false)}
+            <span class="army-stars" class:quatre={etoile === 'awake'}><RankStars rank={rankOf(trained, rank.id)} fourth={etoile} empty={false} size={etoile === 'awake' ? 6.5 : 8} /></span>
           {/if}
         </div>
       {/each}
@@ -330,6 +333,7 @@
   .army-rank[data-rang='1'] .army-figure { filter: drop-shadow(0 0 3px #ffd75a); }
   .army-rank[data-rang='2'] .army-figure { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffc12e); }
   .army-rank[data-rang='3'] .army-figure { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #ffb000); }
+  .army-stars.quatre :global(.stars) { gap: 0; }
   .army-stars {
     position: absolute;
     bottom: -7px;
