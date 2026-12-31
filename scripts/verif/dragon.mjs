@@ -30,6 +30,23 @@ const couverts = (page) => page.evaluate(() => {
   return ['.enemy-sprite .foe-look', '.enemy-name', '.hp-bar', '.zone-progress', '.quests', '.header-btn', '.actives button', '.telegraph', '.dps-readout']
     .filter(sel => [...document.querySelectorAll(sel)].some(e => touche(e.getBoundingClientRect())))
 })
+const masque = (page) => page.evaluate(() => {
+  const bete = document.querySelector('.combat .dragon')
+  const b = bete.getBoundingClientRect()
+  const style = document.createElement('style')
+  style.textContent = '* { pointer-events: auto !important }'
+  document.head.append(style)
+  const dessus = new Set()
+  for (const [x, y] of [[0.5, 0.5], [0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85]]) {
+    for (const e of document.elementsFromPoint(b.left + b.width * x, b.top + b.height * y)) {
+      if (bete.contains(e)) break
+      const gene = e.closest('.standard, .standard-geste, .army, .serment, .quests')
+      if (gene) dessus.add(gene.classList[0])
+    }
+  }
+  style.remove()
+  return [...dessus]
+})
 const dansLaZone = (page) => page.evaluate(() => {
   const b = document.querySelector('.combat .dragon').getBoundingClientRect()
   const zone = document.querySelector('.combat').getBoundingClientRect()
@@ -127,6 +144,25 @@ for (const vue of VUES) {
     ck('les pouvoirs restent tapables', await jusqua(page, async () => (await etat(page)).activesCast === lances + 1, { pas: 100 }))
     ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
     await ctx.close()
+  }
+}
+
+const SCEAUX = { pelerin: 13, mains: 15, solde: 19 }
+const GRANDE = { paysan: 12000, soldat: 1500, chevalier: 900, champion: 300, paladin: 90 }
+for (const vue of [...VUES, { width: 768, height: 900 }, { width: 1100, height: 900 }]) {
+  for (const [etat, o] of [['serment', { serment: { id: 'mains', cible: 16 } }], ['oiseau', { oiseauGarde: 'corbeau' }]]) {
+    titre(`4bis. ${vue.width} : visible sous ${etat}, avec trois Sceaux`)
+    for (const [niveau, taille] of [[1, 'dragonnet'], [10, 'drake'], [25, 'grand']]) {
+      const { ctx, page, erreurs } = await ouvrir(nav, dragon(niveau, { counts: GRANDE, sceaux: SCEAUX, autoRecruitOn: false, ...o }), vue)
+      await page.locator('.combat').scrollIntoViewIfNeeded()
+      await page.waitForTimeout(1200)
+      const dessus = await masque(page)
+      ck(`${taille} : rien ne passe devant lui`, dessus.length === 0, dessus.join(', '))
+      ck(`${taille} : il reste dans la zone de combat`, await dansLaZone(page))
+      if (VUES.includes(vue)) await cliche(page, `${etat}-${taille}`, vue)
+      ck(`${taille} : aucune erreur console`, erreurs.length === 0, erreurs[0] ?? '')
+      await ctx.close()
+    }
   }
 }
 

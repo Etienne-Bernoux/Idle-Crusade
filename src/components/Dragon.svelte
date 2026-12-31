@@ -13,6 +13,7 @@
   .dragon {
     --taille: 52px;
     position: absolute;
+    z-index: 3;
     bottom: 90px;
     right: calc(50% + 92px);
     width: var(--taille);
