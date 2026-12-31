@@ -104,6 +104,9 @@ export function biomeById(id) {
   return byId[id] ?? byId[DEFAULT_BIOME]
 }
 
+// Un biome est ouvert quand on a atteint sa zone de déblocage AU MOINS UNE FOIS,
+// dans n'importe quel biome. `deepestEver` est un record permanent, distinct de
+// `zonesCleared` qui est propre au run.
 export function isBiomeUnlocked(id, deepestEver = 0, bought = []) {
   const biome = byId[id]
   if (!biome) return false
