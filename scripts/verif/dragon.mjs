@@ -645,8 +645,8 @@ for (const vue of VUES) {
   }
   ck('au rattrapage aussi', Math.abs(pertes[2] / pertes[0] - 1.69) < 0.15, `${pertes[2]} contre ${pertes[0]}`)
 
-  for (const [boss, attendu, apres] of [[11, '×8,9 dégâts', 'drake'], [2, '×1,7 dégâts', 'dragonnet']]) {
-    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: FORTE, wave: 999, ...BAS }), vue)
+  for (const [boss, attendu, apres, counts] of [[11, '×8,9 dégâts', 'drake', FORTE], [2, '×1,7 dégâts', 'dragonnet', { ...AUCUNE_TROUPE, paysan: 300 }]]) {
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts, wave: 999, ...BAS }), vue)
     await combat(page)
     ck(`après le boss : ${attendu} près du Dragon`, await jusqua(page, async () => (await page.locator('.combat .dragon .gain', { hasText: attendu }).count()) === 1, { pas: 80, max: 300 }))
     await page.waitForTimeout(600)
