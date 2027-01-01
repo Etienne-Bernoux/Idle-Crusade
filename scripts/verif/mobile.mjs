@@ -370,6 +370,24 @@ for (const w of [320, 375, 768]) {
   await ctx.close()
 }
 
+titre('Ordinateur · la recharge ne chevauche pas la description')
+for (const width of [1280, 901]) {
+  const { ctx, page } = await ouvrir(nav, TARD(), { width, height: 900 })
+  for (const bouton of await page.locator('.active-btn').all()) await bouton.dispatchEvent('click')
+  ck(`${width} · les effets finis, cinq recharges courent`, await jusqua(page, async () =>
+    (await page.locator('.active-btn.active').count()) === 0
+    && (await page.locator('.active-btn.cooling .recharge').count()) === 5, { pas: 250, max: 160 }))
+  const chevauchements = await page.evaluate(() => [...document.querySelectorAll('.active-btn.cooling')].flatMap(bouton => {
+    const sous = bouton.querySelector('.sub')
+    const compte = bouton.querySelector('.recharge')
+    if (!compte || !sous.checkVisibility({ visibilityProperty: true })) return []
+    const px = Math.round(sous.getBoundingClientRect().bottom - compte.getBoundingClientRect().top)
+    return px > 0 ? [`${bouton.querySelector('.label').textContent} ${px} px`] : []
+  }))
+  ck(`${width} · aucun compte posé sur la description`, court(chevauchements), chevauchements.join(', '))
+  await ctx.close()
+}
+
 titre('Lot 1 · l\'annonce de Croisade ne couvre rien')
 {
   const { ctx, page } = await ouvrir(nav, TARD({ bossPending: null, bossTicksLeft: 0, zonesCleared: 11, wavesCleared: 400 }), tel())
