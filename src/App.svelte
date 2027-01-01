@@ -183,6 +183,7 @@
   let dragonGain = null
   let appetitEnAttente = false
   let eclosionEnAttente = null
+  let pageCachee = false
   let avalage = null
   let avalageId = 0
   let dragonCoups = 0
@@ -971,7 +972,7 @@
     breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1,
   })
   $: dragonBonus = dragonShare(dragonBoss, dragonEcailles)
-  $: if (eclosionEnAttente && !isTransitioning && !evolution && !avalage) jouerEclosion()
+  $: if (eclosionEnAttente && !pageCachee && !isTransitioning && !evolution && !avalage && !showBag && !fenetreOuverte) jouerEclosion()
   $: if (appetitEnAttente && !eclosionEnAttente && !isTransitioning && !evolution && !avalage) annoncerAppetit()
   $: headerArgs = {
     heroDps: baseDps,
@@ -1991,8 +1992,8 @@
     dragonBoss = eatBoss(dragonAchete, dragonBoss)
     dragonRepas += 1
     const apres = dragonSize(dragonBoss)
+    if (apres !== avant) eclosionEnAttente = { avant: eclosionEnAttente ? eclosionEnAttente.avant : avant, apres }
     if (!withAnim || document.hidden || showBag || fenetreOuverte) return
-    if (apres !== avant) eclosionEnAttente = { avant, apres }
     lancerAvalage(avant)
     appetitEnAttente = dragonBoss > boss
   }
@@ -2694,6 +2695,7 @@
   }
 
   function suivreAbsence() {
+    pageCachee = document.hidden
     if (document.hidden) {
       departAbsence ??= releveAbsence(Date.now())
       return

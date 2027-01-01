@@ -164,6 +164,27 @@ for (const vue of VUES) {
     await ctx.close()
   }
 
+  const masquer = (page, cache) => page.evaluate((cache) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => cache })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, cache)
+  for (const [cas, cacher, montrer] of [
+    ['un panneau ouvert', (page) => page.locator('.header-btn', { hasText: 'Réglages' }).click(), (page) => page.locator('.modal-btn.ghost').click()],
+    ['l\'onglet caché', (page) => masquer(page, true), (page) => masquer(page, false)],
+  ]) {
+    titre(`3 bis. ${vue.width} : l'éclosion pendant ${cas} est différée`)
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(2, { counts: FORTE, wave: 999, ...BAS }), vue)
+    await cacher(page)
+    ck('le boss est avalé sans scène', await jusqua(page, async () => (await etat(page)).dragonBoss === 3, { pas: 200, max: 100 })
+      && (await page.locator('.evolution').count()) === 0)
+    await page.waitForTimeout(13000)
+    ck('toujours pas de scène', (await page.locator('.evolution').count()) === 0)
+    await montrer(page)
+    ck('elle joue au retour', await jusqua(page, async () => (await page.locator('.evolution-nom', { hasText: 'Dragonnet' }).count()) === 1, { pas: 100, max: 150 }))
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
   titre(`4. ${vue.width} : sans le déblocage, un boss ne nourrit rien`)
   {
     const { ctx, page, erreurs } = await ouvrir(nav, partie({ counts: FORTE, wave: 999, ...BAS }), vue)
