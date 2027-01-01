@@ -8,7 +8,12 @@
   <img class="proie" class:gobee={!!avalage.dragon} src={avalage.proie} alt=""
     style:width="{Math.min(avalage.de.taille, 160)}px" />
   {#if avalage.dragon}
-    <img class="chasseur" src={avalage.dragon} alt="" style:width="{avalage.vers.taille}px" />
+    <span class="chasseur" data-selle={avalage.selle} style:width="{avalage.vers.taille}px">
+      <img class="bete" src={avalage.dragon} alt="" />
+      {#if avalage.cavalier}
+        <img class="cavalier" src={avalage.cavalier.sprite} alt="" data-cavalier={avalage.cavalier.id} />
+      {/if}
+    </span>
   {:else}
     <span class="gnam">💥</span>
   {/if}
@@ -16,9 +21,19 @@
 
 <style>
   .avalage { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
-  img, .gnam { position: absolute; top: 0; left: 0; translate: -50% -50%; }
+  .proie, .chasseur, .gnam { position: absolute; top: 0; left: 0; translate: -50% -50%; }
   img { image-rendering: pixelated; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.8)); }
-  .chasseur { filter: var(--teinte,) drop-shadow(0 0 10px #ffd75a); animation: pique 1.2s ease-in-out both; }
+  .chasseur { aspect-ratio: 1; animation: pique 1.2s ease-in-out both; }
+  .bete { display: block; width: 100%; height: 100%; filter: var(--teinte,) drop-shadow(0 0 10px #ffd75a); }
+  .cavalier {
+    position: absolute;
+    left: var(--selle-x);
+    top: var(--selle-y);
+    width: var(--selle-taille);
+    aspect-ratio: 1;
+    object-fit: contain;
+    filter: var(--halo);
+  }
   .proie { animation: aspiree 0.85s ease-in both; }
   .proie.gobee { animation: gobee 1.2s ease-in-out both; }
   .gnam { font-size: 2rem; transform: translate(var(--vers-x), var(--vers-y)); animation: gnam 0.5s ease-out 0.75s both; }

@@ -544,6 +544,10 @@ Retouches à la main sur le `_raw.png`, avant détourage :
 - `oriflamme` : touffe d'herbe effacée.
 - `epee_pourfendeuse` : rotation de 45° après détourage, pour rester lisible à 32 px.
 
+## Œuf du Dragon
+
+`dragon_oeuf.webp` : l'œuf montré dans la zone de combat avant l'éclosion du Dragon (`src/components/Dragon.svelte`) et la coquille de la scène d'éclosion (`src/components/EvolutionScene.svelte`). Prompt de génération non consigné.
+
 ## Icônes de nœuds de l'Arbre
 
 Une image `noeud_<id>.webp` (tirets de l'identifiant remplacés par `_`) remplace le picto du nœud dans l'Arbre, sur bureau et sur téléphone (`src/components/node-images.js`). Même gabarit que les reliques (Z Image, `--aspect_ratio 1:1`, « Gabarit à reprendre »), détourage `cutout-sprite.mjs --solo`, puis `npm run sprites` : le profil `noeud_` sort un 256×256 q68.

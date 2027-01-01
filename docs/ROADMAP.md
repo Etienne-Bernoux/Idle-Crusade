@@ -268,7 +268,7 @@ d'offrir un choix.
   pièces. Effets et mesures dans [DESIGN.md](DESIGN.md).
 - [ ] Hausse de l'écart de forge avec les Tambours complets : à arbitrer (voir DESIGN, « Tout allumé »).
 
-## L'écran des statistiques (V5-12)
+## L'écran des statistiques (V5-16)
 
 Bouton « Stats » dans l'en-tête. Les facteurs des dégâts, de l'or et de la Gloire sont des listes
 dans `src/lib/factors.js`, lues à la fois par le combat et par l'écran : ajouter un bonus, c'est

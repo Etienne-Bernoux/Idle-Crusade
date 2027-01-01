@@ -370,6 +370,43 @@ for (const w of [320, 375, 768]) {
   await ctx.close()
 }
 
+titre('Le sac · les filtres tiennent dans leur rangée')
+const SAC_GARNI = SAVE({
+  nextReliqueUid: 10, deepestEver: 3, zonesUnlocked: 3,
+  inventory: [piece(1, 'epee_pourfendeuse'), piece(2, 'cape_plumes'), piece(3, 'timbales_guerre'), piece(4, 'amulette_os')],
+})
+for (const w of [320, 375]) {
+  const { ctx, page } = await ouvrir(nav, SAC_GARNI, { width: w, height: 640, hasTouch: true, isMobile: true })
+  await page.locator('.bag-open').click()
+  ck(`${w} · le sac montre ses filtres`, await jusqua(page, async () => (await page.locator('.bag-filter.slot').count()) === 4, { pas: 100, max: 20 }))
+  await page.waitForTimeout(400)
+  const debords = await page.evaluate(() => [...document.querySelectorAll('.bag-filters, .bag-filter')]
+    .filter(e => e.scrollWidth > e.clientWidth)
+    .map(e => `${e.textContent.trim().slice(0, 12)} ${e.scrollWidth} > ${e.clientWidth}`))
+  ck(`${w} · aucun filtre ne déborde`, court(debords), debords.join(', '))
+  const petits = await sous44(page, '.bag-filter')
+  ck(`${w} · filtres de 44 px au moins`, court(petits), petits.join(', '))
+  await ctx.close()
+}
+
+titre('Ordinateur · la recharge ne chevauche pas la description')
+for (const width of [1280, 901]) {
+  const { ctx, page } = await ouvrir(nav, TARD(), { width, height: 900 })
+  for (const bouton of await page.locator('.active-btn').all()) await bouton.dispatchEvent('click')
+  ck(`${width} · les effets finis, cinq recharges courent`, await jusqua(page, async () =>
+    (await page.locator('.active-btn.active').count()) === 0
+    && (await page.locator('.active-btn.cooling .recharge').count()) === 5, { pas: 250, max: 160 }))
+  const chevauchements = await page.evaluate(() => [...document.querySelectorAll('.active-btn.cooling')].flatMap(bouton => {
+    const sous = bouton.querySelector('.sub')
+    const compte = bouton.querySelector('.recharge')
+    if (!compte || !sous.checkVisibility({ visibilityProperty: true })) return []
+    const px = Math.round(sous.getBoundingClientRect().bottom - compte.getBoundingClientRect().top)
+    return px > 0 ? [`${bouton.querySelector('.label').textContent} ${px} px`] : []
+  }))
+  ck(`${width} · aucun compte posé sur la description`, court(chevauchements), chevauchements.join(', '))
+  await ctx.close()
+}
+
 titre('Lot 1 · l\'annonce de Croisade ne couvre rien')
 {
   const { ctx, page } = await ouvrir(nav, TARD({ bossPending: null, bossTicksLeft: 0, zonesCleared: 11, wavesCleared: 400 }), tel())

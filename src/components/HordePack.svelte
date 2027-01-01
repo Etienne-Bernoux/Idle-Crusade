@@ -1,12 +1,12 @@
 <script>
   export let foes = []
-  export let dorees = 0
+  export let dorees = []
   export let away = false
 </script>
 
 <div class="horde-pack" class:away aria-hidden="true">
   {#each foes as foe, i}
-    <span class="horde-foe place-{i}" class:doree={i < dorees}>
+    <span class="horde-foe place-{i}" class:doree={dorees.includes(i + 1)}>
       {#if foe.spriteUrl}
         <img src={foe.spriteUrl} alt="" class="horde-sprite" />
       {:else}

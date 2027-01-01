@@ -73,6 +73,11 @@ for (const vp of VUES) {
     await forcer(page, 'corbeau')
     await attraper(page)
     ck('l\'actif est pret', await jusqua(page, async () => actif.isEnabled(), { max: 10 }))
+    ck('son effet court toujours et reste compte', await actif.evaluate(e => e.classList.contains('active'))
+      && await actif.locator('.recharge.actif').count() === 1 && await actif.locator('.actif-barre').count() === 1)
+    ck('sans voile de recharge', await actif.locator('.cooldown-overlay').count() === 0)
+    ck('ni texte sous le compte', await actif.evaluate(e => [...e.querySelectorAll('.sub, .brief')]
+      .every(t => !t.checkVisibility({ visibilityProperty: true }))))
     await ctx.close()
   }
 

@@ -133,6 +133,8 @@ export function serialize(state) {
     bossTicksLeft: state.bossTicksLeft ?? 0,
     bossCrushed: state.bossCrushed ?? false,
     bossJudged: state.bossJudged ?? false,
+    golden: state.golden ?? false,
+    vein: state.vein ?? 0,
     cooldowns: state.cooldowns ?? {},
     zonesUnlocked: state.zonesUnlocked ?? 1,
     inventory: state.inventory ?? [],
@@ -257,6 +259,7 @@ const NUMBERS = [
   'prestigeCount', 'legendePoints', 'legendeCount', 'legendeDeepest', 'bossKills', 'legendaryFound',
   'wavesTotal', 'critCount', 'activesCast', 'forgeCount', 'fuseCount', 'goldTotal', 'neantCrusades',
   'deepestNoTree', 'savedAt', 'frappeNiveau', 'departChoisi', 'dragonNiveau', 'dragonBoss', 'dragonEcailles',
+  'vein',
 ]
 const LISTS = ['repos', 'inventory', 'treeNodes', 'achievements', 'biomesSeen', 'conseil', 'compagnonnages', 'bossFired', 'bossMissed', 'legendTroops', 'exploits', 'legendBiomes']
 const MAPS = ['counts', 'cooldowns', 'equipped', 'sceaux', 'troopUpgrades', 'oldDoctrines', 'pantheon']

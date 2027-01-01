@@ -182,6 +182,8 @@
   let dragonRepas = 0
   let dragonGain = null
   let appetitEnAttente = false
+  let eclosionEnAttente = null
+  let pageCachee = false
   let avalage = null
   let avalageId = 0
   let dragonCoups = 0
@@ -970,7 +972,9 @@
     breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1,
   })
   $: dragonBonus = dragonShare(dragonBoss, dragonEcailles)
-  $: if (appetitEnAttente && !isTransitioning && !evolution && !avalage) annoncerAppetit()
+  $: meneurDore = golden || Boolean(enemy.dorees?.includes(0))
+  $: if (eclosionEnAttente && !pageCachee && !isTransitioning && !evolution && !avalage && !showBag && !fenetreOuverte) jouerEclosion()
+  $: if (appetitEnAttente && !eclosionEnAttente && !isTransitioning && !evolution && !avalage) annoncerAppetit()
   $: headerArgs = {
     heroDps: baseDps,
     troopDps: troopDpsByTier,
@@ -1661,6 +1665,7 @@
     compagnonnages = []
     dragonBoss = 0
     appetitEnAttente = false
+    eclosionEnAttente = null
     dragonCoups = 0
     resetActives()
     elan = null
@@ -1725,6 +1730,7 @@
     compagnonnages = []
     dragonBoss = 0
     appetitEnAttente = false
+    eclosionEnAttente = null
     dragonCoups = 0
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
@@ -1986,20 +1992,19 @@
     const boss = dragonBoss
     dragonBoss = eatBoss(dragonAchete, dragonBoss)
     dragonRepas += 1
-    if (!withAnim || document.hidden || showBag || fenetreOuverte) return
     const apres = dragonSize(dragonBoss)
+    if (apres !== avant) eclosionEnAttente = { avant: eclosionEnAttente ? eclosionEnAttente.avant : avant, apres }
+    if (!withAnim || document.hidden || showBag || fenetreOuverte) return
     lancerAvalage(avant)
-    const grandi = dragonBoss > boss
-    if (apres === avant) {
-      appetitEnAttente = grandi
-      return
-    }
-    later(() => {
-      appetitEnAttente = grandi
-      showEvolution({ id: 'dragon', rank: 0, etoile: null, troop: 'Dragon', spriteUrl: SPRITE_URLS[apres.spriteKey],
+    appetitEnAttente = dragonBoss > boss
+  }
+
+  function jouerEclosion() {
+    const { avant, apres } = eclosionEnAttente
+    eclosionEnAttente = null
+    showEvolution({ id: 'dragon', rank: 0, etoile: null, troop: 'Dragon', spriteUrl: SPRITE_URLS[apres.spriteKey],
       coquille: avant ? null : SPRITE_URLS[DRAGON.eggSpriteKey],
       before: avant?.name ?? 'Œuf', name: apres.name, effect: avant ? 'Ton Dragon grandit !' : 'Ton Dragon est né !' })
-    }, AVALAGE_MS)
   }
 
   function annoncerAppetit() {
@@ -2018,8 +2023,10 @@
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, taille: r.width }
     }
     const my = ++avalageId
+    const monte = taille && cavalierEnSelle()
     avalage = { key: my, proie: proie.getAttribute('src'), de: centre(proie), vers: centre(gueule),
-      dragon: taille ? SPRITE_URLS[taille.spriteKey] : null, ecailles: scaleTier(dragonEcailles) }
+      dragon: taille ? SPRITE_URLS[taille.spriteKey] : null, selle: taille?.id, ecailles: scaleTier(dragonEcailles),
+      cavalier: monte ? { id: monte, sprite: uniforms[monte].spriteUrl } : null }
     later(() => { if (my === avalageId) avalage = null }, AVALAGE_MS)
   }
 
@@ -2555,7 +2562,7 @@
       // s'afficher seul une fraction de seconde, puis "tap → reward" se lit.
       // enemy ne mute qu'au respawn, donc enemy.gold reste valide à T+150.
       if (withAnim) later(() => pushPop('gold', earned), 150)
-      if (withAnim && (golden || enemy.dorees)) playScene('coins', 1300)
+      if (withAnim && (golden || enemy.dorees?.length)) playScene('coins', 1300)
 
       if (isBoss) {
         // Drop garanti, AVANT toute logique de zone / return : sinon le boss
@@ -2689,6 +2696,7 @@
   }
 
   function suivreAbsence() {
+    pageCachee = document.hidden
     if (document.hidden) {
       departAbsence ??= releveAbsence(Date.now())
       return
@@ -3162,7 +3170,7 @@
       <button
         class="enemy-sprite"
         class:hit={isHit}
-        class:golden
+        class:golden={meneurDore}
         class:boss={isBoss}
         style="opacity: {isRespawning ? 0 : 1}"
         use:gesteDeFrappe={{ frapper, reveiller: lecteur.reveiller }}
@@ -3178,7 +3186,7 @@
       </button>
       <PluieDeFleches {salves} />
       {#if brulure && !isRespawning}<Brulure boss={isBoss} />{/if}
-      <WonderFoe {rage} {golden} {mined} goldenMult={meta.goldenMult} {orbit} fx={sceneFx} away={isRespawning} />
+      <WonderFoe {rage} golden={meneurDore} {mined} goldenMult={meta.goldenMult} {orbit} fx={sceneFx} away={isRespawning} />
       {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
         <div
           class="pop {pop.kind}-pop"
@@ -3401,8 +3409,8 @@
             {#if a.durSec}<span>{a.durSec}&#8239;s</span>{/if}
           {/if}
         </span>
-        {#if !a.ready && !muet}
-          <div class="cooldown-overlay"></div>
+        {#if !muet && (a.active || !a.ready)}
+          {#if !a.ready}<div class="cooldown-overlay"></div>{/if}
           {#if a.active}
             <span class="actif-barre"></span>
             <Recharge ms={(activeEnds[a.id] ?? 0) - performance.now()} actif />

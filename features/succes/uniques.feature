@@ -18,7 +18,7 @@ Fonctionnalité: Les succès uniques
       | Chef-d'œuvre        | Forger une relique jusqu'au plafond du moment                       | aucune relique au plafond       | une relique au plafond       |
       | Équilibriste        | Avoir au moins 10 niveaux dans chacune des quatre voies du Panthéon | une voie du Panthéon à 9        | les quatre voies à 10        |
       | Monomaniaque        | Avoir 100 niveaux dans une seule voie du Panthéon                   | une voie du Panthéon à 99       | une voie du Panthéon à 100   |
-      | Grand Voyageur      | Avoir joué les cinq biomes                                          | quatre biomes joués             | cinq biomes joués            |
+      | Grand Voyageur      | Avoir joué les 6 biomes                                             | cinq biomes joués               | six biomes joués             |
       | Les mains vides     | Partir en Croisade depuis le Néant                                  | aucune Croisade depuis le Néant | une Croisade depuis le Néant |
       | À la loyale         | Vaincre le boss de la zone 10 sans aucun nœud d'Arbre                 | la zone 9 sans nœud             | la zone 10 sans nœud         |
       | Un air de famille   | Porter deux reliques d'une même famille                             | aucune famille éveillée         | une famille éveillée         |

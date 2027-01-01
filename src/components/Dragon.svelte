@@ -15,7 +15,7 @@
   $: cracks = crackStage(bosses)
 </script>
 
-<div class="dragon {size?.id ?? 'oeuf'}" class:breathing class:away data-taille={size?.id ?? 'oeuf'} data-ecailles={tier}
+<div class="dragon {size?.id ?? 'oeuf'}" class:breathing class:away data-taille={size?.id ?? 'oeuf'} data-selle={size?.id} data-ecailles={tier}
   data-fissures={size ? null : cracks} aria-hidden="true">
   {#key meals}
     <span class="corps" class:secoue={meals > 0}>
@@ -44,7 +44,6 @@
 <style>
   .dragon {
     --part: 0.6;
-    --halo: drop-shadow(1px 0 0 #fff6dc) drop-shadow(-1px 0 0 #fff6dc) drop-shadow(0 1px 0 #fff6dc) drop-shadow(0 -1px 0 #fff6dc) drop-shadow(0 0 7px rgba(255, 240, 200, 0.85));
     position: absolute;
     z-index: 3;
     top: 330px;
@@ -61,9 +60,8 @@
     border-radius: 50%;
     background: radial-gradient(closest-side, rgba(255, 246, 220, 0.5), rgba(255, 246, 220, 0));
   }
-  .dragonnet { --selle-x: 6%; --selle-y: 18%; --selle-taille: 42%; }
-  .drake { --part: 0.87; --selle-x: 30%; --selle-y: 24%; --selle-taille: 40%; }
-  .grand { --part: 1; --selle-x: 33%; --selle-y: 21%; --selle-taille: 34%; }
+  .drake { --part: 0.87; }
+  .grand { --part: 1; }
   .oeuf { --part: 0.6; animation: none; }
   .oeuf::after {
     content: '';
@@ -166,6 +164,7 @@
   }
   @media (max-width: 600px) {
     .dragon { --part: 0.6; top: 356px; right: 1px; width: calc(74px * var(--part)); }
+    .dragonnet { --part: 0.76; }
     .drake { --part: 0.88; }
     .grand { --part: 1; }
     .oeuf { --part: 0.6; }

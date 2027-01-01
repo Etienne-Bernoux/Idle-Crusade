@@ -41,6 +41,12 @@ test('life and gold add up, golden waves pay their multiplier', () => {
   assert.equal(hordeEnemy(hordeFoes(mobs, -1, 17)).pack.length, HORDE_SPRITES)
 })
 
+test('the horde keeps which waves were rolled golden, not how many', () => {
+  const foe = { hpMax: 10, gold: 2 }
+  assert.deepEqual(hordeEnemy([foe, foe, foe], [0, 2], 3).dorees, [0, 2])
+  assert.deepEqual(hordeEnemy([foe, foe, foe]).dorees, [])
+})
+
 test('each merged wave gets its own golden draw and keeps the vein going', () => {
   const meta = { goldenMult: 10, goldenVein: 2 }
   const rolls = [0.99, 0, 0.99]

@@ -134,6 +134,22 @@ for (const vue of VUES) {
   }
 }
 
+for (const vue of VUES) {
+  for (const [dorees, meneur, places] of [[[0, 2], true, [1]], [[3], false, [2]]]) {
+    titre(`3 bis. ${vue.width} : vagues dorées ${dorees.join(' et ')}`)
+    const { ctx, page, erreurs } = await ouvrir(nav, enHorde({ treeNodes: ['racine', 'fortune-tronc1'], horde: { vagues: 8, dorees } }), vue)
+    await page.locator('.combat').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(900)
+    await cliche(page, `dorees-${dorees.join('')}`, vue)
+    ck('le meneur est doré seulement si sa vague l\'est', (await page.locator('.enemy-sprite.golden').count()) === (meneur ? 1 : 0))
+    ck('l\'étiquette ×3 suit le meneur', (await page.locator('.wonder-foe .price').allTextContents()).join().includes('×3') === meneur)
+    const halos = await page.evaluate(() => [...document.querySelectorAll('.horde-foe.doree')].map(e => Number(e.className.match(/place-(\d)/)[1])))
+    ck('les compagnons dorés sont ceux des vagues tirées', halos.join() === places.join(), `${halos.join()} contre ${places.join()}`)
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+}
+
 titre('4. le rattrapage forme et abat la Horde')
 {
   const { ctx, page, erreurs } = await ouvrir(nav, partie({ counts: FORTE }))

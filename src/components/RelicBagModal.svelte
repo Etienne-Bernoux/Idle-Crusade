@@ -283,6 +283,9 @@
     touch-action: manipulation;
   }
   .bag-filter.slot { flex: 1 1 0; flex-direction: column; gap: 0; }
+  @media (max-width: 360px) {
+    .bag-filter.slot { flex: 1 1 auto; padding-inline: 1px; }
+  }
   .bag-filter.active { color: var(--bg-deep); background: var(--filter-color, var(--gold)); border-color: #ffe9a0; }
   .show-all { flex: none; }
   .bag-screen .modal-actions { margin-top: 10px; }

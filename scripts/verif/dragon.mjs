@@ -139,12 +139,19 @@ for (const vue of VUES) {
 
   for (const [boss, avant, apres, nom] of [[2, 'oeuf', 'dragonnet', 'Dragonnet'], [9, 'dragonnet', 'drake', 'Drake'], [24, 'drake', 'grand', 'Grand dragon']]) {
     titre(`3. ${vue.width} : le boss avalé fait passer à ${nom}`)
-    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: FORTE, wave: 999, ...BAS }), vue)
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: FORTE, wave: 999, dragonCavalier: 'paysan', ...BAS }), vue)
     ck(`avant le boss : ${avant}`, (await taille(page, avant)) === 1 || (await page.locator('.avalage').count()) === 1)
     await combat(page)
     ck('le boss est avalé à l\'écran', await jusqua(page, async () => (await page.locator('.avalage .proie').count()) === 1, { pas: 50, max: 200 }))
+    if (avant !== 'oeuf') {
+      const monte = await page.locator('.combat .dragon [data-cavalier]').count()
+      ck(`${nom} : le Dragon qui gobe garde son cavalier`, (await page.locator('.avalage [data-cavalier]').count()) === monte && monte === 1)
+    }
     await page.waitForTimeout(350)
     await plein(page, `avale-${apres}`, vue)
+    await page.waitForTimeout(2000)
+    ck(`${nom} : le carrefour reste à découvert`, (await page.locator('.carrefour').count()) === 1 && (await page.locator('.evolution').count()) === 0)
+    await page.locator('.carrefour-voie').first().click()
     ck(`la scène annonce ${nom}`, await jusqua(page, async () => (await page.locator('.evolution-nom', { hasText: nom }).count()) === 1, { pas: 80, max: 60 }))
     ck('la coquille éclate seulement à l\'éclosion', (await page.locator('.evolution .coquille').count()) === (avant === 'oeuf' ? 2 : 0))
     await page.waitForTimeout(avant === 'oeuf' ? 500 : 900)
@@ -153,6 +160,27 @@ for (const vue of VUES) {
     ck(`le combat montre ${apres}`, (await taille(page, apres)) === 1)
     ck('le compteur a avancé', (await etat(page)).dragonBoss > boss)
     ck('pas de débordement horizontal', (await deborde(page)) <= 0)
+    ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
+    await ctx.close()
+  }
+
+  const masquer = (page, cache) => page.evaluate((cache) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => cache })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, cache)
+  for (const [cas, cacher, montrer] of [
+    ['un panneau ouvert', (page) => page.locator('.header-btn', { hasText: 'Réglages' }).click(), (page) => page.locator('.modal-btn.ghost').click()],
+    ['l\'onglet caché', (page) => masquer(page, true), (page) => masquer(page, false)],
+  ]) {
+    titre(`3 bis. ${vue.width} : l'éclosion pendant ${cas} est différée`)
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(2, { counts: FORTE, wave: 999, ...BAS }), vue)
+    await cacher(page)
+    ck('le boss est avalé sans scène', await jusqua(page, async () => (await etat(page)).dragonBoss === 3, { pas: 200, max: 100 })
+      && (await page.locator('.evolution').count()) === 0)
+    await page.waitForTimeout(13000)
+    ck('toujours pas de scène', (await page.locator('.evolution').count()) === 0)
+    await montrer(page)
+    ck('elle joue au retour', await jusqua(page, async () => (await page.locator('.evolution-nom', { hasText: 'Dragonnet' }).count()) === 1, { pas: 100, max: 150 }))
     ck('aucune erreur console', erreurs.length === 0, erreurs[0] ?? '')
     await ctx.close()
   }
@@ -380,11 +408,11 @@ const monte = (boss, cavalier, o = {}) => dragon(boss, {
   autoRecruitOn: false, dragonCavalier: cavalier, ...o,
 })
 const enSelle = (page) => page.locator('.combat .dragon .cavalier').evaluateAll(l => l.map(e => e.dataset.cavalier).join())
-const assis = (page) => page.evaluate(() => {
+const assis = (page, mini) => page.evaluate((mini) => {
   const b = document.querySelector('.combat .dragon .corps').getBoundingClientRect()
   const c = document.querySelector('.combat .dragon .cavalier').getBoundingClientRect()
-  return { dedans: c.left >= b.left - 1 && c.right <= b.right + 1 && c.top >= b.top - 1 && c.bottom <= b.bottom + 1, part: c.width / b.width, visible: c.width >= 14 }
-})
+  return { dedans: c.left >= b.left - 1 && c.right <= b.right + 1 && c.top >= b.top - 1 && c.bottom <= b.bottom + 1, part: c.width / b.width, visible: c.width >= mini, largeur: c.width }
+}, mini)
 const brulureVue = (page) => page.evaluate(() => new Promise(resolve => {
   const flammes = () => !!document.querySelector('.combat .brulure')
   let depart = 0
@@ -426,8 +454,8 @@ for (const vue of VUES) {
       await bouton.click()
       ck(`${cavalier} : en selle`, await jusqua(page, async () => (await enSelle(page)) === cavalier, { pas: 50 }))
       ck(`${cavalier} : un seul bouton choisi`, (await page.locator('.selle-troupe[aria-pressed="true"]').count()) === 1)
-      const place = await assis(page)
-      ck(`${cavalier} : tient dans la case du Dragon`, place.dedans && place.visible && place.part < 0.5, `${place.part.toFixed(2)}`)
+      const place = await assis(page, vue.width < 600 ? 27 : 14)
+      ck(`${cavalier} : tient dans la case du Dragon, lisible`, place.dedans && place.visible && place.part < 0.5, `${place.part.toFixed(2)}, ${Math.round(place.largeur)} px`)
       const sur = await recouverts(page)
       ck(`${cavalier} : rien de couvert`, sur.length === 0, sur.join(', '))
       await combat(page)
@@ -617,8 +645,8 @@ for (const vue of VUES) {
   }
   ck('au rattrapage aussi', Math.abs(pertes[2] / pertes[0] - 1.69) < 0.15, `${pertes[2]} contre ${pertes[0]}`)
 
-  for (const [boss, attendu, apres] of [[11, '×8,9 dégâts', 'drake'], [2, '×1,7 dégâts', 'dragonnet']]) {
-    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: FORTE, wave: 999, ...BAS }), vue)
+  for (const [boss, attendu, apres, counts] of [[11, '×8,9 dégâts', 'drake', FORTE], [2, '×1,7 dégâts', 'dragonnet', { ...AUCUNE_TROUPE, paysan: 300 }]]) {
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts, wave: 999, ...BAS }), vue)
     await combat(page)
     ck(`après le boss : ${attendu} près du Dragon`, await jusqua(page, async () => (await page.locator('.combat .dragon .gain', { hasText: attendu }).count()) === 1, { pas: 80, max: 300 }))
     await page.waitForTimeout(600)

@@ -11,14 +11,21 @@ test('serialize ne garde que les primitifs durables + version', () => {
   assert.deepEqual(Object.keys(out).sort(), [
     'achievements', 'activesCast', 'autoRecruitOn', 'biome', 'biomesSeen', 'bossCrushed', 'bossFired', 'bossJudged', 'bossKills', 'bossMissed',
     'bossPending', 'bossTicksLeft', 'buyMode', 'compagnonnages', 'conseil', 'cooldowns', 'counts', 'critCount', 'currentZone', 'deepestEver', 'deepestNoTree', 'departAchete', 'departChoisi', 'dragonAchete', 'dragonBoss', 'dragonCavalier', 'dragonEcailles', 'dragonNiveau', 'echoes', 'elan', 'enemyHp', 'enemyName', 'equipped', 'exploits', 'forgeCount',
-    'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'horde', 'inventory', 'legendBiomes', 'legendTroops', 'legendaryFound', 'legendeCount',
+    'frappeNiveau', 'fuseCount', 'gloire', 'gold', 'goldTotal', 'golden', 'horde', 'inventory', 'legendBiomes', 'legendTroops', 'legendaryFound', 'legendeCount',
     'legendeDeepest', 'legendePoints', 'mobIdx', 'neantCrusades', 'nextReliqueUid', 'oiseauGarde', 'oldDoctrines',
     'pantheon', 'pantheonRespecUsed', 'prestigeCount', 'repos', 'runDepart', 'sacre', 'savedAt', 'sceaux', 'serment', 'tir', 'treeNodes', 'troopUpgrades',
-    'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
+    'vein', 'version', 'voeu', 'voie', 'wave', 'wavesCleared', 'wavesTotal', 'zonesBattues', 'zonesCleared', 'zonesForcees', 'zonesUnlocked',
   ])
   assert.equal(out.version, SAVE_VERSION)
   assert.equal(out.gold, 42)
   assert.equal(out.currentZone, 2)
+})
+
+test('a golden enemy and a vein in progress survive a reload', () => {
+  const back = parseSave(JSON.stringify(serialize({ golden: true, vein: 1 })))
+  assert.equal(back.golden, true)
+  assert.equal(back.vein, 1)
+  assert.equal(parseImport(exportSave({ gold: 1, vein: 'x' })).ok, false)
 })
 
 test('serialize applique des défauts pour les champs absents (forward-compat)', () => {

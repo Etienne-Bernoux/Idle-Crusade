@@ -34,7 +34,7 @@ export function hordeEnemy(foes, dorees = [], goldenMult = 1) {
     gold: foes.reduce((sum, foe, i) => sum + foe.gold * (dorees.includes(i) ? goldenMult : 1), 0),
     goldUnite: foes[0].gold,
     horde: foes.length,
-    dorees: dorees.length,
+    dorees: dorees.filter(i => i < foes.length),
     pack: foes.slice(0, HORDE_SPRITES),
   }
 }
