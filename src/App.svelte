@@ -3408,8 +3408,8 @@
             {#if a.durSec}<span>{a.durSec}&#8239;s</span>{/if}
           {/if}
         </span>
-        {#if !a.ready && !muet}
-          <div class="cooldown-overlay"></div>
+        {#if !muet && (a.active || !a.ready)}
+          {#if !a.ready}<div class="cooldown-overlay"></div>{/if}
           {#if a.active}
             <span class="actif-barre"></span>
             <Recharge ms={(activeEnds[a.id] ?? 0) - performance.now()} actif />

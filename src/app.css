@@ -720,7 +720,8 @@ header {
 .active-btn.active.cooling .cooldown-overlay { opacity: 0; }
 .active-btn.active.cooling .icon,
 .active-btn.active.cooling .label { opacity: 1; }
-.active-btn.cooling .sub { visibility: hidden; }
+.active-btn.cooling .sub,
+.active-btn.active:not(.muted) .sub { visibility: hidden; }
 .raccourci {
   position: absolute;
   top: 2px;
@@ -1295,7 +1296,8 @@ header {
     line-height: 1.1;
     white-space: nowrap;
   }
-  .active-btn.cooling .brief { visibility: hidden; }
+  .active-btn.cooling .brief,
+  .active-btn.active:not(.muted) .brief { visibility: hidden; }
 }
 
 .modal:focus { outline: none; }
