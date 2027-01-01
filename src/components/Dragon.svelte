@@ -166,8 +166,9 @@
   }
   @media (max-width: 600px) {
     .dragon { --part: 0.6; top: 356px; right: 1px; width: calc(74px * var(--part)); }
-    .drake { --part: 0.88; }
-    .grand { --part: 1; }
+    .dragonnet { --part: 0.76; --selle-x: 2%; --selle-y: 14%; --selle-taille: 49%; }
+    .drake { --part: 0.88; --selle-x: 26%; --selle-y: 20%; --selle-taille: 48%; }
+    .grand { --part: 1; --selle-x: 27%; --selle-y: 15%; --selle-taille: 46%; }
     .oeuf { --part: 0.6; }
     img { transform: scaleX(-1); }
     .cavalier { left: auto; right: var(--selle-x); }

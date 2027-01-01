@@ -380,11 +380,11 @@ const monte = (boss, cavalier, o = {}) => dragon(boss, {
   autoRecruitOn: false, dragonCavalier: cavalier, ...o,
 })
 const enSelle = (page) => page.locator('.combat .dragon .cavalier').evaluateAll(l => l.map(e => e.dataset.cavalier).join())
-const assis = (page) => page.evaluate(() => {
+const assis = (page, mini) => page.evaluate((mini) => {
   const b = document.querySelector('.combat .dragon .corps').getBoundingClientRect()
   const c = document.querySelector('.combat .dragon .cavalier').getBoundingClientRect()
-  return { dedans: c.left >= b.left - 1 && c.right <= b.right + 1 && c.top >= b.top - 1 && c.bottom <= b.bottom + 1, part: c.width / b.width, visible: c.width >= 14 }
-})
+  return { dedans: c.left >= b.left - 1 && c.right <= b.right + 1 && c.top >= b.top - 1 && c.bottom <= b.bottom + 1, part: c.width / b.width, visible: c.width >= mini, largeur: c.width }
+}, mini)
 const brulureVue = (page) => page.evaluate(() => new Promise(resolve => {
   const flammes = () => !!document.querySelector('.combat .brulure')
   let depart = 0
@@ -426,8 +426,8 @@ for (const vue of VUES) {
       await bouton.click()
       ck(`${cavalier} : en selle`, await jusqua(page, async () => (await enSelle(page)) === cavalier, { pas: 50 }))
       ck(`${cavalier} : un seul bouton choisi`, (await page.locator('.selle-troupe[aria-pressed="true"]').count()) === 1)
-      const place = await assis(page)
-      ck(`${cavalier} : tient dans la case du Dragon`, place.dedans && place.visible && place.part < 0.5, `${place.part.toFixed(2)}`)
+      const place = await assis(page, vue.width < 600 ? 27 : 14)
+      ck(`${cavalier} : tient dans la case du Dragon, lisible`, place.dedans && place.visible && place.part < 0.5, `${place.part.toFixed(2)}, ${Math.round(place.largeur)} px`)
       const sur = await recouverts(page)
       ck(`${cavalier} : rien de couvert`, sur.length === 0, sur.join(', '))
       await combat(page)
