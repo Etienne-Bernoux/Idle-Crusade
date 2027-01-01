@@ -450,3 +450,12 @@ test('the rider is absent from an old save and survives a reload and the export 
     assert.equal(data.dragonCavalier, 'paladin')
   }
 })
+
+test('parseSave loads an overflowed total at the ceiling instead of zero', () => {
+  const data = parseSave('{"version":6,"gold":null,"goldTotal":1e999,"gloire":null,"enemyHp":null}')
+  assert.equal(data.gold, Number.MAX_VALUE)
+  assert.equal(data.goldTotal, Number.MAX_VALUE)
+  assert.equal(data.gloire, Number.MAX_VALUE)
+  assert.equal(data.enemyHp, null)
+  assert.equal(parseSave('{"version":6,"gold":12}').gold, 12)
+})

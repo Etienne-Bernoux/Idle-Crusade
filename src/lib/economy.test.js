@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { unitCost, bulkCost, maxAffordable, plannedPurchase, isBuyMode, autoRecruitPick } from './economy.js'
+import { runInNewContext } from 'node:vm'
+import { unitCost, bulkCost, maxAffordable, plannedPurchase, isBuyMode, autoRecruitPick, clampFinite } from './economy.js'
 
 test('unitCost : la 1re unité coûte le prix de base, puis +15% par unité possédée', () => {
   assert.equal(unitCost(10, 0), 10)
@@ -129,4 +130,20 @@ test('autoRecruitPick : une recrue qui n\'ajoute aucune force n\'est pas acheté
   ]
   assert.equal(autoRecruitPick(options, 500), null)
   assert.equal(autoRecruitPick(options, 5000), 'paladin')
+})
+
+const bounded = run => runInNewContext('run()', { run }, { timeout: 2000 })
+
+test('maxAffordable terminates on a non finite budget', () => {
+  assert.ok(bounded(() => maxAffordable(10, 0, Infinity)).count > 0)
+  assert.equal(bounded(() => maxAffordable(10, 0, NaN)).count, 0)
+  assert.equal(bounded(() => maxAffordable(10, 6000, Infinity)).count, 0)
+})
+
+test('clampFinite caps an overflow and keeps the previous value on NaN', () => {
+  assert.equal(clampFinite(12), 12)
+  assert.equal(clampFinite(Infinity), Number.MAX_VALUE)
+  assert.equal(clampFinite(Number.MAX_VALUE + Number.MAX_VALUE), Number.MAX_VALUE)
+  assert.equal(clampFinite(NaN, 7), 7)
+  assert.equal(clampFinite(NaN), 0)
 })

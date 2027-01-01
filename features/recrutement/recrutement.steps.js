@@ -6,6 +6,8 @@ import { TREE, treeEffects } from '../../src/lib/tree.js'
 import { armeeDeDepart, rallier } from '../../src/lib/ralliement.js'
 import { troopDmgMult } from '../../src/lib/upgrades.js'
 import { formatNumber } from '../../src/lib/format.js'
+import { clampFinite } from '../../src/lib/economy.js'
+import { parseSave } from '../../src/lib/save.js'
 import { perSecond } from '../../src/lib/combat.js'
 import { attendre } from '../_commun/navigateur.js'
 
@@ -171,4 +173,16 @@ Given('la troupe héritée devant le premier boss presque vaincu, avec {int} pay
     treeNodes: ['racine', 'croisade-tronc1', 'croisade-tronc2', ...idsDesNoeuds('Départ Armé, Garnison, Chevaliers Vassaux, Armée de Légende')],
     currentZone: 1, zonesUnlocked: 1, zonesCleared: 0, wave: waves, enemyName: boss.name, enemyHp: 1,
   }
+})
+
+Given('une bourse enregistrée après avoir débordé', function () {
+  this.bourse = parseSave('{"version":6,"gold":null}').gold
+})
+
+When('la bourse gagne autant qu\'elle contient déjà', function () {
+  this.bourse = clampFinite(this.bourse * 2, this.bourse)
+})
+
+Then('la bourse affiche {string}', function (affichage) {
+  assert.equal(espaces(formatNumber(this.bourse)), affichage)
 })

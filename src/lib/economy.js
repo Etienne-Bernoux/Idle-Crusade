@@ -3,6 +3,10 @@
 
 export const COST_GROWTH = 1.15
 
+export function clampFinite(value, previous = 0) {
+  return Number.isNaN(value) ? previous : Math.min(value, Number.MAX_VALUE)
+}
+
 // Coût de la PROCHAINE unité. costMult vient de la Forge (Intendance).
 export function unitCost(baseCost, owned, costMult = 1) {
   return Math.floor(baseCost * Math.pow(COST_GROWTH, owned) * costMult)
@@ -27,7 +31,7 @@ export function maxAffordable(baseCost, owned, gold, costMult = 1) {
   let total = 0
   for (;;) {
     const next = total + unitCost(baseCost, owned + n, costMult)
-    if (next > gold) return { count: n, cost: total }
+    if (!(next <= gold && next <= Number.MAX_VALUE)) return { count: n, cost: total }
     total = next
     n += 1
   }

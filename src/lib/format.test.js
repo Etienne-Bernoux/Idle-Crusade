@@ -81,3 +81,10 @@ test('percents and seconds carry a thin non-breaking space', () => {
   assert.equal(pct(25), '25\u202f%')
   assert.equal(seconds(3200), '3,2\u202fs')
 })
+
+test('formatNumber stays readable at the ceiling and on broken values', () => {
+  assert.equal(formatNumber(Number.MAX_VALUE), '1,8\u202fe308')
+  assert.equal(formatNumber(1e300), '1,0\u202fe300')
+  assert.equal(formatNumber(NaN), '0')
+  assert.equal(formatNumber(-Infinity), '-∞')
+})
