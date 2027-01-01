@@ -5,6 +5,7 @@
 // d'assets via withSprites() — jamais d'`import ... from './assets/*.webp'` ici.
 
 import { RANK_LEVELS, rankOf } from './upgrades.js'
+import { clampFinite } from './economy.js'
 
 // ---------- BARÈME COMMUN DES ZONES ----------
 //
@@ -262,8 +263,8 @@ function scaleEnemy(enemy, mult) {
   // la nature de l'ennemi ni sa protection relative.
   return {
     ...enemy,
-    hpMax: Math.round(enemy.hpMax * mult),
-    gold: Math.round(enemy.gold * mult),
+    hpMax: clampFinite(Math.round(enemy.hpMax * mult)),
+    gold: clampFinite(Math.round(enemy.gold * mult)),
   }
 }
 

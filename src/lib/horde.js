@@ -1,4 +1,5 @@
 import { drawGolden } from './wonders.js'
+import { clampFinite } from './economy.js'
 
 export const HORDE_MIN_WAVES = 2
 export const HORDE_SPRITES = 5
@@ -30,7 +31,7 @@ export function drawHordeGolden(meta, vein, count, random = Math.random) {
 export function hordeEnemy(foes, dorees = [], goldenMult = 1) {
   return {
     ...foes[0],
-    hpMax: foes.reduce((sum, foe) => sum + foe.hpMax, 0),
+    hpMax: clampFinite(foes.reduce((sum, foe) => sum + foe.hpMax, 0)),
     gold: foes.reduce((sum, foe, i) => sum + foe.gold * (dorees.includes(i) ? goldenMult : 1), 0),
     goldUnite: foes[0].gold,
     horde: foes.length,

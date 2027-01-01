@@ -16,6 +16,10 @@ Jouer : <https://etienne-bernoux.github.io/Idle-Crusade/>
 - **Légende** : Panthéon et son Sacre, troupes de Légende et leur quatrième étoile, le Dragon qui éclot d'un œuf, grandit en avalant les boss (chacun multiplie les dégâts de toute l'armée), gagne des écailles en avalant des reliques et dont le souffle enflamme l'ennemi (une des cinq troupes peut monter sur son dos et changer ce souffle), départ choisi, et le sixième biome, Les Cieux en guerre (les cinq autres s'ouvrent avec le record de zone)
 - **Et aussi** : 236 succès, quêtes, Conseil du retour, écran de statistiques, bruitages avec repli synthétisé, export / import de la sauvegarde, trois parties séparées
 
+## Si le jeu ne s'ouvre plus
+
+Ajouter `#secours` à l'adresse : <https://etienne-bernoux.github.io/Idle-Crusade/#secours>. La page ne lance pas le jeu. Elle donne le code de chacune des trois parties et peut repasser leur achat à ×1. Elle ne voit que les parties du navigateur où on l'ouvre.
+
 ## Démarrer en local
 
 ```bash

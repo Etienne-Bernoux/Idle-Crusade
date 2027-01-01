@@ -129,3 +129,13 @@ Fonctionnalité: Recruter son armée
     Alors la troupe propose sa première recrue à l'écran
     Quand la troupe est recrutée 3 fois depuis cet appel
     Alors la troupe ne propose plus de première recrue
+
+  Scénario: L'or s'arrête à un maximum au lieu de casser
+    Étant donné une bourse enregistrée après avoir débordé
+    Alors la bourse affiche "1,8 e308"
+    Quand la bourse gagne autant qu'elle contient déjà
+    Alors la bourse affiche "1,8 e308"
+    Étant donné la troupe Paysan déjà recrutée 0 fois
+    Quand la troupe est recrutée en "MAX"
+    Alors la troupe compte 5048 recrues de plus
+    Et la bourse affiche "1,1 e307"

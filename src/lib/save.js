@@ -4,6 +4,7 @@
 // additifs lus avec défaut, pour qu'une save plus ancienne ne casse pas.
 import { migrateFromMetaLevels, migrateFromLinearTree, migrateFromConvergentTree, migrateFromTwoLimbTree } from './tree.js'
 import { doctrinesFromOldLines, migrateTroopUpgrades } from './upgrades.js'
+import { clampFinite } from './economy.js'
 
 const SAVE_KEY = 'croisade.save'
 const SLOT_KEY = 'croisade.slot'
@@ -44,7 +45,7 @@ export function switchSlot(next) {
   return true
 }
 
-function readKey(key) {
+export function readKey(key) {
   try {
     return localStorage.getItem(key)
   } catch (_) {
@@ -249,8 +250,12 @@ function fromBase64(b64) {
   return new TextDecoder().decode(bytes)
 }
 
+export function exportRaw(raw) {
+  return EXPORT_PREFIX + toBase64(raw)
+}
+
 export function exportSave(state) {
-  return EXPORT_PREFIX + toBase64(JSON.stringify(serialize(state)))
+  return exportRaw(JSON.stringify(serialize(state)))
 }
 
 const NUMBERS = [
@@ -324,7 +329,15 @@ export function parseSave(raw) {
     return null                             // JSON corrompu
   }
   if (typeof data !== 'object' || data == null) return null
-  return migrate(data)
+  return migrate(repairTotals(data))
+}
+
+const TOTALS = ['gold', 'goldTotal', 'gloire']
+
+function repairTotals(data) {
+  const overflowed = TOTALS.filter(k => data[k] === null || data[k] > Number.MAX_VALUE)
+  if (!overflowed.length) return data
+  return { ...data, ...Object.fromEntries(overflowed.map(k => [k, clampFinite(Infinity)])) }
 }
 
 export function savedMobIdx(data, mobCount) {

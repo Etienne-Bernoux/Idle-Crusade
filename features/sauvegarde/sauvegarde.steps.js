@@ -6,6 +6,7 @@ import { ACTIVE_IDS, activeById, activeTimings } from '../../src/lib/actives.js'
 import { TELEGRAPHS } from '../../src/lib/boss.js'
 import { BASE_INVENTORY_CAP, RELIQUES } from '../../src/lib/reliques.js'
 import { TREE, nodeById, treeEffects } from '../../src/lib/tree.js'
+import { rescueSlots, setSingleBuy } from '../../src/lib/rescue.js'
 import { attendre, apresRechargement } from '../_commun/navigateur.js'
 
 const CHAMPS = {
@@ -281,4 +282,27 @@ Given('une partie qui possède les nœuds {string}', function (noms) {
 
 Then('la partie rouverte tient {int} reliques au sac', function (places) {
   assert.equal(BASE_INVENTORY_CAP + treeEffects(this.rouverte.treeNodes).invCapBonus, places)
+})
+
+When('le code de secours de cette partie est copié puis collé', async function () {
+  await enregistrer(this.jeu)
+  this.rouverte = parseImport(rescueSlots()[0].text).data
+})
+
+Then('la partie {int} est donnée telle quelle sur la page de secours', function (numero) {
+  const { state, text } = rescueSlots()[numero - 1]
+  assert.deepEqual([state, text], ['broken', localStorage.getItem(slotKey(numero))])
+})
+
+Given('une partie réglée sur l\'achat MAX avec {int} or', async function (or) {
+  await enregistrer({ gold: or, buyMode: 'max' })
+})
+
+When('la partie repasse à ×1 depuis la page de secours', function () {
+  assert.equal(setSingleBuy(1), true)
+})
+
+Then('la partie rouverte achète en ×1 et garde {int} or', async function (or) {
+  const { buyMode, gold } = await rouvrir()
+  assert.deepEqual([buyMode, gold], ['x1', or])
 })
