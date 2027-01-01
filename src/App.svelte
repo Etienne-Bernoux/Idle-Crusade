@@ -182,6 +182,7 @@
   let dragonRepas = 0
   let dragonGain = null
   let appetitEnAttente = false
+  let eclosionEnAttente = null
   let avalage = null
   let avalageId = 0
   let dragonCoups = 0
@@ -970,7 +971,8 @@
     breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1,
   })
   $: dragonBonus = dragonShare(dragonBoss, dragonEcailles)
-  $: if (appetitEnAttente && !isTransitioning && !evolution && !avalage) annoncerAppetit()
+  $: if (eclosionEnAttente && !isTransitioning && !evolution && !avalage) jouerEclosion()
+  $: if (appetitEnAttente && !eclosionEnAttente && !isTransitioning && !evolution && !avalage) annoncerAppetit()
   $: headerArgs = {
     heroDps: baseDps,
     troopDps: troopDpsByTier,
@@ -1661,6 +1663,7 @@
     compagnonnages = []
     dragonBoss = 0
     appetitEnAttente = false
+    eclosionEnAttente = null
     dragonCoups = 0
     resetActives()
     elan = null
@@ -1725,6 +1728,7 @@
     compagnonnages = []
     dragonBoss = 0
     appetitEnAttente = false
+    eclosionEnAttente = null
     dragonCoups = 0
     // Les actifs repartent prêts : un buff du run précédent n'a plus d'objet.
     resetActives()
@@ -1986,20 +1990,19 @@
     const boss = dragonBoss
     dragonBoss = eatBoss(dragonAchete, dragonBoss)
     dragonRepas += 1
-    if (!withAnim || document.hidden || showBag || fenetreOuverte) return
     const apres = dragonSize(dragonBoss)
+    if (!withAnim || document.hidden || showBag || fenetreOuverte) return
+    if (apres !== avant) eclosionEnAttente = { avant, apres }
     lancerAvalage(avant)
-    const grandi = dragonBoss > boss
-    if (apres === avant) {
-      appetitEnAttente = grandi
-      return
-    }
-    later(() => {
-      appetitEnAttente = grandi
-      showEvolution({ id: 'dragon', rank: 0, etoile: null, troop: 'Dragon', spriteUrl: SPRITE_URLS[apres.spriteKey],
+    appetitEnAttente = dragonBoss > boss
+  }
+
+  function jouerEclosion() {
+    const { avant, apres } = eclosionEnAttente
+    eclosionEnAttente = null
+    showEvolution({ id: 'dragon', rank: 0, etoile: null, troop: 'Dragon', spriteUrl: SPRITE_URLS[apres.spriteKey],
       coquille: avant ? null : SPRITE_URLS[DRAGON.eggSpriteKey],
       before: avant?.name ?? 'Œuf', name: apres.name, effect: avant ? 'Ton Dragon grandit !' : 'Ton Dragon est né !' })
-    }, AVALAGE_MS)
   }
 
   function annoncerAppetit() {

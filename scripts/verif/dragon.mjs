@@ -149,6 +149,9 @@ for (const vue of VUES) {
     }
     await page.waitForTimeout(350)
     await plein(page, `avale-${apres}`, vue)
+    await page.waitForTimeout(2000)
+    ck(`${nom} : le carrefour reste à découvert`, (await page.locator('.carrefour').count()) === 1 && (await page.locator('.evolution').count()) === 0)
+    await page.locator('.carrefour-voie').first().click()
     ck(`la scène annonce ${nom}`, await jusqua(page, async () => (await page.locator('.evolution-nom', { hasText: nom }).count()) === 1, { pas: 80, max: 60 }))
     ck('la coquille éclate seulement à l\'éclosion', (await page.locator('.evolution .coquille').count()) === (avant === 'oeuf' ? 2 : 0))
     await page.waitForTimeout(avant === 'oeuf' ? 500 : 900)
