@@ -22,6 +22,7 @@ import { dragonSize } from './dragon.js'
 import { RELIQUES } from './reliques.js'
 import { TROOP_LEGENDS } from './legende-troupes.js'
 import { FORGE_DUN_COUP } from './exploits.js'
+import { BIOMES } from './biomes.js'
 
 // Raretés : on prolonge l'échelle des reliques (commun / rare / légendaire)
 // d'un cran, parce que 200 succès demandent plus de granularité au sommet que
@@ -249,8 +250,8 @@ const UNIQUES = [
     desc: 'Avoir 100 niveaux dans une seule voie du Panthéon',
     test: s => s.pantheonMax >= 100 },
   { id: 'tous-biomes', sprite: '🌍', name: 'Grand Voyageur', rarity: 'mythique', stat: 'goldMult',
-    desc: 'Avoir joué les cinq biomes',
-    test: s => s.biomesSeen >= 5 },
+    desc: `Avoir joué les ${BIOMES.length} biomes`,
+    test: s => s.biomesSeen >= BIOMES.length },
   { id: 'neant', sprite: '🕳️', name: 'Les mains vides', rarity: 'legendaire', stat: 'goldMult',
     desc: 'Partir en Croisade depuis le Néant',
     test: s => s.neantCrusades >= 1 },
