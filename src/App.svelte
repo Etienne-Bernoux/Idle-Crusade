@@ -972,6 +972,7 @@
     breach: breachTicksLeft > 0 ? BREACH_DMG_MULT : 1,
   })
   $: dragonBonus = dragonShare(dragonBoss, dragonEcailles)
+  $: meneurDore = golden || Boolean(enemy.dorees?.includes(0))
   $: if (eclosionEnAttente && !pageCachee && !isTransitioning && !evolution && !avalage && !showBag && !fenetreOuverte) jouerEclosion()
   $: if (appetitEnAttente && !eclosionEnAttente && !isTransitioning && !evolution && !avalage) annoncerAppetit()
   $: headerArgs = {
@@ -2561,7 +2562,7 @@
       // s'afficher seul une fraction de seconde, puis "tap → reward" se lit.
       // enemy ne mute qu'au respawn, donc enemy.gold reste valide à T+150.
       if (withAnim) later(() => pushPop('gold', earned), 150)
-      if (withAnim && (golden || enemy.dorees)) playScene('coins', 1300)
+      if (withAnim && (golden || enemy.dorees?.length)) playScene('coins', 1300)
 
       if (isBoss) {
         // Drop garanti, AVANT toute logique de zone / return : sinon le boss
@@ -3169,7 +3170,7 @@
       <button
         class="enemy-sprite"
         class:hit={isHit}
-        class:golden
+        class:golden={meneurDore}
         class:boss={isBoss}
         style="opacity: {isRespawning ? 0 : 1}"
         use:gesteDeFrappe={{ frapper, reveiller: lecteur.reveiller }}
@@ -3185,7 +3186,7 @@
       </button>
       <PluieDeFleches {salves} />
       {#if brulure && !isRespawning}<Brulure boss={isBoss} />{/if}
-      <WonderFoe {rage} {golden} {mined} goldenMult={meta.goldenMult} {orbit} fx={sceneFx} away={isRespawning} />
+      <WonderFoe {rage} golden={meneurDore} {mined} goldenMult={meta.goldenMult} {orbit} fx={sceneFx} away={isRespawning} />
       {#each pops.filter(p => p.kind !== 'visiteur') as pop (pop.id)}
         <div
           class="pop {pop.kind}-pop"
