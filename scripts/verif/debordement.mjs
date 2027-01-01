@@ -3,6 +3,7 @@
 // En mode MAX, un budget infini faisait boucler le rendu de la Caserne sans fin,
 // et la partie enregistrée refigeait l'onglet à chaque rechargement.
 import { chromium, SAVE, URL_JEU, save, jusqua, ck, titre, bilan } from './_socle.mjs'
+import { parseImport } from '../../src/lib/save.js'
 
 const nav = await chromium.launch({ channel: 'chrome', headless: true })
 const REPONSE_MS = 5000
@@ -12,7 +13,7 @@ const borne = promesse => Promise.race([
   new Promise(resolve => setTimeout(() => resolve(null), REPONSE_MS)),
 ])
 
-async function charger(partie) {
+async function charger(partie, ancre = '') {
   const ctx = await nav.newContext({ viewport: { width: 375, height: 812 } })
   await ctx.addInitScript(([valeur]) => {
     if (sessionStorage.getItem('posee')) return
@@ -22,7 +23,7 @@ async function charger(partie) {
   const page = await ctx.newPage()
   const erreurs = []
   page.on('pageerror', e => erreurs.push(String(e)))
-  await page.goto(URL_JEU, { waitUntil: 'domcontentloaded' })
+  await page.goto(URL_JEU + ancre, { waitUntil: 'domcontentloaded' })
   return { ctx, page, erreurs }
 }
 
@@ -57,6 +58,30 @@ for (const [nom, partie] of CAS) {
     const recharge = await borne(page.reload({ waitUntil: 'domcontentloaded' }).then(() => true))
     ck('le rechargement aboutit', recharge === true)
     if (recharge) await verifier(page, 'après rechargement', /e30[5-8]/)
+    ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
+  }
+  await borne(ctx.close())
+}
+
+titre('la page de secours, sur une partie qui fige l ancien jeu')
+{
+  const { ctx, page, erreurs } = await charger(CAS[1][1], '#secours')
+  const ouverte = await borne(page.waitForSelector('.secours', { timeout: REPONSE_MS }).then(() => page.evaluate(() => true)))
+  ck('elle s ouvre', ouverte === true)
+  if (ouverte) {
+    await page.waitForTimeout(2500)
+    ck('le jeu n est pas lancé', await page.locator('.game').count() === 0)
+    ck('aucun débordement horizontal', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.secours').scrollWidth <= document.querySelector('.secours').clientWidth))
+    const code = await page.inputValue('[data-partie="1"] textarea')
+    const lu = parseImport(code)
+    ck('elle donne un code que le jeu accepte', lu.ok && lu.data.buyMode === 'max', code.slice(0, 20))
+    ck('les parties vides sont dites vides', await page.locator('.partie:has-text("Aucune sauvegarde")').count() === 2)
+    await page.click('[data-partie="1"] button:has-text("×1")')
+    ck('l achat enregistré passe à ×1', (await save(page)).buyMode === 'x1')
+    await page.click('a:has-text("Retourner au jeu")')
+    ck('le lien relance le jeu', await borne(page.waitForSelector('.game').then(() => true)) === true)
+    await page.evaluate(() => { location.hash = '#secours' })
+    ck('l adresse tapée pendant le jeu ouvre la page', await borne(page.waitForSelector('.secours').then(() => true)) === true)
     ck('aucune erreur console', erreurs.length === 0, erreurs.slice(0, 2).join(' | '))
   }
   await borne(ctx.close())

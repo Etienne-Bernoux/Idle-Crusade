@@ -69,8 +69,8 @@ Non couvert : règle dans App.svelte
 - Éclat de forge et message « Palier n ouvert ! » (`triggerForgeFx`, 460 ; `forgeSlot`, 507).
 
 ### sauvegarde
-Fichiers : `sauvegarde`, `anciennes-versions`, `code`, `parties`.
-Modules : `save.js`, `resume.js`, `tree.js` (remboursements).
+Fichiers : `sauvegarde`, `anciennes-versions`, `code`, `parties`, `secours`.
+Modules : `save.js`, `rescue.js`, `resume.js`, `tree.js` (remboursements).
 
 - `logique` Effacer une partie laisse les autres ; `navigateur` effacer la partie en cours la fait repartir de zéro
 - `logique` Un code retouché à la main est refusé

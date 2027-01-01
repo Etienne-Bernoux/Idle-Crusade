@@ -1,8 +1,16 @@
 import './app.css'
 import App from './App.svelte'
+import Rescue from './Rescue.svelte'
+import { RESCUE_HASH } from './lib/rescue.js'
 
-new App({
+const Screen = location.hash === RESCUE_HASH ? Rescue : App
+
+new Screen({
   target: document.getElementById('app'),
+})
+
+window.addEventListener('hashchange', () => {
+  if (location.hash === RESCUE_HASH) location.reload()
 })
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

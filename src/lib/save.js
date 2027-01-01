@@ -45,7 +45,7 @@ export function switchSlot(next) {
   return true
 }
 
-function readKey(key) {
+export function readKey(key) {
   try {
     return localStorage.getItem(key)
   } catch (_) {
@@ -250,8 +250,12 @@ function fromBase64(b64) {
   return new TextDecoder().decode(bytes)
 }
 
+export function exportRaw(raw) {
+  return EXPORT_PREFIX + toBase64(raw)
+}
+
 export function exportSave(state) {
-  return EXPORT_PREFIX + toBase64(JSON.stringify(serialize(state)))
+  return exportRaw(JSON.stringify(serialize(state)))
 }
 
 const NUMBERS = [
