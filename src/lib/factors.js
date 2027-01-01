@@ -1,6 +1,7 @@
 import { affinityMult, armorMult, averageHit, computeHit, critOverflow } from './combat.js'
 import { milestoneMult, trainingMult, troopDmgMult } from './upgrades.js'
 import { compagnonnageMult } from './compagnonnages.js'
+import { clampFinite } from './economy.js'
 
 export const BASE_FACTORS = ['skills', 'tree', 'pantheon', 'achievements', 'roles']
 export const ARMY_FACTORS = [...BASE_FACTORS, 'relics', 'halo', 'banner', 'rage', 'blaze', 'surge', 'volley', 'curse', 'breach', 'charge', 'technique', 'burst', 'appetit', 'dragon']
@@ -18,11 +19,11 @@ export function product(factors) {
 }
 
 export function goldEarned(base, factors, fervor = 1) {
-  return Math.floor(factors.reduce((v, f) => v * f.mult, base) * fervor)
+  return clampFinite(Math.floor(factors.reduce((v, f) => v * f.mult, base) * fervor))
 }
 
 export function gloryEarned(base, factors) {
-  return Math.floor(factors.reduce((v, f) => v * f.mult, base))
+  return clampFinite(Math.floor(factors.reduce((v, f) => v * f.mult, base)))
 }
 
 export function tierDps(order, troops, counts, upgrades, companions, alignes = counts) {

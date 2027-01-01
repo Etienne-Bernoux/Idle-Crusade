@@ -422,7 +422,7 @@ export function buyEcho(branchId, owned, echoes, gloire) {
   if (!ECHO_EFFECT[branchId] || !isBranchComplete(branchId, owned)) return null
   const level = echoes[branchId] ?? 0
   const cost = echoCost(level)
-  if (gloire < cost) return null
+  if (!(gloire >= cost && cost <= Number.MAX_VALUE)) return null
   return { gloire: gloire - cost, echoes: { ...echoes, [branchId]: level + 1 } }
 }
 

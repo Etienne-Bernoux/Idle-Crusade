@@ -315,3 +315,11 @@ test('la profondeur ne change ni le type ni l armure, seulement les valeurs', ()
   assert.equal(deeper.boss.armor, first.boss.armor)
   assert.ok(deeper.boss.hpMax > first.boss.hpMax)
 })
+
+test('enemy health and reward stay finite at extreme depth', () => {
+  const { boss, mobs } = zoneAt(600)
+  for (const foe of [boss, ...mobs]) {
+    assert.equal(foe.hpMax, Number.MAX_VALUE)
+    assert.equal(foe.gold, Number.MAX_VALUE)
+  }
+})

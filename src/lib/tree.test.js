@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { runInNewContext } from 'node:vm'
 import {
   TREE, EDGES, BRANCHES, TIER_COSTS, WONDER_COSTS, WONDER_NAME, MAX_DEPTH, ROOT_ID, CHAMPION_ID,
   nodeById, branchNodes, requirementsOf, isUnlockable, buyNode, buyAllAffordable,
@@ -505,4 +506,13 @@ test('le Grand Coffre coûte plus que les Sacoches et demande l Intendant, hors 
   assert.ok(TREE.filter(n => n.effect.invCap).every(n => n.cost < coffre.cost))
   assert.equal(buyNode(coffre.id, [ROOT_ID], 750), null)
   assert.equal(buyNode(coffre.id, [ROOT_ID, 'intendant'], 750).gloire, 0)
+})
+
+const bounded = run => runInNewContext('run()', { run }, { timeout: 2000 })
+
+test('buyEchoMax terminates on a non finite Gloire', () => {
+  const owned = fullTree()
+  assert.ok(bounded(() => buyEchoMax('guerre', owned, {}, Infinity)).levels > 0)
+  assert.equal(bounded(() => buyEchoMax('guerre', owned, {}, NaN)), null)
+  assert.ok(bounded(() => buyEchoMax('guerre', owned, {}, Number.MAX_VALUE)).levels > 0)
 })

@@ -102,7 +102,7 @@
     progress as achievementProgress, sanitizeAchievements, achievementById } from './lib/achievements.js'
   import { nextMilestone, trainingPrice, levelOf, rankOf, totalLevels, trainTroop, troopDmgMult, roleUpgradeMult, sanitizeDoctrines, sanitizeTroopUpgrades, trainTroopMax, RANK_LEVELS } from './lib/upgrades.js'
   import { NO_BLOW, techniquesOf, techniqueBlow, withBlow, finished, trainingView } from './lib/techniques.js'
-  import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, isBuyMode, plannedPurchase } from './lib/economy.js'
+  import { AUTO_RECRUIT_PER_TICK, BUY_MODES, DEFAULT_BUY_MODE, autoRecruitPick, clampFinite, isBuyMode, plannedPurchase } from './lib/economy.js'
   import { hordeSize, hordeHolds, hordeFoes, drawHordeGolden, hordeEnemy, sanitizeHorde } from './lib/horde.js'
   import HordePack from './components/HordePack.svelte'
   import { ecouler, retourner, sableCoule, verreArme, reserveDuSable, reprendre } from './lib/sablier.js'
@@ -451,7 +451,7 @@
     fuseCount += range.fusions.length
     legendaryFound += range.fusions.filter(f => f.relic.rarity === 'legendaire').length
     const or = meltGold(range.melted, meta.meltMult)
-    gold += or
+    gold = clampFinite(gold + or, gold)
     return cumulRangement(null, { fusions: range.fusions, melted: range.melted, or })
   }
 
@@ -861,10 +861,10 @@
     if (!carte) return
     const effet = montants(carteId, conseilCtx)[cote] ?? {}
     if (effet.gold) {
-      gold += effet.gold
-      goldTotal += effet.gold
+      gold = clampFinite(gold + effet.gold, gold)
+      goldTotal = clampFinite(goldTotal + effet.gold, goldTotal)
     }
-    if (effet.gloire) gloire += effet.gloire
+    if (effet.gloire) gloire = clampFinite(gloire + effet.gloire, gloire)
     if (effet.paysans) counts = { ...counts, paysan: (counts.paysan ?? 0) + effet.paysans }
     const drops = []
     if (effet.relique) {
@@ -1054,7 +1054,7 @@
     // de biome. Rien ne peut donc dériver hors des ordres de grandeur mesurés.
     const r = voieEffects(voie)
     const hpMult = currentBiomeFx().hpMult * r.hpMult
-    const scaled = hpMult === 1 ? { ...base } : { ...base, hpMax: Math.round(base.hpMax * hpMult) }
+    const scaled = hpMult === 1 ? { ...base } : { ...base, hpMax: clampFinite(Math.round(base.hpMax * hpMult)) }
     if (r.bossArmorPts > 0 && base === zoneOf(currentZone, biome, voie).boss) {
       scaled.armor = Math.min(95, (base.armor ?? 0) + r.bossArmorPts)
     }
@@ -1641,7 +1641,7 @@
     const depart = departAchete ? bornerDepart(departChoisi, deepestEver) : 1
     choixLegende = false
     army?.march()
-    legendePoints += pendingLegende
+    legendePoints = clampFinite(legendePoints + pendingLegende, legendePoints)
     legendeCount += 1
     pantheonRespecUsed = false
     gloire = 0
@@ -1687,7 +1687,7 @@
     reserve = 0
     if (depart > 1) {
       const fx = currentMeta()
-      gold = fx.startGold + orDeDepart(depart, fx, 1)
+      gold = clampFinite(fx.startGold + orDeDepart(depart, fx, 1))
       counts = armeeDeDepart(depart, fx)
     }
     spawnNextEnemy()
@@ -1705,7 +1705,7 @@
   function doPrestige() {
     if (!canPrestige) return
     army?.march()
-    gloire += pendingGloire
+    gloire = clampFinite(gloire + pendingGloire, gloire)
     if (croisadeMeritee) prestigeCount += 1
     if (croisadeMeritee && departAchete && runDepart >= 30) marquer('croisade-lointaine')
     // Le biome retenu dans l'écran de Croisade prend effet maintenant.
@@ -1722,7 +1722,7 @@
       : departAchete ? bornerDepart(departChoisi, deepestEver)
       : pendingAvantGarde && biome === DEFAULT_BIOME ? zoneDeDepart(legendeDeepest) : 1
     const depart = metaSousSerment(serment?.id, treeEffects(treeNodes, echoes))
-    gold = depart.startGold + orDeDepart(runDepart, depart, vowFx.relicMult)
+    gold = clampFinite(depart.startGold + orDeDepart(runDepart, depart, vowFx.relicMult))
     counts = armeeDeDepart(runDepart, depart)
     repos = []
     troopUpgrades = {}
@@ -1960,8 +1960,8 @@
     brulure = tick.breathes ? { ...tick.burn, pierce: marques.pierce, crit: marques.boost > 1 } : tick.burn
     enemyHp -= tick.damage
     const butin = tick.damage ? burnGold(cavalier, recompense(enemy.gold, product(fervorChain(surge)))) : 0
-    gold += butin
-    goldTotal += butin
+    gold = clampFinite(gold + butin, gold)
+    goldTotal = clampFinite(goldTotal + butin, goldTotal)
     if (tick.breathes && cavalier === 'paladin') raccourcirLesRecharges(withAnim)
     if (!withAnim) return
     if (tick.damage) pushPop(critique ? 'crit' : 'brulure', tick.damage)
@@ -2204,15 +2204,15 @@
       liberer(id)
     } else if (VISITEURS[id].chaine) {
       const butin = butinColombe(revenuCourant(), recompense(enemy.goldUnite ?? enemy.gold, 1, 1), rang)
-      gold += butin
-      goldTotal += butin
+      gold = clampFinite(gold + butin, gold)
+      goldTotal = clampFinite(goldTotal + butin, goldTotal)
       pushPop('visiteur', `🕊️ +${formatNumber(butin)} or !`, 0)
       sonner('succes')
       if (rang < COLOMBE_MAX) montrerVisiteur(id, rang + 1)
     } else if (id === 'oie') {
       const butin = butinOie(revenuCourant(), recompense(enemy.goldUnite ?? enemy.gold, 1, 1))
-      gold += butin
-      goldTotal += butin
+      gold = clampFinite(gold + butin, gold)
+      goldTotal = clampFinite(goldTotal + butin, goldTotal)
       pushPop('visiteur', `🪿 +${formatNumber(butin)} or !`, 0)
       sonner('succes')
     } else {
@@ -2409,8 +2409,8 @@
     const ferveur = product(fervorChain(surge)) / (golden ? meta.goldenMult : 1)
     let butin = 0
     for (let i = 1; i <= vagues; i++) butin += recompense(scaledEnemy(mobs[(mobIdx + i) % mobs.length]).gold, ferveur)
-    gold += butin
-    goldTotal += butin
+    gold = clampFinite(gold + butin, gold)
+    goldTotal = clampFinite(goldTotal + butin, goldTotal)
     wavesCleared += vagues
     wavesTotal += vagues
     wave += vagues
@@ -2552,8 +2552,8 @@
       herald = null
       reserve = reserveDuSable(verre, sableCoule({ ...combatRegarde, pv: 1 }), pouvoirsIci())
       const earned = recompense(enemy.gold, product(fervorChain(surge)))
-      gold += earned
-      goldTotal += earned
+      gold = clampFinite(gold + earned, gold)
+      goldTotal = clampFinite(goldTotal + earned, goldTotal)
       const fauchees = enemy.horde ?? 1
       wavesCleared += fauchees
       wavesTotal += fauchees
