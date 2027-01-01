@@ -1366,3 +1366,14 @@ header {
   .combat:has(.telegraph) .enemy-sprite.boss { font-size: 7.5rem; }
   .combat:has(.telegraph) .telegraph { margin-bottom: 0; }
 }
+
+[data-selle] { --halo: drop-shadow(1px 0 0 #fff6dc) drop-shadow(-1px 0 0 #fff6dc) drop-shadow(0 1px 0 #fff6dc) drop-shadow(0 -1px 0 #fff6dc) drop-shadow(0 0 7px rgba(255, 240, 200, 0.85)); }
+[data-selle='dragonnet'] { --selle-x: 6%; --selle-y: 18%; --selle-taille: 42%; }
+[data-selle='drake'] { --selle-x: 30%; --selle-y: 24%; --selle-taille: 40%; }
+[data-selle='grand'] { --selle-x: 33%; --selle-y: 21%; --selle-taille: 34%; }
+
+@media (max-width: 600px) {
+  [data-selle='dragonnet'] { --selle-x: 2%; --selle-y: 14%; --selle-taille: 49%; }
+  [data-selle='drake'] { --selle-x: 26%; --selle-y: 20%; --selle-taille: 48%; }
+  [data-selle='grand'] { --selle-x: 27%; --selle-y: 15%; --selle-taille: 46%; }
+}

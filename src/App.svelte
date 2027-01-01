@@ -2018,8 +2018,10 @@
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, taille: r.width }
     }
     const my = ++avalageId
+    const monte = taille && cavalierEnSelle()
     avalage = { key: my, proie: proie.getAttribute('src'), de: centre(proie), vers: centre(gueule),
-      dragon: taille ? SPRITE_URLS[taille.spriteKey] : null, ecailles: scaleTier(dragonEcailles) }
+      dragon: taille ? SPRITE_URLS[taille.spriteKey] : null, selle: taille?.id, ecailles: scaleTier(dragonEcailles),
+      cavalier: monte ? { id: monte, sprite: uniforms[monte].spriteUrl } : null }
     later(() => { if (my === avalageId) avalage = null }, AVALAGE_MS)
   }
 

@@ -139,10 +139,14 @@ for (const vue of VUES) {
 
   for (const [boss, avant, apres, nom] of [[2, 'oeuf', 'dragonnet', 'Dragonnet'], [9, 'dragonnet', 'drake', 'Drake'], [24, 'drake', 'grand', 'Grand dragon']]) {
     titre(`3. ${vue.width} : le boss avalé fait passer à ${nom}`)
-    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: FORTE, wave: 999, ...BAS }), vue)
+    const { ctx, page, erreurs } = await ouvrir(nav, dragon(boss, { counts: FORTE, wave: 999, dragonCavalier: 'paysan', ...BAS }), vue)
     ck(`avant le boss : ${avant}`, (await taille(page, avant)) === 1 || (await page.locator('.avalage').count()) === 1)
     await combat(page)
     ck('le boss est avalé à l\'écran', await jusqua(page, async () => (await page.locator('.avalage .proie').count()) === 1, { pas: 50, max: 200 }))
+    if (avant !== 'oeuf') {
+      const monte = await page.locator('.combat .dragon [data-cavalier]').count()
+      ck(`${nom} : le Dragon qui gobe garde son cavalier`, (await page.locator('.avalage [data-cavalier]').count()) === monte && monte === 1)
+    }
     await page.waitForTimeout(350)
     await plein(page, `avale-${apres}`, vue)
     ck(`la scène annonce ${nom}`, await jusqua(page, async () => (await page.locator('.evolution-nom', { hasText: nom }).count()) === 1, { pas: 80, max: 60 }))
