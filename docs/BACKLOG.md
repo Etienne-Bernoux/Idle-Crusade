@@ -282,7 +282,7 @@ un cercle : simple, puis dur, puis un déblocage qui relance.
 - **V5-11** · `[P0/L/prestige]` Les Merveilles de l'Arbre : seize nœuds qui changent une règle et se voient, un arbre qui se découvre → **livré** (reliquats ARB-01 à ARB-04 plus haut)
 - **V5-12** · `[P0/M/combat]` La Frappe en rythme et le Tambour de guerre : un geste joué à chaque battement, utile toute la partie → **livré** (reliquats RYT-01 à RYT-03 plus haut)
 
-- **V5-12** · `[P1/M/ui]` L'écran des statistiques : toutes les stats en direct et le calcul des dégâts → **livré**
+- **V5-16** · `[P1/M/ui]` L'écran des statistiques : toutes les stats en direct et le calcul des dégâts → **livré**
 - **V5-14** · `[P0/L/economy]` Un seul entraînement par troupe, et des rôles qui évoluent aux niveaux 4, 8 et 12 → **livré** (reliquats ROLE-01 à ROLE-03 plus haut)
 
 - **V5-15** · `[P1/L/content]` Les règles de tour : à partir de la zone 11, chaque tour de la carte impose sa règle
